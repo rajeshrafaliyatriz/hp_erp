@@ -308,7 +308,9 @@ class TalentOfferController extends Controller
         // Prepare data for blade view
         $userName = $application->first_name . ' ' . $application->last_name;
         $deadlineDate = $offer->start_date ? \Carbon\Carbon::parse($offer->start_date)->subDays(3)->format('F j, Y') : now()->addDays(7)->format('F j, Y');
-        $signerName = $signerUser ? ($signerUser->first_name . ' ' . ($signerUser->middle_name ? $signerUser->middle_name . ' ' : '') . $signerUser->last_name) : 'Signer Name';
+        // A detail nobody has filled in (the author of the posting, the organisation's address and registration number) is EMPTY in the letter, never a stand-in word. It is an empty
+        // string and not null: the letter's view prints a sample word of its own ("Address", "Signer Name") for a null.
+        $signerName = $signerUser ? ($signerUser->first_name . ' ' . ($signerUser->middle_name ? $signerUser->middle_name . ' ' : '') . $signerUser->last_name) : '';
 
         $data = [
             'candidate_name' => $userName,
@@ -317,8 +319,8 @@ class TalentOfferController extends Controller
             'salary' => $offer->salary,
             'deadline' => $deadlineDate,
             'company_name' => $org->legal_name ?? 'Company Name',
-            'company_address' => $org->registered_address ?? 'Address',
-            'cin' => $org->cin ?? 'CIN',
+            'company_address' => $org->registered_address ?? '',
+            'cin' => $org->cin ?? '',
             'signer_name' => $signerName,
             'mobile_no' => $org->mobile_no ?? null,
             'country_code' => $org->country_code ?? '+91',

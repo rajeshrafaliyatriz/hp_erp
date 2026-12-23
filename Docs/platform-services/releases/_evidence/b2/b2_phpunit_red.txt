@@ -1,0 +1,525 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:52.582, Memory: 108.00 MB
+
+There were 25 failures:
+
+1) Tests\Feature\Releases\ReleaseImportTest::test_the_events_of_an_import_carry_no_title_no_change_and_no_document_only_the_version_the_status_and_the_counts
+Zulu-Imported-Marker reached the Audit Log
+Failed asserting that '[{"id":1,"event_uuid":"3ed9add5-4cf7-4b8f-932a-c81649e20749","type":"releases.created","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"The first numbered release\",\"rev\":1,\"status\":\"published\",\"source\":\"github\",\"changes\":2,\"documents\":1,\"imported\":\"yes\"}}","metadata":null,"correlation_id":null,"causation_id":null,"idempotency_key":"releases.created:1:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000"},{"id":2,"event_uuid":"49e120ae-46eb-4164-875a-081e0e0d97b8","type":"releases.published","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"The first numbered release\",\"rev\":1,\"from\":\"draft\",\"to\":\"published\",\"imported\":\"yes\"}}","metadata":null,"correlation_id":null,"causation_id":null,"idempotency_key":"releases.published:1:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000"},{"id":3,"event_uuid":"a5e055c5-cab3-4da2-8e9a-8d0ec0ef0106","type":"releases.created","sub_institute_id":1,"entity_type":"release","entity_id":2,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.1.0\",\"title\":\"Zulu-Imported-Marker\",\"rev\":1,\"status\":\"upcoming\",\"source\":\"github\",\"changes\":2,\"documents\":1,\"imported\":\"yes\"}}","metadata":null,"correlation_id":null,"causation_id":null,"idempotency_key":"releases.created:2:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000"},{"id":4,"event_uuid":"05a176f9-7893-494b-b499-3985e7377155","type":"releases.scheduled","sub_institute_id":1,"entity_type":"release","entity_id":2,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.1.0\",\"title\":\"Zulu-Imported-Marker\",\"rev\":1,\"from\":\"draft\",\"to\":\"upcoming\",\"release_date\":\"2027-02-01\",\"imported\":\"yes\"}}","metadata":null,"correlation_id":null,"causation_id":null,"idempotency_key":"releases.scheduled:2:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000"}]' [ASCII](length: 2285) does not contain "Zulu-Imported-Marker" [ASCII](length: 20).
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseImportTest.php:226
+
+2) Tests\Feature\Releases\ReleaseLifecycleTest::test_a_status_change_may_carry_the_rev_it_was_read_at_and_a_stale_one_is_409_and_changes_nothing
+Expected response status code [409] but received 200.
+Failed asserting that 200 is identical to 409.
+
+The following exception occurred during the last request:
+
+PDOException: SQLSTATE[HY000]: General error: 1 no such table: tenant_setting in C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php:420
+Stack trace:
+#0 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(420): PDO->prepare('select "setting...')
+#1 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(827): Illuminate\Database\Connection->Illuminate\Database\{closure}('select "setting...', Array)
+#2 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection->runQueryCallback('select "setting...', Array, Object(Closure))
+#3 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(411): Illuminate\Database\Connection->run('select "setting...', Array, Object(Closure))
+#4 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3505): Illuminate\Database\Connection->select('select "setting...', Array, true)
+#5 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3490): Illuminate\Database\Query\Builder->runSelect()
+#6 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4080): Illuminate\Database\Query\Builder->Illuminate\Database\Query\{closure}()
+#7 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3489): Illuminate\Database\Query\Builder->onceWithColumns(Array, Object(Closure))
+#8 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Concerns\BuildsQueries.php(366): Illuminate\Database\Query\Builder->get(Array)
+#9 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3448): Illuminate\Database\Query\Builder->first(Array)
+#10 C:\Users\MILAN\Downloads\hp_erp\app\Services\Organization\TenantSettings.php(139): Illuminate\Database\Query\Builder->value('setting_value')
+#11 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(151): App\Services\Organization\TenantSettings->get(1, 'security.requir...')
+#12 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(95): App\Http\Middleware\RequireTwoFactorEnrolment->refuse(Object(Illuminate\Http\Request))
+#13 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequireTwoFactorEnrolment->handle(Object(Illuminate\Http\Request), Object(Closure))
+#14 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\TouchTokenActivity.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#15 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\TouchTokenActivity->handle(Object(Illuminate\Http\Request), Object(Closure))
+#16 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#17 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#18 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#19 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#20 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router->runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#21 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router->runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#22 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router->dispatchToRoute(Object(Illuminate\Http\Request))
+#23 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router->dispatch(Object(Illuminate\Http\Request))
+#24 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel->Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#25 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AuditChangeFloor.php(24): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#26 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AuditChangeFloor->handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\EnforceMenuRights.php(36): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#28 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMenuRights->handle(Object(Illuminate\Http\Request), Object(Closure))
+#29 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#30 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#31 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull->handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#35 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#36 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize->handle(Object(Illuminate\Http\Request), Object(Closure))
+#37 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#38 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance->handle(Object(Illuminate\Http\Request), Object(Closure))
+#39 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#40 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors->handle(Object(Illuminate\Http\Request), Object(Closure))
+#41 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#42 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies->handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#44 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks->handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#46 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding->handle(Object(Illuminate\Http\Request), Object(Closure))
+#47 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\LimitSimulationBody.php(35): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#48 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\LimitSimulationBody->handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#50 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#51 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel->sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#52 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel->handle(Object(Illuminate\Http\Request))
+#53 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(573): Illuminate\Foundation\Testing\TestCase->call('POST', '/api/platform/r...', Array, Array, Array, Array, '{"to":"publishe...')
+#54 C:\Users\MILAN\Downloads\hp_erp\tests\Support\BuildsReleasesWorld.php(265): Illuminate\Foundation\Testing\TestCase->json('POST', '/api/platform/r...', Array)
+#55 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php(109): Tests\Feature\Releases\ReleaseLifecycleTest->releases('POST', '/1/status', Array, Array)
+#56 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(1667): Tests\Feature\Releases\ReleaseLifecycleTest->test_a_status_change_may_carry_the_rev_it_was_read_at_and_a_stale_one_is_409_and_changes_nothing()
+#57 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#58 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#59 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(Tests\Feature\Releases\ReleaseLifecycleTest))
+#60 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#61 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#62 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#63 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#64 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#65 {main}
+
+Next Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 no such table: tenant_setting (Connection: sqlite, Database: :memory:, SQL: select "setting_value" from "tenant_setting" where "sub_institute_id" = 1 and "setting_key" = security.require_two_factor limit 1) in C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+Stack trace:
+#0 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection->runQueryCallback('select "setting...', Array, Object(Closure))
+#1 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(411): Illuminate\Database\Connection->run('select "setting...', Array, Object(Closure))
+#2 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3505): Illuminate\Database\Connection->select('select "setting...', Array, true)
+#3 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3490): Illuminate\Database\Query\Builder->runSelect()
+#4 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4080): Illuminate\Database\Query\Builder->Illuminate\Database\Query\{closure}()
+#5 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3489): Illuminate\Database\Query\Builder->onceWithColumns(Array, Object(Closure))
+#6 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Concerns\BuildsQueries.php(366): Illuminate\Database\Query\Builder->get(Array)
+#7 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3448): Illuminate\Database\Query\Builder->first(Array)
+#8 C:\Users\MILAN\Downloads\hp_erp\app\Services\Organization\TenantSettings.php(139): Illuminate\Database\Query\Builder->value('setting_value')
+#9 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(151): App\Services\Organization\TenantSettings->get(1, 'security.requir...')
+#10 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(95): App\Http\Middleware\RequireTwoFactorEnrolment->refuse(Object(Illuminate\Http\Request))
+#11 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequireTwoFactorEnrolment->handle(Object(Illuminate\Http\Request), Object(Closure))
+#12 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\TouchTokenActivity.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#13 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\TouchTokenActivity->handle(Object(Illuminate\Http\Request), Object(Closure))
+#14 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#15 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#16 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#17 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#18 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router->runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#19 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router->runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#20 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router->dispatchToRoute(Object(Illuminate\Http\Request))
+#21 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router->dispatch(Object(Illuminate\Http\Request))
+#22 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel->Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#23 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AuditChangeFloor.php(24): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#24 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AuditChangeFloor->handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\EnforceMenuRights.php(36): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#26 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMenuRights->handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#28 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#29 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull->handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#33 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#34 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize->handle(Object(Illuminate\Http\Request), Object(Closure))
+#35 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#36 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance->handle(Object(Illuminate\Http\Request), Object(Closure))
+#37 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#38 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors->handle(Object(Illuminate\Http\Request), Object(Closure))
+#39 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#40 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies->handle(Object(Illuminate\Http\Request), Object(Closure))
+#41 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#42 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks->handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#44 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding->handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\LimitSimulationBody.php(35): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#46 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\LimitSimulationBody->handle(Object(Illuminate\Http\Request), Object(Closure))
+#47 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#48 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#49 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel->sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#50 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel->handle(Object(Illuminate\Http\Request))
+#51 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(573): Illuminate\Foundation\Testing\TestCase->call('POST', '/api/platform/r...', Array, Array, Array, Array, '{"to":"publishe...')
+#52 C:\Users\MILAN\Downloads\hp_erp\tests\Support\BuildsReleasesWorld.php(265): Illuminate\Foundation\Testing\TestCase->json('POST', '/api/platform/r...', Array)
+#53 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php(109): Tests\Feature\Releases\ReleaseLifecycleTest->releases('POST', '/1/status', Array, Array)
+#54 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(1667): Tests\Feature\Releases\ReleaseLifecycleTest->test_a_status_change_may_carry_the_rev_it_was_read_at_and_a_stale_one_is_409_and_changes_nothing()
+#55 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#56 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#57 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(Tests\Feature\Releases\ReleaseLifecycleTest))
+#58 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#59 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#60 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#61 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#62 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#63 {main}
+
+----------------------------------------------------------------------------------
+
+SQLSTATE[HY000]: General error: 1 no such table: tenant_setting (Connection: sqlite, Database: :memory:, SQL: select "setting_value" from "tenant_setting" where "sub_institute_id" = 1 and "setting_key" = security.require_two_factor limit 1)
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php:109
+
+3) Tests\Feature\Releases\ReleaseLifecycleTest::test_every_kind_of_change_writes_one_event_under_the_actors_own_organisation_with_the_release_as_its_subject
+the reason stays on the release, where platform owners read it, and is not in the Audit Log
+Failed asserting that an array does not have the key 'reason'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php:380
+
+4) Tests\Feature\Releases\ReleaseLifecycleTest::test_no_event_of_a_release_carries_its_title_its_summary_a_change_a_document_or_the_reason_for_withdrawing_it
+Zulu-Title-Marker reached the Audit Log
+Failed asserting that '[{"id":1,"event_uuid":"efbedcec-71b2-4faf-8de8-5f547de0004a","type":"releases.created","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Title-Marker\",\"rev\":1,\"status\":\"draft\",\"source\":\"manual\",\"documents\":0,\"copied_from\":null}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.created:1:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao created release 1.0.0 (draft)","data_quality":"full"},{"id":2,"event_uuid":"6d533097-0f73-4ce6-b0c9-7459e32dcb64","type":"releases.updated","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":2,\"status\":\"draft\",\"changed\":\"title, 1 change added, 1 document added\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.updated:1:2026-12-23 10:00:00:2","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"activity","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao edited release 1.0.0 before it was published (title, 1 change added, 1 document added)","data_quality":"full"},{"id":3,"event_uuid":"5b4dbf44-b349-4f20-9488-9d659ef22e81","type":"releases.scheduled","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":3,\"from\":\"draft\",\"to\":\"upcoming\",\"release_date\":\"2026-12-30\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.scheduled:1:2026-12-23 10:00:00:3","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao scheduled release 1.0.0 for 2026-12-30","data_quality":"full"},{"id":4,"event_uuid":"65fa2c8f-41b4-48d0-a486-82d4ce262064","type":"releases.published","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":4,\"from\":\"upcoming\",\"to\":\"published\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.published:1:2026-12-23 10:00:00:4","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao published release 1.0.0","data_quality":"full"},{"id":5,"event_uuid":"e6e2dbe2-6a49-4887-a9a3-baee70d8d446","type":"releases.revised","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":5,\"status\":\"published\",\"changed\":\"summary\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.revised:1:2026-12-23 10:00:00:5","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao revised the published release 1.0.0 (summary)","data_quality":"full"},{"id":6,"event_uuid":"408eb67a-d363-4ee6-966a-4a4ac6e8421a","type":"releases.withdrawn","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":6,\"from\":\"published\",\"to\":\"withdrawn\",\"reason\":\"Zulu-Reason-Marker\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.withdrawn:1:2026-12-23 10:00:00:6","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao withdrew release 1.0.0 (Zulu-Reason-Marker)","data_quality":"full"},{"id":7,"event_uuid":"17f35017-bf8d-4f00-a6cb-1e767782f36e","type":"releases.restored","sub_institute_id":1,"entity_type":"release","entity_id":1,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.0.0\",\"title\":\"Zulu-Renamed-Marker\",\"rev\":7,\"from\":\"withdrawn\",\"to\":\"published\"}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.restored:1:2026-12-23 10:00:00:7","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.0.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao restored release 1.0.0","data_quality":"full"},{"id":8,"event_uuid":"bba1e6a0-4625-4729-a8fa-9801f9d0994c","type":"releases.created","sub_institute_id":1,"entity_type":"release","entity_id":2,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.1.0\",\"title\":\"Zulu-Other-Marker\",\"rev\":1,\"status\":\"draft\",\"source\":\"manual\",\"documents\":0,\"copied_from\":null}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.created:2:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.1.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao created release 1.1.0 (draft)","data_quality":"full"},{"id":9,"event_uuid":"41121bd9-bbcc-4981-b4f4-7684c35ec72f","type":"releases.deleted","sub_institute_id":1,"entity_type":"release","entity_id":2,"actor_id":1,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"version\":\"1.1.0\",\"title\":\"Zulu-Other-Marker\",\"rev\":1,\"changes\":0,\"documents\":0}}","metadata":"{\"ctx\":{\"cli\":\"artisan --colors=never\",\"request_id\":\"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb\"}}","correlation_id":"ec4bcb19-dace-4d30-ba8b-a1e8d09b31bb","causation_id":null,"idempotency_key":"releases.deleted:2:2026-12-23 10:00:00:1","occurred_at":"2026-12-23 10:00:00.000","recorded_at":"2026-12-23 10:00:00.000","module":"releases","sub_module":"Releases","tier":"business","outcome":"success","actor_kind":"user","actor_label":"Asha Rao","acting_for_label":null,"subject_label":"Release 1.1.0","subject_user_id":null,"subject_department_id":null,"summary":"Asha Rao deleted the draft of release 1.1.0","data_quality":"full"}]' [ASCII](length: 8929) does not contain "Zulu-Title-Marker" [ASCII](length: 17).
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php:433
+
+5) Tests\Feature\Releases\ReleaseLifecycleTest::test_the_audit_catalogue_knows_every_event_in_its_own_module_in_plain_words
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Asha Rao withdrew release 1.2.0'
++'Asha Rao withdrew release 1.2.0 (no reason given)'
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseLifecycleTest.php:516
+
+6) Tests\Feature\Releases\ReleaseRoutesTest::test_an_id_no_whole_number_could_hold_is_no_route_at_all_and_never_a_type_error
+PUT /api/platform/releases/1000000000000000000 was answered by a route
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseRoutesTest.php:256
+
+7) Tests\Feature\Releases\ReleaseVisibilityTest::test_a_person_who_has_no_organisation_is_judged_by_none_and_cannot_choose_one_by_naming_it_in_the_request
+person 0 names organisation 6: only what belongs to nobody
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+     0 => 'Everyone sees this change',
+     1 => 'Platform services improvement',
+-    2 => 'Retiredword notice',
++    2 => 'Supportword hardening',
++    3 => 'Retiredword notice',
+ ]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseVisibilityTest.php:211
+
+8) Tests\Feature\Releases\ReleaseVisibilityTest::test_the_organisation_a_person_is_judged_by_is_their_own_unless_they_are_a_platform_owner_and_chose_another
+no organisation of their own: none, not the one the request named
+Failed asserting that 6 is identical to 0.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseVisibilityTest.php:240
+
+9) Tests\Feature\Releases\ReleaseVisibilityTest::test_a_hidden_row_leaves_no_gap_in_the_order_a_reader_is_given_while_an_owner_gets_the_stored_order
+no right: the position among the rows they see, from 0, with no hole where the hidden ones were
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+     0 => Array &1 [
+-        0 => 0,
+-        1 => 1,
+-        2 => 2,
++        0 => 10,
++        1 => 20,
++        2 => 70,
+     ],
+     1 => Array &2 [
+-        0 => 0,
+-        1 => 1,
++        0 => 10,
++        1 => 50,
+     ],
+ ]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseVisibilityTest.php:329
+
+10) Tests\Feature\Releases\ReleaseWriteEchoTest::test_the_characters_that_print_nothing_are_taken_out_of_a_text_that_has_words_and_the_length_is_what_is_left
+a line separator is a new line, not nothing: the words either side stay apart
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    0 => 'Leave and attendance',
+-    1 => 'First line\n
+-second line',
++    0 => 'Leave​ and﻿ attendance',
++    1 => 'First line second line',
+ ]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php:144
+
+11) Tests\Feature\Releases\ReleaseWriteEchoTest::test_a_version_taken_between_the_check_and_the_write_of_a_save_is_the_same_plain_refusal_as_one_that_was_already_taken
+Expected response status code [422] but received 500.
+Failed asserting that 500 is identical to 422.
+
+The following exception occurred during the last request:
+
+PDOException: SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: g2g_releases.version in C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php:609
+Stack trace:
+#0 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(609): PDOStatement->execute()
+#1 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(827): Illuminate\Database\Connection->Illuminate\Database\{closure}('update "g2g_rel...', Array)
+#2 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection->runQueryCallback('update "g2g_rel...', Array, Object(Closure))
+#3 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(597): Illuminate\Database\Connection->run('update "g2g_rel...', Array, Object(Closure))
+#4 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(549): Illuminate\Database\Connection->affectingStatement('update "g2g_rel...', Array)
+#5 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4234): Illuminate\Database\Connection->update('update "g2g_rel...', Array)
+#6 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(723): Illuminate\Database\Query\Builder->update(Object(Illuminate\Support\Collection))
+#7 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(187): App\Domain\Releases\ReleaseWriter->saveRelease(1, 1, Array)
+#8 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Concerns\ManagesTransactions.php(35): App\Domain\Releases\ReleaseWriter->App\Domain\Releases\{closure}(Object(Illuminate\Database\SQLiteConnection))
+#9 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\DatabaseManager.php(491): Illuminate\Database\Connection->transaction(Object(Closure))
+#10 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Support\Facades\Facade.php(363): Illuminate\Database\DatabaseManager->__call('transaction', Array)
+#11 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(132): Illuminate\Support\Facades\Facade::__callStatic('transaction', Array)
+#12 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(142): App\Domain\Releases\ReleaseWriter->update(Object(App\Domain\Releases\Viewer), 1, Array)
+#13 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(55): App\Http\Controllers\Platform\ReleaseController->App\Http\Controllers\Platform\{closure}()
+#14 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(142): App\Http\Controllers\Platform\ReleaseController->answer(Object(Closure), 'Saved')
+#15 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(46): App\Http\Controllers\Platform\ReleaseController->update(Object(Illuminate\Http\Request), 1)
+#16 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Route.php(265): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\Platform\ReleaseController), 'update')
+#17 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Route.php(211): Illuminate\Routing\Route->runController()
+#18 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(822): Illuminate\Routing\Route->run()
+#19 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Routing\Router->Illuminate\Routing\{closure}(Object(Illuminate\Http\Request))
+#20 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequirePlatformOwner.php(68): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#21 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequirePlatformOwner->handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiContextHydrator.php(42): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#23 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiContextHydrator->handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiRateLimit.php(54): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiRateLimit->handle(Object(Illuminate\Http\Request), Object(Closure), 'platform')
+#26 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiAuth.php(57): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiAuth->handle(Object(Illuminate\Http\Request), Object(Closure))
+#28 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\CustomFieldsGuard.php(56): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\CustomFieldsGuard->handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\MirrorCrmAssignments.php(56): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\MirrorCrmAssignments->handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequireTwoFactorEnrolment->handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\TouchTokenActivity.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#35 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\TouchTokenActivity->handle(Object(Illuminate\Http\Request), Object(Closure))
+#36 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#37 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#38 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#39 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#40 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router->runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#41 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router->runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#42 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router->dispatchToRoute(Object(Illuminate\Http\Request))
+#43 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router->dispatch(Object(Illuminate\Http\Request))
+#44 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel->Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#45 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AuditChangeFloor.php(24): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#46 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AuditChangeFloor->handle(Object(Illuminate\Http\Request), Object(Closure))
+#47 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\EnforceMenuRights.php(36): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#48 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMenuRights->handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#50 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull->handle(Object(Illuminate\Http\Request), Object(Closure))
+#52 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#53 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#54 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#56 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize->handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#58 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance->handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#60 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors->handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#62 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies->handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#64 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks->handle(Object(Illuminate\Http\Request), Object(Closure))
+#65 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#66 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding->handle(Object(Illuminate\Http\Request), Object(Closure))
+#67 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\LimitSimulationBody.php(35): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#68 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\LimitSimulationBody->handle(Object(Illuminate\Http\Request), Object(Closure))
+#69 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#70 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#71 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel->sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#72 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel->handle(Object(Illuminate\Http\Request))
+#73 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(573): Illuminate\Foundation\Testing\TestCase->call('PUT', '/api/platform/r...', Array, Array, Array, Array, '{"rev":1,"versi...')
+#74 C:\Users\MILAN\Downloads\hp_erp\tests\Support\BuildsReleasesWorld.php(265): Illuminate\Foundation\Testing\TestCase->json('PUT', '/api/platform/r...', Array)
+#75 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php(47): Tests\Feature\Releases\ReleaseWriteEchoTest->releases('PUT', '/1', Array, Array)
+#76 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php(385): Tests\Feature\Releases\ReleaseWriteEchoTest->save(1, 1, Array)
+#77 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(1667): Tests\Feature\Releases\ReleaseWriteEchoTest->test_a_version_taken_between_the_check_and_the_write_of_a_save_is_the_same_plain_refusal_as_one_that_was_already_taken()
+#78 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#79 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#80 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(Tests\Feature\Releases\ReleaseWriteEchoTest))
+#81 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#82 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#83 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#84 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#85 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#86 {main}
+
+Next Illuminate\Database\UniqueConstraintViolationException: SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: g2g_releases.version (Connection: sqlite, Database: :memory:, SQL: update "g2g_releases" set "version" = 1.5.0, "ver_major" = 1, "ver_minor" = 5, "ver_patch" = 0, "title" = Renamed, "rev" = 2, "updated_at" = 2026-12-23 10:00:00, "updated_by" = 1 where "id" = 1 and "rev" = 1) in C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+Stack trace:
+#0 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection->runQueryCallback('update "g2g_rel...', Array, Object(Closure))
+#1 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(597): Illuminate\Database\Connection->run('update "g2g_rel...', Array, Object(Closure))
+#2 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php(549): Illuminate\Database\Connection->affectingStatement('update "g2g_rel...', Array)
+#3 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4234): Illuminate\Database\Connection->update('update "g2g_rel...', Array)
+#4 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(723): Illuminate\Database\Query\Builder->update(Object(Illuminate\Support\Collection))
+#5 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(187): App\Domain\Releases\ReleaseWriter->saveRelease(1, 1, Array)
+#6 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Concerns\ManagesTransactions.php(35): App\Domain\Releases\ReleaseWriter->App\Domain\Releases\{closure}(Object(Illuminate\Database\SQLiteConnection))
+#7 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\DatabaseManager.php(491): Illuminate\Database\Connection->transaction(Object(Closure))
+#8 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Support\Facades\Facade.php(363): Illuminate\Database\DatabaseManager->__call('transaction', Array)
+#9 C:\Users\MILAN\Downloads\hp_erp\app\Domain\Releases\ReleaseWriter.php(132): Illuminate\Support\Facades\Facade::__callStatic('transaction', Array)
+#10 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(142): App\Domain\Releases\ReleaseWriter->update(Object(App\Domain\Releases\Viewer), 1, Array)
+#11 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(55): App\Http\Controllers\Platform\ReleaseController->App\Http\Controllers\Platform\{closure}()
+#12 C:\Users\MILAN\Downloads\hp_erp\app\Http\Controllers\Platform\ReleaseController.php(142): App\Http\Controllers\Platform\ReleaseController->answer(Object(Closure), 'Saved')
+#13 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(46): App\Http\Controllers\Platform\ReleaseController->update(Object(Illuminate\Http\Request), 1)
+#14 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Route.php(265): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\Platform\ReleaseController), 'update')
+#15 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Route.php(211): Illuminate\Routing\Route->runController()
+#16 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(822): Illuminate\Routing\Route->run()
+#17 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Routing\Router->Illuminate\Routing\{closure}(Object(Illuminate\Http\Request))
+#18 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequirePlatformOwner.php(68): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#19 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequirePlatformOwner->handle(Object(Illuminate\Http\Request), Object(Closure))
+#20 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiContextHydrator.php(42): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#21 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiContextHydrator->handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiRateLimit.php(54): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#23 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiRateLimit->handle(Object(Illuminate\Http\Request), Object(Closure), 'platform')
+#24 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AiAuth.php(57): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AiAuth->handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\CustomFieldsGuard.php(56): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\CustomFieldsGuard->handle(Object(Illuminate\Http\Request), Object(Closure))
+#28 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\MirrorCrmAssignments.php(56): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\MirrorCrmAssignments->handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\RequireTwoFactorEnrolment.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\RequireTwoFactorEnrolment->handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\TouchTokenActivity.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\TouchTokenActivity->handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#35 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#36 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#37 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#38 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router->runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#39 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router->runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#40 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router->dispatchToRoute(Object(Illuminate\Http\Request))
+#41 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router->dispatch(Object(Illuminate\Http\Request))
+#42 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel->Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#43 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\AuditChangeFloor.php(24): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#44 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\AuditChangeFloor->handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\EnforceMenuRights.php(36): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#46 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMenuRights->handle(Object(Illuminate\Http\Request), Object(Closure))
+#47 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#48 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull->handle(Object(Illuminate\Http\Request), Object(Closure))
+#50 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#51 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#52 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#54 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize->handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#56 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance->handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(74): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#58 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors->handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#60 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies->handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#62 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks->handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#64 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding->handle(Object(Illuminate\Http\Request), Object(Closure))
+#65 C:\Users\MILAN\Downloads\hp_erp\app\Http\Middleware\LimitSimulationBody.php(35): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#66 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\LimitSimulationBody->handle(Object(Illuminate\Http\Request), Object(Closure))
+#67 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline->Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#68 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#69 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel->sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#70 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel->handle(Object(Illuminate\Http\Request))
+#71 C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(573): Illuminate\Foundation\Testing\TestCase->call('PUT', '/api/platform/r...', Array, Array, Array, Array, '{"rev":1,"versi...')
+#72 C:\Users\MILAN\Downloads\hp_erp\tests\Support\BuildsReleasesWorld.php(265): Illuminate\Foundation\Testing\TestCase->json('PUT', '/api/platform/r...', Array)
+#73 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php(47): Tests\Feature\Releases\ReleaseWriteEchoTest->releases('PUT', '/1', Array, Array)
+#74 C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php(385): Tests\Feature\Releases\ReleaseWriteEchoTest->save(1, 1, Array)
+#75 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(1667): Tests\Feature\Releases\ReleaseWriteEchoTest->test_a_version_taken_between_the_check_and_the_write_of_a_save_is_the_same_plain_refusal_as_one_that_was_already_taken()
+#76 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#77 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#78 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(Tests\Feature\Releases\ReleaseWriteEchoTest))
+#79 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#80 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#81 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#82 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#83 C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#84 {main}
+
+----------------------------------------------------------------------------------
+
+SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: g2g_releases.version (Connection: sqlite, Database: :memory:, SQL: update "g2g_releases" set "version" = 1.5.0, "ver_major" = 1, "ver_minor" = 5, "ver_patch" = 0, "title" = Renamed, "rev" = 2, "updated_at" = 2026-12-23 10:00:00, "updated_by" = 1 where "id" = 1 and "rev" = 1)
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php:388
+
+12) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a zero width space" ('​')
+Failed asserting that '​' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+13) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "several of them" ('​​​')
+Failed asserting that '​​​' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+14) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a byte order mark" ('﻿')
+Failed asserting that '﻿' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+15) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "direction marks" ('‎‏')
+Failed asserting that '‎‏' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+16) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "embeddings and overrides" ('‪‫‬‭‮')
+Failed asserting that '‪‫‬‭‮' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+17) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a word joiner and the invisible operators" ('⁠⁡⁢⁣⁤')
+Failed asserting that '⁠⁡⁢⁣⁤' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+18) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "isolates and the old formatting marks" ('⁦⁧⁨⁩⁪⁯')
+Failed asserting that '⁦⁧⁨⁩⁪⁯' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+19) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "line and paragraph separators" ('  ')
+Failed asserting that '  ' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+20) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "only the joiners" ('‍‌')
+Failed asserting that '‍‌' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+21) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a no-break space and an ideographic space" (' 　')
+Failed asserting that ' 　' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+22) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a soft hyphen" ('­')
+Failed asserting that '­' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+23) Tests\Unit\Releases\ReleaseInputTest::test_text_that_prints_nothing_is_nothing_given_whether_the_field_is_one_line_or_many with data set "a mix with ordinary spaces" (' ​ ﻿	‍ ')
+Failed asserting that '​ ﻿ ‍' is null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:102
+
+24) Tests\Unit\Releases\ReleaseInputTest::test_the_characters_that_print_nothing_are_taken_out_of_text_that_has_words_and_the_joiners_stay
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Leave and attendance'
++'Leave​ and﻿ attendance‎‏'
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:115
+
+25) Tests\Unit\Releases\ReleaseInputTest::test_the_length_of_a_text_is_what_is_left_after_the_characters_that_print_nothing_are_taken_out
+Failed asserting that null is identical to 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Releases\ReleaseInputTest.php:142
+
+FAILURES!
+Tests: 28, Assertions: 209, Failures: 25.
+exit=1

@@ -1,0 +1,17 @@
+KILLED    0 tellAudit hands nothing at all
+KILLED    1 the numbers are dropped, only the phrase is handed
+KILLED    2 the recruiter is never named
+KILLED    3 removal is worded as an assignment
+KILLED    4 the skipped count is always 0
+KILLED    5 the candidate count is the number asked for, not the number changed
+KILLED    6 one candidate is said in the plural
+KILLED    7 the tag names leak into the phrase
+KILLED    8 the tags to remove are left out of the phrase
+KILLED    9 one tag is said in the plural
+KILLED    10 the subject is no longer cleaned of addresses
+KILLED    11 the message body leaks into the phrase
+KILLED    12 the not-tried clause is dropped
+KILLED    13 a closed gate still hands counts
+KILLED    14 a closed gate is worded as if it had sent
+KILLED    15 a recipient is added to the handed facts
+survivors or uncompilable: 0 | file restored byte for byte

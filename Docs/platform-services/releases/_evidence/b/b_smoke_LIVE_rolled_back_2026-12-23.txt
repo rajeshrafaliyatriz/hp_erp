@@ -1,0 +1,40 @@
+connection: live | server 10.1.48-MariaDB | sql_mode NO_ENGINE_SUBSTITUTION
+PASS  the version 0.0.7 is free on dev
+PASS  user 28 is a platform owner of organisation 6
+PASS  found an ordinary user whose profile may view HRIT (user 585, organisation 17)
+PASS  found an ordinary user whose profile may not (user 922, organisation 25)
+PASS  create: a draft, rev 1, nobody published it
+PASS  save: 4 changes and 2 documents, in order, addresses made from the titles
+PASS  save: the label of a module comes from the menu row
+PASS  save: refs normalised
+PASS  a module that is switched off (Reports) cannot be picked: {"items.0.module_link":["Choose a module from the list"]}
+PASS  a stale rev is refused (409), nothing written
+PASS  publish: the server set the moment, the person and the version is current
+PASS  owner sees 4 lines and refs; counts {"new":1,"improved":1,"fixed":1,"security":1,"deprecated":0,"removed":0}
+PASS  a user whose profile may view HRIT sees the HRIT line: ["Everyone sees this","Smokeword in the HRIT module","Platform-wide"]
+PASS  a user whose profile may not view HRIT does not: ["Everyone sees this","Platform-wide"]
+PASS  readers get no refs, no rev
+PASS  counts and admin actions follow the lines each reader sees
+PASS  documents: the HRIT guide is listed to the HRIT user only
+PASS  a document of a module the reader cannot open is not found (404)
+PASS  the document, with the one before it
+PASS  summary: current is the highest published one (0.0.7), modules ["HRIT Management","Platform services"]
+PASS  list: every status for an owner, newest first within a status (1 releases)
+PASS  search "Smokeword": 2 result(s)
+PASS  search "smokeword": 2 result(s)
+PASS  search "50%": 1 result(s)
+PASS  search "_time": 1 result(s)
+PASS  search "50% of the _time": 1 result(s)
+PASS  search "50% of" does not behave as a pattern: "5_ of" finds nothing
+PASS  search: the HRIT line is not found by the user who may not read HRIT (the platform-wide General guide, which also says the word, is): ["doc:General guide"]
+PASS  search: an attack string is just words
+PASS  withdrawn: hidden from readers (404), still there for an owner
+PASS  restore: first publication kept, withdrawal cleared, marked revised
+PASS  a save of a published release: revised
+PASS  audit rows written in the same transaction: releases.created, releases.updated, releases.scheduled, releases.unscheduled, releases.published, releases.withdrawn, releases.restored, releases.revised
+PASS  every audit row is under the actor's own organisation (6)
+PASS  a published release cannot be deleted: Only a draft can be deleted. Withdraw a published release instead
+PASS  a draft can be deleted
+PASS  ROLLED BACK: releases, changes, documents and audit rows are as they were ([0,0,0,3473] then [0,0,0,3473])
+
+RESULT: all checks passed

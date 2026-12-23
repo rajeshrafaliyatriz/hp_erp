@@ -1,0 +1,57 @@
+[C2-a] guard: the points of the cycles are looked up for the whole page in one query (not once per row)
+    result: KILLED (a test failed); Tests: 13, Assertions: 118, Failures: 1.; 18s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_list_looks_the_points_up_once_not_once_per_row
+[C2-b] guard: a row with no cycle to look up is rated on five points
+    result: KILLED (a test failed); Tests: 13, Assertions: 119, Failures: 1.; 22s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_cycle_that_has_no_scale_is_rated_on_five_points
+[C2-c] guard: can_self_review needs the self-review stage
+    result: KILLED (a test failed); Tests: 13, Assertions: 116, Failures: 3.; 16s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_self_review_may_be_written_only_on_the_row_that_is_at_the_self_review_stage
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_hr_reads_the_whole_list_and_is_offered_only_their_own_self_review
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_sidebar_carries_the_same_two_keys
+[C2-d] guard: can_self_review needs the caller to be the person the review is about
+    result: KILLED (a test failed); Tests: 13, Assertions: 108, Failures: 3.; 10s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_hr_reads_the_whole_list_and_is_offered_only_their_own_self_review
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_people_manager_and_an_auditor_are_offered_their_own_self_review_too
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_manager_reading_the_sidebar_of_a_report_gets_the_scale_and_no_offer
+[C2-e] guard: the sidebar (show) carries the two keys
+    result: KILLED (a test failed); Tests: 13, Assertions: 102, Errors: 3, Failures: 2.; 7s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_people_manager_and_an_auditor_are_offered_their_own_self_review_too
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_sidebar_carries_the_same_two_keys
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_manager_reading_the_sidebar_of_a_report_gets_the_scale_and_no_offer
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_every_key_the_row_had_is_still_there_and_exactly_two_are_new
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_real_routes_carry_the_two_keys
+[C2-f] guard: the list (index) carries the two keys
+    result: KILLED (a test failed); Tests: 13, Assertions: 80, Errors: 7, Failures: 3.; 7s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_each_row_of_the_list_carries_the_points_of_its_own_cycle
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_cycle_that_has_no_scale_is_rated_on_five_points
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_self_review_may_be_written_only_on_the_row_that_is_at_the_self_review_stage
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_two_new_keys_have_the_types_the_screen_reads
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_hr_reads_the_whole_list_and_is_offered_only_their_own_self_review
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_colleague_learns_nothing_and_the_list_of_an_employee_is_their_own
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_values_a_review_holds_back_are_still_held_back_and_the_new_keys_say_nothing_about_them
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_list_looks_the_points_up_once_not_once_per_row
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_every_key_the_row_had_is_still_there_and_exactly_two_are_new
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_real_routes_carry_the_two_keys
+[C2-g] guard: exactly two keys are added (a third key is refused)
+    result: KILLED (a test failed); Tests: 13, Assertions: 116, Failures: 1.; 13s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_every_key_the_row_had_is_still_there_and_exactly_two_are_new
+[C2-h] guard: rating_scale is a number, not text
+    result: KILLED (a test failed); Tests: 13, Assertions: 95, Failures: 7.; 13s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_each_row_of_the_list_carries_the_points_of_its_own_cycle
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_cycle_that_has_no_scale_is_rated_on_five_points
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_two_new_keys_have_the_types_the_screen_reads
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_sidebar_carries_the_same_two_keys
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_manager_reading_the_sidebar_of_a_report_gets_the_scale_and_no_offer
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_values_a_review_holds_back_are_still_held_back_and_the_new_keys_say_nothing_about_them
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_real_routes_carry_the_two_keys
+[C2-i] guard: can_self_review is a yes/no, not a number
+    result: KILLED (a test failed); Tests: 13, Assertions: 98, Failures: 8.; 9s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_self_review_may_be_written_only_on_the_row_that_is_at_the_self_review_stage
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_two_new_keys_have_the_types_the_screen_reads
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_hr_reads_the_whole_list_and_is_offered_only_their_own_self_review
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_people_manager_and_an_auditor_are_offered_their_own_self_review_too
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_a_colleague_learns_nothing_and_the_list_of_an_employee_is_their_own
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_sidebar_carries_the_same_two_keys
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_manager_reading_the_sidebar_of_a_report_gets_the_scale_and_no_offer
+    failing: Tests\Feature\Performance\ReviewRowSelfReviewFieldsTest::test_the_real_routes_carry_the_two_keys

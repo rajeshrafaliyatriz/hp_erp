@@ -60,6 +60,13 @@ $offerFields = [
     'status' => ['label' => 'Status', 'type' => 'status'],
 ];
 
+// Offer letter templates (Administration > Templates, 22 Dec 2026), typed events added 23 Dec 2026 (docs/talent-management/AUDIT-EVENTS-FOR-NEW-ROUTES.md).
+// `status` is a NUMBER on `talent_offer_templates` (1 = offered in the picker, 0 = archived). `html_content` is the letter text (kept as safe HTML): the log says THAT it changed and never what it
+// said, not a word of the HTML. `changed_only` is stated here because no name-based rule of config('audit.classify') catches this column.
+$template = ['module' => 'recruitment', 'sub_module' => 'Offer templates', 'tier' => 'business', 'subject' => 'offer_template'];
+$templateStatus = ['label' => 'Status', 'type' => 'status', 'map' => [1 => 'Active', 0 => 'Archived']];
+$templateLetter = ['label' => 'Letter text', 'class' => 'changed_only'];
+
 return [
     // ---- job postings (requisitions) -------------------------------------------------------------------------------------------------------------------------------------
     'recruitment.job_posting_created' => $posting + ['label' => 'Job posting created', 'summary' => '{actor} created the job posting {subject}', 'fields' => $postingFields],
@@ -114,4 +121,31 @@ return [
         'is_active' => ['label' => 'Active', 'type' => 'bool'],
     ]],
     'recruitment.blueprint_deleted' => $blueprint + ['label' => 'Assessment blueprint deleted', 'changes' => false, 'summary' => '{actor} deleted the assessment blueprint {subject}'],
+
+    // ---- bulk actions on candidates (the selection bar of the Recruitment screen, 22 Dec 2026) -----------------------------------------------------------------------------------
+    // A bulk request holds a LIST of candidate ids: there is no single record to read, so the event says who did it and when. The floor reads nothing of the request and, of the answer, only what it
+    // reads for every route (the id of a NEW record; the words `replayed` and `removed 0`), so no candidate, tag, message text or address can reach the log. WHAT A CONTROLLER MAY ADD: one plain
+    // phrase, handed to the floor with `$request->attributes->set('audit.floor.with', ['detail' => ...])`,
+    // for example `(subject "Interview invitation": 3 sent, 1 not sent, 0 failed)`. The sentences below read it and say nothing more when it is not handed (no controller hands it today).
+    // The e-mail sentence says "asked for an e-mail to be sent", not "sent": whether a mail goes out depends on the organisation's mail gate and on the mail server, and the floor cannot see
+    // that (the same rule as `talent.assessment_invited`). The recruiter sentence says "changed", because the same route also takes a recruiter away.
+    'recruitment.applications_recruiter_assigned' => $application + ['label' => 'Recruiter changed in bulk', 'changes' => false, 'summary' => '{actor} changed the recruiter of several candidates at once {with:detail}'],
+    'recruitment.applications_tags_changed' => $application + ['label' => 'Tags changed in bulk', 'changes' => false, 'summary' => '{actor} changed the tags of several candidates at once {with:detail}'],
+    'recruitment.applications_bulk_emailed' => $application + ['label' => 'Bulk e-mail to candidates', 'changes' => false, 'summary' => '{actor} asked for an e-mail to be sent to several candidates at once {with:detail}'],
+
+    // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
+    // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is
+    // already archived, changes nothing the floor tracks and so writes nothing. The order in the list is tracked so that a change of ONLY the order is not lost.
+    'recruitment.offer_template_created' => $template + ['label' => 'Offer letter template created', 'summary' => '{actor} created the offer letter template {subject}', 'fields' => [
+        'title' => ['label' => 'Title'],
+        'status' => $templateStatus,
+        'html_content' => $templateLetter,
+    ]],
+    'recruitment.offer_template_updated' => $template + ['label' => 'Offer letter template changed', 'summary' => '{actor} changed the offer letter template {subject}', 'fields' => [
+        'title' => ['label' => 'Title'],
+        'html_content' => $templateLetter,
+        'sort_order' => ['label' => 'Order in the list', 'type' => 'number'],
+    ]],
+    'recruitment.offer_template_archived' => $template + ['label' => 'Offer letter template archived', 'summary' => '{actor} archived the offer letter template {subject}', 'fields' => ['status' => $templateStatus]],
+    'recruitment.offer_template_restored' => $template + ['label' => 'Offer letter template restored', 'summary' => '{actor} restored the offer letter template {subject}', 'fields' => ['status' => $templateStatus]],
 ];

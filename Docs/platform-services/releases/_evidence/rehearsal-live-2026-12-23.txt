@@ -1,0 +1,93 @@
+connection: live
+server: 10.1.48-MariaDB
+sql_mode: NO_ENGINE_SUBSTITUTION
+explicit_defaults_for_timestamp: 0
+PASS  the migration is not recorded on this database yet
+PASS  no real g2g_release* table exists yet
+PASS  no leftover zz_probe_rel_* table exists
+PASS  three CREATE TABLE statements were captured from up()
+PASS  the three scratch tables were created from the migration statements
+---- zz_probe_rel_releases
+CREATE TABLE `zz_probe_rel_releases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `version` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ver_major` int(10) unsigned NOT NULL,
+  `ver_minor` int(10) unsigned NOT NULL,
+  `ver_patch` int(10) unsigned NOT NULL,
+  `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `release_date` date DEFAULT NULL,
+  `published_at` datetime DEFAULT NULL,
+  `published_by` bigint(20) unsigned DEFAULT NULL,
+  `revised_at` datetime DEFAULT NULL,
+  `revised_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdraw_reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rev` int(10) unsigned NOT NULL DEFAULT '1',
+  `source` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_rel_version_uq` (`version`),
+  KEY `g2g_rel_status_ver_idx` (`status`,`ver_major`,`ver_minor`,`ver_patch`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PASS  zz_probe_rel_releases: InnoDB, utf8mb4, utf8mb4_unicode_ci
+PASS  zz_probe_rel_releases: no TIMESTAMP, no JSON, no foreign key
+PASS  zz_probe_rel_releases: no sub_institute_id column (a release is above the organisations)
+---- zz_probe_rel_items
+CREATE TABLE `zz_probe_rel_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `release_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `module_link` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `module_label` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `detail` varchar(600) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `admin_action` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `refs` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_relitem_rel_idx` (`release_id`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PASS  zz_probe_rel_items: InnoDB, utf8mb4, utf8mb4_unicode_ci
+PASS  zz_probe_rel_items: no TIMESTAMP, no JSON, no foreign key
+PASS  zz_probe_rel_items: no sub_institute_id column (a release is above the organisations)
+---- zz_probe_rel_docs
+CREATE TABLE `zz_probe_rel_docs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `release_id` bigint(20) unsigned NOT NULL,
+  `slug` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `module_link` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `module_label` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `body` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_reldoc_slug_uq` (`release_id`,`slug`),
+  KEY `g2g_reldoc_rel_idx` (`release_id`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PASS  zz_probe_rel_docs: InnoDB, utf8mb4, utf8mb4_unicode_ci
+PASS  zz_probe_rel_docs: no TIMESTAMP, no JSON, no foreign key
+PASS  zz_probe_rel_docs: no sub_institute_id column (a release is above the organisations)
+PASS  Gujarati and a 4-byte character survive the round trip
+PASS  defaults: status draft, rev 1, source manual, nothing published
+PASS  a 300 KB document body round-trips in LONGTEXT
+PASS  version is unique
+PASS  slug is unique within a release
+PASS  the same slug is allowed in another release
+PASS  LIKE ... ESCAPE '!' with Gujarati text runs
+PASS  ORDER BY CASE ... DESC runs
+PASS  GROUP BY counts run
+PASS  SELECT ... FOR UPDATE and UPDATE ... WHERE rev = ? run
+PASS  the scratch tables are gone
+REHEARSAL PASSED

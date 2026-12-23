@@ -1,0 +1,8 @@
+releases:import - DRY RUN (nothing is written) on connection mysql, 2 release(s) in the file
+  would create  0.0.7: published, 2 change(s), 1 document(s)
+  REFUSED   0.0.8
+              items.0.kind: Choose what kind of change this is
+              items.1.module_link: Choose a module from the list
+              items.1.refs: Write pull request numbers like hp_erp#677 or g2gv0#472, separated by spaces
+1 would be created, 0 kept as they are, 1 refused.
+Nothing was written. Add --apply --as=<platform owner's user id> to write.

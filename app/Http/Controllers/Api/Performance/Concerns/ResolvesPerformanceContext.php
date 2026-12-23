@@ -134,6 +134,172 @@ trait ResolvesPerformanceContext
     }
 
     /**
+     * Is this record the caller's OWN, and is the caller one of the people who do NOT keep every key of their own records?
+     *
+     * The one question behind three rules of this module: a person who is not HR_ELEVATED does not write the manager's side of their own review, does not rate or delete their own goals, and
+     * writes their own part of a review only while it is at the self-review stage. HR, executives and auditors keep every key of their own records (they key paper forms, and every write is
+     * logged field by field). `$ownerId` is the person the record is about (`user_id` of a review or of a goal); an unknown caller owns nothing.
+     */
+    protected function performanceIsOwnRecordOfNonHr(array $context, $ownerId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        return $callerId > 0
+            && (int) $ownerId === $callerId
+            && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+    }
+
+    /**
+     * The fields of a review that are still being decided ABOUT the person it is about: the manager's rating and comments, the calibrated, the potential and the overall rating (and the
+     * words that go with them), and when the review was calibrated. Their own rating and comments are not in the list: those are theirs.
+     *
+     * One list, used by every serializer that sends review fields (the row, the review history, the activity feed's changes, the goals of the review), so a field cannot be held back on one
+     * screen and sent on another (cold review, 23 Dec 2026).
+     */
+    protected const HELD_BACK_REVIEW_FIELDS = [
+        'manager_rating', 'calibrated_rating', 'overall_rating', 'overall_rating_label',
+        'potential_rating', 'potential_rating_label', 'manager_comments', 'calibrated_label',
+    ];
+
+    /** The statuses at which a row of each kind is decided, and so is read by the person it is about. A draft, a proposal waiting for approval and a rejected one are not. */
+    protected const DECIDED_STATUSES = [
+        'appraisal'    => ['approved'],
+        'compensation' => ['approved'],
+        'bonus'        => ['approved', 'paid'],
+    ];
+
+    /**
+     * Does the caller read what is still being decided about THEM only once it is decided?
+     *
+     * Everybody does, except the people who read the organisation's people records (administrator, HR, executive, auditor): they read every row and every rating, their own included.
+     * A reporting manager or a department head reads their TEAM's rows in full, but waits like anybody else for their OWN review, pay revision, bonus and appraisal.
+     */
+    protected function performanceWaitsForDecision(array $context): bool
+    {
+        return (int) ($context['user_id'] ?? 0) > 0
+            && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+    }
+
+    /**
+     * Are the ratings and comments of THIS review held back from this caller?
+     *
+     * Yes when the caller is the person the review is about, the review is not completed, and the caller is not one of the people who read the whole organisation. Nobody else is held
+     * back: a manager reading a report's review, a colleague named as its manager, HR. Nothing is held back once the review is completed.
+     */
+    protected function reviewIsHeldBack(array $context, int $subjectId, ?string $stage): bool
+    {
+        if ($stage === 'completed' || $subjectId !== (int) ($context['user_id'] ?? 0)) {
+            return false;
+        }
+
+        return $this->performanceWaitsForDecision($context);
+    }
+
+    /**
+     * A review row, or a list item of one, without the fields that are held back. A key the item does not carry is not added.
+     *
+     * @param  array<string, mixed>  $presented
+     * @return array<string, mixed>
+     */
+    protected function withoutHeldBackReviewFields(array $presented): array
+    {
+        foreach (self::HELD_BACK_REVIEW_FIELDS as $key) {
+            if (array_key_exists($key, $presented)) {
+                $presented[$key] = null;
+            }
+        }
+
+        return $presented;
+    }
+
+    /**
+     * The entries of an activity `changes` list that are not about a held-back field.
+     *
+     * @param  array<int, array<string, mixed>>  $changes
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withoutHeldBackChanges(array $changes): array
+    {
+        return array_values(array_filter($changes, fn ($change) => !in_array($change['field'] ?? null, self::HELD_BACK_REVIEW_FIELDS, true)));
+    }
+
+    /**
+     * The ids of the reviews the caller is the subject of that are not completed, so a reader of many rows (the activity feed) knows which of them hold back what. Reviews that were
+     * removed from a cycle are in the list: what they held back stays held back.
+     *
+     * @return array<int, int>
+     */
+    protected function ownUnfinishedReviewIds(array $context, int $tenant): array
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return [];
+        }
+
+        return DB::table('s_performance_reviews')
+            ->where('sub_institute_id', $tenant)
+            ->where('user_id', (int) $context['user_id'])
+            ->where('stage', '<>', 'completed')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * The SQL for "this row of s_performance_reviews is one whose ratings are held back from the caller", for the filter and the sort of a list: a rating filter or a sort that read the
+     * real value of such a row would answer differently depending on a number the caller may not read. Null when nothing is held back from them. The caller's id is a cast integer.
+     */
+    protected function heldBackReviewSql(array $context, string $alias): ?string
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return null;
+        }
+
+        return sprintf("(%s.user_id = %d AND %s.stage <> 'completed')", $alias, (int) $context['user_id'], $alias);
+    }
+
+    /**
+     * Leave out of a query over appraisals, pay revisions or bonuses the rows of the caller that are not decided yet. A row whose owner is somebody else is not touched (a manager who
+     * reads a report's row reads it as it is): only the caller's own undecided rows are left out, and anything counted from this query is counted without them.
+     *
+     * @param  array<int, string>  $decided  the statuses at which a row of this kind is decided (DECIDED_STATUSES)
+     */
+    protected function leaveOutOwnUndecidedRows($query, array $context, string $ownerColumn, string $statusColumn, array $decided): void
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return;
+        }
+
+        $me = (int) $context['user_id'];
+
+        $query->where(function ($rows) use ($me, $ownerColumn, $statusColumn, $decided) {
+            $rows->where($ownerColumn, '<>', $me)->orWhereIn($statusColumn, $decided);
+        });
+    }
+
+    /**
+     * Which of the notes of a review the caller may read. A note carries the visibility its author chose: `all`, `manager`, `hr` or `private`.
+     *
+     * HR, executives and auditors read every note. The person the review is about reads what was written for everybody; the people who may open the review as its manager (the manager
+     * named on it, a reporting manager, a department head) read what was written for everybody and for managers. Whoever wrote a note always reads it. `$prefix` is the table alias of
+     * the query ('n.'), or empty.
+     *
+     * @param  object  $review  the review the notes belong to (user_id is the person it is about)
+     */
+    protected function restrictNotesToWhatCallerMayRead($query, array $context, $review, string $prefix = ''): void
+    {
+        if ($this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+            return;
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+        $readable = $me > 0 && (int) $review->user_id === $me ? ['all'] : ['all', 'manager'];
+
+        $query->where(function ($notes) use ($readable, $me, $prefix) {
+            $notes->whereIn($prefix . 'visibility', $readable)->orWhere($prefix . 'author_id', $me);
+        });
+    }
+
+    /**
      * Narrow a list query to the caller unless they are elevated.
      *
      * For reads that mean something different to an employee than to HR: an

@@ -9,6 +9,7 @@ use App\Http\Controllers\Platform\FieldConfigController;
 use App\Http\Controllers\Platform\OnboardingController;
 use App\Http\Controllers\Platform\ProcessController;
 use App\Http\Controllers\Platform\RegistryController;
+use App\Http\Controllers\Platform\ReleaseController;
 use App\Http\Controllers\Platform\SchedulerController;
 use App\Http\Controllers\Platform\WorkflowController;
 use App\Http\Middleware\AiAuth;
@@ -174,6 +175,34 @@ Route::prefix('api/platform')
             Route::post('/steps/{key}', [OnboardingController::class, 'step']);
             Route::post('/seen', [OnboardingController::class, 'seen']);
             Route::middleware('platformright:/platform-services/onboarding,view')->get('/people', [OnboardingController::class, 'people']);
+        });
+
+        /*
+        | Releases and Version docs (Docs/platform-services/releases/CONTRACT.md section 6).
+        |
+        | READING needs only the token: which releases, which lines and which documents a person sees is decided inside the service, from their own menu rights on each module, so a
+        | route right here would hide releases they are entitled to read. WRITING (and `modules`, which feeds the editor) is for platform owners only: `platform.owner` answers 404 to
+        | everybody else, and the service asks again. Identity is the token's, never the request's.
+        |
+        | Static paths (`summary`, `search`, `modules`) are declared before the version routes, so they are never read as a version; the version routes also carry a pattern
+        | (`1.4.0`), and the write routes a number of at most eighteen digits (a longer one fits no whole number the controller could take: it is no route, a 404, not a server error),
+        | so nothing here can be captured by another route's parameter.
+        */
+        Route::prefix('releases')->group(function () {
+            Route::get('/summary', [ReleaseController::class, 'summary']);
+            Route::get('/search', [ReleaseController::class, 'search']);
+            Route::middleware('platform.owner')->get('/modules', [ReleaseController::class, 'modules']);
+
+            Route::get('/', [ReleaseController::class, 'index']);
+            Route::get('/{version}', [ReleaseController::class, 'show'])->where('version', '[0-9]+\.[0-9]+\.[0-9]+');
+            Route::get('/{version}/docs/{slug}', [ReleaseController::class, 'doc'])->where('version', '[0-9]+\.[0-9]+\.[0-9]+')->where('slug', '[a-z0-9-]+');
+
+            Route::middleware('platform.owner')->group(function () {
+                Route::post('/', [ReleaseController::class, 'store']);
+                Route::put('/{id}', [ReleaseController::class, 'update'])->where('id', '[0-9]{1,18}');
+                Route::post('/{id}/status', [ReleaseController::class, 'status'])->where('id', '[0-9]{1,18}');
+                Route::delete('/{id}', [ReleaseController::class, 'destroy'])->where('id', '[0-9]{1,18}');
+            });
         });
 
         /*

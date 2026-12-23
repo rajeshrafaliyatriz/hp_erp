@@ -1,0 +1,151 @@
+// TEMPORARY driver, copied from the evidence folder next to the test kit so that the loader resolves the product's aliases. Deleted right after it runs.
+import fs from 'node:fs'
+import path from 'node:path'
+import { disposeAll } from '../scaffolds/dom-test-kit'
+import * as kit from './test-kit'
+import * as fx from './fixtures'
+
+const ROOT = 'C:/Users/MILAN/Downloads/g2gv0'
+const OUT = 'C:/Users/MILAN/Downloads/hp_erp/Docs/platform-services/releases/_evidence/f'
+const kitModule = { disposeAll }
+
+async function main() {
+const { compile } = await import('tailwindcss')
+// 1. The product's stylesheet, compiled for the classes the screen uses.
+const globals = fs.readFileSync(`${ROOT}/app/globals.css`, 'utf8')
+const compiler = await compile(globals, {
+  base: `${ROOT}/app`,
+  loadStylesheet: async (id, base) => {
+    const file = id === 'tailwindcss' ? `${ROOT}/node_modules/tailwindcss/index.css`
+      : id === 'tw-animate-css' ? `${ROOT}/node_modules/tw-animate-css/dist/tw-animate.css`
+        : id === 'shadcn/tailwind.css' ? `${ROOT}/node_modules/shadcn/dist/tailwind.css`
+          : path.resolve(base, id)
+    return { path: file, base: path.dirname(file), content: fs.readFileSync(file, 'utf8') }
+  },
+})
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(tsx|ts)$/.test(e.name) ? [path.join(dir, e.name)] : []))
+const candidates = new Set()
+for (const file of [...walk(`${ROOT}/components/domain/releases`), ...walk(`${ROOT}/components/ui`), ...walk(`${ROOT}/components/shared/scaffolds`)]) {
+  for (const token of fs.readFileSync(file, 'utf8').match(/[^\s"'`{}]+/g) ?? []) candidates.add(token)
+}
+const css = compiler.build([...candidates])
+
+// 2. The screen, in its states.
+
+const { MODULE } = fx as any
+const LINES = [
+  fx.line('new', 'Release notes and version docs in Platform services', { module_link: MODULE.platform.link, module_label: 'Platform services', detail: 'Anyone signed in can read what changed in each version. Platform owners write and publish them.', admin_action: 'Tell your team where to find the notes', refs: 'hp_erp#677 g2gv0#472' }),
+  fx.line('new', 'Search across every version', { module_link: MODULE.platform.link, module_label: 'Platform services' }),
+  fx.line('improved', 'The task list opens faster on a long list', { module_link: MODULE.tasks.link, module_label: 'Task management', detail: 'Lists of more than 500 tasks no longer wait for every row before showing the first page.' }),
+  fx.line('improved', 'Leave requests show who approves them', { module_link: MODULE.hrms.link, module_label: 'HRMS' }),
+  fx.line('fixed', 'Leave balance no longer goes below zero', { module_link: MODULE.hrms.link, module_label: 'HRMS', detail: 'A request that was approved twice used to take the balance negative.' }),
+  fx.line('fixed', 'Quotes keep their discount when copied', { module_link: MODULE.crm.link, module_label: 'Sales and marketing', admin_action: 'Check quotes copied before 20 December' }),
+  fx.line('security', 'Sessions now end after a week of no use'),
+  fx.line('deprecated', 'The old calendar view in HRMS', { module_link: MODULE.hrms.link, module_label: 'HRMS', detail: 'It will be removed in the next minor version. Use the new calendar.' }),
+]
+const DOCS = [fx.docIndex('how-releases-work', 'How releases work'), fx.docIndex('leave', 'Apply for leave', { module_link: MODULE.hrms.link, module_label: 'HRMS' }), fx.docIndex('tasks', 'Create a task', { module_link: MODULE.tasks.link, module_label: 'Task management' })]
+const HOW = [
+  '# How releases work', '',
+  'A release is **one numbered version** of the product. It lists what changed, for which modules, and whether an administrator has to do something. Anyone who is signed in can read the releases they are allowed to see.', '',
+  '## Who can publish', '',
+  'Only platform owners can write and publish a release. Everyone else reads.', '',
+  '## The four states', '',
+  '- **Draft**: only platform owners can see it',
+  '- **Upcoming**: planned for a date, visible to everyone',
+  '- **Published**: visible to everyone',
+  '- **Withdrawn**: taken back, with a reason', '',
+  '## How versions are numbered', '',
+  '| Part | Changes when | Example |', '|---|---|---|',
+  '| Major | the product changes in a way people must relearn | 2.0.0 |',
+  '| Minor | a new feature is added | 1.1.0 |',
+  '| Patch | a fix is made | 1.0.1 |', '',
+  '> A version is never reused. A mistake is fixed in the next version.', '',
+  '### Reading a release', '',
+  'Start with **Release notes**. A line that says *Administrators* needs somebody to act.', '',
+  '    1.2.0  Releases and docs  23 Dec', '',
+  '---', '',
+  'See [the audit log](/platform-services/audit-log) for who published what.', '',
+].join('\n')
+const ROWS = [
+  fx.release('1.3.0', { id: 13, title: 'Payroll runs', status: 'upcoming', release_date: '2027-01-12', published_at: null }),
+  fx.release('1.2.0', { id: 12, is_current: true, title: 'Releases and docs', release_date: '2026-12-23' }),
+  fx.release('1.1.0', { id: 11, title: 'Leave policies', release_date: '2026-12-01', published_at: '2026-12-01T06:00:00Z' }),
+  fx.release('1.0.0', { id: 10, title: 'The first numbered release', release_date: '2026-11-04', published_at: '2026-11-04T06:00:00Z' }),
+]
+const current = fx.detail('1.2.0', LINES, DOCS, { id: 12, is_current: true, title: 'Releases and docs', summary: 'Anyone signed in can read what changed in each version and which modules it touches. Platform owners write and publish the notes and the docs.', revised_at: '2026-12-24T12:00:00Z' })
+const world = (owner) => ({
+  summary: fx.summary({ viewer: { can_manage: owner }, current: ROWS[1], upcoming: [ROWS[0]], total_published: 3, modules: [MODULE.hrms, MODULE.tasks, MODULE.platform, MODULE.crm] }),
+  list: owner ? [...ROWS, fx.release('1.4.0', { id: 14, title: 'Attendance rules', status: 'draft', release_date: null, published_at: null })] : ROWS,
+  details: { '1.2.0': current },
+  edits: { '1.2.0': fx.detailForEdit('1.2.0', LINES.slice(0, 3), DOCS.map((d) => ({ ...d, body: HOW })), { id: 12, status: 'published', title: 'Releases and docs', is_current: true }) },
+  modules: [MODULE.hrms, MODULE.tasks, MODULE.platform, MODULE.crm],
+  docs: {
+    '1.2.0/how-releases-work': fx.docPage('1.2.0', 'how-releases-work', 'How releases work', HOW, { next: { slug: 'leave', title: 'Apply for leave' } }),
+    '1.2.0/leave': fx.docPage('1.2.0', 'leave', 'Apply for leave', '# Apply for leave\n\nOpen **Leave** and choose a type.', { prev: { slug: 'how-releases-work', title: 'How releases work' }, next: { slug: 'tasks', title: 'Create a task' } }),
+  },
+  search: (q) => ({ query: q, truncated: false, results: [
+    { type: 'line', version: '1.2.0', title: 'Leave balance no longer goes below zero', excerpt: 'A request that was approved twice used to take the balance negative.', module_label: 'HRMS', kind: 'fixed', slug: null },
+    { type: 'doc', version: '1.2.0', title: 'Apply for leave', excerpt: 'Open Leave and choose a type of leave.', module_label: 'HRMS', kind: null, slug: 'leave' },
+    { type: 'line', version: '1.1.0', title: 'Leave policies can differ by department', excerpt: 'Each department can have its own leave year.', module_label: 'HRMS', kind: 'new', slug: null },
+  ] }),
+})
+
+const written = []
+const evidence: string[] = []
+async function capture(name, w, options, act) {
+  await kitModule.disposeAll()
+  const m = await kit.mountReleases(w, options)
+  if (act) await act(m)
+  const doc = m.k.w.document
+  const version = doc.querySelector('select#' + (Array.from(doc.querySelectorAll('label')).find((el) => el.textContent === 'Version')?.getAttribute('for') ?? 'none')) as HTMLSelectElement | null
+  if (version) {
+    const chosen = version.options[version.selectedIndex]
+    evidence.push(`${name}: select.value = ${version.value}; the chosen option reads "${chosen.textContent}"; the markup of the same select, copied as text before the fix below, has selected= on ${version.outerHTML.includes('selected') ? 'an option' : 'no option'}`)
+  }
+  for (const select of Array.from(doc.querySelectorAll('select'))) {
+    for (const option of Array.from(select.options)) {
+      if (option.selected) option.setAttribute('selected', '')
+    }
+  }
+  const body = doc.body.innerHTML.replace('<div id="root"></div>', '')
+  const html = `<!doctype html><html lang="en" class="${options.dark ? 'dark' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif}</style></head><body class="bg-background text-foreground"><div style="padding:24px"><p class="text-sm font-medium text-muted-foreground">Setup and configuration</p><h1 class="mt-1 mb-0 text-2xl font-semibold text-foreground">Releases</h1>${body}</div></body></html>`
+  fs.writeFileSync(`${OUT}/shots/${name}.html`, html)
+  written.push(name)
+  m.restore()
+}
+
+const NOW = new Date(2026, 11, 24, 12)
+await capture('reader-notes', world(false), { now: NOW })
+await capture('reader-docs', world(false), { now: NOW, search: 'tab=docs' })
+await capture('owner-notes', world(true), { now: NOW })
+await capture('owner-editor', world(true), { now: NOW }, async (m) => { await m.press(m.button('Edit')) })
+await capture('reader-notes-dark', world(false), { now: NOW, dark: true })
+await capture('search', world(false), { now: NOW }, async (m) => {
+  await m.press(m.button('Search'))
+  await m.setValue(m.k.one('input[role="combobox"]'), 'leave')
+  await m.settle(4, 150)
+})
+const kinds = ['new', 'improved', 'fixed', 'security'] as const
+const modules = [MODULE.hrms, MODULE.tasks, MODULE.platform, MODULE.crm]
+const thirty = Array.from({ length: 30 }, (_, at) => fx.line(kinds[at % 4], `Change number ${at + 1} of the release, written the way an owner writes a title`, {
+  id: 200 + at, module_link: modules[at % 4].link, module_label: modules[at % 4].label,
+  detail: at % 2 === 0 ? 'A sentence of detail that the folded row keeps behind Details.' : null,
+  admin_action: at % 5 === 0 ? 'Tell your team' : null,
+  refs: at % 3 === 0 ? 'hp_erp#600' : null,
+}))
+const worldThirty = () => ({ ...world(true), edits: { '1.2.0': fx.detailForEdit('1.2.0', thirty, DOCS.map((d) => ({ ...d, body: HOW })), { id: 12, status: 'draft', title: 'Releases and docs' }) } })
+await capture('owner-editor-30', worldThirty(), { now: NOW }, async (m) => { await m.press(m.button('Edit')) })
+await capture('owner-editor-open', world(true), { now: NOW }, async (m) => {
+  await m.press(m.button('Edit'))
+  await m.press(m.k.one('[data-change="1"] button[aria-expanded]'))
+  await m.press(m.k.one('[data-doc-editor="1"] button[aria-expanded]'))
+})
+await capture('empty-reader', { summary: fx.summary(), list: [] }, { now: NOW })
+await capture('unavailable', { summary: kit.failure(404, 'x') }, { now: NOW })
+fs.writeFileSync(`${OUT}/f_select-binding.txt`, evidence.join(String.fromCharCode(10)) + String.fromCharCode(10))
+  console.log('wrote', written.join(', '))
+process.exit(0)
+
+}
+main().catch((error) => { console.error(error); process.exit(1) })

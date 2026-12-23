@@ -902,6 +902,11 @@ class MeDashboardService
             ];
         }
 
+        // What is still being decided ABOUT the person is not told to them until the review is completed: the manager's rating, the overall rating and its words. This card said it at
+        // every stage (cold review of 23 Dec 2026), on the first screen an employee opens, while the Performance module held the same values back. Their OWN rating stays theirs.
+        // The card knows nothing of roles and is the person's own page, so the rule is the same for everybody here; HR reads their own ratings in the Performance module.
+        $held = $r->stage !== 'completed';
+
         return [
             'review' => [
                 'id'      => (int) $r->id,
@@ -909,10 +914,10 @@ class MeDashboardService
                 'status'  => $r->status,
                 // An unrated review carries null, not 0. A review in progress with
                 // no rating yet is the common case, not an outlier.
-                'overall' => $r->overall_rating === null ? null : (float) $r->overall_rating,
-                'label'   => $r->overall_rating_label,
+                'overall' => $held || $r->overall_rating === null ? null : (float) $r->overall_rating,
+                'label'   => $held ? null : $r->overall_rating_label,
                 'self'    => $r->self_rating === null ? null : (float) $r->self_rating,
-                'manager' => $r->manager_rating === null ? null : (float) $r->manager_rating,
+                'manager' => $held || $r->manager_rating === null ? null : (float) $r->manager_rating,
                 'due'     => $r->due_date,
                 'final'   => $r->finalized_at,
             ],

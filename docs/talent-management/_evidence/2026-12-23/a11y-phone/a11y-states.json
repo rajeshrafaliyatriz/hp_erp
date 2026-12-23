@@ -1,0 +1,197 @@
+{
+  "label": "a11y-phone",
+  "viewport": "390x844",
+  "states": [
+    {
+      "name": "admin-templates-list",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 12,
+      "smallTargets": [],
+      "offscreen": [
+        "button \"Integrations\" right=478",
+        "button \"Configuration\" right=618",
+        "button \"Audit & Compliance\" right=745"
+      ],
+      "scopeIs": "main"
+    },
+    {
+      "name": "admin-templates-sheet",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 12,
+      "smallTargets": [],
+      "offscreen": [
+        "input \"INPUT\" right=841",
+        "button \"Numbered list\" right=430",
+        "button \"Divider\" right=502",
+        "textarea \"TEXTAREA\" right=841",
+        "button \"Insert a detail\" right=841"
+      ],
+      "scopeIs": "dialog"
+    },
+    {
+      "name": "admin-candidates-bulk-bar",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 39,
+      "smallTargets": [
+        "input \"Select all candidates on this page\" 20x20",
+        "input \"Select Priya Sharma & O'Neil\" 20x20",
+        "input \"Select Priya Sharma & O'Neil\" 20x20",
+        "input \"Select Priya Sharma & O'Neil\" 21x21",
+        "input \"Select Priya Sharma & O'Neil\" 20x20"
+      ],
+      "offscreen": [
+        "button \"Candidate assessments\" right=534",
+        "button \"Interviews\" right=630",
+        "button \"Offers\" right=698",
+        "button \"Signals\" right=775",
+        "button \"More\" right=453",
+        "button \"Previous page\" right=519",
+        "button \"Page 1\" right=551",
+        "button \"Next page\" right=583"
+      ],
+      "scopeIs": "main"
+    },
+    {
+      "name": "admin-bulk-assign-dialog",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 3,
+      "smallTargets": [
+        "button \"Close\" 16x16"
+      ],
+      "offscreen": [],
+      "scopeIs": "dialog"
+    },
+    {
+      "name": "admin-bulk-assign-confirm",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 2,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "alertdialog"
+    },
+    {
+      "name": "admin-bulk-tag-dialog",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 11,
+      "smallTargets": [
+        "button \"Close\" 16x16"
+      ],
+      "offscreen": [],
+      "scopeIs": "dialog"
+    },
+    {
+      "name": "admin-bulk-email-dialog",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 6,
+      "smallTargets": [
+        "button \"Close\" 16x16"
+      ],
+      "offscreen": [],
+      "scopeIs": "dialog"
+    },
+    {
+      "name": "admin-bulk-email-confirm",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 2,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "alertdialog"
+    },
+    {
+      "name": "emp-my-talent",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 4,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    },
+    {
+      "name": "emp-my-onboarding",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 3,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    },
+    {
+      "name": "emp-my-exit-form",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 5,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    },
+    {
+      "name": "emp-my-exit-confirm",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 2,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "alertdialog"
+    },
+    {
+      "name": "emp-internal-jobs",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 7,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    },
+    {
+      "name": "emp-internal-job-panel",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 2,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "dialog"
+    },
+    {
+      "name": "emp-my-performance",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 3,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    },
+    {
+      "name": "emp-my-compensation",
+      "axe": [],
+      "seriousOrCritical": [],
+      "overflowX": 0,
+      "controls": 3,
+      "smallTargets": [],
+      "offscreen": [],
+      "scopeIs": "main"
+    }
+  ]
+}

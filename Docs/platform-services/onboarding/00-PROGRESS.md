@@ -141,3 +141,13 @@ Order followed (DB-RULES.md "Order for every change" and "Rehearsal"):
 - New organisations: the People right is seeded for the Administrator (issue 7).
 - CI: the 300-second countdown is reset before every test (issue 17); the GitHub run can now run to the end, which also means it will show the failures of OTHER work streams that the cut-off used to hide. Read its F/E list against `main` before blaming a commit.
 - Left on purpose: the setup wizard (owner decision), the 38 px desktop tabs (shared `PageTabs`), the first-time-user test (needs people), deploying the merged code.
+
+
+## 13. K12 design alignment (23 Dec 2026)
+
+- Owner direction: the Onboarding screen should look like the K12 project's onboarding; everything else stays and onboarding must keep working properly.
+- Done: new components `module-cards`, `journey-ribbon`, `journey-finish`, `step-drawer`, `onboarding-ui` in `g2gv0/components/domain/onboarding-guide/`; the journey view, the screen, the People tab and the return bar restyled; the old `step-row`, `step-mark`, `module-list` removed. No backend, API or contract change.
+- Verified: lint clean; TypeScript: no error in these files; 29 real-browser checks incl. axe (see DESIGN-LEDGER.md, section "23 Dec 2026"). Unit tests rewritten for the new layout (see the commit).
+- The earlier direction (quiet checklist) is superseded for what is drawn; the ledger keeps both.
+- Colours: the K12 violet was dropped on the owner's word (23 Dec): the screen uses the product's own blue; the ribbon turns are a deeper navy.
+- Seen on the real backend (real login, admin and Employee accounts, dev database): see DESIGN-LEDGER.md. All 8 journeys fit at 1280 and 1024 px with the real sidebar; the return bar and the way back work on the real Centers screen. Skip / Mark as done / Reopen were not pressed on real data.

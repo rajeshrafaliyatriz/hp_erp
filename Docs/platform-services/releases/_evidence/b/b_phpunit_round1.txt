@@ -1,0 +1,100 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 01:26.594, Memory: 346.00 MB
+
+There were 22 PHPUnit test runner deprecations:
+
+1) Metadata found in doc-comment for method Tests\Unit\GuardableColumnCheckTest::test_every_model_the_research_path_writes_skips_the_column_introspection(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+2) Metadata found in doc-comment for method Tests\Unit\IcpGenericTest::test_a_bad_icp_is_refused_with_a_reason(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+3) Metadata found in doc-comment for method Tests\Unit\IcpPackTest::test_a_must_have_fails_only_on_a_known_fact(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+4) Metadata found in doc-comment for method Tests\Unit\IcpPackTest::test_hard_rules_remove_an_organisation_whatever_else_is_known(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+5) Metadata found in doc-comment for method Tests\Unit\PlainCardTest::test_internal_vocabulary_is_rejected_on_the_face(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+6) Metadata found in doc-comment for method Tests\Unit\ScholarIcpFinalTest::test_a_school_that_meets_the_must_haves_is_a_candidate(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+7) Metadata found in doc-comment for method Tests\Unit\ScholarIcpFinalTest::test_a_school_that_fails_a_known_must_have_is_not_icp(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+8) Metadata found in doc-comment for method Tests\Unit\ScholarIcpFinalTest::test_each_disqualifier_removes_an_organisation(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+9) Metadata found in doc-comment for method Tests\Unit\ScholarIcpFinalTest::test_each_flag_a_person_sets_disqualifies(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+10) Metadata found in doc-comment for method Tests\Unit\ScholarIcpFinalTest::test_one_school_per_priority_band(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+11) Metadata found in doc-comment for method Tests\Unit\SignalsCardRulesTest::test_section_assignment_comes_from_config_thresholds(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+12) Metadata found in doc-comment for method Tests\Unit\SignalsCardRulesTest::test_vague_sell_lines_are_refused(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+13) Metadata found in doc-comment for method Tests\Unit\Signals\EvidenceDepthFetchTest::test_each_failure_keeps_the_snippet_and_is_recorded_by_host_and_type(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+14) Metadata found in doc-comment for method Tests\Unit\Signals\SignalIntelligenceOverhaulTest::test_preflight_aborts_on_anything_else(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+15) Metadata found in doc-comment for method Tests\Unit\Signals\SignalWiringTest::test_effective_values_are_rejected_for_every_other_setup(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+16) Metadata found in doc-comment for method Tests\Unit\Signals\SignalWiringTest::test_socket_framework_env_and_ancillary_backends_are_rejected(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+17) Metadata found in doc-comment for method Tests\Unit\Signals\SourceUrlTest::test_a_link_from_any_platform_or_website_is_accepted_and_named(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+18) Metadata found in doc-comment for method Tests\Unit\Signals\SourceUrlTest::test_a_malformed_or_unsafe_link_is_refused_with_a_reason(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+19) Metadata found in doc-comment for method Tests\Feature\CustomProductApiTest::test_an_opportunity_can_be_added_from_a_link_on_any_platform_without_the_link_being_opened(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+20) Metadata found in doc-comment for method Tests\Feature\CustomProductApiTest::test_a_malformed_or_unsafe_link_is_refused_and_nothing_is_saved(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+21) Metadata found in doc-comment for method Tests\Feature\GtmDealConversionTest::test_the_first_history_row_records_the_stage_and_probability_the_opportunity_was_created_with(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+22) Metadata found in doc-comment for method Tests\Feature\OpportunityDedupTest::test_events_within_seven_days_are_one_and_further_apart_are_two(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
+
+--
+
+There were 3 failures:
+
+1) Tests\Feature\Releases\ReleaseImportTest::test_a_real_run_writes_the_release_its_changes_its_documents_and_the_audit_as_that_owner
+Failed asserting that '2026-12-23T10:00:00Z connection=sqlite as=1 created=1 kept=0 refused=0 failed=0 file=seed.json\r\n
+' matches PCRE pattern "/^2026-12-23T10:00:00Z connection=sqlite as=1 created=1 kept=0 refused=0 failed=0 file=seed\.json$/m".
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseImportTest.php:214
+
+2) Tests\Feature\Releases\ReleaseImportTest::test_status_and_source_are_checked_a_draft_is_the_default_and_an_upcoming_release_needs_a_date
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+     0 => 'upcoming',
+-    1 => 'manual',
++    1 => 'github',
+     2 => null,
+     3 => '2027-02-01',
+ ]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseImportTest.php:352
+
+3) Tests\Feature\Releases\ReleaseWriteEchoTest::test_a_release_created_and_then_read_back_is_what_was_sent_and_a_draft_is_hidden_from_readers
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+     'revised_at' => null,
+     'is_current' => false,
+     'admin_actions' => 0,
++    'docs' => Array &1 [],
+     'rev' => 1,
+     'withdrawn_at' => null,
+     'withdraw_reason' => null,
+-    'items' => Array &1 [],
+-    'docs' => Array &2 [],
++    'items' => Array &2 [],
+ ]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Releases\ReleaseWriteEchoTest.php:59
+
+FAILURES!
+Tests: 198, Assertions: 2392, Failures: 3, PHPUnit Deprecations: 22.
+exit=1

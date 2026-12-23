@@ -13,6 +13,9 @@ $team = ['table' => 'talent_team_members', 'tenant' => 'sub_institute_id', 'labe
 $blueprint = ['table' => 'talent_assessment_blueprints', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 $feedback = ['table' => 'talent_evaluation_form', 'tenant' => 'sub_institute_id', 'label' => []];
 
+// The offer letter templates of Administration > Templates (22 Dec 2026). The organisation column is what keeps another organisation's template out of this one's log.
+$template = ['table' => 'talent_offer_templates', 'tenant' => 'sub_institute_id', 'label' => ['title']];
+
 return [
     'POST api/job-postings' => $posting + ['type' => 'recruitment.job_posting_created', 'create' => true],
     'PUT api/job-postings/{job_posting}' => $posting + ['type' => 'recruitment.job_posting_updated'],
@@ -44,4 +47,17 @@ return [
 
     'POST api/talent/assessment/blueprints' => $blueprint + ['type' => 'recruitment.blueprint_created', 'create' => true, 'module' => 'recruitment'],
     'DELETE api/talent/assessment/blueprints/{id}' => $blueprint + ['type' => 'recruitment.blueprint_deleted', 'module' => 'recruitment'],
+
+    // Bulk actions on candidates (the selection bar, 22 Dec 2026). The request holds a LIST of ids, so there is no single record and no table: the event says who did it and when. The floor reads
+    // nothing of the request (candidates, tags, message text, addresses) and, of the answer, only what it reads for every route (a new record's id; `replayed`, `removed 0`): a replay of an e-mail
+    // batch (`replayed: true` in the answer) writes nothing, as nothing was sent again.
+    'POST api/talent/applications/bulk/recruiter' => ['type' => 'recruitment.applications_recruiter_assigned'],
+    'POST api/talent/applications/bulk/tags' => ['type' => 'recruitment.applications_tags_changed'],
+    'POST api/talent/applications/bulk/email' => ['type' => 'recruitment.applications_bulk_emailed'],
+
+    // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
+    'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],
+    'PUT api/talent/admin/offer-templates/{id}' => $template + ['type' => 'recruitment.offer_template_updated'],
+    'POST api/talent/admin/offer-templates/{id}/archive' => $template + ['type' => 'recruitment.offer_template_archived'],
+    'POST api/talent/admin/offer-templates/{id}/restore' => $template + ['type' => 'recruitment.offer_template_restored'],
 ];

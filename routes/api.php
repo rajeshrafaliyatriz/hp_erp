@@ -406,13 +406,15 @@ Route::middleware('profile:admin,hr')->group(function () {
 });
 
 // Bulk actions on candidates (build order item 3, 22 Dec 2026): who can be a recruiter, the tags in use, and the three bulk writes. Same tier as editing an application today
-// (admin, HR, recruiter); every id is looked up inside the caller's tenant by the controller. The e-mail batch is throttled (6 a minute) on top of its own 50-candidate limit.
+// (admin, HR, recruiter); every id is looked up inside the caller's tenant by the controller. The e-mail batch is throttled (6 a minute PER PERSON, not per office address: see
+// ThrottleByTokenOwner) on top of its own 50-candidate limit; `{batch_id}` says what a batch has sent so far, for a person whose answer never arrived (23 Dec 2026, cold review).
 Route::middleware('profile:admin,hr,recruiter')->group(function () {
     Route::get('talent/recruiters', [\App\Http\Controllers\talent\BulkApplicationController::class, 'recruiters']);
     Route::get('talent/application-tags', [\App\Http\Controllers\talent\BulkApplicationController::class, 'tags']);
     Route::post('talent/applications/bulk/recruiter', [\App\Http\Controllers\talent\BulkApplicationController::class, 'assignRecruiter']);
     Route::post('talent/applications/bulk/tags', [\App\Http\Controllers\talent\BulkApplicationController::class, 'changeTags']);
-    Route::post('talent/applications/bulk/email', [\App\Http\Controllers\talent\BulkApplicationController::class, 'sendEmail'])->middleware('throttle:6,1');
+    Route::post('talent/applications/bulk/email', [\App\Http\Controllers\talent\BulkApplicationController::class, 'sendEmail'])->middleware(\App\Http\Middleware\ThrottleByTokenOwner::class . ':bulk-email,6,1');
+    Route::get('talent/applications/bulk/email/{batch_id}', [\App\Http\Controllers\talent\BulkApplicationController::class, 'emailBatch'])->whereUuid('batch_id');
 });
 
 // Offers carry salary, start date and the candidate's identity - same class as
@@ -3105,8 +3107,10 @@ Route::middleware('api.token')->prefix('me/talent')->group(function () {
     Route::get('/onboarding', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'onboarding']);
     Route::post('/onboarding/tasks/{id}/complete', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'completeTask'])->whereNumber('id');
     Route::get('/exit', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'exit']);
-    Route::post('/exit/resign', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'resign']);
-    Route::post('/exit/withdraw', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'withdraw']);
+    // A resignation and its withdrawal write a case and tell HR each time: five of each an hour per person is far more than anybody needs and ends a resign-and-withdraw loop
+    // (cold review, 23 Dec 2026). The key is the owner of the token and the name of the limit, never the office address.
+    Route::post('/exit/resign', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'resign'])->middleware(\App\Http\Middleware\ThrottleByTokenOwner::class . ':exit-resign,5,60');
+    Route::post('/exit/withdraw', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'withdraw'])->middleware(\App\Http\Middleware\ThrottleByTokenOwner::class . ':exit-withdraw,5,60');
 });
 
 /*

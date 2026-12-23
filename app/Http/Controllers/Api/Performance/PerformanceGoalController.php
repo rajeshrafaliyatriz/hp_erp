@@ -40,6 +40,9 @@ class PerformanceGoalController extends Controller
         'manager_comments' => 'Manager Comments',
     ];
 
+    /** The manager's side of a goal: what the person it belongs to does not write when they are not HR (their own goal is rated by somebody else). */
+    private const MANAGER_SIDE = ['manager_rating', 'manager_comments'];
+
     /** GET /api/performance/goals */
     public function index(Request $request)
     {
@@ -66,7 +69,7 @@ class PerformanceGoalController extends Controller
             ->get();
 
         return $this->performanceResponse(
-            $rows->map(fn ($row) => $this->present($row))->all(),
+            $rows->map(fn ($row) => $this->present($row, $context))->all(),
             'Success',
             200,
             [
@@ -174,7 +177,7 @@ class PerformanceGoalController extends Controller
 
         $this->recordGoalFact($tenant, $goal);
 
-        return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal created', 201);
+        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal created', 201);
     }
 
     /** PUT /api/performance/goals/{id} */
@@ -210,6 +213,19 @@ class PerformanceGoalController extends Controller
             'manager_comments' => 'nullable|string',
         ]);
 
+        // A person who is not HR does not write the manager's side of their OWN goal (SELF-REVIEW-AND-AUDIT-CONTRACT C4, 23 Dec 2026; the same rule their own review got in the cold review
+        // of that day): the routes admit every reporting manager and department head and this asked nothing about whose goal it was, so a manager could rate themselves. What else was sent
+        // is saved and `ignored` names what was dropped; when nothing else was sent there is nothing to save and the answer is a refusal. HR, executives and auditors keep every key.
+        $ignored = [];
+        if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
+            $ignored = array_values(array_intersect(array_keys($validated), self::MANAGER_SIDE));
+            $validated = array_diff_key($validated, array_flip($ignored));
+
+            if ($ignored !== [] && $validated === []) {
+                return $this->performanceError('You may not rate your own goal.', 403, ['ignored' => $ignored]);
+            }
+        }
+
         // The owner is never reassigned by an edit: accepting a user column here
         // is exactly how a record gets silently transferred to the actor.
         $changes = $this->diffPerformanceChanges($goal->getOriginal(), $validated, self::AUDIT_LABELS);
@@ -235,7 +251,8 @@ class PerformanceGoalController extends Controller
 
         $this->recordGoalFact($tenant, $goal);
 
-        return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal updated');
+        // `ignored` names what the caller sent and may not write, so a silent drop cannot read as a successful save of it (the same answer as the review's).
+        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal updated', 200, $ignored ? ['ignored' => $ignored] : []);
     }
 
     /** DELETE /api/performance/goals/{id} */
@@ -251,6 +268,12 @@ class PerformanceGoalController extends Controller
 
         if (!$goal) {
             return $this->performanceError('Goal not found', 404);
+        }
+
+        // A person who is not HR does not delete their OWN goal (C4): the routes admit every reporting manager and department head, and a manager would be removing the goal that
+        // somebody else is to rate. HR, executives and auditors keep every key.
+        if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
+            return $this->performanceError('You may not delete your own goal.', 403);
         }
 
         $title = $goal->title;
@@ -319,6 +342,8 @@ class PerformanceGoalController extends Controller
             ->leftJoin('tbluser as emp', 'emp.id', '=', 'g.user_id')
             ->leftJoin('hrms_departments as dept', 'dept.id', '=', 'g.department_id')
             ->leftJoin('s_performance_cycles as c', 'c.id', '=', 'g.cycle_id')
+            // the stage of the review the goal belongs to: the manager's rating and comment on a goal are held back from its owner until that review is completed
+            ->leftJoin('s_performance_reviews as rv', 'rv.id', '=', 'g.review_id')
             ->where('g.sub_institute_id', $tenant)
             ->whereNull('g.deleted_at')
             ->select([
@@ -329,6 +354,7 @@ class PerformanceGoalController extends Controller
                 'emp.employee_no as emp_employee_no',
                 'dept.department as department_name',
                 'c.name as cycle_name',
+                'rv.stage as review_stage',
             ]);
 
         if (!empty($filters['cycle_id'])) {
@@ -388,10 +414,18 @@ class PerformanceGoalController extends Controller
         ];
     }
 
-    private function present($row): array
+    /**
+     * One goal. The manager's rating and comment on it are held back from the person it belongs to while the review it is part of is not completed: they are the manager's view of that
+     * review (cold review, 23 Dec 2026), and the same rule as the review's own ratings (ResolvesPerformanceContext::reviewIsHeldBack()). A goal that belongs to no review has nothing to wait
+     * for.
+     */
+    private function present($row, ?array $context = null): array
     {
         $employeeName = trim(($row->emp_first_name ?? '') . ' ' . ($row->emp_last_name ?? ''));
         $employeeName = $employeeName !== '' ? $employeeName : ($row->emp_user_name ?? 'Unknown');
+
+        $heldBack = $context !== null && ($row->review_stage ?? null) !== null
+            && $this->reviewIsHeldBack($context, (int) $row->user_id, $row->review_stage);
 
         return [
             'id'            => (int) $row->id,
@@ -417,8 +451,8 @@ class PerformanceGoalController extends Controller
                 && !in_array($row->status, ['achieved', 'cancelled'], true)
                 && \Carbon\Carbon::parse($row->due_date)->lt(now()->startOfDay())),
             'self_rating'   => $row->self_rating !== null ? (float) $row->self_rating : null,
-            'manager_rating'=> $row->manager_rating !== null ? (float) $row->manager_rating : null,
-            'manager_comments' => $row->manager_comments,
+            'manager_rating'=> $row->manager_rating !== null && !$heldBack ? (float) $row->manager_rating : null,
+            'manager_comments' => $heldBack ? null : $row->manager_comments,
             'user_id'       => (int) $row->user_id,
             'employee_name' => $employeeName,
             'employee_initials' => $this->initialsOf($employeeName),
@@ -432,12 +466,13 @@ class PerformanceGoalController extends Controller
     }
 
     /** Re-read through the same joins so create/update return the list row shape. */
-    private function presentModel(int $tenant, PerformanceGoal $goal): array
+    private function presentModel(int $tenant, PerformanceGoal $goal, ?array $context = null): array
     {
         $row = DB::table('s_performance_goals as g')
             ->leftJoin('tbluser as emp', 'emp.id', '=', 'g.user_id')
             ->leftJoin('hrms_departments as dept', 'dept.id', '=', 'g.department_id')
             ->leftJoin('s_performance_cycles as c', 'c.id', '=', 'g.cycle_id')
+            ->leftJoin('s_performance_reviews as rv', 'rv.id', '=', 'g.review_id')
             ->where('g.id', $goal->id)
             ->select([
                 'g.*',
@@ -447,10 +482,11 @@ class PerformanceGoalController extends Controller
                 'emp.employee_no as emp_employee_no',
                 'dept.department as department_name',
                 'c.name as cycle_name',
+                'rv.stage as review_stage',
             ])
             ->first();
 
-        return $this->present($row);
+        return $this->present($row, $context);
     }
 
     private function goalStatusLabel(?string $status): ?string

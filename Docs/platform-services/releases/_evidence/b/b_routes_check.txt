@@ -1,0 +1,71 @@
+== every route under api/platform/releases, in the order the router holds them ==
+#2954 GET    /api/platform/releases/summary                       -> ReleaseController@summary    [api, AiAuth, AiRateLimit:platform, AiContextHydrator]
+#2955 GET    /api/platform/releases/search                        -> ReleaseController@search     [api, AiAuth, AiRateLimit:platform, AiContextHydrator]
+#2956 GET    /api/platform/releases/modules                       -> ReleaseController@modules    [api, AiAuth, AiRateLimit:platform, AiContextHydrator, platform.owner]
+#2957 GET    /api/platform/releases                               -> ReleaseController@index      [api, AiAuth, AiRateLimit:platform, AiContextHydrator]
+#2958 GET    /api/platform/releases/{version}                     -> ReleaseController@show       [api, AiAuth, AiRateLimit:platform, AiContextHydrator]  where {"version":"[0-9]+\\.[0-9]+\\.[0-9]+"}
+#2959 GET    /api/platform/releases/{version}/docs/{slug}         -> ReleaseController@doc        [api, AiAuth, AiRateLimit:platform, AiContextHydrator]  where {"version":"[0-9]+\\.[0-9]+\\.[0-9]+","slug":"[a-z0-9-]+"}
+#2960 POST   /api/platform/releases                               -> ReleaseController@store      [api, AiAuth, AiRateLimit:platform, AiContextHydrator, platform.owner]
+#2961 PUT    /api/platform/releases/{id}                          -> ReleaseController@update     [api, AiAuth, AiRateLimit:platform, AiContextHydrator, platform.owner]  where {"id":"[0-9]+"}
+#2962 POST   /api/platform/releases/{id}/status                   -> ReleaseController@status     [api, AiAuth, AiRateLimit:platform, AiContextHydrator, platform.owner]  where {"id":"[0-9]+"}
+#2963 DELETE /api/platform/releases/{id}                          -> ReleaseController@destroy    [api, AiAuth, AiRateLimit:platform, AiContextHydrator, platform.owner]  where {"id":"[0-9]+"}
+
+== CONTRACT section 6: the ten routes ==
+PASS  exactly ten routes are declared under api/platform/releases (found 10)
+PASS  GET /api/platform/releases/summary exists
+PASS    GET /api/platform/releases/summary: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases/summary: no platform.owner and no platformright (the token alone)
+PASS  GET /api/platform/releases/search exists
+PASS    GET /api/platform/releases/search: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases/search: no platform.owner and no platformright (the token alone)
+PASS  GET /api/platform/releases exists
+PASS    GET /api/platform/releases: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases: no platform.owner and no platformright (the token alone)
+PASS  GET /api/platform/releases/{version} exists
+PASS    GET /api/platform/releases/{version}: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases/{version}: no platform.owner and no platformright (the token alone)
+PASS  GET /api/platform/releases/{version}/docs/{slug} exists
+PASS    GET /api/platform/releases/{version}/docs/{slug}: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases/{version}/docs/{slug}: no platform.owner and no platformright (the token alone)
+PASS  GET /api/platform/releases/modules exists
+PASS    GET /api/platform/releases/modules: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    GET /api/platform/releases/modules: platform.owner is on it
+PASS  POST /api/platform/releases exists
+PASS    POST /api/platform/releases: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    POST /api/platform/releases: platform.owner is on it
+PASS  PUT /api/platform/releases/{id} exists
+PASS    PUT /api/platform/releases/{id}: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    PUT /api/platform/releases/{id}: platform.owner is on it
+PASS  POST /api/platform/releases/{id}/status exists
+PASS    POST /api/platform/releases/{id}/status: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    POST /api/platform/releases/{id}/status: platform.owner is on it
+PASS  DELETE /api/platform/releases/{id} exists
+PASS    DELETE /api/platform/releases/{id}: AiAuth, AiRateLimit:platform and AiContextHydrator are in front of it
+PASS    DELETE /api/platform/releases/{id}: platform.owner is on it
+
+== the static paths are declared before the version routes ==
+PASS  GET /api/platform/releases/summary (#2954) is before GET /{version} (#2958)
+PASS  GET /api/platform/releases/search (#2955) is before GET /{version} (#2958)
+PASS  GET /api/platform/releases/modules (#2956) is before GET /{version} (#2958)
+PASS  the version routes carry a pattern: {"version":"[0-9]+\\.[0-9]+\\.[0-9]+"}
+PASS  the write routes carry a number pattern on {id}
+
+== which route answers what (Router::match on a real request, as the framework would) ==
+PASS  GET    /api/platform/releases/summary                             answered by ReleaseController@summary
+PASS  GET    /api/platform/releases/search?q=ab                         answered by ReleaseController@search
+PASS  GET    /api/platform/releases/modules                             answered by ReleaseController@modules
+PASS  GET    /api/platform/releases                                     answered by ReleaseController@index
+PASS  GET    /api/platform/releases/1.0.0                               answered by ReleaseController@show
+PASS  GET    /api/platform/releases/1.10.0                              answered by ReleaseController@show
+PASS  GET    /api/platform/releases/1.0.0/docs/how-releases-work        answered by ReleaseController@doc
+PASS  POST   /api/platform/releases                                     answered by ReleaseController@store
+PASS  PUT    /api/platform/releases/12                                  answered by ReleaseController@update
+PASS  POST   /api/platform/releases/12/status                           answered by ReleaseController@status
+PASS  DELETE /api/platform/releases/12                                  answered by ReleaseController@destroy
+PASS  GET    /api/platform/releases/1.0                                 answered by 404 no route
+PASS  GET    /api/platform/releases/1.0.0.0                             answered by 404 no route
+PASS  GET    /api/platform/releases/1.0.0/docs/Not_A_Slug               answered by 404 no route
+PASS  PUT    /api/platform/releases/summary                             answered by 405 method not allowed
+PASS  DELETE /api/platform/releases/1.0.0                               answered by 405 method not allowed
+
+RESULT: all checks passed

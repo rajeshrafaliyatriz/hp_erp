@@ -210,16 +210,15 @@
                 </div>
             </div>
 
+            {{-- No Website block at all for an organisation that has none: the view used to print `www.example.com` (a stand-in word in a real letter, cold review 23 Dec 2026). --}}
+            @if($website)
             <div class="contact-group">
                 <div class="contact-label">Website</div>
                 <div class="contact-value">
-                    @if($website)
-                        {{ $website }}
-                    @else
-                        www.example.com
-                    @endif
+                    {{ $website }}
                 </div>
             </div>
+            @endif
 
             <div style="position: absolute; bottom: 50px; opacity: 0.3; font-size: 80px; font-weight: bold; color: #334155; line-height: 0.8;">
                 JOB<br>OFFER

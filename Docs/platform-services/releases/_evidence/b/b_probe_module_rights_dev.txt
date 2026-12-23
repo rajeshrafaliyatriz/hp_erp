@@ -1,0 +1,15 @@
+connection: mysql
+id     module                             status  screens   view on row    view on a screen   screen, no row
+1      Organizational Management          1       61        58             159                101         
+2      Capability Intelligence            1       20        91             94                 3           
+3      Talent Management                  1       13        79             76                 2           
+4      LMS                                1       25        73             75                 2           
+5      HRIT Management                    1       52        76             103                27          
+6      Reports                            0       44        0              55                 55          
+186    Agentic AI                         1       9         67             67                 0           
+199    Sales & Marketing Intelligence     1       35        52             77                 25          
+204    Task Management                    1       13        71             72                 1           
+300    Main Dashboard                     1       0         91             0                  0           
+456    Support                            1       9         28             32                 4           
+
+profiles overall: 187

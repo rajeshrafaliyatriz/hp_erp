@@ -1,0 +1,369 @@
+[
+  {
+    "id": "M01",
+    "guard": "a route declared with the WRONG type (resign declared as the withdraw type)",
+    "file": "app/Domain/Audit/Routes/Offboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 483, Failures: 5.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_a_resignation_records_the_last_working_day_and_the_reason_but_never_the_notes",
+      "test_a_second_resignation_and_an_invalid_one_leave_no_event",
+      "test_hr_can_still_see_a_resignation_and_its_withdrawal_and_another_employee_cannot",
+      "test_the_central_list_and_my_activity_read_the_new_events_in_words"
+    ],
+    "first": "POST api/me/talent/exit/resign is written as offboarding.resignation_submitted_by_employee Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'offboarding.resignation_subm",
+    "seconds": 11.2,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M02",
+    "guard": "a route declared with the WRONG type (the employee's task completion declared as HR's type)",
+    "file": "app/Domain/Audit/Routes/Onboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 487, Failures: 3.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_an_employee_completing_their_own_task_is_written_as_theirs_with_the_status_before_and_after",
+      "test_somebody_elses_task_and_another_organisations_task_are_refused_and_leave_no_event"
+    ],
+    "first": "POST api/me/talent/onboarding/tasks/{id}/complete is written as onboarding.task_completed_by_employee Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'onboarding.task_c",
+    "seconds": 10.6,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M03",
+    "guard": "a route declared with the WRONG type (archive declared as the restore type)",
+    "file": "app/Domain/Audit/Routes/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 465, Failures: 3.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after",
+      "test_a_template_of_another_organisation_is_refused_and_never_named"
+    ],
+    "first": "POST api/talent/admin/offer-templates/{id}/archive is written as recruitment.offer_template_archived Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'recruitment.offer_",
+    "seconds": 12.3,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M04",
+    "guard": "the LETTER TEXT classified as stored (class removed)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 523, Failures: 3.",
+    "failing": [
+      "test_no_new_field_is_named_like_a_secret_and_the_letter_text_is_the_only_value_that_is_hidden",
+      "test_creating_a_template_names_it_and_records_its_title_and_status_but_never_its_letter_text",
+      "test_renaming_a_template_records_the_old_and_the_new_title_and_that_the_letter_text_changed"
+    ],
+    "first": "the letter text of a template: \"changed\", never the text Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ -Array &0 [ - 0 => 'recruitment.offer_template_created.html_conte",
+    "seconds": 14.4,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M05",
+    "guard": "a MISSING catalogue entry (offer_template_restored deleted)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 458, Failures: 3.",
+    "failing": [
+      "test_every_new_type_is_in_the_catalogue_once_with_its_words",
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after"
+    ],
+    "first": "recruitment.offer_template_restored is defined exactly once Failed asserting that 0 is identical to 1.",
+    "seconds": 19.4,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M06",
+    "guard": "a MISSING catalogue entry in the CRLF file (task_completed_by_employee renamed away)",
+    "file": "app/Domain/Audit/Catalogue/Onboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 451, Failures: 4.",
+    "failing": [
+      "test_every_new_type_is_in_the_catalogue_once_with_its_words",
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_an_employee_completing_their_own_task_is_written_as_theirs_with_the_status_before_and_after",
+      "test_somebody_elses_task_and_another_organisations_task_are_refused_and_leave_no_event"
+    ],
+    "first": "onboarding.task_completed_by_employee is defined exactly once Failed asserting that 0 is identical to 1.",
+    "seconds": 13.3,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M07",
+    "guard": "the resignation's NOTES tracked (a `comments` field added)",
+    "file": "app/Domain/Audit/Catalogue/Offboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 530, Failures: 1.",
+    "failing": [
+      "test_a_resignation_records_the_last_working_day_and_the_reason_but_never_the_notes"
+    ],
+    "first": "exactly these two: the prepared table says \"last working day, reason\" Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ Array &0 [ 0 => 'last_working_day', 1 => 'exit_reaso",
+    "seconds": 11.9,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M08",
+    "guard": "a route declaration DELETED (bulk e-mail)",
+    "file": "app/Domain/Audit/Routes/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 450, Failures: 4.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_a_bulk_e_mail_never_stores_the_message_the_subject_line_the_recipients_or_an_address",
+      "test_when_the_controller_hands_over_the_subject_and_the_counts_they_reach_the_sentence_and_no_address_or_text_does",
+      "test_a_bulk_e_mail_that_was_already_processed_or_refused_leaves_no_event"
+    ],
+    "first": "POST api/talent/applications/bulk/email is declared Failed asserting that null is not null.",
+    "seconds": 14.4,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M09",
+    "guard": "a route declaration DELETED (withdraw)",
+    "file": "app/Domain/Audit/Routes/Offboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 507, Failures: 3.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_withdrawing_a_resignation_is_its_own_event_with_no_values",
+      "test_hr_can_still_see_a_resignation_and_its_withdrawal_and_another_employee_cannot"
+    ],
+    "first": "POST api/me/talent/exit/withdraw is declared Failed asserting that null is not null.",
+    "seconds": 12.7,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M10",
+    "guard": "a tier the screen does not know (the prepared table's `people`)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 401, Failures: 5.",
+    "failing": [
+      "test_every_new_type_is_in_the_catalogue_once_with_its_words",
+      "test_creating_a_template_names_it_and_records_its_title_and_status_but_never_its_letter_text",
+      "test_renaming_a_template_records_the_old_and_the_new_title_and_that_the_letter_text_changed",
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after",
+      "test_a_template_of_another_organisation_is_refused_and_never_named"
+    ],
+    "first": "recruitment.offer_template_created: tier is one the screen knows (the prepared table said `people`, which is not one) Failed asserting that an array contains 'people'.",
+    "seconds": 11.8,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M11",
+    "guard": "the PREVIEW route (writes nothing) declared",
+    "file": "app/Domain/Audit/Routes/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 530, Failures: 1.",
+    "failing": [
+      "test_the_preview_route_writes_nothing_so_it_is_not_declared"
+    ],
+    "first": "it makes a preview and saves nothing: no event Failed asserting that Array &0 [ 'table' => 'talent_offer_templates', 'tenant' => 'sub_institute_id', 'label' => Array &1 [ 0 => 'title', ], 'type' => 'r",
+    "seconds": 9.5,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M12",
+    "guard": "the ORDER of a template not tracked (a change of only the order would leave no line)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 526, Failures: 1.",
+    "failing": [
+      "test_changing_only_the_letter_text_or_only_the_order_is_still_recorded_and_saving_the_same_values_is_not"
+    ],
+    "first": "a change of the order is recorded Failed asserting that null is not null.",
+    "seconds": 9.7,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M13",
+    "guard": "archive records NO status before/after (changes => false)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 512, Failures: 1.",
+    "failing": [
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after"
+    ],
+    "first": "Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ -Array &0 [ - 0 => 'status', -] +Array &0 []",
+    "seconds": 6.3,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M14",
+    "guard": "the e-mail sentence does not read the handed `detail` (subject and counts)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 527, Failures: 1.",
+    "failing": [
+      "test_when_the_controller_hands_over_the_subject_and_the_counts_they_reach_the_sentence_and_no_address_or_text_does"
+    ],
+    "first": "Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'Hema Rao asked for an e-mail to be sent to several candidates at once (subject \"Interview invitation\": 3 sent, 1 not se",
+    "seconds": 8.4,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M15",
+    "guard": "the template is not NAMED (label column removed from the declaration)",
+    "file": "app/Domain/Audit/Routes/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 487, Failures: 5.",
+    "failing": [
+      "test_creating_a_template_names_it_and_records_its_title_and_status_but_never_its_letter_text",
+      "test_renaming_a_template_records_the_old_and_the_new_title_and_that_the_letter_text_changed",
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after",
+      "test_a_template_of_another_organisation_is_refused_and_never_named",
+      "test_the_central_list_and_my_activity_read_the_new_events_in_words"
+    ],
+    "first": "Failed asserting that null is identical to 'Standard offer'.",
+    "seconds": 6.3,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M16",
+    "guard": "the ORGANISATION column removed from the template declaration",
+    "file": "app/Domain/Audit/Routes/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 444, Failures: 7.",
+    "failing": [
+      "test_the_ten_routes_exist_in_the_real_route_table_and_are_declared_with_their_types",
+      "test_creating_a_template_names_it_and_records_its_title_and_status_but_never_its_letter_text",
+      "test_renaming_a_template_records_the_old_and_the_new_title_and_that_the_letter_text_changed",
+      "test_changing_only_the_letter_text_or_only_the_order_is_still_recorded_and_saving_the_same_values_is_not",
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after",
+      "test_a_template_of_another_organisation_is_refused_and_never_named",
+      "test_the_central_list_and_my_activity_read_the_new_events_in_words"
+    ],
+    "first": "POST api/talent/admin/offer-templates: a well-formed declaration Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ -Array &0 [] +Array &0 [ + 0 => 'POST api/talent/admin/of",
+    "seconds": 13.9,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M17",
+    "guard": "the status WORDS removed (1 and 0 would be shown as nothing)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 516, Failures: 1.",
+    "failing": [
+      "test_archiving_and_restoring_a_template_record_the_status_before_and_after"
+    ],
+    "first": "Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ Array &0 [ 0 => 'Active', - 1 => 'Archived', + 1 => null, 2 => 'status', ]",
+    "seconds": 11.5,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M18",
+    "guard": "the completion TIME of the employee's task not recorded (CRLF file, multi-line)",
+    "file": "app/Domain/Audit/Catalogue/Onboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 525, Failures: 1.",
+    "failing": [
+      "test_an_employee_completing_their_own_task_is_written_as_theirs_with_the_status_before_and_after"
+    ],
+    "first": "Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ Array &0 [ 0 => 'status', - 1 => 'completed_at', ]",
+    "seconds": 7.0,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M19",
+    "guard": "the resignation REASON not recorded",
+    "file": "app/Domain/Audit/Catalogue/Offboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 526, Failures: 1.",
+    "failing": [
+      "test_a_resignation_records_the_last_working_day_and_the_reason_but_never_the_notes"
+    ],
+    "first": "exactly these two: the prepared table says \"last working day, reason\" Failed asserting that two arrays are identical. --- Expected +++ Actual @@ @@ Array &0 [ 0 => 'last_working_day', - 1 => 'exit_rea",
+    "seconds": 9.4,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M20",
+    "guard": "the e-mail sentence OVERCLAIMS delivery ('sent' instead of 'asked for ... to be sent')",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 518, Failures: 2.",
+    "failing": [
+      "test_a_bulk_e_mail_never_stores_the_message_the_subject_line_the_recipients_or_an_address",
+      "test_when_the_controller_hands_over_the_subject_and_the_counts_they_reach_the_sentence_and_no_address_or_text_does"
+    ],
+    "first": "the floor cannot see whether the mail gate let it out, so the sentence does not say it was delivered Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'Hema Rao asked for",
+    "seconds": 13.0,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M21",
+    "guard": "a bulk action stated as 'partial' (changes => false removed from the recruiter type)",
+    "file": "app/Domain/Audit/Catalogue/Recruitment.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 529, Failures: 1.",
+    "failing": [
+      "test_a_bulk_recruiter_change_is_its_own_event_and_names_nobody_it_cannot_know"
+    ],
+    "first": "a bulk action has no before and after by nature: stated, not \"partial\" Failed asserting that two strings are identical. --- Expected +++ Actual @@ @@ -'full' +'partial'",
+    "seconds": 6.9,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  },
+  {
+    "id": "M22",
+    "guard": "the withdrawal given the prepared table's tier `people` (an HR manager would not see it)",
+    "file": "app/Domain/Audit/Catalogue/Offboarding.php",
+    "occurrences": 1,
+    "lint": "ok",
+    "summary": "Tests: 21, Assertions: 511, Failures: 3.",
+    "failing": [
+      "test_every_new_type_is_in_the_catalogue_once_with_its_words",
+      "test_withdrawing_a_resignation_is_its_own_event_with_no_values",
+      "test_hr_can_still_see_a_resignation_and_its_withdrawal_and_another_employee_cannot"
+    ],
+    "first": "offboarding.resignation_withdrawn_by_employee: tier is one the screen knows (the prepared table said `people`, which is not one) Failed asserting that an array contains 'people'.",
+    "seconds": 6.8,
+    "verdict": "KILLED",
+    "restored_byte_for_byte": true
+  }
+]

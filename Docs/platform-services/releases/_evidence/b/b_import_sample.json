@@ -1,0 +1,28 @@
+{
+  "releases": [
+    {
+      "version": "0.0.7",
+      "title": "Track B sample (never imported)",
+      "summary": "A sample used to show a dry run on dev. It is not the seed.",
+      "release_date": "2026-12-23",
+      "status": "published",
+      "source": "github",
+      "items": [
+        { "kind": "new", "module_link": "/module/hrit-solutions", "title": "A sample line under HRIT", "detail": "Used only by a dry run", "admin_action": null, "refs": "hp_erp#1 g2gv0#2" },
+        { "kind": "fixed", "module_link": null, "title": "A sample line with no module" }
+      ],
+      "docs": [
+        { "slug": "sample-page", "title": "Sample page", "module_link": null, "body": "# Sample\n\nNothing is written." }
+      ]
+    },
+    {
+      "version": "0.0.8",
+      "title": "A release the editor's rules refuse",
+      "status": "published",
+      "items": [
+        { "kind": "bogus", "title": "x" },
+        { "kind": "new", "title": "y", "module_link": "/module/nowhere", "refs": "see the pull request" }
+      ]
+    }
+  ]
+}

@@ -57,4 +57,7 @@ return [
     // An upsert with no id in the answer, and a write to the employee master (bank, PAN, Aadhaar, UAN): no table, so no values are read; the event states that it happened.
     'POST api/onboarding/journeys/{journeyId}/acknowledge-policy' => ['type' => 'onboarding.policy_acknowledged'],
     'PUT api/onboarding/journeys/{journeyId}/payroll' => ['type' => 'onboarding.payroll_saved'],
+
+    // An Employee completing their OWN task (My Talent, 21 Dec 2026): the same row and columns as HR completing it (above), under its own type so a person reads who did it.
+    'POST api/me/talent/onboarding/tasks/{id}/complete' => $task + ['type' => 'onboarding.task_completed_by_employee'],
 ];

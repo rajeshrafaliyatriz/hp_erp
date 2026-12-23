@@ -1,0 +1,4 @@
+int(999999999999999999)
+int(9223372036854775807)
+9223372036854775808 => TypeError: f(): Argument #1 ($id) must be of type int, string given, called in Command line code on line 4
+99999999999999999999 => TypeError: f(): Argument #1 ($id) must be of type int, string given, called in Command line code on line 4
