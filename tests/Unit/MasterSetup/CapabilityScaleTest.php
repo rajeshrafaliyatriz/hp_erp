@@ -336,8 +336,16 @@ class CapabilityScaleTest extends TestCase
     {
         $scoring = new AssessmentScoringService($this->createMock(DeepSeekService::class), $this->createMock(RatingWriter::class), null, $this->scale);
 
-        // nothing saved (and no table on this host): exactly what the constant always said
+        // nothing saved (and no table on this host): exactly what the constant says
         $this->assertSame(AssessmentScoringService::RATING_BANDS, $scoring->publishedBands(self::T));
+        // slice 2 (D33): the constant speaks the ONE default set of words (it was Expert / Advanced / Intermediate / Basic / Awareness), each followed by what the band means
+        $this->assertSame([
+            'Strategic Leadership - near-complete mastery',
+            'Advanced Practice - solid working command',
+            'Applied Expertise - dependable on routine work',
+            'Working Knowledge - has the foundations',
+            'Awareness - aware of it, not yet able',
+        ], array_column(AssessmentScoringService::RATING_BANDS, 'label'));
 
         $this->table();
         $this->save(['bands' => [5 => 85, 4 => 70, 3 => 55, 2 => 30], 'min_questions' => 3]);
@@ -345,7 +353,7 @@ class CapabilityScaleTest extends TestCase
 
         $this->assertSame([5, 4, 3, 2, 1], array_keys($shown));
         $this->assertSame([85.0, 70.0, 55.0, 30.0, 0.0], array_column($shown, 'min'));
-        $this->assertSame(array_column(AssessmentScoringService::RATING_BANDS, 'label'), array_column($shown, 'label'), 'the words are slice 2: unchanged');
-        $this->assertSame(['min' => 85.0, 'label' => 'Expert - near-complete mastery'], $shown[5]);
+        $this->assertSame(array_column(AssessmentScoringService::RATING_BANDS, 'label'), array_column($shown, 'label'), 'no level is reworded here, so the words are the default set whatever the numbers are');
+        $this->assertSame(['min' => 85.0, 'label' => 'Strategic Leadership - near-complete mastery'], $shown[5]);
     }
 }

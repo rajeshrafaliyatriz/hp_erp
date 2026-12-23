@@ -41,17 +41,34 @@ class AssessmentScoringService
      * "can teach it", which almost everything short of a full score is not.
      *
      * These are the DEFAULTS: the numbers are CapabilityScale's (one place, and an
-     * organisation may set its own in Master Setup), the WORDS are still here.
-     * publishedBands() is what a screen is given for a particular organisation.
+     * organisation may set its own in Master Setup), the word of a level is
+     * ProficiencyWords' (the default set here; an organisation's own where it
+     * reworded a level on the Levels screen), and BAND_MEANINGS is what a result
+     * in the band shows. publishedBands() is what a screen is given for a
+     * particular organisation.
      *
      * @var array<int,array{min:float,label:string}>
      */
     public const RATING_BANDS = [
-        5 => ['min' => CapabilityScale::DEFAULT_BANDS[5], 'label' => 'Expert - near-complete mastery'],
-        4 => ['min' => CapabilityScale::DEFAULT_BANDS[4], 'label' => 'Advanced - solid working command'],
-        3 => ['min' => CapabilityScale::DEFAULT_BANDS[3], 'label' => 'Intermediate - dependable on routine work'],
-        2 => ['min' => CapabilityScale::DEFAULT_BANDS[2], 'label' => 'Basic - has the foundations'],
-        1 => ['min' => 0.0,  'label' => 'Awareness - aware of it, not yet able'],
+        5 => ['min' => CapabilityScale::DEFAULT_BANDS[5], 'label' => ProficiencyWords::DEFAULTS[5] . ' - ' . self::BAND_MEANINGS[5]],
+        4 => ['min' => CapabilityScale::DEFAULT_BANDS[4], 'label' => ProficiencyWords::DEFAULTS[4] . ' - ' . self::BAND_MEANINGS[4]],
+        3 => ['min' => CapabilityScale::DEFAULT_BANDS[3], 'label' => ProficiencyWords::DEFAULTS[3] . ' - ' . self::BAND_MEANINGS[3]],
+        2 => ['min' => CapabilityScale::DEFAULT_BANDS[2], 'label' => ProficiencyWords::DEFAULTS[2] . ' - ' . self::BAND_MEANINGS[2]],
+        1 => ['min' => 0.0,  'label' => ProficiencyWords::DEFAULTS[1] . ' - ' . self::BAND_MEANINGS[1]],
+    ];
+
+    /**
+     * What a result in each band shows, in plain words: the part of a band's label after the word of the level ("Word - meaning"). The meaning is the band's own and is not
+     * reworded; the word is. It never contains " - ", so the word of a label is everything before the LAST " - ".
+     *
+     * @var array<int,string>
+     */
+    public const BAND_MEANINGS = [
+        5 => 'near-complete mastery',
+        4 => 'solid working command',
+        3 => 'dependable on routine work',
+        2 => 'has the foundations',
+        1 => 'aware of it, not yet able',
     ];
 
     /**
@@ -729,17 +746,21 @@ class AssessmentScoringService
     }
 
     /**
-     * The bands as a screen is shown them: level => {min, label}, the shape RATING_BANDS has, with the organisation's own starts. The words are still the defaults (slice 2).
+     * The bands as a screen is shown them: level => {min, label}, the shape RATING_BANDS has, with the organisation's own starts and its own words.
+     *
+     * The label keeps the shape "Word - meaning" (a screen prints the part before the last " - "): the word is what the organisation calls the level on the Levels screen (the default set
+     * for a level it has not reworded, see ProficiencyWords), the meaning is the band's own (BAND_MEANINGS). Asked at the time, not kept: a reworded level shows at once.
      *
      * @return array<int,array{min:float,label:string}>
      */
     public function publishedBands(int $tenant): array
     {
         $bands = $this->scale->bands($tenant);
+        $words = app(ProficiencyWords::class)->words($tenant);
 
         $out = [];
         foreach (self::RATING_BANDS as $level => $band) {
-            $out[$level] = ['min' => $bands[$level] ?? $band['min'], 'label' => $band['label']];
+            $out[$level] = ['min' => $bands[$level] ?? $band['min'], 'label' => $words[$level] . ' - ' . self::BAND_MEANINGS[$level]];
         }
 
         return $out;
