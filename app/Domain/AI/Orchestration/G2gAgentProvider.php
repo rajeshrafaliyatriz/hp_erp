@@ -193,6 +193,47 @@ final class G2gAgentProvider implements AgentProvider
             knowledgeSources: ['tables' => ['s_user_jobrole', 'jobrole_competency_map', 'competency', 'competency_kasba_item', 'competency_assessment_test', 'competency_assessment_question']],
         );
 
+        // 3d. Read-only automations an administrator generated and activated for THIS institute (see G2gAutomationService).
+        if ($subInstituteId !== null) {
+            try {
+                foreach (app(\App\Domain\AI\ModuleAutomation\G2gAutomationStore::class)->active($subInstituteId) as $auto) {
+                    $module = (string) $auto['module'];
+                    $bp = (array) $auto['blueprint'];
+                    $reads = [];
+                    foreach ((array) ($bp['agents'] ?? []) as $a) {
+                        $reads = array_merge($reads, (array) ($a['reads'] ?? []));
+                    }
+                    $label = ucwords(str_replace(['_', '-'], ' ', $module));
+                    $descriptors['generated:' . $module] = new AgentDescriptor(
+                        key: 'generated:' . $module,
+                        name: $label . ' Report Automation (generated)',
+                        product: 'people_competency',
+                        domain: $module,
+                        module: $module,
+                        source: 'generated_automation',
+                        agentType: 'pipeline',
+                        purpose: 'Read-only report generated from the ' . $label . ' module: ' . (string) ($bp['instruction'] ?? ''),
+                        runnerClass: \App\Domain\AI\ModuleAutomation\G2gReadOnlyRunner::class,
+                        capabilities: ['generated_module_automation', 'read_only_report'],
+                        keywords: array_merge([$module], \App\Domain\AI\ModuleAutomation\BlueprintPlanner::tokens((string) ($bp['instruction'] ?? ''))),
+                        entities: [],
+                        tools: [],
+                        dependencies: [],
+                        produces: ['report'],
+                        maxVerb: 'recommend',
+                        mayExecuteActions: false,
+                        allowedRoles: ['admin', 'administrator', 'hr'],
+                        roleMatchIgnoresCase: true,
+                        available: true,
+                        metadata: ['generated' => true, 'proposal' => $auto['id'], 'read_only' => true],
+                        knowledgeSources: ['tables' => array_values(array_unique($reads))],
+                    );
+                }
+            } catch (Throwable) {
+                // A damaged automation file must never break the agent list.
+            }
+        }
+
         // 4. Agentic AI & AI Stack tool agents from `agentic_agents`
         if (Schema::hasTable('agentic_agents')) {
             try {

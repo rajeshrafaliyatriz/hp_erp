@@ -23,6 +23,11 @@ class CoreSharedFilesTest extends TestCase
         'Core/ProductPackRegistry.php' => '0aa36225edb4d478bb592ef43b519355',
         'Orchestration/AgentDescriptor.php' => '59a70b01a927c114497b905ba2bad52f',
         'Orchestration/AgentHandoffBus.php' => 'fec30a452af3337c95577e510783c971',
+        'ModuleAutomation/ModuleAnalyzer.php' => '841b3b9c7cee2dca88506bbf9363d658',
+        'ModuleAutomation/BlueprintPlanner.php' => 'f8242e9da9234eb957be53dfd4f2ef72',
+        'ModuleAutomation/BlueprintValidator.php' => '70002e2a425871c0e3ebef6ca2d6ab4a',
+        'ModuleAutomation/AutomationJobs.php' => 'da6ebcc71db0511198518d27a933d744',
+        'ModuleAutomation/OperationTools.php' => '0890746b43cb311509bd8cff992c4572',
     ];
 
     public function test_the_shared_core_files_are_unchanged_since_both_repos_were_in_step(): void

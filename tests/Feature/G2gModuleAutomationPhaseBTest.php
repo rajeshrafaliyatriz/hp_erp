@@ -1,0 +1,383 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\AI\ModuleAutomation\G2gAutomationService;
+use App\Domain\AI\ModuleAutomation\G2gAutomationStore;
+use App\Domain\AI\ModuleAutomation\G2gReadOnlyRunner;
+use App\Domain\AI\Orchestration\CentralAgentRegistry;
+use App\Services\Ai\AiRequestScope;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Tests\TestCase;
+
+/** Phase B: the read-only automation lifecycle. In-memory sqlite and a temp folder only; nothing real is touched. */
+class G2gModuleAutomationPhaseBTest extends TestCase
+{
+    private string $root;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertSame(':memory:', (string) DB::connection()->getDatabaseName(), 'Refusing to run: not the in-memory test database.');
+        $this->root = sys_get_temp_dir() . '/g2g_auto_' . bin2hex(random_bytes(4));
+        $this->app->instance(G2gAutomationStore::class, new G2gAutomationStore($this->root));
+
+        Schema::create('demo_leave', function ($t) {
+            $t->increments('id');
+            $t->integer('institute_id');
+            $t->string('status')->nullable();
+            $t->string('reason')->nullable();
+            $t->softDeletes();
+        });
+        DB::table('demo_leave')->insert([
+            ['institute_id' => 1, 'status' => 'open', 'reason' => 'SECRET-A'],
+            ['institute_id' => 1, 'status' => 'open', 'reason' => ''],
+            ['institute_id' => 1, 'status' => 'closed', 'reason' => null],
+            ['institute_id' => 2, 'status' => 'open', 'reason' => 'OTHER-TENANT'],
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->rm($this->root);
+        parent::tearDown();
+    }
+
+    private function rm(string $d): void
+    {
+        if (! is_dir($d)) {
+            return;
+        }
+        foreach (scandir($d) as $f) {
+            if ($f === '.' || $f === '..') {
+                continue;
+            }
+            is_dir("$d/$f") ? $this->rm("$d/$f") : unlink("$d/$f");
+        }
+        rmdir($d);
+    }
+
+    private function blueprint(string $module = 'demo'): array
+    {
+        return [
+            'module' => $module, 'instruction' => 'report open leave', 'read_only' => true, 'output_target' => null,
+            'tables' => [['name' => 'demo_leave', 'columns' => ['id', 'institute_id', 'status', 'reason'], 'tenant_column' => 'institute_id', 'access' => 'read']],
+            'agents' => [
+                ['name' => "gen_{$module}_reader", 'role' => 'reader', 'responsibility' => 'reads', 'reads' => ['demo_leave'], 'writes' => []],
+                ['name' => "gen_{$module}_analyst", 'role' => 'analyst', 'responsibility' => 'counts', 'reads' => [], 'writes' => [], 'focus' => ['demo_leave' => 'status']],
+            ],
+            'notes' => [],
+        ];
+    }
+
+    private function valid(): array
+    {
+        return ['valid' => true, 'checks' => []];
+    }
+
+    public function test_runner_counts_only_this_institute_and_never_returns_row_content(): void
+    {
+        $r = (new G2gReadOnlyRunner(DB::connection()))->run($this->blueprint(), 1);
+
+        $this->assertTrue($r['ok']);
+        $t = $r['tables'][0];
+        $this->assertSame(3, $t['total'], 'institute 2 row must not be counted');
+        $this->assertSame('status', $t['breakdown']['by']);
+        $this->assertSame(['open' => 2, 'closed' => 1], array_column($t['breakdown']['values'], 'count', 'value'));
+        $this->assertSame(2, collect($t['missing'])->firstWhere('column', 'reason')['missing']);
+        $json = json_encode($r);
+        $this->assertStringNotContainsString('SECRET-A', $json);
+        $this->assertStringNotContainsString('OTHER-TENANT', $json);
+    }
+
+    public function test_runner_refuses_tables_outside_the_blueprint_or_without_a_tenant_column(): void
+    {
+        $bp = $this->blueprint();
+        $bp['agents'][0]['reads'] = ['demo_leave', 'users'];
+        $r = (new G2gReadOnlyRunner(DB::connection()))->run($bp, 1);
+        $this->assertCount(1, $r['tables']);
+        $this->assertStringContainsString('users', $r['refused'][0]);
+
+        $bp = $this->blueprint();
+        $bp['tables'][0]['tenant_column'] = null;
+        $r = (new G2gReadOnlyRunner(DB::connection()))->run($bp, 1);
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('no tenant column', $r['refused'][0]);
+    }
+
+    public function test_an_automation_needs_validation_and_a_preview_before_approval_and_approval_before_activation(): void
+    {
+        $s = app(G2gAutomationStore::class);
+        $a = $s->propose(1, 5, $this->blueprint(), ['valid' => false, 'checks' => []]);
+        try {
+            $s->approve(1, $a['id'], 5);
+            $this->fail('invalid proposal was approved');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('validation', $e->getMessage());
+        }
+
+        $b = $s->propose(1, 5, $this->blueprint(), $this->valid());
+        try {
+            $s->approve(1, $b['id'], 5);
+            $this->fail('approved without a preview');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('preview', $e->getMessage());
+        }
+        try {
+            $s->activate(1, $b['id'], 5);
+            $this->fail('activated without approval');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('proposed', $e->getMessage());
+        }
+
+        $s->recordPreview(1, $b['id'], ['ok' => true], 5);
+        $this->assertSame('approved', $s->approve(1, $b['id'], 5)['status']);
+        $this->assertSame('active', $s->activate(1, $b['id'], 5)['status']);
+    }
+
+    public function test_one_automation_per_module_pause_resume_and_remove_keeps_a_copy(): void
+    {
+        $s = app(G2gAutomationStore::class);
+        $mk = function () use ($s) {
+            $a = $s->propose(1, 5, $this->blueprint(), $this->valid());
+            $s->recordPreview(1, $a['id'], ['ok' => true], 5);
+            $s->approve(1, $a['id'], 5);
+
+            return $a['id'];
+        };
+        $first = $mk();
+        $second = $mk();
+        $s->activate(1, $first, 5);
+        try {
+            $s->activate(1, $second, 5);
+            $this->fail('two automations for one module');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('already has', $e->getMessage());
+        }
+
+        $this->assertSame('paused', $s->pause(1, $first, 5)['status']);
+        $this->assertNull($s->activeBlueprint(1, 'demo'));
+        $this->assertSame('active', $s->resume(1, $first, 5)['status']);
+        $this->assertNotNull($s->activeBlueprint(1, 'demo'));
+
+        $s->destroy(1, $first, 5);
+        $this->assertNull($s->find(1, $first));
+        $this->assertNotEmpty(glob($this->root . '/1/_removed/' . $first . '-*.json'), 'removal keeps an archive copy');
+    }
+
+    public function test_another_institute_cannot_see_or_change_an_automation(): void
+    {
+        $s = app(G2gAutomationStore::class);
+        $a = $s->propose(1, 5, $this->blueprint(), $this->valid());
+
+        $this->assertNull($s->find(2, $a['id']));
+        $this->assertSame([], $s->all(2));
+        $this->expectException(RuntimeException::class);
+        $s->recordPreview(2, $a['id'], ['ok' => true], 9);
+    }
+
+    public function test_ids_cannot_escape_the_folder(): void
+    {
+        $this->expectException(RuntimeException::class);
+        app(G2gAutomationStore::class)->find(1, '../../.env');
+    }
+
+    public function test_an_active_automation_becomes_a_listed_read_only_agent_and_runs_through_the_common_path(): void
+    {
+        $s = app(G2gAutomationStore::class);
+        $before = array_map(static fn ($d) => $d->key, app(CentralAgentRegistry::class)->all(1));
+        $this->assertNotContains('generated:demo', $before);
+
+        $a = $s->propose(1, 5, $this->blueprint(), $this->valid());
+        $s->recordPreview(1, $a['id'], ['ok' => true], 5);
+        $s->approve(1, $a['id'], 5);
+        $this->assertSame($before, array_map(static fn ($d) => $d->key, app(CentralAgentRegistry::class)->all(1)), 'not listed until active');
+
+        $s->activate(1, $a['id'], 5);
+        $list = app(CentralAgentRegistry::class)->all(1);
+        $keys = array_map(static fn ($d) => $d->key, $list);
+        $this->assertContains('generated:demo', $keys);
+        $this->assertCount(count($before) + 1, $keys);
+        $d = $list[array_search('generated:demo', $keys, true)];
+        $this->assertFalse($d->mayExecuteActions);
+        $this->assertSame("generated_automation", $d->source);
+
+        $scope = new AiRequestScope(5, 'admin', 1, [1], null, null, true, false);
+        $r = app(G2gAutomationService::class)->run('demo', $scope);
+        $this->assertTrue($r['ok']);
+        $this->assertSame(3, $r['tables'][0]['total']);
+
+        $none = app(G2gAutomationService::class)->run('other', $scope);
+        $this->assertFalse($none['ok']);
+    }
+
+    public function test_read_only_strips_writers_approval_and_output_target(): void
+    {
+        $bp = $this->blueprint();
+        $bp['agents'][] = ['name' => 'a', 'role' => 'approval', 'writes' => [], 'approval' => true];
+        $bp['agents'][] = ['name' => 'w', 'role' => 'writer', 'writes' => ['demo_leave'], 'approval' => false];
+        $bp['output_target'] = ['name' => 'demo_leave'];
+
+        $ro = G2gAutomationService::readOnly($bp);
+
+        $this->assertSame(['reader', 'analyst'], array_column($ro['agents'], 'role'));
+        $this->assertNull($ro['output_target']);
+        $this->assertSame([], array_merge(...array_column($ro['agents'], 'writes')));
+    }
+
+    public function test_proposing_for_an_unknown_module_or_one_with_nothing_readable_is_refused(): void
+    {
+        $scope = new AiRequestScope(5, 'admin', 1, [1], null, null, true, false);
+        foreach (['no_such_module', 'competency'] as $m) {
+            try {
+                app(G2gAutomationService::class)->propose($m, 'show me how many records are incomplete', $scope);
+                $this->fail("{$m} should have been refused");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        $this->assertSame([], app(G2gAutomationStore::class)->all(1), 'a refused proposal stores nothing');
+    }
+
+    // ---- Phase D: approval-gated changes ----
+
+    private function activeAutomation(string $access = 'read_write'): array
+    {
+        $bp = $this->blueprint();
+        $bp['tables'][0]['access'] = $access;
+        $s = app(G2gAutomationStore::class);
+        $a = $s->propose(1, 5, $bp, $this->valid());
+        $s->recordPreview(1, $a['id'], ['ok' => true], 5);
+        $s->approve(1, $a['id'], 5);
+
+        return $s->activate(1, $a['id'], 5);
+    }
+
+    private function scope(int $inst = 1): AiRequestScope
+    {
+        return new AiRequestScope(5, 'admin', $inst, [$inst], null, null, true, false);
+    }
+
+    private function reasonFor(int $inst): array
+    {
+        return DB::table('demo_leave')->where('institute_id', $inst)->orderBy('id')->pluck('reason', 'id')->all();
+    }
+
+    public function test_change_needs_preview_then_approval_and_only_touches_this_institutes_matching_rows(): void
+    {
+        $a = $this->activeAutomation();
+        $svc = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        DB::table('demo_leave')->insert(['institute_id' => 2, 'status' => 'open', 'reason' => null]);   // other tenant, also empty
+
+        $c = $svc->propose($a['id'], 'demo_leave', 'reason', 'Not given', [['column' => 'reason', 'op' => 'empty']], $this->scope());
+        $before = DB::table('demo_leave')->get()->toArray();
+        try {
+            $svc->approve($a['id'], $c['id'], $this->scope());
+            $this->fail('approved without preview');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Preview', $e->getMessage());
+        }
+        try {
+            $svc->apply($a['id'], $c['id'], $this->scope());
+            $this->fail('applied without approval');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('proposed', $e->getMessage());
+        }
+        $p = $svc->preview($a['id'], $c['id'], $this->scope());
+        $this->assertSame(2, $p['count'], 'two empty rows in institute 1 (empty string and null)');
+        $this->assertEquals($before, DB::table('demo_leave')->get()->toArray(), 'preview writes nothing');
+
+        $svc->approve($a['id'], $c['id'], $this->scope());
+        $done = $svc->apply($a['id'], $c['id'], $this->scope());
+
+        $this->assertSame(2, $done['applied']['count']);
+        $this->assertSame([1 => 'SECRET-A', 2 => 'Not given', 3 => 'Not given'], $this->reasonFor(1));
+        $this->assertSame([4 => 'OTHER-TENANT', 5 => null], $this->reasonFor(2), 'institute 2 untouched');
+    }
+
+    public function test_undo_restores_old_values_but_not_rows_edited_since(): void
+    {
+        $a = $this->activeAutomation();
+        $svc = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        $c = $svc->propose($a['id'], 'demo_leave', 'reason', 'Not given', [['column' => 'reason', 'op' => 'empty']], $this->scope());
+        $svc->preview($a['id'], $c['id'], $this->scope());
+        $svc->approve($a['id'], $c['id'], $this->scope());
+        $svc->apply($a['id'], $c['id'], $this->scope());
+
+        DB::table('demo_leave')->where('id', 3)->update(['reason' => 'edited by a person']);
+        $u = $svc->undo($a['id'], $c['id'], $this->scope());
+
+        $this->assertSame(1, $u['undone']['restored']);
+        $this->assertSame(1, $u['undone']['skipped_because_edited_since']);
+        $this->assertSame([1 => 'SECRET-A', 2 => '', 3 => 'edited by a person'], $this->reasonFor(1));
+    }
+
+    public function test_apply_refuses_when_rows_changed_after_the_preview(): void
+    {
+        $a = $this->activeAutomation();
+        $svc = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        $c = $svc->propose($a['id'], 'demo_leave', 'reason', 'X', [['column' => 'reason', 'op' => 'empty']], $this->scope());
+        $svc->preview($a['id'], $c['id'], $this->scope());
+        $svc->approve($a['id'], $c['id'], $this->scope());
+        DB::table('demo_leave')->insert(['institute_id' => 1, 'status' => 'open', 'reason' => null]);
+
+        try {
+            $svc->apply($a['id'], $c['id'], $this->scope());
+            $this->fail('applied on changed rows');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('preview again', $e->getMessage());
+        }
+        $this->assertSame(2, DB::table('demo_leave')->where('reason', 'X')->count() + 2, 'nothing was written');
+        $this->assertSame(0, DB::table('demo_leave')->where('reason', 'X')->count());
+    }
+
+    public function test_unsafe_changes_are_refused(): void
+    {
+        $svc = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        $a = $this->activeAutomation();
+        $bad = [
+            ['institute_id', 'x', [['column' => 'status', 'op' => 'eq', 'value' => 'open']]],   // tenant column
+            ['id', 'x', [['column' => 'status', 'op' => 'eq', 'value' => 'open']]],             // protected
+            ['reason', 'x', []],                                                                // every row
+            ['nope', 'x', [['column' => 'status', 'op' => 'eq', 'value' => 'open']]],           // unknown column
+        ];
+        foreach ($bad as [$col, $val, $where]) {
+            try {
+                $svc->propose($a['id'], 'demo_leave', $col, $val, $where, $this->scope());
+                $this->fail("{$col} accepted");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        try {
+            $svc->propose($a['id'], 'users', 'name', 'x', [['column' => 'name', 'op' => 'empty']], $this->scope());
+            $this->fail('table outside the automation accepted');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('not part', $e->getMessage());
+        }
+    }
+
+    public function test_a_read_only_table_and_an_inactive_automation_cannot_take_changes_and_other_institutes_cannot_reach_them(): void
+    {
+        $svc = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        $ro = $this->activeAutomation('read');
+        try {
+            $svc->propose($ro['id'], 'demo_leave', 'reason', 'x', [['column' => 'reason', 'op' => 'empty']], $this->scope());
+            $this->fail('read-only table accepted');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('not a table this module writes', $e->getMessage());
+        }
+
+        app(G2gAutomationStore::class)->pause(1, $ro['id'], 5);
+        try {
+            $svc->propose($ro['id'], 'demo_leave', 'reason', 'x', [['column' => 'reason', 'op' => 'empty']], $this->scope());
+            $this->fail('paused automation accepted a change');
+        } catch (RuntimeException|\InvalidArgumentException $e) {
+            $this->assertNotSame('', $e->getMessage());
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        $svc->propose($ro['id'], 'demo_leave', 'reason', 'x', [['column' => 'reason', 'op' => 'empty']], $this->scope(2));
+    }
+}

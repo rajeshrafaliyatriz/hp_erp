@@ -43,6 +43,7 @@ final class G2gAgentRunner implements AgentRunner
             'crm_agent' => $this->runCrm($descriptor, $scope, $input),
             'content_engine' => $this->runContentEngine($scope, $input),
             'assessment_engine' => $this->runAssessmentEngine($scope, $input),
+            'generated_automation' => $this->runGeneratedAutomation($descriptor, $scope),
             'agentic_tool' => $this->runAgenticTool($descriptor, $scope, $input),
             'agentic_catalogue' => $this->runAgenticCatalogue($descriptor, $scope, $input, $runReference),
             default => throw new RuntimeException("Unsupported agent source '{$descriptor->source}'."),
@@ -123,6 +124,26 @@ final class G2gAgentRunner implements AgentRunner
             'agent_run_id' => null,
             'counters' => $generate ? ['generated' => (int) ($res['generated_count'] ?? 0)] : [],
             'error' => null,
+        ];
+    }
+
+    /** A read-only automation an administrator generated and activated: runs its reader/analyst/drafter stages and returns the report. */
+    private function runGeneratedAutomation(AgentDescriptor $descriptor, AiRequestScope $scope): array
+    {
+        $module = substr($descriptor->key, strlen('generated:'));
+        try {
+            $res = app(\App\Domain\AI\ModuleAutomation\G2gAutomationService::class)->run($module, $scope);
+        } catch (Throwable $e) {
+            return ['status' => 'failed', 'summary' => 'The automation could not run: ' . $e->getMessage(), 'result' => [], 'agent_run_id' => null, 'counters' => [], 'error' => $e->getMessage()];
+        }
+
+        return [
+            'status' => $res['ok'] ? 'completed' : 'failed',
+            'summary' => (string) $res['summary'],
+            'result' => $res,
+            'agent_run_id' => null,
+            'counters' => ['tables' => count($res['tables'])],
+            'error' => $res['ok'] ? null : (string) $res['summary'],
         ];
     }
 
