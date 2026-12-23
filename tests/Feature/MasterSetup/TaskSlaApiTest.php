@@ -141,10 +141,13 @@ class TaskSlaApiTest extends TestCase
             ->assertJsonPath('data.pickers.departments.0.id', $sales)
             ->assertJsonPath('data.pickers.category_field', false);
         $this->assertSame(
-            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours'],
+            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'],
             array_column($show->json('data.settings'), 'key'),
         );
-        $this->assertSame(['09:00', '18:00', null, null, null, null], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved"');
+        $this->assertSame(['09:00', '18:00', null, null, null, null, false], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved"');
+        $this->assertSame(['flag', 'Count support ticket response time in working hours only', 'Weekly offs and holidays are skipped, as for tasks.'], [
+            $show->json('data.settings.6.type'), $show->json('data.settings.6.label'), $show->json('data.settings.6.help'),
+        ]);
     }
 
     // ── saving ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -168,7 +171,65 @@ class TaskSlaApiTest extends TestCase
 
         $list = $this->ms('GET', '/areas', $admin)->assertOk();
         $list->assertJsonPath('data.areas.0.key', self::KEY)->assertJsonPath('data.areas.0.status', 'customised')->assertJsonPath('data.areas.0.live', null)
-            ->assertJsonPath('data.areas.0.headline', 'Working hours are 10:00 to 19:00.')->assertJsonPath('data.areas.0.more', 4);
+            ->assertJsonPath('data.areas.0.headline', 'Working hours are 10:00 to 19:00.')->assertJsonPath('data.areas.0.more', 5);   // the four levels and the support ticket sentence
+    }
+
+    public function test_the_support_ticket_switch_is_saved_read_back_in_words_and_a_no_stores_nothing_extra(): void
+    {
+        $admin = $this->msAdmin();
+
+        $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, $this->org($this->payload(4) + ['tickets_working_hours' => true]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.version.payload.tickets_working_hours', true)
+            ->assertJsonPath('data.sentences.5', ['key' => 'tickets', 'label' => 'Support tickets', 'sentence' => 'Support tickets are timed in working hours.', 'short' => 'Support tickets are timed in working hours.']);
+        $yes = DB::table(PolicyStore::TABLE)->where('area_key', self::KEY)->orderByDesc('version_no')->first();
+        $this->assertStringEndsWith(',"tickets_working_hours":true}', $yes->payload);
+
+        $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, $this->org($this->payload(4) + ['tickets_working_hours' => false]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.version.payload.tickets_working_hours', null)
+            ->assertJsonPath('data.sentences.5.sentence', 'Support tickets are timed round the clock.');
+        $no = DB::table(PolicyStore::TABLE)->where('area_key', self::KEY)->orderByDesc('version_no')->first();
+        $this->assertStringNotContainsString('tickets_working_hours', $no->payload, 'a no is not stored: the rule is the one there always was');
+
+        $detail = $this->ms('GET', '/areas/' . self::KEY, $admin)->assertOk();
+        $this->assertArrayNotHasKey('tickets_working_hours', $detail->json('data.levels.0.in_force.payload'));
+    }
+
+    public function test_a_support_ticket_switch_that_is_not_yes_or_no_gets_its_own_sentence_and_nothing_is_written(): void
+    {
+        $admin = $this->msAdmin();
+
+        foreach (['yes', 1, 'true', null] as $given) {
+            $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, $this->org($this->payload(4) + ['tickets_working_hours' => $given]))
+                ->assertStatus(422)
+                ->assertJsonPath('errors.tickets_working_hours', 'Choose yes or no.');
+        }
+
+        $this->assertSame(0, DB::table(PolicyStore::TABLE)->count());
+    }
+
+    public function test_the_support_ticket_switch_is_refused_on_a_department_and_a_person_and_accepted_for_the_organisation(): void
+    {
+        $admin = $this->msAdmin();
+        $sales = $this->department(self::T, 'Sales');
+        $priya = $this->employee(self::T, ['first_name' => 'Priya', 'last_name' => 'Shah', 'department_id' => $sales]);
+        $sentence = 'Support tickets are timed for the whole organisation. Turn this on in the rule for everyone, not for one department, category or person.';
+
+        // a ticket has no department or person when it is made, so only the organisation's own rule is read for it: elsewhere the switch would do nothing, so it is refused there
+        foreach ([['department', (string) $sales], ['employee', (string) $priya]] as [$type, $id]) {
+            $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, ['scope_type' => $type, 'scope_id' => $id, 'state' => 'set', 'payload' => $this->payload(4) + ['tickets_working_hours' => true]])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.tickets_working_hours', $sentence);
+        }
+        $this->assertSame(0, DB::table(PolicyStore::TABLE)->count(), 'nothing was written');
+
+        // the same rule without the switch, or with a no, is a rule like any other for a department; and the organisation's own rule takes the switch
+        $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, ['scope_type' => 'department', 'scope_id' => (string) $sales, 'state' => 'set', 'payload' => $this->payload(4) + ['tickets_working_hours' => false]])
+            ->assertStatus(201);
+        $this->ms('POST', '/areas/' . self::KEY . '/versions', $admin, $this->org($this->payload(4) + ['tickets_working_hours' => true]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.version.payload.tickets_working_hours', true);
     }
 
     public function test_a_wrong_value_gets_a_sentence_next_to_its_own_box_and_nothing_is_written(): void
@@ -283,5 +344,29 @@ class TaskSlaApiTest extends TestCase
             ->assertStatus(422)->assertJsonStructure(['errors' => ['levels.urgent.sla_hours']]);
         $this->assertSame(0, DB::table(PolicyStore::TABLE)->count());
         $this->assertSame(0, DB::table('g2g_event')->where('type', 'master_setup.policy_saved')->count());
+    }
+
+    public function test_the_preview_carries_the_support_ticket_example_worked_out_with_the_rule_on_screen_and_writes_nothing(): void
+    {
+        $admin = $this->msAdmin();
+
+        // Mon 4 Jan 2027, made 16:00, an example response of 4 hours: in working hours 2 hours of Monday and Tue 5 Jan 09:00 + 2 hours
+        $yes = $this->ms('POST', '/areas/' . self::KEY . '/preview', $admin, ['payload' => $this->payload(4) + ['tickets_working_hours' => true], 'as_of' => '2027-01-04'])->assertOk();
+        $yes->assertJsonPath('data.person.ticket.working_hours', true)
+            ->assertJsonPath('data.person.ticket.response_hours', 4)   // a whole number of hours is written 4 in the answer
+            ->assertJsonPath('data.person.ticket.made', '2027-01-04 16:00')
+            ->assertJsonPath('data.person.ticket.due', '2027-01-05 11:00')
+            ->assertJsonPath('data.person.lines.tickets', 'A support ticket with a 4-hour response made on Mon 4 Jan at 4:00 PM is due on Tue 5 Jan at 11:00 AM.')
+            ->assertJsonPath('data.sentences.5.sentence', 'Support tickets are timed in working hours.');
+
+        // the same rule with the switch at no: the ticket is due 4 hours later on the plain clock, that evening
+        $no = $this->ms('POST', '/areas/' . self::KEY . '/preview', $admin, ['payload' => $this->payload(4), 'as_of' => '2027-01-04'])->assertOk();
+        $no->assertJsonPath('data.person.ticket.working_hours', false)
+            ->assertJsonPath('data.person.ticket.due', '2027-01-04 20:00')
+            ->assertJsonPath('data.sentences.5.sentence', 'Support tickets are timed round the clock.');
+
+        $this->ms('POST', '/areas/' . self::KEY . '/preview', $admin, ['payload' => $this->payload(4) + ['tickets_working_hours' => 'yes']])
+            ->assertStatus(422)->assertJsonPath('errors.tickets_working_hours', 'Choose yes or no.');
+        $this->assertSame(0, DB::table(PolicyStore::TABLE)->count());
     }
 }

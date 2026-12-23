@@ -21,8 +21,10 @@ use UnexpectedValueException;
  *   - `policyFor`        the working hours and the hours of each level that apply to a person on a day, and which level of the organisation they came from (one lookup through the Master Setup `Resolver`);
  *   - `hoursFor`         the hours of ONE priority: a system level from the policy, a custom priority from its own row, anything else none;
  *   - `deadline`         the moment a task made at `$from` is due, `$hours` of working time later (the working-hours walk below, over the organisation's real calendar);
- *   - `applyDefault`     what `LegacyTaskController::store` and `MyTasksController::quickAdd` call: fills a due date and a time in for a task whose maker typed none.
- * `addWorkingHours` is the PURE core of `deadline` (no database: the calendar is a function handed in), and the tests work its dates out by hand.
+ *   - `applyDefault`     what `LegacyTaskController::store` and `MyTasksController::quickAdd` call: fills a due date and a time in for a task whose maker typed none;
+ *   - `ticketClockFor`   whether the organisation times the response of a SUPPORT TICKET in these working hours (the setting `tickets_working_hours`, off until it is turned on), for `TicketSlaClock`.
+ * `addWorkingHours` and `addWorkingMinutes` are the PURE core of `deadline` (no database: the calendar is a function handed in; the second counts minutes, which a response time of half an hour
+ * needs), and the tests work their dates out by hand.
  *
  * THE CLOCK. A day has a weight (`hrms_weekdays`: 1 full, 0.5 half, 0 off; a holiday of the person's department is 0), read through `LeaveDayCounter::chargedWeights` so the weekly offs and the
  * holidays are read exactly as leave reads them. The window of a day starts at the opening time and lasts the working day x the weight: a half day works the FIRST half of the day (09:00 to 13:30 for
@@ -124,6 +126,47 @@ final class TaskSla
     }
 
     /**
+     * How the organisation counts the response time of a SUPPORT TICKET on a day (owner's answer D17, 22 Dec 2026): `working_hours` is true when it asked for working hours only (the setting
+     * `tickets_working_hours`), and `work_start` / `work_end` are the working day that clock runs in, the same two times tasks use.
+     *
+     * A ticket has no person at the moment it is made, so only the organisation's OWN version (the rule for everyone) is read: a department's, a category's or a person's version is never asked,
+     * and the switch is read from nowhere else. Until the organisation saves a version that turns it on, and on a host that has not made the policy table yet, the answer is `false`: tickets are
+     * timed round the clock, as they always were. This is a sibling of `policyFor` and not a key of it, so the answer of `policyFor` (which tasks read) is not changed by it.
+     *
+     * Read by `TicketSlaClock`, once per request, for `TicketSlaCalculator`.
+     *
+     * @return array{working_hours: bool, work_start: string, work_end: string}
+     */
+    public function ticketClockFor(int $tenant, string $onDate): array
+    {
+        self::day($onDate);
+        $roundTheClock = ['working_hours' => false, 'work_start' => self::DEFAULT_START, 'work_end' => self::DEFAULT_END];
+        if ($tenant <= 0) {
+            return $roundTheClock;
+        }
+
+        try {
+            $version = ($this->resolver ?? app(Resolver::class))->organisationDefault($tenant, self::AREA, $onDate);
+        } catch (QueryException $e) {
+            if (self::isMissingSchema($e)) {
+                return $roundTheClock;
+            }
+
+            throw $e;
+        }
+
+        if ($version === null) {
+            return $roundTheClock;
+        }
+
+        $payload = $version->payload ?? [];
+        $day = self::from($payload, Scope::ORGANISATION);
+
+        // only a real `true` turns it on: a stored value that was edited by hand into anything else is "off"
+        return ['working_hours' => ($payload['tickets_working_hours'] ?? false) === true, 'work_start' => $day['work_start'], 'work_end' => $day['work_end']];
+    }
+
+    /**
      * The hours of ONE priority for a person on a day: a system level (Urgent, High, Medium, Low, in any capitals) from the policy, a custom priority of the organisation from its own row
      * (`task_management_priorities.sla_hours`, active rows only, counted in the same working hours), anything else none. None means "no automatic due time".
      */
@@ -175,6 +218,9 @@ final class TaskSla
      * The pure core of `deadline`: walk forward from `$from` through the days `$weightOf` calls working and add `$hours` of working time. `$weightOf('2027-01-04')` answers how much of a
      * working day that calendar day is (1.0 a full day, 0.5 a half day, 0.0 off or a holiday).
      *
+     * A task is counted from the MINUTE it is made (its seconds are not part of the clock) and a due time is a whole minute, as it has always been; `addWorkingMinutes` is the same walk for a
+     * part of an hour and for a start that has seconds.
+     *
      * @param  Closure(string): float  $weightOf  asked for the days in order, one calendar day at a time
      *
      * @throws InvalidArgumentException  for hours below 1 or a working day that is not 1 to 16 hours
@@ -186,8 +232,34 @@ final class TaskSla
             throw new InvalidArgumentException('A task needs at least one working hour.');
         }
 
-        $left = $hours * 60;
-        $fromMinute = $from->hour * 60 + $from->minute;
+        return self::addWorkingMinutes($from->setTime($from->hour, $from->minute), $hours * 60, $start, $end, $weightOf);
+    }
+
+    /**
+     * The same walk counted in MINUTES, so that a part of an hour can be added (a response time of 0.5 hours is 30 working minutes, 2.5 hours is 150) and a start that has seconds keeps them.
+     * It is the one walk: `addWorkingHours` calls it with whole hours and gives exactly the answers it always gave.
+     *
+     * THE RULE, day by day from the day of `$from`: a day the calendar calls off (weight 0: a weekly off, a holiday) has no working time; any other day works from `$start` for the length of the
+     * working day times its weight (a half day works the FIRST half). A start before opening counts from opening, a start after closing from the next window that has working time, and
+     * time that runs out exactly at closing is due AT closing, not at the next opening. When a window cannot hold what is left, the rest goes on in the next window that has working time.
+     *
+     * `$from` is read in its own clock: hand it the organisation's own time (the weekdays and the working hours are the organisation's). The seconds of `$from` count, and the minutes are
+     * counted to the nearest second. The answer is in the same clock as `$from`.
+     *
+     * @param  int|float  $minutes  working minutes to add; at least one second's worth
+     * @param  Closure(string): float  $weightOf  as in `addWorkingHours`
+     *
+     * @throws InvalidArgumentException  for less than one second of working time
+     * @throws UnexpectedValueException  when there is no working time in the next 2000 days
+     */
+    public static function addWorkingMinutes(CarbonImmutable $from, int|float $minutes, string $start, string $end, Closure $weightOf): CarbonImmutable
+    {
+        $left = (int) round($minutes * 60);   // seconds of working time still to count
+        if ($left < 1) {
+            throw new InvalidArgumentException('There is no working time to count.');
+        }
+
+        $fromSecond = $from->hour * 3600 + $from->minute * 60 + $from->second;
         $day = $from->startOfDay();
 
         for ($i = 0; $i < self::HORIZON_DAYS; $i++, $day = $day->addDay()) {
@@ -196,8 +268,8 @@ final class TaskSla
                 continue;   // a weekly off or a holiday
             }
 
-            [$opens, $closes] = $window;
-            $startsAt = $i === 0 ? max($opens, $fromMinute) : $opens;   // made before opening counts from opening
+            [$opens, $closes] = [$window[0] * 60, $window[1] * 60];
+            $startsAt = $i === 0 ? max($opens, $fromSecond) : $opens;   // made before opening counts from opening
             if ($startsAt >= $closes) {
                 continue;   // made after closing (or after a half day's window): from the next window
             }
@@ -206,7 +278,7 @@ final class TaskSla
             if ($left <= $room) {
                 $at = $startsAt + $left;
 
-                return $day->setTime(intdiv($at, 60), $at % 60);
+                return $day->setTime(intdiv($at, 3600), intdiv($at % 3600, 60), $at % 60);
             }
             $left -= $room;
         }
