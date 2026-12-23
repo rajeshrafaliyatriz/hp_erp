@@ -6,6 +6,8 @@
  *   MS_WEB=...                   node ms_ui_area.cjs credential <who> <expiring days> <reminders e.g. 60,14>
  *   MS_WEB=...                   node ms_ui_area.cjs hiring <who> Screened=Short-listed Interview=Meeting Hired=Joined      (Step=Word pairs; an empty word clears that box)
  *   MS_WEB=...                   node ms_ui_area.cjs outreach <who> <daily|none> <per contact|none> <quiet from HH:MM|none> <quiet until HH:MM>
+ *   MS_WEB=...                   node ms_ui_area.cjs terms <who> <quote days|none> <payment days|none>
+ *   MS_WEB=...                   node ms_ui_area.cjs loss <who> [example] [labels=Price too high|Competitor won] [required=yes|no]
  *   MS_WEB=...                   node ms_ui_area.cjs documents <who> example      OR   invoice=series,TAX,6,no quote=random order=series,SO,5,yes sep=-
  * Opens /platform-services/master-setup?module=<task|competency> as that person, opens the area, prints what the screen says, types the numbers into their labelled boxes, picks "Today",
  * presses Save and prints the confirmation and the "What this does" sentences. Never prints a token or a URL query. */
@@ -27,6 +29,8 @@ const AREAS = {
   hiring: { module: 'talent', title: 'Hiring stages', ready: 'Words for each step' },
   outreach: { module: 'crm', title: 'Outreach limits', ready: 'Sending limits' },
   documents: { module: 'crm', title: 'Document numbers', ready: 'Numbering' },
+  loss: { module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
+  terms: { module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
 }
 
 ;(async () => {
@@ -100,6 +104,29 @@ const AREAS = {
         await page.getByLabel('Do not send until', { exact: true }).fill(until)
       }
       }
+    } else if (which === 'terms') {
+      // rest: <quote days|none> <payment days|none>
+      step = 'type the two numbers'
+      const [quoteDays, paymentDays] = rest
+      await page.getByLabel('Days a quote stays valid', { exact: true }).fill(quoteDays === 'none' ? '' : quoteDays)
+      await page.getByLabel('Days after the invoice date an invoice is due', { exact: true }).fill(paymentDays === 'none' ? '' : paymentDays)
+    } else if (which === 'loss') {
+      // rest: `example` (the server's own list) and / or  labels=Price too high|Competitor won|Budget frozen   and / or  required=yes|no
+      step = 'set the reasons'
+      const labelsArg = rest.find((x) => x.startsWith('labels='))
+      const needed = rest.find((x) => x.startsWith('required='))
+      if (rest.includes('example')) {
+        await page.getByRole('button', { name: 'Start from an example: Standard reasons' }).click()
+        await page.waitForTimeout(500)
+      }
+      if (labelsArg) {
+        const labels = labelsArg.slice(7).split('|')
+        const boxes = () => page.locator('input[aria-label^="Reason "]').count()
+        while ((await boxes()) < labels.length) { await page.getByRole('button', { name: 'Add a reason' }).click(); await page.waitForTimeout(250) }
+        for (let i = 0; i < labels.length; i++) await page.getByLabel('Reason ' + (i + 1), { exact: true }).fill(labels[i])
+        while ((await boxes()) > labels.length) { await page.getByRole('button', { name: /^Remove / }).last().click(); await page.waitForTimeout(250) }
+      }
+      if (needed) await page.getByLabel('A reason is required before a deal can be marked Lost', { exact: true }).setChecked(needed === 'required=yes', { force: true })
     } else if (which === 'documents') {
       // rest: `example` (the server's own example) OR any of  invoice=series,TAX,6,no  quote=random  order=series,SO,5,yes  sep=-   (kind=mode,prefix,digits,year yes|no)
       step = 'set the numbering'
@@ -159,7 +186,7 @@ const AREAS = {
     if (!(await waitText(page, 'Saved.', 60000))) throw new Error('no "Saved." line after Save; screen: ' + (await lines(page, 0, 30)))
     await settle(page)
     await shot(page, '4-saved')
-    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score|called|steps|messages|Messages|quiet|numbered|Next |financial year|random code/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
+    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score|called|steps|messages|Messages|quiet|numbered|Next |financial year|random code|Reason|reason|valid|due|Expired|quote/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
   } catch (e) {
     console.log(`ERROR at "${step}": ` + String(e).slice(0, 600))
     try { await shot(page, 'error') } catch (e2) { /* ignore */ }

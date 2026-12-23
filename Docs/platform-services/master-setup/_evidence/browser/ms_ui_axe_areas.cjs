@@ -1,5 +1,5 @@
 /* axe-core on screens of Master Setup, at three widths (22 Dec 2026; the choice of areas added 23 Dec 2026).
- *   MS_WEB=http://localhost:3080 node ms_ui_axe_areas.cjs [who, default c_admin] [area names ..., default: task capability; also: hiring outreach documents]
+ *   MS_WEB=http://localhost:3080 node ms_ui_axe_areas.cjs [who, default c_admin] [area names ..., default: task capability; also: hiring outreach documents loss terms]
  * Prints every failing rule (id, impact, count, first element) and the page's sideways overflow. Nothing is filtered out. */
 const fs = require('fs')
 const path = require('path')
@@ -12,6 +12,8 @@ const ALL = [
   { name: 'hiring', module: 'talent', title: 'Hiring stages', ready: 'Words for each step' },
   { name: 'outreach', module: 'crm', title: 'Outreach limits', ready: 'Sending limits' },
   { name: 'documents', module: 'crm', title: 'Document numbers', ready: process.env.MS_DOCS_READY || 'Invoices' },
+  { name: 'loss', module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
+  { name: 'terms', module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
 ]
 const wanted = process.argv.slice(3)
 const AREAS = ALL.filter((a) => (wanted.length ? wanted : ['task', 'capability']).includes(a.name))
