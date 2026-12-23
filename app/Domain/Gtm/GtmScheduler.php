@@ -29,8 +29,8 @@ final class GtmScheduler
     /** @return array<string, mixed> */
     public function tick(bool $forceDaily = false): array
     {
-        $summary = ['at' => now()->toDateTimeString(), 'stale_recovered' => 0, 'send' => null, 'workflows' => null, 'lead_followups' => null, 'opportunities' => null, 'invoices' => null, 'daily' => null, 'errors' => []];
-        foreach (['stale_recovered' => fn () => $this->recoverStale(), 'send' => fn () => $this->sendDue(), 'workflows' => fn () => $this->retryWorkflows(), 'lead_followups' => fn () => $this->processLeadFollowUps(), 'opportunities' => fn () => \App\Domain\Crm\Sales\OpportunitySweep::run(), 'invoices' => fn () => \App\Domain\Crm\Sales\InvoiceSweep::run(), 'daily' => fn () => $this->daily($forceDaily)] as $part => $fn) {
+        $summary = ['at' => now()->toDateTimeString(), 'stale_recovered' => 0, 'send' => null, 'workflows' => null, 'lead_followups' => null, 'opportunities' => null, 'invoices' => null, 'quotes' => null, 'daily' => null, 'errors' => []];
+        foreach (['stale_recovered' => fn () => $this->recoverStale(), 'send' => fn () => $this->sendDue(), 'workflows' => fn () => $this->retryWorkflows(), 'lead_followups' => fn () => $this->processLeadFollowUps(), 'opportunities' => fn () => \App\Domain\Crm\Sales\OpportunitySweep::run(), 'invoices' => fn () => \App\Domain\Crm\Sales\InvoiceSweep::run(), 'quotes' => fn () => \App\Domain\Crm\Sales\QuoteSweep::run(), 'daily' => fn () => $this->daily($forceDaily)] as $part => $fn) {
             try {
                 $summary[$part] = $fn();
             } catch (\Throwable $e) {

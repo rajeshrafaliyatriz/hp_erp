@@ -28,6 +28,7 @@ class MasterSetupWiringCommand extends Command
         'talent.hiring_stages' => 'WiringLedgerHiringStagesTest',
         'crm.outreach_limits' => 'WiringLedgerOutreachLimitsTest',
         'crm.document_numbers' => 'WiringLedgerDocumentNumbersTest',
+        'crm.sales_terms' => 'WiringLedgerSalesTermsTest',
         'crm.loss_reasons' => 'WiringLedgerLossReasonsTest',
     ];
 

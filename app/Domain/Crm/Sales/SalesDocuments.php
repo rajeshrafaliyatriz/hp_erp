@@ -4,6 +4,7 @@ namespace App\Domain\Crm\Sales;
 
 use App\Domain\Gtm\GtmAudit;
 use App\Services\Crm\DocumentNumbers;
+use App\Services\Crm\SalesTerms;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -132,6 +133,9 @@ final class SalesDocuments
                 'shipping_handling_amount' => (float) ($salesOrder->shipping_handling_amount ?? 0),
                 'adjustment' => (float) ($salesOrder->adjustment ?? 0),
                 'invoice_date' => $invoiceDate,
+                // the organisation's due date for this invoice date (Master Setup > Quote and invoice terms); none until the organisation saves a number of days, and an automation that
+                // names its own number of days (WorkflowActions::createInvoice) replaces it afterwards
+                'due_date' => app(SalesTerms::class)->invoiceDueDate($tenant, $invoiceDate),
                 // claimed INSIDE this transaction, in the financial year of the invoice's own date (Master Setup > Document numbers; a random code until the organisation chooses a series)
                 'invoice_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::INVOICE, DocumentNumbers::dayOf($invoiceDate, $tenant), fn () => 'INV-'.Str::upper(Str::random(8))),
                 'assigned_to' => $assignedTo ?? $actorId,

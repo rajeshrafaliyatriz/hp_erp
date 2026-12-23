@@ -566,12 +566,14 @@ final class WorkflowActions
         if (DB::table('crm_invoices')->where('sub_institute_id', $tenant)->where('sales_order_id', $so->id)->whereNull('deleted_at')->exists()) {
             throw new StepSkipped('An Invoice already exists for this Sales Order.');
         }
+        // The conversion gives the invoice the organisation's due date when it has saved a number of days (Master Setup > Quote and invoice terms). A workflow that names its OWN number of days keeps
+        // it: it replaces that date, exactly as before. Without one the invoice keeps the organisation's date, or none when the organisation has saved no number.
         $id = \App\Domain\Crm\Sales\SalesDocuments::invoiceFromSalesOrder($so, $tenant, $this->actor($workflow, $so->assigned_to), $so->assigned_to !== null ? (int) $so->assigned_to : null);
         if (isset($p['due_in_days'])) {
             DB::table('crm_invoices')->where('id', $id)->update(['due_date' => now()->addDays((int) $p['due_in_days'])->toDateString()]);
         }
 
-        return ['invoice_id' => $id, 'sales_order_id' => (int) $so->id, 'due_date' => isset($p['due_in_days']) ? now()->addDays((int) $p['due_in_days'])->toDateString() : null];
+        return ['invoice_id' => $id, 'sales_order_id' => (int) $so->id, 'due_date' => isset($p['due_in_days']) ? now()->addDays((int) $p['due_in_days'])->toDateString() : DB::table('crm_invoices')->where('id', $id)->value('due_date')];
     }
 
     /** @param array<string, mixed> $p @param array<string, mixed> $ctx @return array<string, mixed> */

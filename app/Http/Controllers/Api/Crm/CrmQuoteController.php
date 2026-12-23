@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Crm\Sales\LineCurrencyGuard;
+use App\Domain\Crm\Sales\QuoteStageHistory;
 use App\Domain\Crm\Sales\SalesEvents;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
 use App\Services\Crm\DocumentNumbers;
+use App\Services\Crm\SalesTerms;
 use App\Services\Documents\DocumentStorageService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -191,6 +193,9 @@ class CrmQuoteController extends Controller
         $data['created_by'] = $identity['user_id'];
         $data['created_at'] = now();
         $data['updated_at'] = now();
+        // Master Setup > Quote and invoice terms: a quote saved without a valid-till date gets its day plus the organisation's number of days. A date a person typed always wins, and an
+        // organisation that has saved no number leaves $data exactly as the request made it.
+        $data['valid_till'] = app(SalesTerms::class)->fillValidTill($identity['sub_institute_id'], $data['valid_till'] ?? null);
 
         // The number and the row are saved TOGETHER: a save that fails gives the number back (Master Setup > Document numbers; a random code until the organisation chooses a series).
         // A quote carries no date of its own (valid_till is when it expires), so it counts as made today on the organisation's clock.
@@ -607,6 +612,7 @@ class CrmQuoteController extends Controller
         $created = 0;
         $results = [];
         $numbers = app(DocumentNumbers::class);
+        $terms = app(SalesTerms::class);
 
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
@@ -632,6 +638,8 @@ class CrmQuoteController extends Controller
             $data['created_by'] = $identity['user_id'];
             $data['created_at'] = now();
             $data['updated_at'] = now();
+            // a row with no valid-till date gets the organisation's (Master Setup > Quote and invoice terms); a date in the file always wins
+            $data['valid_till'] = $terms->fillValidTill($identity['sub_institute_id'], $data['valid_till'] ?? null);
 
             // each row's number and row are saved together (Master Setup > Document numbers; a random code until the organisation chooses a series)
             DB::transaction(function () use ($data, $identity, $numbers) {
@@ -701,13 +709,8 @@ class CrmQuoteController extends Controller
             return;
         }
 
-        DB::table('crm_quote_status_history')->insert([
-            'quote_id' => $existing->id,
-            'from_stage' => $existing->quote_stage,
-            'to_stage' => $newData['quote_stage'],
-            'changed_by' => $userId,
-            'created_at' => now(),
-        ]);
+        // the one place that row is written: the daily check that marks a quote Expired (QuoteSweep) leaves the same trace
+        QuoteStageHistory::write((int) $existing->id, $existing->quote_stage, $newData['quote_stage'], $userId);
     }
 
     /**

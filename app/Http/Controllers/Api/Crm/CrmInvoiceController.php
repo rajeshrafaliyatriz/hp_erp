@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
 use App\Services\Crm\DocumentNumbers;
+use App\Services\Crm\SalesTerms;
 use App\Services\Documents\DocumentStorageService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -176,6 +177,9 @@ class CrmInvoiceController extends Controller
         $data['created_by'] = $identity['user_id'];
         $data['created_at'] = now();
         $data['updated_at'] = now();
+        // Master Setup > Quote and invoice terms: an invoice saved without a due date gets its invoice date (today, when none was typed) plus the organisation's number of days. A date a person
+        // typed always wins, and an organisation that has saved no number leaves $data exactly as the request made it.
+        $data['due_date'] = app(SalesTerms::class)->fillDueDate($identity['sub_institute_id'], $data['due_date'] ?? null, $data['invoice_date'] ?? null);
 
         // The number and the row are saved TOGETHER: a save that fails gives the number back (Master Setup > Document numbers; a random code until the organisation chooses a series).
         $id = DB::transaction(function () use ($data, $identity) {
@@ -780,6 +784,7 @@ class CrmInvoiceController extends Controller
         $created = 0;
         $results = [];
         $numbers = app(DocumentNumbers::class);
+        $terms = app(SalesTerms::class);
 
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
@@ -805,6 +810,8 @@ class CrmInvoiceController extends Controller
             $data['created_by'] = $identity['user_id'];
             $data['created_at'] = now();
             $data['updated_at'] = now();
+            // a row with no due date gets the organisation's (Master Setup > Quote and invoice terms); a date in the file always wins
+            $data['due_date'] = $terms->fillDueDate($identity['sub_institute_id'], $data['due_date'] ?? null, $data['invoice_date'] ?? null);
 
             // each row's number and row are saved together (Master Setup > Document numbers; a random code until the organisation chooses a series)
             DB::transaction(function () use ($data, $identity, $numbers) {
