@@ -40,6 +40,9 @@ class PerformanceGoalController extends Controller
         'manager_comments' => 'Manager Comments',
     ];
 
+    /** The manager's side of a goal: what the person it belongs to does not write when they are not HR (their own goal is rated by somebody else). */
+    private const MANAGER_SIDE = ['manager_rating', 'manager_comments'];
+
     /** GET /api/performance/goals */
     public function index(Request $request)
     {
@@ -210,6 +213,19 @@ class PerformanceGoalController extends Controller
             'manager_comments' => 'nullable|string',
         ]);
 
+        // A person who is not HR does not write the manager's side of their OWN goal (SELF-REVIEW-AND-AUDIT-CONTRACT C4, 23 Dec 2026; the same rule their own review got in the cold review
+        // of that day): the routes admit every reporting manager and department head and this asked nothing about whose goal it was, so a manager could rate themselves. What else was sent
+        // is saved and `ignored` names what was dropped; when nothing else was sent there is nothing to save and the answer is a refusal. HR, executives and auditors keep every key.
+        $ignored = [];
+        if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
+            $ignored = array_values(array_intersect(array_keys($validated), self::MANAGER_SIDE));
+            $validated = array_diff_key($validated, array_flip($ignored));
+
+            if ($ignored !== [] && $validated === []) {
+                return $this->performanceError('You may not rate your own goal.', 403, ['ignored' => $ignored]);
+            }
+        }
+
         // The owner is never reassigned by an edit: accepting a user column here
         // is exactly how a record gets silently transferred to the actor.
         $changes = $this->diffPerformanceChanges($goal->getOriginal(), $validated, self::AUDIT_LABELS);
@@ -235,7 +251,8 @@ class PerformanceGoalController extends Controller
 
         $this->recordGoalFact($tenant, $goal);
 
-        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal updated');
+        // `ignored` names what the caller sent and may not write, so a silent drop cannot read as a successful save of it (the same answer as the review's).
+        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal updated', 200, $ignored ? ['ignored' => $ignored] : []);
     }
 
     /** DELETE /api/performance/goals/{id} */
@@ -251,6 +268,12 @@ class PerformanceGoalController extends Controller
 
         if (!$goal) {
             return $this->performanceError('Goal not found', 404);
+        }
+
+        // A person who is not HR does not delete their OWN goal (C4): the routes admit every reporting manager and department head, and a manager would be removing the goal that
+        // somebody else is to rate. HR, executives and auditors keep every key.
+        if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
+            return $this->performanceError('You may not delete your own goal.', 403);
         }
 
         $title = $goal->title;

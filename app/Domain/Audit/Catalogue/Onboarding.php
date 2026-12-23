@@ -167,4 +167,12 @@ return [
     // none of which may enter a log. The event states that it happened, by whom and when.
     'onboarding.policy_acknowledged' => $workstream + ['label' => 'Policy acknowledged', 'changes' => false, 'summary' => '{actor} recorded a policy acknowledgement for a new hire'],
     'onboarding.payroll_saved' => $workstream + ['label' => 'Payroll set-up saved', 'changes' => false, 'summary' => '{actor} saved the payroll set-up details of a new hire (values are not recorded here)'],
+
+    // ---- an Employee completing their OWN task (My Talent, 21 Dec 2026; typed event added 23 Dec 2026) -------------------------------------------------------------------------
+    // The same row and the same two columns as HR completing it (`task_status_changed`), under its own type so that a person reads WHO did it: the actor is the owner of the task.
+    // Pressing the button again changes nothing the floor tracks (the controller answers 200 without writing), so a repeat leaves no second line.
+    'onboarding.task_completed_by_employee' => $task + ['label' => 'Onboarding task completed by the employee', 'summary' => '{actor} completed their own onboarding task {subject}', 'fields' => [
+        'status' => $taskStatus,
+        'completed_at' => ['label' => 'Completed at', 'type' => 'datetime'],
+    ]],
 ];

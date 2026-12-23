@@ -58,6 +58,9 @@ trait BuildsBulkRecruitingWorld
     /** @var array<int, int> tenant => its default posting */
     private array $bwJobs = [];
 
+    /** The request of the last `asPerson()` call: what the controller put on it for the Audit floor is read from here. */
+    private ?Request $bwLastRequest = null;
+
     protected function buildBulkRecruitingWorld(bool $applyMigration = true): void
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());
@@ -346,8 +349,15 @@ trait BuildsBulkRecruitingWorld
             $request->headers->set('Authorization', 'Bearer ' . $this->bwToken($userId));
         }
 
+        $this->bwLastRequest = $request;
         $response = app(BulkApplicationController::class)->{$method}($request);
 
         return [$response->getStatusCode(), json_decode($response->getContent(), true)];
+    }
+
+    /** The facts the controller handed the Audit floor on the last request (`audit.floor.with`), as the floor would read them. @return array<string, mixed> */
+    protected function bwHandedToAudit(): array
+    {
+        return (array) $this->bwLastRequest?->attributes->get('audit.floor.with', []);
     }
 }

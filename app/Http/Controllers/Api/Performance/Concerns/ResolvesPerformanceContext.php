@@ -134,6 +134,22 @@ trait ResolvesPerformanceContext
     }
 
     /**
+     * Is this record the caller's OWN, and is the caller one of the people who do NOT keep every key of their own records?
+     *
+     * The one question behind three rules of this module: a person who is not HR_ELEVATED does not write the manager's side of their own review, does not rate or delete their own goals, and
+     * writes their own part of a review only while it is at the self-review stage. HR, executives and auditors keep every key of their own records (they key paper forms, and every write is
+     * logged field by field). `$ownerId` is the person the record is about (`user_id` of a review or of a goal); an unknown caller owns nothing.
+     */
+    protected function performanceIsOwnRecordOfNonHr(array $context, $ownerId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        return $callerId > 0
+            && (int) $ownerId === $callerId
+            && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+    }
+
+    /**
      * The fields of a review that are still being decided ABOUT the person it is about: the manager's rating and comments, the calibrated, the potential and the overall rating (and the
      * words that go with them), and when the review was calibrated. Their own rating and comments are not in the list: those are theirs.
      *

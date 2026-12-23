@@ -99,6 +99,13 @@ class BulkApplicationController extends Controller
 
         $result = $this->service->assignRecruiter($tenant, $identity['user_id'], $request->input('application_ids'), $recruiterId);
 
+        // for the Audit log: how many candidates, and the recruiter by name (nobody else is named)
+        $this->tellAudit(
+            $request,
+            '(' . ($recruiterId === null ? 'recruiter removed' : 'recruiter ' . ($this->recruiterName($tenant, $recruiterId) ?? 'chosen from the hiring team')) . ': ' . self::candidates($result['updated']) . ')',
+            ['candidates' => $result['updated'], 'skipped' => count($result['skipped'])]
+        );
+
         return $this->ok(
             ($recruiterId === null ? 'Recruiter removed from ' : 'Recruiter assigned to ') . $result['updated'] . ' ' . ($result['updated'] === 1 ? 'candidate' : 'candidates') . '.',
             $result
@@ -157,6 +164,13 @@ class BulkApplicationController extends Controller
         }
 
         $result = $this->service->changeTags($identity['sub_institute_id'], $identity['user_id'], $request->input('application_ids'), array_values($add), array_values($remove));
+
+        // for the Audit log: how many candidates and how many tags each way, never a tag's name
+        $this->tellAudit(
+            $request,
+            '(' . self::candidates($result['updated']) . ': ' . implode(', ', array_filter([$add === [] ? '' : 'adding ' . self::tagsPhrase(count($add)), $remove === [] ? '' : 'removing ' . self::tagsPhrase(count($remove))])) . ')',
+            ['candidates' => $result['updated'], 'skipped' => count($result['skipped'])]
+        );
 
         return $this->ok('Tags updated for ' . $result['updated'] . ' ' . ($result['updated'] === 1 ? 'candidate' : 'candidates') . '.', $result);
     }
@@ -236,6 +250,17 @@ class BulkApplicationController extends Controller
             return response()->json(['status' => 0, 'message' => $refused->getMessage(), 'data' => null], $refused->status);
         }
 
+        // for the Audit log: the subject line as the sender wrote it (before any detail is merged in, so no candidate's name is in it, and an address typed into it is left out) and the
+        // counts. Never the message, a recipient or a result line. A batch answered from its record (`replayed`) is not an action: the floor writes nothing for it, whatever is handed here.
+        $notTried = count($result['not_attempted']);
+        $this->tellAudit(
+            $request,
+            '(subject "' . self::subjectForAudit($subject) . '": ' . ($result['mail_open']
+                ? $result['counts']['sent'] . ' sent, ' . $result['counts']['not_sent'] . ' not sent, ' . $result['counts']['failed'] . ' failed' . ($notTried > 0 ? ', stopped early with ' . $notTried . ' not tried' : '')
+                : "nothing sent, the organisation's e-mail is switched off") . ')',
+            $result['mail_open'] ? ['sent' => $result['counts']['sent'], 'not_sent' => $result['counts']['not_sent'], 'failed' => $result['counts']['failed']] : []
+        );
+
         $message = $result['mail_open']
             ? $result['counts']['sent'] . ' sent, ' . $result['counts']['not_sent'] . ' not sent, ' . $result['counts']['failed'] . ' failed.'
             : "Your organisation's e-mail is switched off, so nothing was sent.";
@@ -292,6 +317,48 @@ class BulkApplicationController extends Controller
         }
 
         return [$tags, null];
+    }
+
+    // ── what the Audit log is told ───────────────────────────────────────────
+
+    /**
+     * What only this controller knows, for the typed events of the three bulk routes (23 Dec 2026): ONE plain phrase (`detail`, which the catalogue sentences read) and plain numbers, handed
+     * to the floor with the request attribute `audit.floor.with`. Never a candidate, a recipient, an address, a tag's name or the text of a message: how many, which recruiter, and the
+     * subject line the sender wrote.
+     *
+     * @param  array<string, int>  $numbers
+     */
+    private function tellAudit(Request $request, string $detail, array $numbers = []): void
+    {
+        $request->attributes->set('audit.floor.with', ['detail' => $detail] + $numbers);
+    }
+
+    /** The name of a recruiter of the roster, or null when the roster does not hold them (the caller has checked it, so this is only a guard). */
+    private function recruiterName(int $tenant, int $userId): ?string
+    {
+        foreach ($this->service->recruiters($tenant) as $row) {
+            if ((int) $row['user_id'] === $userId) {
+                return (string) $row['name'];
+            }
+        }
+
+        return null;
+    }
+
+    private static function candidates(int $count): string
+    {
+        return $count . ($count === 1 ? ' candidate' : ' candidates');
+    }
+
+    private static function tagsPhrase(int $count): string
+    {
+        return $count . ($count === 1 ? ' tag' : ' tags');
+    }
+
+    /** The subject as the sender wrote it, one line of at most 150 characters (the validation has seen to that), with anything that looks like an address left out. */
+    private static function subjectForAudit(string $subject): string
+    {
+        return trim((string) preg_replace('/\S+@\S+/u', '(address left out)', $subject));
     }
 
     // ── answers ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

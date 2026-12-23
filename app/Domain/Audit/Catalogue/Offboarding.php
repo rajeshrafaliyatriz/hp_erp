@@ -33,4 +33,14 @@ return [
     ]],
     'offboarding.documents_updated' => $case + ['label' => 'Exit documents updated', 'changes' => false, 'summary' => '{actor} updated the exit documents of {subject}'],
     'offboarding.comment_added' => array_replace($case, ['tier' => 'activity']) + ['label' => 'Comment added to an exit case', 'changes' => false, 'summary' => '{actor} commented on the exit case of {subject}'],
+
+    // ---- the employee's OWN resignation (My Talent, 21 Dec 2026; typed events added 23 Dec 2026) ------------------------------------------------------------------------------
+    // The actor and the person the case is about are the same here, which is how an auditor tells a resignation the employee typed from a case HR opened for them (`case_created`). The notes box of a
+    // resignation is kept in the case's `comments` column, which NO field below names, so it can never reach the log; the reason is stored in full, as HR's own case events store it.
+    'offboarding.resignation_submitted_by_employee' => $case + ['label' => 'Resignation submitted by the employee', 'summary' => '{actor} submitted their resignation', 'fields' => [
+        'last_working_day' => $caseFields['last_working_day'],
+        'exit_reason' => $caseFields['exit_reason'],
+    ]],
+    // A withdrawn resignation is marked cancelled on the case and left out of HR's own lists: this entry is the only place HR can still see that it was ever made.
+    'offboarding.resignation_withdrawn_by_employee' => $case + ['label' => 'Resignation withdrawn by the employee', 'changes' => false, 'summary' => '{actor} withdrew their resignation'],
 ];
