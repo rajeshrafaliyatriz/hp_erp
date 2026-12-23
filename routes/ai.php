@@ -16,6 +16,7 @@ use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
 use App\Http\Controllers\AI\ChatArtifactsController;
 use App\Http\Controllers\AI\CompetencyRelationshipAnalyticsController;
+use App\Http\Controllers\AI\CompetencyRelationshipGovernanceController;
 use App\Http\Controllers\AI\EvaluationController;
 use App\Http\Controllers\AI\EvidenceRagController;
 use App\Http\Controllers\AI\GraphBrowserController;
@@ -335,6 +336,36 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::get('/analytics/competency-relationships', [CompetencyRelationshipAnalyticsController::class, 'discover']);
                 Route::get('/analytics/competency-centrality', [CompetencyRelationshipAnalyticsController::class, 'centrality']);
                 Route::get('/analytics/capability-probe', [CompetencyRelationshipAnalyticsController::class, 'capabilities']);
+
+                /*
+                | Self-Evolving KG phase 2 — reading the PERSISTED candidate
+                | queue `g2g:discover-competency-relationships` writes to,
+                | distinct from the live, nothing-persisted `/analytics/
+                | competency-relationships` discovery read above. Read-only,
+                | same capability gate as the rest of this group.
+                */
+                Route::get('/competency-relationships/candidates', [CompetencyRelationshipGovernanceController::class, 'index']);
+                Route::get('/competency-relationships/candidates/{id}', [CompetencyRelationshipGovernanceController::class, 'show'])->whereNumber('id');
+            });
+
+        /*
+        | Self-Evolving KG phase 2 — approve/reject/rollback for competency-
+        | relationship candidates. Same reasoning as Epic 6's health
+        | governance immediately below: a correction that will be written
+        | back to the live graph is a materially bigger permission than
+        | being allowed to browse it, so it rides its own access_link
+        | (`/ai/knowledge-graph-competency-relationships`, seeded by
+        | `2026_12_22_000001_add_knowledge_graph_competency_relationships_menu_entries.php`,
+        | run on dev 2026-12-22 — menu row id=527)
+        | rather than borrowing `knowledge-graph,view`'s link at a different
+        | action tier.
+        */
+        Route::prefix('knowledge-graph/competency-relationships/candidates')
+            ->middleware('platformright:/ai/knowledge-graph-competency-relationships,edit')
+            ->group(function () {
+                Route::post('/{id}/approve', [CompetencyRelationshipGovernanceController::class, 'approve'])->whereNumber('id');
+                Route::post('/{id}/reject', [CompetencyRelationshipGovernanceController::class, 'reject'])->whereNumber('id');
+                Route::post('/{id}/rollback', [CompetencyRelationshipGovernanceController::class, 'rollback'])->whereNumber('id');
             });
 
         /*
