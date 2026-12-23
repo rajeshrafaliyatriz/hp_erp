@@ -22,6 +22,7 @@ return [
         App\Domain\MasterSetup\Areas\TaskPrioritySlaArea::class,
         App\Domain\MasterSetup\Areas\RatingScaleArea::class,
         App\Domain\MasterSetup\Areas\CredentialRemindersArea::class,
+        App\Domain\MasterSetup\Areas\HiringStagesArea::class,
     ],
 
     'rights' => [

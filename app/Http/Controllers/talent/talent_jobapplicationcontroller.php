@@ -10,6 +10,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
+use App\Services\Talent\HiringStages;
 use Storage;
 
 class talent_jobapplicationcontroller extends Controller
@@ -114,8 +115,14 @@ class talent_jobapplicationcontroller extends Controller
                     // The pipeline vocabulary travels with the data so the client
                     // does not keep its own copy and drift from it, which is how
                     // 'Assessment' and 'Offered' came to be written by a kanban
-                    // whose backend had never heard of them.
-                    'options' => ['statuses' => self::STATUSES],
+                    // whose backend had never heard of them. `statuses` is the list
+                    // of legal stored values; `stages` is how they are read (Master
+                    // Setup > Hiring stages): the seven stages with this organisation's
+                    // word for each and the statuses that are in it.
+                    'options' => [
+                        'statuses' => self::STATUSES,
+                        'stages'   => app(HiringStages::class)->stages((int) $sub_institute_id),
+                    ],
                 ], 200);
             }
             return response()->json(['message' => 'Invalid request type'], 400);

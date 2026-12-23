@@ -399,6 +399,10 @@ Route::middleware('profile:admin,hr,recruiter')->group(function () {
 */
 Route::get('talent/hiring-team', [App\Http\Controllers\talent\HiringTeamController::class, 'index'])
     ->middleware('profile:admin,hr,recruiter');
+// The hiring stages (Master Setup > Hiring stages, 23 Dec 2026): the seven fixed stages, this organisation's word for each and the stored statuses that are in each, for the Recruitment
+// board's column words. Same tier as /job-applications; the organisation is the token's, never the request's.
+Route::get('talent/hiring-stages', [App\Http\Controllers\talent\HiringStagesController::class, 'index'])
+    ->middleware('profile:admin,hr,recruiter');
 Route::middleware('profile:admin,hr')->group(function () {
     Route::post('talent/hiring-team', [App\Http\Controllers\talent\HiringTeamController::class, 'store']);
     Route::put('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'update'])->whereNumber('id');
