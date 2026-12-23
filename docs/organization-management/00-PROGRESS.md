@@ -1,6 +1,6 @@
 # Organisation Management: progress
 
-**Read this file first after any compaction or new session.** Then, in this order: `PROMPT-V2-APPROVED.md` (the rules this build follows), `_original/TASK-AS-PASTED.md` (the owner's 14 points, word for word), `PLAN-APPROVED-2026-12-23.md` (evidence and Appendix A), then the newest line of the log at the bottom.
+**Read this file first after any compaction or new session.** Then, in this order: `PROMPT-V2-APPROVED.md` (the rules this build follows), `_original/TASK-AS-PASTED.md` (the owner's 14 points, word for word), `CONTRACT.md` (what every track builds), `02-CROSSWALK.md` (one owner per thing), `01-EVIDENCE.md`, `DESIGN-LEDGER.md`, then the newest line of the log at the bottom. `PLAN-APPROVED-2026-12-23.md` holds the first plan (some of its premises were corrected by the evidence).
 
 Update this file after every step. A point is DONE only with its proof beside it.
 
@@ -9,63 +9,124 @@ Update this file after every step. A point is DONE only with its proof beside it
 | | hp_erp (backend, Laravel 12) | g2gv0 (frontend, Next.js 16) |
 |---|---|---|
 | Folder | `d:\Vivek Work\laravel\hp_erp` | `d:\Vivek Work\next\g2gv0` |
-| Branch to commit and push | `Milan-2` | `milan1` (created locally on 23 Dec from `origin/milan1`, then `origin/main` merged: `e17a082c`) |
+| Branch to commit and push | `Milan-2` | `milan1` (created locally from `origin/milan1`; `origin/main` merged: `e17a082c`; Milan's Releases commit merged: `1d8b5549`) |
 | PR target | `main` | `main` |
 | Compare link | https://github.com/rajeshrafaliyatriz/hp_erp/compare/main...Milan-2 | https://github.com/zeeltank/g2gv0/compare/main...milan1 |
-| Start of this build | `255c63a9` (= `origin/Milan-2`) | `e17a082c` |
-| Commits of this build | none yet | none yet |
+| Start of this build | `255c63a9` | `e17a082c` |
+| Commits of this build | `7b6b5b66` local (docs). Milan pushed two docs commits to `origin/Milan-2` since (`59e7e58b`, `dc3b7ba0`): merge them before the push | none yet |
 
-Never merge, never deploy, never force-push. Milan also pushes to both branches: `git fetch` before every commit and push.
+Never merge a PR, never deploy, never force-push. Milan also pushes to both branches: `git fetch` before every commit and push. Commit only through `docs/talent-management/_evidence/e2e/commit_private.py` with explicit paths.
 
 ## The 14 points
 
-Status words: NOT STARTED, IN PROGRESS, BUILT (code written, not yet checked), DONE (checked, proof in the last column).
+Status words: NOT STARTED, IN PROGRESS, BUILT (code written, not yet checked), DONE (checked, proof in the last column). Track letters are in `CONTRACT.md` section 1.
 
-| # | Point | Status | Proof (command and file in `_evidence/`) |
-|---|---|---|---|
-| 1 | Address tab: searchable Country, State, City, PIN, reusing Sales geography | NOT STARTED | |
-| 2 | Employee Details drawer: full-size, every tab and sub-tab reviewed | NOT STARTED | |
-| 3 | Attendance: one section (sub-tab and tab merged), from HRIT | NOT STARTED | |
-| 4 | Upload Documents: Document Library, no second store | NOT STARTED | |
-| 5 | "Job Role Skill" becomes "Skills"; old KABA structure out; competency and KASBA mappings kept | NOT STARTED | |
-| 6 | Job Role Tasks: Job Role, Critical Work Function, Responsibility, Task, shown as a hierarchy | NOT STARTED | |
-| 7 | Level of Responsibility: investigated, redesigned, add/edit/delete for authorised users | NOT STARTED | |
-| 8 | Competencies and Capability Progress: one section | NOT STARTED | |
-| 9 | Certificates: root cause, Document Library and certification system | NOT STARTED | |
-| 10 | Transfer History and History: one list from the Audit Log and business records | NOT STARTED | |
-| 11 | Reporting Method (dropdown) and Reporting Manager wired in | NOT STARTED | |
-| 12 | Emergency contacts (name, relationship, country code and number; add, edit, remove) and the label and spelling review | NOT STARTED | |
-| 13 | Sister companies: edit and delete | NOT STARTED | |
-| 14 | Structure Preview removed from Organisation Profile | NOT STARTED | |
-| W | Word notes outside the 14: Guided Setup (done by Milan, 22 Dec), one-page set-up (done), sidebar order (owner: organise Organisation Management in the right order, `tblmenumaster_g2g`) | NOT STARTED | |
+| # | Point | Track | Status | Proof (command and file in `_evidence/`) |
+|---|---|---|---|---|
+| 1 | Address tab: searchable Country, State, City, PIN, reusing Sales geography | A, B | NOT STARTED | |
+| 2 | Employee Details drawer: full-size, every tab and sub-tab reviewed | B, D | NOT STARTED | |
+| 3 | Attendance: one section (sub-tab and tab merged), from HRIT | B | NOT STARTED | |
+| 4 | Upload Documents: Document Library, no second store | A, B | NOT STARTED | |
+| 5 | "Job Role Skill" becomes "Skills"; old KABA structure out; competency and KASBA mappings kept | D | NOT STARTED | |
+| 6 | Job Role Tasks: Job Role, Critical Work Function, Responsibility, Task, shown as a hierarchy | D | NOT STARTED | |
+| 7 | Level of Responsibility: investigated, redesigned, add/edit/delete for authorised users | A, D | NOT STARTED | |
+| 8 | Competencies and Capability Progress: one section | D | NOT STARTED | |
+| 9 | Certificates: root cause, Document Library and certification system | A, B | NOT STARTED | |
+| 10 | Transfer History and History: one list from the Audit Log and business records | A, B | NOT STARTED | |
+| 11 | Reporting Method (dropdown) and Reporting Manager wired in | A, B | NOT STARTED | |
+| 12 | Emergency contacts (name, relationship, country code and number; add, edit, remove) and the label and spelling review | A, B | NOT STARTED | |
+| 13 | Sister companies: edit and delete | C | NOT STARTED | |
+| 14 | Structure Preview removed from Organisation Profile | C | NOT STARTED | |
+| W | Word notes outside the 14: Guided Setup (done by Milan, 22 Dec), one-page set-up (done), sidebar order (owner: organise Organisation Management in the right order, `tblmenumaster_g2g`) | C | NOT STARTED | |
 
-## Decisions already made by the owner (23 Dec 2026)
+## Decisions made by the owner (23 Dec 2026)
 
 1. Guided Setup and the one-page Organisation set-up are already done. Only confirm nothing of them still shows.
 2. Sidebar: put Organisation Management in the order the build judges best, in `tblmenumaster_g2g`, the same sub-menu look as Sales.
-3. Migrations and menu rows may be applied to dev and live, with safeguards, one file at a time, each only after the owner names it in chat. Nothing has been applied.
+3. Migrations and menu rows may be applied to dev and live, with safeguards, one file at a time, each only after the owner names it in chat. **Nothing has been applied.**
 4. Push both branches and give the two compare links. Never merge, never deploy.
 5. Three agents at most at once.
 
+## Decisions made by the build, with a default (owner can change any of them; nothing is hard to undo)
+
+The session had no way to ask the owner mid-run, so each open question got the recommended default below. Each is listed again in the PR text and in the Gujarati summary as "your decision".
+
+| # | Question | Default used | Why | Cost to change |
+|---|---|---|---|---|
+| D1 | PIN dropdown: there is no PIN master anywhere | Typed field with a check (6 digits for India). **No PIN data added** | The prompt says ask before adding PIN data | One import job and one picker later |
+| D2 | What is "multiple responsibilities" (note 3, point 7)? | Several responsibility statements per person, each with a level 1 to 7; plus the person's one main level | The reviewer's note sits on the Level of Responsibility tab; the legacy multi-select was never used on live | One table (`employee_responsibilities`), removable |
+| D3 | Who edits the level definitions (`s_level_responsibility`)? | Nobody in this build; they are platform reference data shared by every organisation. People set a person's level and add responsibilities | Editing a global table from one organisation's screen would change all organisations | A platform-owner screen later |
+| D4 | What does Reporting method change? | Nothing yet. It becomes a list (Direct, Matrix); an old stored value is shown, never blanked | No code reads it; inventing an approval rule would be a guess | A rule once the owner names it |
+| D5 | Which pair does the reviewer's "Job role skill + Competency" mean? | One top tab "Skills and competencies" with inner tabs Competencies (which now includes Capability Progress) and Skills | Satisfies points 5 and 8 and note 4 together | Split the tab again |
+| D6 | Emergency-contact relationships: where do they live? | A fixed list served by one endpoint (`GET api/employee-record/options`) | Master Setup holds policies, not lists (E2) | Move to a table later |
+| D7 | Direct Deposit sub-section | Removed from the drawer | The server drops 4 of its 6 fields; "Direct Deposit" is a US term; bank name and branch stay in the database | Re-add with a real, masked bank record |
+| D8 | Spelling: Organisation or Organization, Centre or Center | Keep the product's existing entity names (the Centers page, menu rows come from the database); fix real typos and inconsistencies on one screen | Changing only the drawer would put two spellings side by side | Owner decides, then one search and replace |
+| D9 | Responsibility level in Job Role Tasks | No new Responsibility table. The role's responsibilities text is shown at role level; functions and tasks below | Nothing stores responsibilities per function | A table and an editor in the Capability Library |
+| D10 | "Show me before merging any pair" | Screenshots of the merged tabs go in the PR text. The owner merges the PRs himself | The owner reviews on the live frontend before merging | Split the tab |
+| D11 | Dev database login | Not received. All row counts, live sidebar rows and the no-op save diff against real data are marked **unverified** | The first message asked once; no answer | Provide a read-only login |
+
 ## Owner questions still open
 
-- (First message) A read-only dev database login, only through the environment of one command. Without it the clone and all row counts are marked unverified.
-- (After Phase 1) PIN data, "multiple responsibilities", Level of Responsibility meaning and who edits it, what Reporting method changes, where emergency-contact relationships live.
+- A read-only dev database login, only through the environment of one command (asked in the first message; no answer yet). Without it, everything that needs real rows stays unverified.
 
-## Findings (OM-nnn: cause, fix, proof)
+## Findings (OM-nnn: cause, fix, proof). Status OPEN until the proof is in `_evidence/`
 
-None yet.
+| ID | Finding | Source | Track | Status |
+|---|---|---|---|---|
+| OM-001 | The legacy edit read crashes for an employee with no job role (`tbluserController.php:1346`; `show` `:1859`) | E2, re-read by me | A | OPEN |
+| OM-002 | Typing is lost whenever the shell re-renders: `mergedEmployee` is a new object each render and the form resets on `[employee]` (`employee-directory-sheets.tsx:748-776`, `personal-info-tab.tsx:99-141`) | E1, re-read by me | B | OPEN |
+| OM-003 | The form sends every field on every save, so a stored job role from another department, or an empty profile role, refuses every save with a 422 | E1 4.1 | B | OPEN |
+| OM-004 | The server drops unknown keys with HTTP 200 (`writableFrom`) | E2, re-read by me | A | OPEN |
+| OM-005 | Direct Deposit: four of six fields are dropped by the server | E1 4.6 | B | OPEN |
+| OM-006 | `show()` is token-only and unredacted (address, bank text, reporting method of anyone in the tenant) | E2 | A | OPEN |
+| OM-007 | The manager picker offers inactive people and the person themselves; the server refuses them | E1 4.3 | B | OPEN |
+| OM-008 | A manager change made in the directory emits no `employee_reporting_line.changed` | E2 | A | OPEN |
+| OM-009 | The Audit log does not record address, state, city, PIN, reporting method, bank text or the level | E1, E2 | A | OPEN |
+| OM-010 | `transfer()` bypasses `EmployeeChanges`, so a transfer is absent from History | E2 | A | OPEN |
+| OM-011 | Every Organisation Profile save wipes sister-company logos and gives the rows new ids | E2, re-read by me | C | OPEN |
+| OM-012 | Registered address is split by position, so a blank line shifts City, State, Postal code, Country by one (screenshot: City "Adajan Patiya", State "Surat", Postal code "Gujarat") | E2, source read | C | OPEN |
+| OM-013 | Certificates tab reads only `lms_certificates`, drops NULL-tenant rows, silently shows the viewer's own certificates for a non-HR viewer, never reads competency credentials; the download puts the token in the URL | E1 12, E2 7 | A, B | OPEN |
+| OM-014 | Documents: the typed title is ignored; the list shows index copies of certificates; the legacy upload still writes the frozen `staff_document` table (not changed here; reported) | E2 6 | A | OPEN |
+| OM-015 | Level picker never re-synced with the saved level; the stored value is a row id, the screen thinks in levels; `canEdit` is hard-coded true | E1 9 | A, D | OPEN |
+| OM-016 | Skills tab: a Yes/No control and a green tick that save nothing; the K/A/B/A boxes are the obsolete structure | E1 7 | D | OPEN |
+| OM-017 | Job Role Tasks shows no Responsibility; the role's `responsibilities` text is sent by the server and read by no front-end file | E1 8, re-read by me | D | OPEN |
+| OM-018 | Three tabs have no scroll box inside an `overflow-hidden` body, so they clip (Attendance, Capability Progress, Certificates) | E1 2.4 | B, D | OPEN |
+| OM-019 | The header and the Attendance sub-section can show different shift hours | E1 4.5 | B | OPEN |
+| OM-020 | The legacy edit takes the tenant from the request in API mode (read from code, not run) | E2 | A | OPEN |
+| OM-021 | `AJAXController::getSupervisor` answers on the `web` group with the tenant from the query string (outside the 14 points; reported, not changed) | E2 | none | OPEN |
+| OM-022 | Gender: a person with none recorded is shown as Male and saved as Male; "Other" cannot be chosen though the server accepts it | E1 4.1 | B | OPEN |
+| OM-023 | Competency: the narrative card sits below the fold; the colour chips have no legend | E1 10 | D | OPEN |
+| OM-024 | Two Attendance implementations (sub-section and tab) | E1 5 | B | OPEN |
 
 ## Files changed by this build (the declared list; grows)
 
-None yet. Docs created: this folder.
+Docs created in `docs/organization-management/` (this folder). Code created by the integrator: `app/Providers/EmployeeRecordServiceProvider.php`, `app/Providers/OrgProfileServiceProvider.php`, `bootstrap/providers.php` (two lines), g2gv0 `services/organization/employee-record.ts`, stubs `edit-employee/job-role-tab.tsx` and `edit-employee/skills-competencies-tab.tsx`. Track lists: `CONTRACT.md` section 1.
 
 ## Agents
 
-None running.
+| Name | Task | State |
+|---|---|---|
+| a65404b83b621186f | Design skills install and check | finished, verified |
+| a151d35f1ad8d2315 | E2 back-end crosswalk | finished, 3 claims re-checked by me |
+| aa44c8b98d76b0a08 | E1 drawer and front-end inventory | writing its last sections (asked to finish) |
+
+## Baselines and tools on this PC (23 Dec 2026)
+
+| What | Value |
+|---|---|
+| g2gv0 `npx tsc --noEmit` | 14 errors, all outside the Organisation files (`_evidence/baseline-tsc-2026-12-23.txt`). Still 14 after the typed client and the two stubs. The build must add none. |
+| g2gv0 `node scripts/dead-controls.mjs` | 2 dead controls in 2 unrelated Competency files (`cm-assessment-workspace.tsx:622`, `cm-candidate-assessments.tsx:512`), 139 files scanned. The build must add none. |
+| `scripts/check-api-contract.mjs` | Checks only three Signals/Portfolio service files and expects the backend in `../g2gb` (or `G2G_BACKEND_DIR`). It does not cover the employee drawer. This build writes its own checker (`_evidence/check_om_contract.mjs`). |
+| Backend route table before any change | 3,151 routes (`php artisan route:list --json` works with throwaway environment variables on the command line only). Saved in the scratch folder; the final route diff is computed against it. |
+| Local database | MariaDB 10.11.19 on 127.0.0.1:3399, database `hp_erp_om`, **empty**, started by this session as background task `b08o5wbyk` (stop it at the end). Strict mode like dev. Nothing from dev or live is in it. |
+| Browser | Playwright (`playwright-core` 1.66) with the installed Chrome, in `…\scratchpad\browser-tools`; run with `NODE_PATH=…\browser-tools\node_modules node x.cjs`. `axe-core` 4.14 beside it. |
+| `.env` | absent in both repos (gitignored). |
+| Dial codes | `_evidence/dial-codes.json` (243 countries) built from `libphonenumber-js` 1.13.19; provenance beside it. |
 
 ## Log (newest first)
 
 | When | Done | Next |
 |---|---|---|
-| 23 Dec 2026 | Phase 0 started. Paste, approved prompt and approved plan saved in this folder. `Milan-2` fast-forwarded to `255c63a9` (6 new Talent and Releases commits by others; none touch the employee drawer or the Organisation screens). `milan1` created in g2gv0 and merged with `origin/main` cleanly. | Design skills install, 12 screenshots and the note-to-point matrix, first message to the owner, then Phase 1. |
+| 23 Dec 2026 18:05 | Evidence finished except E1's last sections. Wrote `02-CROSSWALK.md`, `DESIGN-LEDGER.md`, `CONTRACT.md`; the typed client `services/organization/employee-record.ts` and two stub tabs (type-check still at the 14-error baseline); two stub providers and two lines in `bootstrap/providers.php`. g2gv0 `milan1` merged with Milan's new commit. | Commit the docs and these files (merge `origin/Milan-2` first), launch Tracks A, B, C with the briefs, then D when a slot frees. |
+| 23 Dec 2026 17:20 | Phase 0 finished except the design-skills install (agent running). 12 screenshots read; `01-NOTE-TO-POINT-MATRIX.md` written. First local commit `7b6b5b66` on `Milan-2` (docs only, not pushed). Baselines taken. Three agents running: design skills, drawer inventory (E1), back-end crosswalk (E2). First message with the dev-login question sent. | Read E1 and E2, write the evidence and the crosswalk, then the contract. |
+| 23 Dec 2026 | Phase 0 started. Paste, approved prompt and approved plan saved in this folder. `Milan-2` fast-forwarded to `255c63a9`. `milan1` created in g2gv0 and merged with `origin/main` cleanly. | Design skills, screenshots, first message, Phase 1. |
