@@ -218,6 +218,38 @@ final class G2gAgentProvider implements AgentProvider
             knowledgeSources: ['tables' => ['hrms_departments', 'jobrole_competency_map', 'competency', 's_user_jobrole', 'sub_std_map', 'chapter_master', 'content_master', 'question_paper']],
         );
 
+        // 3c-3. The Course Builder's team: small agents the coordinator (g2g:course_builder) hands the work to. They live in the registry so
+        // the engine can find and reuse them, and they only ever run as part of a course build (they write nothing themselves).
+        foreach ([
+            'course_outline' => ['Course Outline Agent', 'Designs the course structure from a requirement: title, summary, modules, lesson titles and objectives, certification.', ['course_outline'], ['hrms_departments', 'jobrole_competency_map', 'competency', 's_user_jobrole']],
+            'course_lesson_writer' => ['Course Lesson Writer Agent', 'Writes the real teaching content of each lesson of a module (introduction, key points, example, summary) from the outline.', ['lesson_writing'], ['competency']],
+            'course_quiz_writer' => ['Course Quiz Writer Agent', 'Writes multiple-choice quiz questions that test what the written lessons teach.', ['quiz_generation'], []],
+        ] as $key => [$name, $purpose, $caps, $tables]) {
+            $descriptors["g2g:{$key}"] = new AgentDescriptor(
+                key: "g2g:{$key}",
+                name: $name,
+                product: 'people_competency',
+                domain: 'lms',
+                module: 'lms',
+                source: 'course_team',
+                agentType: 'domain',
+                purpose: $purpose . ' Works for g2g:course_builder; writes nothing itself.',
+                runnerClass: \App\Services\Lms\Builder\G2gCourseBuilderAgent::class,
+                capabilities: $caps,
+                keywords: [],
+                entities: ['course', 'module', 'lesson', 'quiz'],
+                tools: [],
+                dependencies: ['g2g:course_builder'],
+                produces: $caps,
+                maxVerb: 'recommend',
+                mayExecuteActions: false,
+                allowedRoles: ['admin', 'administrator', 'hr'],
+                roleMatchIgnoresCase: true,
+                available: class_exists(\App\Services\Lms\Builder\G2gCourseBuilderAgent::class),
+                knowledgeSources: $tables === [] ? [] : ['tables' => $tables],
+            );
+        }
+
         // 3d. Read-only automations an administrator generated and activated for THIS institute (see G2gAutomationService).
         if ($subInstituteId !== null) {
             try {

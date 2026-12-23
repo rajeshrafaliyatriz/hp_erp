@@ -174,6 +174,7 @@ return [
     */
     // Which model the agent builders (requirement router, LMS course agent) ask: gemini (default) or deepseek.
     'agent_builder_provider' => env('G2G_AGENT_AI', 'gemini'),
+    'agent_builder_model' => env('G2G_AGENT_MODEL', 'gemini-3.1-flash-lite'),
 
     'orchestration' => [
         'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
@@ -195,6 +196,7 @@ return [
             'content_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'assessment_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'course_builder' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'course_team' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'generated_automation' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_tool' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_catalogue' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
