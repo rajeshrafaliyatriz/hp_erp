@@ -1,0 +1,15 @@
+# Outreach limits: the reader against REAL MariaDB rows (dev, sentinel organisation C 99803), policy saved through the API above, 23 Dec 2026 (verbatim output of: php ms_outreach_check.php sentinel 99803)
+# It writes four crm_emails rows (status Sent, to ms.proof.one / ms.proof.two @contacts.invalid, 1, 3, 2 and 9 days ago) and asks OutreachLimits::refusal; no mailer is called and nothing is sent. The rows are removed by ms_sentinel_cleanup.php.
+      policy in force: {"daily_cap":null,"weekly_per_contact":2,"quiet_from":"21:00","quiet_to":"08:00","source":"organisation"}
+PASS the saved policy has 2 a week and quiet 21:00-08:00
+PASS two sent in the last 7 days (the third, 9 days ago, is out)
+PASS the address is matched without capitals and outer spaces
+PASS another address has 1
+PASS another organisation has none of them
+PASS at noon the address with 2 in the week is refused for the contact cap
+PASS at noon the address with 1 is allowed
+PASS at 22:00 even a fresh address is refused for the quiet hours
+PASS at 07:59 it is still quiet, at 08:00 it is not
+PASS a refusal says HTTP 429
+      refusal text: "This contact has already had 2 messages in the last 7 days."
+ALL PASS

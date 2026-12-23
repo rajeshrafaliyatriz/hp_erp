@@ -146,7 +146,7 @@ print("== 3. save words through the real API")
 s, r = ms(who, "POST", "/areas/talent.hiring_stages/versions", {"scope_type": "organisation", "scope_id": "", "state": "set", "payload": {"labels": WORDS}})
 check("save accepted", s in (200, 201), True)
 s, r = ms(who, "POST", "/areas/talent.hiring_stages/preview", {"payload": {"labels": WORDS}})
-preview = (data_of(r) or r or {})
+preview = ((data_of(r) or {}).get("person") or {})   # the area's own answer is under data.person; the screen reads it there too
 check("preview: seven examples under the new words and one sentence", ([x.get("label") for x in preview.get("examples", [])], preview.get("sentence")), ([WORDS.get(k, d) for k, d in zip(KEYS, DEFAULTS)], "A candidate who is shortlisted is in Short-listed."))
 
 print("== 4. the same routes again: every reader shows the words")

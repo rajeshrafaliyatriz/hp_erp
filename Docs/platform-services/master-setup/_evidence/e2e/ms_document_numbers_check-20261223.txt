@@ -1,0 +1,52 @@
+# Document numbers through the REAL routes, sentinel organisations C (99803) and D (99804), dev (migration 2027_01_25_100000 applied), 23 Dec 2026 (verbatim output of: python ms_document_numbers_check.py c_admin d_admin c_priya)
+PASS a CRM organisation for c_admin
+PASS a CRM organisation for d_admin
+== 1. nothing saved: the old random codes
+PASS invoice: random
+PASS quote: random
+PASS sales order: random
+PASS the area opens and offers the example 'Numbered series'
+== 2. refusals (nothing saved)
+PASS refused: the same letters for two kinds
+      {"quote.prefix": "Invoices already start with INV. Choose different letters for each kind of document."}
+PASS refused: 2 digits
+      {"invoice.digits": "Enter a whole number from 3 to 8."}
+PASS refused: an empty prefix of a series
+      {"order.prefix": "Use 1 to 12 letters, digits or dashes, with no spaces, like SO."}
+PASS refused: a separator that is not / or -
+      {"separator": "Choose a slash (/) or a dash (-)."}
+PASS refused: a prefix with a space
+      {"invoice.prefix": "Use 1 to 12 letters, digits or dashes, with no spaces, like INV."}
+== 3. save the series: each kind counts on its own
+PASS save accepted
+PASS first invoice
+PASS second invoice
+PASS first quote
+PASS first sales order
+== 4. back-dated, converted and imported documents
+PASS an invoice dated 14 Feb of the NEXT calendar year is in the same financial year
+PASS an invoice dated 14 Feb 2026 is in 2025-26 and counts from 1 there
+PASS an invoice made from the sales order continues the series
+PASS a sales order made from the quote continues the series
+     import answer: {"status": 1, "message": "2 invoice(s) imported.", "data": {"created": 2, "results": [{"row": 1, "ok": true}, {"row": 2, "ok": true}]}}
+     all invoice numbers of the organisation: ['INV-AVYVHWVX', 'INV/2025-26/00001', 'INV/2026-27/00001', 'INV/2026-27/00002', 'INV/2026-27/00003', 'INV/2026-27/00004', 'INV/2026-27/00005', 'INV/2026-27/00006']
+PASS the CSV import continued the same series (00005 and 00006 exist)
+== 5. another organisation: the SAME number is accepted
+PASS the other organisation saves the same letters
+PASS its first invoice is INV/2026-27/00001 too (one number, two organisations)
+PASS its first quote is QT/2026-27/00001 too
+PASS the first organisation's invoices are not in the other's list
+== 6. the preview reads the counter and claims nothing
+PASS preview: the financial year and the next numbers
+PASS and the next invoice really is the number the preview promised
+PASS a second preview promises 00008 (asking twice changed nothing)
+== 7. the PDF file name and switching a kind back
+PASS the invoice PDF is a real PDF
+     Content-Disposition: inline; filename="invoice_INV-2026-27-00001.pdf"
+PASS and its file name has no slash
+PASS switching invoices back to a random code is accepted
+PASS the next invoice is a random code again
+PASS quotes are still a series and continue
+== rights
+PASS an Employee may not save
+ALL PASS
