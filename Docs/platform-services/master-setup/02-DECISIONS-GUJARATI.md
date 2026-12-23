@@ -111,5 +111,9 @@
 ### D24. Outreach limits (B12): jawab
 - **Hafta ma 2 message per contact, quiet hours 9 PM thi 8 AM** (organisation badli shake). **Sending BAND j rahe**: hu kai moklto nathi; fakt niyam, preview ane reader (Communication session no sender tene vaanche che). **Banavvanu baaki.**
 
+### D25. Numbering index (B7): tamaro jawab 23 Dec 2026
+- **Index "organisation + number" karo:** aaje invoice_no, quote_no, so_no ni unique index badha organisation maate ek j chhe (global), etle be organisation ne ek j number male to insert tute. Tame **"Index 'organisation + number' karo"** pasand karyu: darek organisation ni potani series `INV/2026-27/00001` (tamara udaharan jevi). 3 CRM table ma nano index-badlav (dev ma 9/15/10 row, db3 ma 5/9/5); column VARCHAR(100) hovathi MariaDB 10.1 ni 767-byte limit ma aave chhe, prefix index nahi joiye.
+- **Kya sudhi:** migration file banavi ne **dev par hu chalavish ane db3 par scratch table par rehearsal**; **live (db3) par asli index badalvani pehla tamaro navo go puchish.** Pehlethi chalti random code (`INV-XXXXXXXX`) badha organisation ne tya sudhi male jyaa sudhi te series chalu na kare. Pahela slice ma fakt Invoice, Quote ane Sales order.
+
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
