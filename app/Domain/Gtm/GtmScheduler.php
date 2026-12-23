@@ -109,7 +109,16 @@ final class GtmScheduler
                     $r['deferred']++;
                     break;
                 case 'daily_cap':
+                case 'quiet_hours':
+                    // The organisation's own quiet hours (Master Setup > Outreach limits) hold every message of it for the same reason its daily limit does: stop for this organisation until
+                    // the next pass. Nothing is cancelled, failed or sent, and the messages stay approved.
                     $haltedTenants[$m->sub_institute_id] = true;
+                    $r['deferred']++;
+                    break;
+                case 'contact_cap':
+                    // One contact is over its weekly number, which says nothing about the organisation's other contacts: only THIS message waits (an hour at a time, like the outreach
+                    // checks, so it neither fills the batch nor writes a refusal row a minute) and the rest of the organisation goes on. It is never cancelled, failed or sent here.
+                    DB::table('gtm_outreach_messages')->where('id', $m->id)->update(['next_attempt_at' => now()->addMinutes(60)]);
                     $r['deferred']++;
                     break;
                 case 'send_failed':
