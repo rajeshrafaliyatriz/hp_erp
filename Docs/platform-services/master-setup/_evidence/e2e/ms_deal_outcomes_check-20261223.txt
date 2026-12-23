@@ -1,0 +1,55 @@
+== 1. nothing saved: today's words
+PASS the pipeline answer has its two keys only
+PASS a customer is not made before the win
+PASS a deal moved into Closed Won makes the company a customer
+PASS Closed Lost without a reason is refused
+PASS Closed Lost with a written reason is accepted
+PASS the SQL probe ran
+PASS nothing saved: the forecast counts the open deals the plain SQL counts (1)
+PASS nothing saved: the task mirror's SQL for the organisation counts the same
+PASS nothing saved: and so does the SQL of a pass over EVERY organisation, for this organisation's rows
+== 2. refusals (nothing saved)
+PASS refused: the same stage twice
+      {"lost_stage": "Choose one of the stages in the list."}
+PASS refused: a stage that is not in the shared list
+      {"won_stage": "Choose one of the stages in the list."}
+PASS refused: an extra key
+      {"x": "This is not a setting of the won and lost stages."}
+PASS refused: a stage of 101 characters
+      {"won_stage": "Use a stage of at most 100 characters."}
+PASS nothing was saved by the refusals
+== 3. the preview counts what would change
+PASS the preview counts equal the plain count per stage {'to_won': 2, 'to_lost': 1, 'to_open': 8}
+PASS and says it in 3 plain sentences
+== 4. the organisation's own won and lost stages
+PASS save accepted
+PASS the pipeline answer now says the two stages
+PASS another organisation's answer is unchanged (two keys)
+PASS a deal moved into the CHOSEN won stage makes the company a customer
+PASS a deal moved into Closed Won no longer does
+PASS the CHOSEN lost stage needs a reason
+PASS and takes a written one
+PASS Closed Lost needs no reason any more
+PASS the SQL probe ran
+PASS own stages: the forecast counts the open deals the plain SQL counts (11)
+PASS own stages: the task mirror's SQL for the organisation counts the same
+PASS own stages: and so does the SQL of a pass over EVERY organisation, for this organisation's rows
+PASS the GTM deal of the chosen won stage is won and closed
+PASS the GTM deal of the chosen lost stage is lost and closed
+PASS a deal in Closed Won is an ordinary open deal in the GTM deals too
+PASS so is one in Closed Lost
+PASS another organisation with nothing saved still needs a reason for Closed Lost
+PASS and Closed Won still makes the customer there
+== 5. the way back, and rights
+PASS empty boxes are accepted: today's words again
+PASS the pipeline answer is back to two keys
+PASS Closed Won makes the customer again
+PASS way back: the forecast counts the open deals the plain SQL counts (6)
+PASS way back: the task mirror's SQL for the organisation counts the same
+PASS way back: and so does the SQL of a pass over EVERY organisation, for this organisation's rows
+PASS an Employee may not save
+ALL PASS
+
+real	1m9.133s
+user	0m0.015s
+sys	0m0.061s

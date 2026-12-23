@@ -8,6 +8,7 @@
  *   MS_WEB=...                   node ms_ui_area.cjs outreach <who> <daily|none> <per contact|none> <quiet from HH:MM|none> <quiet until HH:MM>
  *   MS_WEB=...                   node ms_ui_area.cjs grades <who> example   OR   rows=G1:Trainee|G2:Executive|G3:Manager
  *   MS_WEB=...                   node ms_ui_area.cjs terms <who> <quote days|none> <payment days|none>
+ *   MS_WEB=...                   node ms_ui_area.cjs outcomes <who> "<won stage>" "<lost stage>"      (values of the shared stage list)
  *   MS_WEB=...                   node ms_ui_area.cjs loss <who> [example] [labels=Price too high|Competitor won] [required=yes|no]
  *   MS_WEB=...                   node ms_ui_area.cjs documents <who> example      OR   invoice=series,TAX,6,no quote=random order=series,SO,5,yes sep=-
  * Opens /platform-services/master-setup?module=<task|competency> as that person, opens the area, prints what the screen says, types the numbers into their labelled boxes, picks "Today",
@@ -33,6 +34,7 @@ const AREAS = {
   loss: { module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
   terms: { module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
   grades: { module: 'talent', title: 'Designations and grades', ready: 'Grades, in order' },
+  outcomes: { module: 'crm', title: 'Won and lost stages', ready: 'Counts as won' },
 }
 
 ;(async () => {
@@ -122,6 +124,12 @@ const AREAS = {
         }
         while ((await boxes()) > rows.length) { await page.getByRole('button', { name: /^Remove / }).last().click(); await page.waitForTimeout(250) }
       }
+    } else if (which === 'outcomes') {
+      // rest: <won stage> <lost stage>, the values of the shared stage list (the two boxes are native drop-downs)
+      step = 'choose the two stages'
+      const [wonStage, lostStage] = rest
+      await page.getByLabel('Stage that counts as won', { exact: true }).selectOption(wonStage)
+      await page.getByLabel('Stage that counts as lost', { exact: true }).selectOption(lostStage)
     } else if (which === 'terms') {
       // rest: <quote days|none> <payment days|none>
       step = 'type the two numbers'

@@ -15,6 +15,7 @@ const ALL = [
   { name: 'loss', module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
   { name: 'terms', module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
   { name: 'grades', module: 'talent', title: 'Designations and grades', ready: 'Grades, in order' },
+  { name: 'outcomes', module: 'crm', title: 'Won and lost stages', ready: 'Counts as won' },
 ]
 const wanted = process.argv.slice(3)
 const AREAS = ALL.filter((a) => (wanted.length ? wanted : ['task', 'capability']).includes(a.name))
