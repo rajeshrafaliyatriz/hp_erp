@@ -378,10 +378,56 @@ class G2gGraphProjector
             return;
         }
 
-        $fromUid = $this->nodeUid($def['from']['label'], $tenantId, (int) $row->{$def['from']['column']});
-        $toUid = $this->nodeUid($def['to']['label'], $tenantId, (int) $row->{$def['to']['column']});
+        $fromPk = (int) $row->{$def['from']['column']};
+        $toPk = (int) $row->{$def['to']['column']};
+
+        $fromUid = $this->nodeUid($def['from']['label'], $this->realTenantOrFallback($def['from']['label'], $fromPk, $tenantId), $fromPk);
+        $toUid = $this->nodeUid($def['to']['label'], $this->realTenantOrFallback($def['to']['label'], $toPk, $tenantId), $toPk);
 
         $this->writeEdgeInstance($table, $id, $def['type'], $fromUid, $def['from']['label'], $toUid, $def['to']['label'], $this->buildProperties($def['properties'], $row));
+    }
+
+    /**
+     * An edge endpoint's uid must be built from ITS OWN genuine tenant, never assumed to
+     * match the edge row's tenant — an edge can legitimately reference a row that belongs to
+     * a different tenant (e.g. a Framework referencing a Competency it doesn't own). Assuming
+     * they match silently MERGEs a new, wrong-tenant stub node instead of matching the real
+     * one, since the computed uid never matches the target's actual uid. Confirmed live,
+     * 2026-12-23: 32 of 299 live :Competency nodes were exactly this — empty stubs with only
+     * a uid, baking in the Framework's tenant instead of the Competency's real one.
+     *
+     * Falls back to $fallbackTenantId (the edge row's own tenant — the previous, buggy
+     * behaviour) only when the referenced row's real tenant can't be determined at all (the
+     * row's table has no sub_institute_id column, the row is gone, or no table maps to this
+     * label) — a same-tenant edge is unaffected either way.
+     */
+    private function realTenantOrFallback(string $label, int $pk, int $fallbackTenantId): int
+    {
+        $table = $this->tableForLabel($label);
+
+        if ($table === null) {
+            return $fallbackTenantId;
+        }
+
+        try {
+            $nodeDef = GraphSchema::nodes()[$table] ?? null;
+            $value = $nodeDef === null ? null : DB::table($table)->where($nodeDef['pk'], $pk)->value('sub_institute_id');
+        } catch (\Throwable) {
+            return $fallbackTenantId;
+        }
+
+        return $value !== null ? (int) $value : $fallbackTenantId;
+    }
+
+    private function tableForLabel(string $label): ?string
+    {
+        foreach (GraphSchema::nodes() as $table => $def) {
+            if ($def['label'] === $label) {
+                return $table;
+            }
+        }
+
+        return null;
     }
 
     /**
