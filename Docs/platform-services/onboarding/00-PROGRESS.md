@@ -149,3 +149,5 @@ Order followed (DB-RULES.md "Order for every change" and "Rehearsal"):
 - Done: new components `module-cards`, `journey-ribbon`, `journey-finish`, `step-drawer`, `onboarding-ui` in `g2gv0/components/domain/onboarding-guide/`; the journey view, the screen, the People tab and the return bar restyled; the old `step-row`, `step-mark`, `module-list` removed. No backend, API or contract change.
 - Verified: lint clean; TypeScript: no error in these files; 29 real-browser checks incl. axe (see DESIGN-LEDGER.md, section "23 Dec 2026"). Unit tests rewritten for the new layout (see the commit).
 - The earlier direction (quiet checklist) is superseded for what is drawn; the ledger keeps both.
+- Colours: the K12 violet was dropped on the owner's word (23 Dec): the screen uses the product's own blue; the ribbon turns are a deeper navy.
+- Seen on the real backend (real login, admin and Employee accounts, dev database): see DESIGN-LEDGER.md. All 8 journeys fit at 1280 and 1024 px with the real sidebar; the return bar and the way back work on the real Centers screen. Skip / Mark as done / Reopen were not pressed on real data.

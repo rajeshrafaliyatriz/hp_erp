@@ -20,14 +20,14 @@
      - Page નું નામ "Onboarding".
      - ઉપર લખાણ "Steps for your role: Administrator".
      - Tabs: **Organisation setup** (પહેલું, ખુલ્લું), **My start**, **People**.
-     - ઉપર modules ના **cards**: દરેકમાં નામ, "2 of 5" જેવો આંકડો, જાંબલી લીટી અને "Next up" (આગલું કામ). પસંદ કરેલા card ને જાંબલી કિનારી.
+     - ઉપર modules ના **cards**: દરેકમાં નામ, "2 of 5" જેવો આંકડો, વાદળી લીટી અને "Next up" (આગલું કામ). પસંદ કરેલા card ને વાદળી કિનારી.
      - તેની નીચે પસંદ કરેલા module નું journey: ઉપર "3 of 7 done" ની પટ્ટી અને રંગોનો અર્થ (Done, Next, To do, Waiting, Skipped).
-     - પછી steps ની **રિબન** (સાપની જેમ વળતી પટ્ટી). દરેક step પર નંબરનો ગોળ, અને રંગ: લીલો = Done, જાંબલી-વાદળી = Next (આગલું), રાખોડી = To do, પીળો = Waiting, ઘેરો રાખોડી = Skipped. દરેક step પર નિશાની અને નામ પણ લખેલું હોય છે (ફક્ત રંગ નહીં).
+     - પછી steps ની **રિબન** (સાપની જેમ વળતી પટ્ટી). દરેક step પર નંબરનો ગોળ, અને રંગ: લીલો = Done, વાદળી = Next (આગલું), રાખોડી = To do, પીળો = Waiting, ઘેરો રાખોડી = Skipped. દરેક step પર નિશાની અને નામ પણ લખેલું હોય છે (ફક્ત રંગ નહીં).
      - રિબનના છેડે ગોળી: "4 left" (તાળા સાથે). બધું પૂરું થાય ત્યારે "Next: <બીજું module>" અથવા "All done".
 
 ## ટેસ્ટ 2: step થી અસલી screen સુધી અને પાછા
 
-3. રિબન પર **Next** (જાંબલી-વાદળી) step પર ક્લિક કરો. જમણી બાજુ **drawer** ખુલે છે: step કેમ જરૂરી છે, "What the system looks for", અને એક જાંબલી button (જેમ કે "Open centers"). તે button ક્લિક કરો.
+3. રિબન પર **Next** (ઘેરો વાદળી) step પર ક્લિક કરો. જમણી બાજુ **drawer** ખુલે છે: step કેમ જરૂરી છે, "What the system looks for", અને એક વાદળી button (જેમ કે "Open centers"). તે button ક્લિક કરો.
    - **દેખાવું જોઈએ:** તે કામની અસલી screen ખુલે છે. ઉપર પટ્ટી: **"Onboarding: <step નું નામ>"** અને જમણે **"Back to the steps"**.
 4. ત્યાં કામ કરો (જેમ કે એક Center અથવા Department ઉમેરો).
 5. **"Back to the steps"** પર ક્લિક કરો.
