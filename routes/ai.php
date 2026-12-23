@@ -464,6 +464,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',edit')->group(function () {
                 Route::post('/content/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentRun']);
                 Route::post('/agent/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'runAgent']);
+                Route::post('/automation/ask', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'ask']);
                 Route::post('/automation/propose', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'propose']);
                 Route::post('/automation/{id}/preview', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'preview'])->where('id', '[A-Za-z0-9_\-]+');
                 Route::post('/automation/{id}/approve', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'approve'])->where('id', '[A-Za-z0-9_\-]+');

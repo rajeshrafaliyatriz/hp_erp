@@ -5,6 +5,7 @@ namespace App\Http\Controllers\AI;
 use App\Domain\AI\ModuleAutomation\G2gAutomationService;
 use App\Domain\AI\ModuleAutomation\G2gAutomationStore;
 use App\Domain\AI\ModuleAutomation\G2gChangeService;
+use App\Domain\AI\ModuleAutomation\G2gRequirementRouter;
 use App\Domain\AI\ModuleAutomation\G2gModuleCatalogue;
 use Illuminate\Http\Request;
 use Throwable;
@@ -20,6 +21,7 @@ class ModuleAutomationController extends AiController
         private readonly G2gAutomationService $service,
         private readonly G2gAutomationStore $store,
         private readonly G2gChangeService $changes,
+        private readonly G2gRequirementRouter $router,
     ) {
     }
 
@@ -37,6 +39,21 @@ class ModuleAutomationController extends AiController
             ],
             $this->store->all($scope->selectedInstituteId)
         )]]);
+    }
+
+    /**
+     * "Tell me what you need": the AI decides, from the module's real tables and real agents, whether to use an existing agent,
+     * ask a question, or build a read-only proposal. Writes nothing in the module; a proposal is only a stored file.
+     */
+    public function ask(Request $request)
+    {
+        $v = $request->validate([
+            'module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_\-]+$/i'], 'requirement' => ['required', 'string', 'min:10', 'max:2000'],
+            'answers' => ['nullable', 'array', 'max:6'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:400'],
+            'build_anyway' => ['nullable', 'boolean'],
+        ]);
+
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->router->route($v['module'], $v['requirement'], $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
     }
 
     /** Turns a requirement into a proposed, validated, READ-ONLY automation. Writes only the proposal file. */

@@ -380,4 +380,92 @@ class G2gModuleAutomationPhaseBTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $svc->propose($ro['id'], 'demo_leave', 'reason', 'x', [['column' => 'reason', 'op' => 'empty']], $this->scope(2));
     }
+
+    // ---- the requirement router ("tell me what you need") ----
+
+    private function router(callable $llm, ?array $existingAgents = null): \App\Domain\AI\ModuleAutomation\G2gRequirementRouter
+    {
+        $analysis = [
+            'module' => 'leave', 'routes_found' => 3, 'controllers' => [], 'manual_workflow' => ['views' => 1, 'mutations' => 1, 'endpoints' => []],
+            'tables' => [
+                ['name' => 'demo_leave', 'columns' => ['id', 'institute_id', 'status', 'reason'], 'tenant_column' => 'institute_id', 'access' => 'read_write', 'used_by' => [], 'source' => 'model'],
+                ['name' => 'shared_types', 'columns' => ['id', 'name'], 'tenant_column' => null, 'access' => 'read', 'used_by' => [], 'source' => 'model'],
+            ],
+            'unresolved_tables' => [], 'tenant_isolated' => false, 'tables_without_tenant_column' => ['shared_types'],
+            'existing_agents' => $existingAgents ?? [], 'analyzed_at' => 'x',
+        ];
+
+        return new \App\Domain\AI\ModuleAutomation\G2gRequirementRouter(
+            app(\App\Domain\AI\ModuleAutomation\G2gModuleCatalogue::class), app(G2gAutomationService::class), app(CentralAgentRegistry::class),
+            $llm, static fn () => $analysis
+        );
+    }
+
+    public function test_router_builds_only_from_real_separated_tables_and_drops_invented_ones(): void
+    {
+        $seen = null;
+        $r = $this->router(function ($messages) use (&$seen) {
+            $seen = $messages;
+
+            return ['decision' => 'build', 'summary' => 'Counts leave by status.', 'tables' => [
+                ['name' => 'demo_leave', 'focus_column' => 'status'], ['name' => 'invented_table', 'focus_column' => 'x'], ['name' => 'shared_types'],
+            ]];
+        });
+
+        $out = $r->route('leave', 'show leave requests by status', [], $this->scope());
+
+        $this->assertSame('proposal', $out['decision']);
+        $this->assertSame(['demo_leave'], $out['tables'], 'invented and non-separated tables are dropped');
+        $a = app(G2gAutomationStore::class)->find(1, $out['proposal_id']);
+        $this->assertSame('proposed', $a['status']);
+        $this->assertSame(['demo_leave'], array_column($a['blueprint']['tables'], 'name'));
+        $this->assertNull($a['blueprint']['output_target']);
+        $sent = json_encode($seen);
+        $this->assertStringContainsString('demo_leave', $sent);
+        $this->assertStringNotContainsString('SECRET-A', $sent, 'only names go to the AI, never row content');
+    }
+
+    public function test_router_returns_an_existing_agent_only_if_it_is_real(): void
+    {
+        $real = array_map(static fn ($d) => ['agent_key' => $d->key, 'name' => $d->name], array_slice(app(CentralAgentRegistry::class)->all(1), 0, 1));
+        $key = $real[0]['agent_key'];
+
+        $out = $this->router(fn () => ['decision' => 'use_existing', 'agent_key' => $key, 'reason' => 'It already does this.'], $real)
+            ->route('leave', 'show leave requests by status', [], $this->scope());
+        $this->assertSame('use_existing', $out['decision']);
+        $this->assertSame($key, $out['agent']['agent_key']);
+
+        $fake = $this->router(fn () => ['decision' => 'use_existing', 'agent_key' => 'made:up', 'tables' => [['name' => 'demo_leave']]], $real)
+            ->route('leave', 'show leave requests by status', [], $this->scope());
+        $this->assertSame('proposal', $fake['decision'], 'an invented agent key is not trusted; it falls through to building');
+    }
+
+    public function test_router_asks_questions_then_builds_after_answers_and_never_asks_forever(): void
+    {
+        $calls = 0;
+        $r = $this->router(function ($m) use (&$calls) {
+            $calls++;
+
+            return str_contains(json_encode($m), 'Earlier questions')
+                ? ['decision' => 'need_info', 'questions' => [['question' => 'again?']], 'tables' => [['name' => 'demo_leave', 'focus_column' => 'status']]]
+                : ['decision' => 'need_info', 'questions' => [['question' => 'Which status counts as pending?', 'why' => 'to count'], ['question' => 'x']]];
+        });
+
+        $first = $r->route('leave', 'show pending leave requests', [], $this->scope());
+        $this->assertSame('need_info', $first['decision']);
+        $this->assertSame('Which status counts as pending?', $first['questions'][0]['question']);
+
+        $second = $r->route('leave', 'show pending leave requests', [['question' => 'Which status counts as pending?', 'answer' => 'open'], ['question' => 'b', 'answer' => 'c']], $this->scope());
+        $this->assertSame('proposal', $second['decision'], 'after two rounds of answers it builds instead of asking again');
+    }
+
+    public function test_router_refuses_when_nothing_real_is_chosen_and_for_a_bad_module(): void
+    {
+        $out = $this->router(fn () => ['decision' => 'build', 'tables' => [['name' => 'ghost']]])->route('leave', 'show leave requests by status', [], $this->scope());
+        $this->assertSame('cannot', $out['decision']);
+        $this->assertSame([], app(G2gAutomationStore::class)->all(1));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->router(fn () => [])->route('no_such_module', 'show leave requests by status', [], $this->scope());
+    }
 }
