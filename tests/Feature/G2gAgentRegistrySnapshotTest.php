@@ -40,6 +40,7 @@ class G2gAgentRegistrySnapshotTest extends TestCase
             'crm:deal_coach|people_competency|crm_agent',
             'g2g:content_generation|people_competency|content_engine',
             'g2g:assessment_generation|people_competency|assessment_engine',
+            'g2g:course_builder|people_competency|course_builder',
             'ai_master_orchestrator|shared|coordinator',
         ], $rows);
     }
@@ -69,7 +70,7 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         }
 
         config(['ai.orchestration.agent_providers' => ['No\\Such\\Provider']]);
-        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(13, app(CentralAgentRegistry::class)->all(1));
         $this->assertTrue(is_subclass_of(\App\Domain\AI\Orchestration\G2gAgentProvider::class, AgentProvider::class));
         $this->assertInstanceOf(ExistingAgentExecutor::class, app(ExistingAgentExecutor::class));
     }
@@ -79,9 +80,9 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         $this->assertTrue((bool) config('ai.orchestration.isolate_products'));
         $this->assertSame('people_competency', config('ai.orchestration.product'));
 
-        // Every G2G agent is people_competency or shared, so isolation on lists the same 12.
-        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1));
-        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1, 'all'));
+        // Every G2G agent is people_competency or shared, so isolation on lists the same 13.
+        $this->assertCount(13, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(13, app(CentralAgentRegistry::class)->all(1, 'all'));
         // Asking for another product's agents still returns only this product's.
         foreach (app(CentralAgentRegistry::class)->all(1, 'k12') as $d) {
             $this->assertContains($d->product, ['people_competency', 'shared']);

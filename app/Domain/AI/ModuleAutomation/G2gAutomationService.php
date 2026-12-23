@@ -36,7 +36,19 @@ final class G2gAutomationService
             throw new InvalidArgumentException('Describe what the automation should report on (at least 10 characters).');
         }
 
-        $analysis = $this->catalogue->analyzer($inst)->analyze($module);
+        return $this->proposeFromAnalysis($module, $instruction, $this->catalogue->analyzer($inst)->analyze($module), $scope);
+    }
+
+    /**
+     * Plans, makes read-only, validates and stores a proposal from an analysis (the module's real tables). The requirement
+     * router passes an analysis already narrowed to the tables the AI chose, so only real tables can ever end up in it.
+     *
+     * @param  array<string,mixed>  $analysis
+     * @return array<string,mixed>
+     */
+    public function proposeFromAnalysis(string $module, string $instruction, array $analysis, AiRequestScope $scope): array
+    {
+        $inst = $scope->selectedInstituteId;
         // Never let a word overlap with a built-in agent call the requirement "already covered" (see BlueprintPlanner).
         $plan = (new BlueprintPlanner())->plan($analysis, $instruction, null, false);
         if (($plan['mode'] ?? '') !== 'generate') {
