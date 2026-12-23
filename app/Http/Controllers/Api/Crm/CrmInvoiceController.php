@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\DocumentNumbers;
 use App\Services\Documents\DocumentStorageService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -171,13 +172,19 @@ class CrmInvoiceController extends Controller
          */
         $data['shipping_handling_amount'] = $data['shipping_handling_amount'] ?? 0;
         $data['adjustment'] = $data['adjustment'] ?? 0;
-        $data['invoice_no'] = 'INV-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
-        $id = DB::table('crm_invoices')->insertGetId($data);
+        // The number and the row are saved TOGETHER: a save that fails gives the number back (Master Setup > Document numbers; a random code until the organisation chooses a series).
+        $id = DB::transaction(function () use ($data, $identity) {
+            $data['invoice_no'] = app(DocumentNumbers::class)->claim(
+                $identity['sub_institute_id'], DocumentNumbers::INVOICE, DocumentNumbers::dayOf($data['invoice_date'] ?? null, $identity['sub_institute_id']), fn () => 'INV-' . Str::upper(Str::random(8)),
+            );
+
+            return DB::table('crm_invoices')->insertGetId($data);
+        });
         $this->recomputeTotal($id);
         SalesEvents::invoiceCreated($identity['sub_institute_id'], $id, $identity['user_id'], isset($data['sales_order_id']) ? (int) $data['sales_order_id'] : null);
 
@@ -595,7 +602,8 @@ class CrmInvoiceController extends Controller
         $dompdf->render();
         $pdfContent = $dompdf->output();
 
-        $fileName = 'invoice_' . $invoice->invoice_no . '.pdf';
+        // a `/` in a numbered series (INV/2026-27/00042) must not become a folder in the file name or the download header
+        $fileName = 'invoice_' . DocumentNumbers::fileSafe((string) $invoice->invoice_no) . '.pdf';
         $stored = (new DocumentStorageService())->storeGenerated($pdfContent, $fileName, 'application/pdf', $id);
 
         $existing = DB::table('document_library')
@@ -771,6 +779,7 @@ class CrmInvoiceController extends Controller
 
         $created = 0;
         $results = [];
+        $numbers = app(DocumentNumbers::class);
 
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
@@ -792,13 +801,19 @@ class CrmInvoiceController extends Controller
             }
 
             $data = $this->payload($rowRequest);
-            $data['invoice_no'] = 'INV-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
             $data['created_at'] = now();
             $data['updated_at'] = now();
 
-            DB::table('crm_invoices')->insert($data);
+            // each row's number and row are saved together (Master Setup > Document numbers; a random code until the organisation chooses a series)
+            DB::transaction(function () use ($data, $identity, $numbers) {
+                $data['invoice_no'] = $numbers->claim(
+                    $identity['sub_institute_id'], DocumentNumbers::INVOICE, DocumentNumbers::dayOf($data['invoice_date'] ?? null, $identity['sub_institute_id']), fn () => 'INV-' . Str::upper(Str::random(8)),
+                );
+
+                DB::table('crm_invoices')->insert($data);
+            });
             $created++;
             $results[] = ['row' => $index + 1, 'ok' => true];
         }

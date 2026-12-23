@@ -27,6 +27,7 @@ class MasterSetupWiringCommand extends Command
         'capability.credential_reminders' => 'WiringLedgerCredentialRemindersTest',
         'talent.hiring_stages' => 'WiringLedgerHiringStagesTest',
         'crm.outreach_limits' => 'WiringLedgerOutreachLimitsTest',
+        'crm.document_numbers' => 'WiringLedgerDocumentNumbersTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

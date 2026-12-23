@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Services\Crm\DocumentNumbers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -58,8 +59,9 @@ final class QuoteBuilder
             ->where('c.sub_institute_id', $tenant)->whereNull('c.deleted_at')->orderBy('oc.id')->value('c.id');
 
         $quoteId = DB::transaction(function () use ($opp, $tenant, $actorId, $assignedTo, $items, $rates, $currency, $contactId) {
+            // the number is claimed INSIDE this transaction: if the quote cannot be saved the number goes back (Master Setup > Document numbers; a random code until the organisation chooses a series)
             $id = (int) DB::table('crm_quotes')->insertGetId([
-                'quote_no' => 'QT-'.Str::upper(Str::random(8)), 'subject' => mb_substr($opp->name.' - Quote', 0, 191), 'organization_id' => $opp->organization_id, 'contact_id' => $contactId,
+                'quote_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::QUOTE, DocumentNumbers::dayOf(null, $tenant), fn () => 'QT-'.Str::upper(Str::random(8))), 'subject' => mb_substr($opp->name.' - Quote', 0, 191), 'organization_id' => $opp->organization_id, 'contact_id' => $contactId,
                 'opportunity_id' => $opp->id, 'quote_stage' => 'Draft', 'currency' => $currency, 'shipping_handling_amount' => 0, 'adjustment' => 0,
                 'assigned_to' => $assignedTo ?? $opp->assigned_to ?? $actorId, 'sub_institute_id' => $tenant, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
             ]);

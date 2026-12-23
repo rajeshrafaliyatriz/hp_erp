@@ -24,6 +24,7 @@ return [
         App\Domain\MasterSetup\Areas\CredentialRemindersArea::class,
         App\Domain\MasterSetup\Areas\HiringStagesArea::class,
         App\Domain\MasterSetup\Areas\OutreachLimitsArea::class,
+        App\Domain\MasterSetup\Areas\DocumentNumbersArea::class,
     ],
 
     'rights' => [

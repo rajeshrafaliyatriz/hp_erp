@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\DocumentNumbers;
 use App\Services\Documents\DocumentStorageService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -186,13 +187,20 @@ class CrmQuoteController extends Controller
          */
         $data['shipping_handling_amount'] = $data['shipping_handling_amount'] ?? 0;
         $data['adjustment'] = $data['adjustment'] ?? 0;
-        $data['quote_no'] = 'QT-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
-        $id = DB::table('crm_quotes')->insertGetId($data);
+        // The number and the row are saved TOGETHER: a save that fails gives the number back (Master Setup > Document numbers; a random code until the organisation chooses a series).
+        // A quote carries no date of its own (valid_till is when it expires), so it counts as made today on the organisation's clock.
+        $id = DB::transaction(function () use ($data, $identity) {
+            $data['quote_no'] = app(DocumentNumbers::class)->claim(
+                $identity['sub_institute_id'], DocumentNumbers::QUOTE, DocumentNumbers::dayOf(null, $identity['sub_institute_id']), fn () => 'QT-' . Str::upper(Str::random(8)),
+            );
+
+            return DB::table('crm_quotes')->insertGetId($data);
+        });
         $this->recomputeTotal($id);
         SalesEvents::quoteCreated($identity['sub_institute_id'], $id, $identity['user_id'], isset($data['opportunity_id']) ? (int) $data['opportunity_id'] : null);
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
@@ -505,7 +513,8 @@ class CrmQuoteController extends Controller
         $dompdf->render();
         $pdfContent = $dompdf->output();
 
-        $fileName = 'quote_' . $quote->quote_no . '.pdf';
+        // a `/` in a numbered series (QT/2026-27/00042) must not become a folder in the file name or the download header
+        $fileName = 'quote_' . DocumentNumbers::fileSafe((string) $quote->quote_no) . '.pdf';
         $stored = (new DocumentStorageService())->storeGenerated($pdfContent, $fileName, 'application/pdf', $id);
 
         $existing = DB::table('document_library')
@@ -597,6 +606,7 @@ class CrmQuoteController extends Controller
 
         $created = 0;
         $results = [];
+        $numbers = app(DocumentNumbers::class);
 
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
@@ -618,13 +628,19 @@ class CrmQuoteController extends Controller
             }
 
             $data = $this->payload($rowRequest);
-            $data['quote_no'] = 'QT-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
             $data['created_at'] = now();
             $data['updated_at'] = now();
 
-            DB::table('crm_quotes')->insert($data);
+            // each row's number and row are saved together (Master Setup > Document numbers; a random code until the organisation chooses a series)
+            DB::transaction(function () use ($data, $identity, $numbers) {
+                $data['quote_no'] = $numbers->claim(
+                    $identity['sub_institute_id'], DocumentNumbers::QUOTE, DocumentNumbers::dayOf(null, $identity['sub_institute_id']), fn () => 'QT-' . Str::upper(Str::random(8)),
+                );
+
+                DB::table('crm_quotes')->insert($data);
+            });
             $created++;
             $results[] = ['row' => $index + 1, 'ok' => true];
         }
