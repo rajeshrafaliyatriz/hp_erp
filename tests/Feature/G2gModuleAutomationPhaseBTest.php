@@ -468,4 +468,27 @@ class G2gModuleAutomationPhaseBTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->router(fn () => [])->route('no_such_module', 'show leave requests by status', [], $this->scope());
     }
+
+    public function test_router_suggests_what_a_module_can_do_when_no_requirement_is_given_and_checks_agent_keys(): void
+    {
+        $real = array_map(static fn ($d) => ['agent_key' => $d->key, 'name' => $d->name], array_slice(app(CentralAgentRegistry::class)->all(1), 0, 1));
+        $key = $real[0]['agent_key'];
+        $seen = null;
+        $out = $this->router(function ($m) use (&$seen, $key) {
+            $seen = json_encode($m);
+
+            return ['suggestions' => [
+                ['title' => 'Leave by status', 'description' => 'Counts leave by status.', 'agent_key' => ''],
+                ['title' => 'Use the real agent', 'description' => 'd', 'agent_key' => $key],
+                ['title' => 'Fake agent', 'description' => 'd', 'agent_key' => 'made:up'],
+                ['title' => '', 'description' => 'no title is dropped'],
+            ]];
+        }, $real)->route('leave', '', [], $this->scope());
+
+        $this->assertSame('suggest', $out['decision']);
+        $this->assertSame(['Leave by status', 'Use the real agent', 'Fake agent'], array_column($out['suggestions'], 'title'));
+        $this->assertSame([null, $key, null], array_column($out['suggestions'], 'agent_key'), 'an invented agent key is dropped');
+        $this->assertStringContainsString('demo_leave', $seen);
+        $this->assertSame([], app(G2gAutomationStore::class)->all(1), 'suggesting stores nothing');
+    }
 }

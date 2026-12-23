@@ -48,12 +48,12 @@ class ModuleAutomationController extends AiController
     public function ask(Request $request)
     {
         $v = $request->validate([
-            'module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_\-]+$/i'], 'requirement' => ['required', 'string', 'min:10', 'max:2000'],
+            'module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_\-]+$/i'], 'requirement' => ['nullable', 'string', 'max:2000'],
             'answers' => ['nullable', 'array', 'max:6'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:400'],
             'build_anyway' => ['nullable', 'boolean'],
         ]);
 
-        return $this->guarded($request, fn ($scope) => ['Done.', $this->router->route($v['module'], $v['requirement'], $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->router->route($v['module'], (string) ($v['requirement'] ?? ''), $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
     }
 
     /** Turns a requirement into a proposed, validated, READ-ONLY automation. Writes only the proposal file. */

@@ -51,8 +51,9 @@ final class G2gRequirementRouter
         if (! $this->catalogue->exists($module, $inst)) {
             throw new InvalidArgumentException("'{$module}' is not a module of this application.");
         }
-        if (mb_strlen($requirement) < 10) {
-            throw new InvalidArgumentException('Describe what you need (at least 10 characters).');
+        $suggest = $requirement === '' && $answers === [];
+        if (! $suggest && mb_strlen($requirement) < 10) {
+            throw new InvalidArgumentException('Describe what you need (at least 10 characters), or leave it empty and I will suggest what this module can do.');
         }
 
         $analysis = $this->analyze !== null ? ($this->analyze)($module, $inst) : $this->catalogue->analyzer($inst)->analyze($module);
@@ -61,6 +62,10 @@ final class G2gRequirementRouter
 
         if ($tables === [] && $agents === []) {
             return ['decision' => 'cannot', 'message' => 'This module has no tables this can safely be built on (they are missing or not separated by organisation).'];
+        }
+
+        if ($suggest) {
+            return $this->suggestions($module, $tables, $agents, $inst, $scope->userId);
         }
 
         $ai = $this->ask($this->messages($module, $requirement, $answers, $tables, $agents, $forceBuild), $inst, $scope->userId);
@@ -92,6 +97,45 @@ final class G2gRequirementRouter
         }
 
         return $this->build($module, $requirement, $answers, $analysis, $tables, $ai, $scope);
+    }
+
+    /**
+     * The person gave no requirement: say what this module could do, from its real tables and real agents. Each suggestion is
+     * either an agent that already exists (its key is checked against the real list) or something that could be built.
+     *
+     * @param  array<string,array<string,mixed>>  $tables
+     * @param  array<string,array{name:string,purpose:string}>  $agents
+     * @return array<string,mixed>
+     */
+    private function suggestions(string $module, array $tables, array $agents, int $inst, int $userId): array
+    {
+        $t = [];
+        foreach ($tables as $name => $def) {
+            $t[] = $name . ' (' . implode(', ', array_slice($def['columns'], 0, 30)) . ')';
+        }
+        $a = [];
+        foreach ($agents as $key => $def) {
+            $a[] = "{$key}: {$def['name']} - {$def['purpose']}";
+        }
+        $system = 'You suggest useful things a business user could ask for in the "' . $module . '" module. You are given ONLY real tables (with columns) and the agents that already exist. '
+            . 'Return only JSON: {"suggestions":[{"title":"","description":"","agent_key":""}]} with 3 to 5 suggestions. Put an agent_key only when an existing agent already does it; '
+            . 'otherwise leave it empty and describe a read-only report or summary that the listed tables can support. Never mention a table or agent that is not listed.';
+        $user = "Tables:\n- " . ($t === [] ? '(none)' : implode("\n- ", $t)) . "\n\nExisting agents:\n- " . ($a === [] ? '(none)' : implode("\n- ", $a));
+
+        $ai = $this->ask([['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], $inst, $userId);
+        $out = [];
+        foreach (array_slice((array) ($ai['suggestions'] ?? []), 0, 5) as $s) {
+            $title = $this->text(is_array($s) ? ($s['title'] ?? '') : '', '');
+            if ($title === '') {
+                continue;
+            }
+            $key = (string) ($s['agent_key'] ?? '');
+            $out[] = ['title' => $title, 'description' => $this->text($s['description'] ?? '', ''), 'agent_key' => isset($agents[$key]) ? $key : null];
+        }
+
+        return $out === []
+            ? ['decision' => 'cannot', 'message' => 'I could not find anything to suggest from what this module holds. Describe what you need instead.']
+            : ['decision' => 'suggest', 'suggestions' => $out, 'message' => 'Here is what this module can do. Pick one, or describe your own.'];
     }
 
     /**
