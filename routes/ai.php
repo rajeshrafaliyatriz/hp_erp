@@ -460,6 +460,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
 
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',edit')->group(function () {
                 Route::post('/content/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentRun']);
+                Route::post('/agent/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'runAgent']);
                 Route::post('/execute', [\App\Http\Controllers\AI\OrchestrationController::class, 'execute']);
                 Route::post('/stream', [\App\Http\Controllers\AI\OrchestrationController::class, 'stream']);
                 Route::post('/graph/sync', [\App\Http\Controllers\AI\OrchestrationController::class, 'syncGraph']);

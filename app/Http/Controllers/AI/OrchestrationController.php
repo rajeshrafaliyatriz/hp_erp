@@ -92,13 +92,42 @@ class OrchestrationController extends AiController
         }
     }
 
+    /**
+     * The common request shape: { agent, product, module, context }. See CommonAgentRun.
+     * Runs one registered agent for this institute; role and product checks happen in the executor.
+     */
+    public function runAgent(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            $validated = $request->validate([
+                'agent' => 'required|string|max:120',
+                'product' => 'nullable|string|in:all,g2g,k12,people_competency,enterprise_brain,shared',
+                'module' => 'nullable|string|max:80',
+                'context' => 'nullable|array',
+            ]);
+
+            $out = app(\App\Domain\AI\Orchestration\CommonAgentRun::class)->run($validated, $scope);
+
+            if (($out['status'] ?? '') === 'rejected') {
+                return $this->failure((string) ($out['summary'] ?? 'Not allowed.'), 403);
+            }
+
+            return $this->success((string) ($out['summary'] ?: 'Agent run completed.'), $out);
+        } catch (\InvalidArgumentException $e) {
+            return $this->failure($e->getMessage(), 422);
+        } catch (Throwable $exception) {
+            return $this->handle($exception);
+        }
+    }
+
     public function plan(Request $request)
     {
         try {
             $scope = $this->scope($request);
             $validated = $request->validate([
                 'request' => 'required_without:tasks|string|max:2000',
-                'product' => 'nullable|string|in:all,k12,people_competency,enterprise_brain,shared',
+                'product' => 'nullable|string|in:all,g2g,k12,people_competency,enterprise_brain,shared',
                 'tasks' => 'nullable|array|min:1|max:20',
                 'input' => 'nullable|array',
                 'entities' => 'nullable|array',
@@ -122,7 +151,7 @@ class OrchestrationController extends AiController
             $scope = $this->scope($request);
             $validated = $request->validate([
                 'request' => 'required_without:tasks|string|max:2000',
-                'product' => 'nullable|string|in:all,k12,people_competency,enterprise_brain,shared',
+                'product' => 'nullable|string|in:all,g2g,k12,people_competency,enterprise_brain,shared',
                 'tasks' => 'nullable|array|min:1|max:20',
                 'input' => 'nullable|array',
                 'entities' => 'nullable|array',
@@ -145,7 +174,7 @@ class OrchestrationController extends AiController
         $scope = $this->scope($request);
         $validated = $request->validate([
             'request' => 'required_without:tasks|string|max:2000',
-            'product' => 'nullable|string|in:all,k12,people_competency,enterprise_brain,shared',
+            'product' => 'nullable|string|in:all,g2g,k12,people_competency,enterprise_brain,shared',
             'tasks' => 'nullable|array|min:1|max:20',
             'input' => 'nullable|array',
             'entities' => 'nullable|array',

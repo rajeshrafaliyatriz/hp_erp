@@ -161,10 +161,36 @@ final class G2gAgentProvider implements AgentProvider
             maxVerb: 'recommend',
             mayExecuteActions: true,
             allowedRoles: ['admin', 'administrator', 'hr'],
-                roleMatchIgnoresCase: true,
+            roleMatchIgnoresCase: true,
             available: class_exists(\App\Services\Lms\Content\G2gContentBatch::class),
             // G2G's own knowledge (KASBA), never K-12's.
             knowledgeSources: ['tables' => ['competency', 'competency_kasba_item', 'jobrole_competency_map', 's_user_jobrole', 'hrms_departments', 'course_competency_map']],
+        );
+
+        // 3c. Shared-engine assessment agent: finds job roles with mapped KASBA items but no test, drafts a test for each.
+        $descriptors['g2g:assessment_generation'] = new AgentDescriptor(
+            key: 'g2g:assessment_generation',
+            name: 'G2G Assessment Generation Agent',
+            product: 'people_competency',
+            domain: 'lms',
+            module: 'lms',
+            source: 'assessment_engine',
+            agentType: 'domain',
+            purpose: 'Finds job roles whose competencies have no assessment test yet and drafts one per role from the role\'s own KASBA items. Lists only unless asked to generate. Never publishes.',
+            runnerClass: \App\Services\Lms\Assessment\G2gAssessmentBatch::class,
+            capabilities: ['assessment_generation', 'question_generation', 'kasba_assessment'],
+            keywords: ['assessment', 'generate assessment', 'question generation', 'kasba assessment', 'role test', 'competency test'],
+            entities: ['competency', 'jobrole', 'kasba_item', 'assessment'],
+            tools: ['jobrole_competency_map', 'competency_kasba_item', 'competency_assessment_test'],
+            dependencies: [],
+            produces: ['pending_jobroles', 'draft_assessments'],
+            maxVerb: 'recommend',
+            mayExecuteActions: true,
+            allowedRoles: ['admin', 'administrator', 'hr'],
+            roleMatchIgnoresCase: true,
+            available: class_exists(\App\Services\Lms\Assessment\G2gAssessmentBatch::class),
+            // G2G's own skills and knowledge (KASBA), never K-12's.
+            knowledgeSources: ['tables' => ['s_user_jobrole', 'jobrole_competency_map', 'competency', 'competency_kasba_item', 'competency_assessment_test', 'competency_assessment_question']],
         );
 
         // 4. Agentic AI & AI Stack tool agents from `agentic_agents`
