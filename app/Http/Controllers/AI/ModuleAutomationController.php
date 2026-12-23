@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Http\Controllers\AI;
+
+use App\Domain\AI\ModuleAutomation\G2gAutomationService;
+use App\Domain\AI\ModuleAutomation\G2gAutomationStore;
+use App\Domain\AI\ModuleAutomation\G2gChangeService;
+use App\Domain\AI\ModuleAutomation\G2gModuleCatalogue;
+use Illuminate\Http\Request;
+use Throwable;
+
+/**
+ * Autonomous development for G2G, phase A: study a module before anything is built for it. Both calls only READ (routes,
+ * controller source, table and column names); they create no agent, write no row and call no AI.
+ */
+class ModuleAutomationController extends AiController
+{
+    public function __construct(
+        private readonly G2gModuleCatalogue $catalogue,
+        private readonly G2gAutomationService $service,
+        private readonly G2gAutomationStore $store,
+        private readonly G2gChangeService $changes,
+    ) {
+    }
+
+    /** The institute's automations (any state), newest first, without the bulky blueprint internals. */
+    public function index(Request $request)
+    {
+        return $this->guarded($request, fn ($scope) => ['Automations loaded.', ['automations' => array_map(
+            static fn (array $a) => [
+                'id' => $a['id'], 'module' => $a['module'], 'status' => $a['status'], 'instruction' => $a['blueprint']['instruction'] ?? '',
+                'agents' => array_map(static fn ($x) => ['name' => $x['name'], 'role' => $x['role'], 'responsibility' => $x['responsibility']], (array) ($a['blueprint']['agents'] ?? [])),
+                'validation' => $a['validation'], 'preview' => $a['preview'], 'notes' => $a['blueprint']['notes'] ?? [],
+                'writable_tables' => array_values(array_map(static fn ($t) => ['name' => $t['name'], 'columns' => $t['columns']], array_filter((array) ($a['blueprint']['tables'] ?? []), static fn ($t) => ($t['access'] ?? '') === 'read_write' && ($t['tenant_column'] ?? null) !== null))),
+                'changes' => array_map(static fn ($c) => array_diff_key($c, ['backup' => 1]) + ['backed_up_rows' => count($c['backup']['rows'] ?? [])], (array) ($a['changes'] ?? [])),
+                'created_at' => $a['created_at'], 'history' => $a['history'] ?? [],
+            ],
+            $this->store->all($scope->selectedInstituteId)
+        )]]);
+    }
+
+    /** Turns a requirement into a proposed, validated, READ-ONLY automation. Writes only the proposal file. */
+    public function propose(Request $request)
+    {
+        $v = $request->validate(['module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_\-]+$/i'], 'instruction' => ['required', 'string', 'min:10', 'max:2000']]);
+
+        return $this->guarded($request, fn ($scope) => ['Proposal created. Nothing was registered or changed in the module.', $this->service->propose($v['module'], $v['instruction'], $scope)]);
+    }
+
+    /** Runs the proposal on this institute's real data (SELECT only; counts, never row content) and records that it worked. */
+    public function preview(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Preview ready. Nothing was stored in the module.', $this->service->preview($id, $scope)]);
+    }
+
+    public function approve(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Approved.', $this->store->approve($scope->selectedInstituteId, $id, $scope->userId)]);
+    }
+
+    public function activate(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Activated. It now appears in the agent list.', $this->store->activate($scope->selectedInstituteId, $id, $scope->userId)]);
+    }
+
+    public function pause(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Paused.', $this->store->pause($scope->selectedInstituteId, $id, $scope->userId)]);
+    }
+
+    public function resume(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Resumed.', $this->store->resume($scope->selectedInstituteId, $id, $scope->userId)]);
+    }
+
+    public function destroy(Request $request, string $id)
+    {
+        return $this->guarded($request, function ($scope) use ($id) {
+            $this->store->destroy($scope->selectedInstituteId, $id, $scope->userId);
+
+            return ['Removed. The file was kept in the archive folder.', ['id' => $id]];
+        });
+    }
+
+    /** Proposes setting one column on some rows (an ACTIVE automation only). Writes nothing in the module. */
+    public function proposeChange(Request $request, string $id)
+    {
+        $v = $request->validate([
+            'table' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_]+$/'], 'column' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_]+$/'],
+            'value' => ['nullable'], 'where' => ['required', 'array', 'min:1', 'max:5'], 'where.*.column' => ['required', 'string', 'max:80'],
+            'where.*.op' => ['required', 'in:empty,eq'], 'where.*.value' => ['nullable'],
+        ]);
+
+        return $this->guarded($request, fn ($scope) => ['Change proposed. Nothing was written.', $this->changes->propose($id, $v['table'], $v['column'], $v['value'] ?? null, $v['where'], $scope)]);
+    }
+
+    public function previewChange(Request $request, string $id, string $change)
+    {
+        return $this->guarded($request, fn ($scope) => ['Preview ready. Nothing was written.', $this->changes->preview($id, $change, $scope)]);
+    }
+
+    public function approveChange(Request $request, string $id, string $change)
+    {
+        return $this->guarded($request, fn ($scope) => ['Approved.', $this->changes->approve($id, $change, $scope)]);
+    }
+
+    public function applyChange(Request $request, string $id, string $change)
+    {
+        return $this->guarded($request, fn ($scope) => ['Change applied. The old values are saved, so it can be undone.', $this->changes->apply($id, $change, $scope)]);
+    }
+
+    public function undoChange(Request $request, string $id, string $change)
+    {
+        return $this->guarded($request, fn ($scope) => ['Change undone.', $this->changes->undo($id, $change, $scope)]);
+    }
+
+    /** Administrator/HR gate and one error handling for every call. @param \Closure(\App\Services\Ai\AiRequestScope): array{0:string,1:mixed} $fn */
+    private function guarded(Request $request, \Closure $fn)
+    {
+        try {
+            $scope = $this->scope($request);
+            if (! $this->mayStudy($scope)) {
+                return $this->failure('Only an administrator or HR can manage automations.', 403);
+            }
+            [$message, $data] = $fn($scope);
+
+            return $this->success($message, $data);
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return $this->failure($e->getMessage(), 422);
+        } catch (Throwable $exception) {
+            return $this->handle($exception);
+        }
+    }
+
+    /** Modules someone can choose, each with the agents it already has. */
+    public function modules(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            if (! $this->mayStudy($scope)) {
+                return $this->failure('Only an administrator or HR can study a module.', 403);
+            }
+
+            return $this->success('Modules loaded.', ['modules' => $this->catalogue->modules($scope->selectedInstituteId)]);
+        } catch (Throwable $exception) {
+            return $this->handle($exception);
+        }
+    }
+
+    /** How the module works today: its screens, the tables it uses (names and columns only) and whether it is tenant-isolated. */
+    public function analyze(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            if (! $this->mayStudy($scope)) {
+                return $this->failure('Only an administrator or HR can study a module.', 403);
+            }
+            $v = $request->validate(['module' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_\-]+$/i']]);
+            $module = strtolower($v['module']);
+
+            if (! $this->catalogue->exists($module, $scope->selectedInstituteId)) {
+                return $this->failure("'{$module}' is not a module of this application.", 422);
+            }
+
+            return $this->success(
+                'Module studied. Nothing was generated or registered.',
+                $this->catalogue->analyzer($scope->selectedInstituteId)->analyze($module)
+            );
+        } catch (Throwable $exception) {
+            return $this->handle($exception);
+        }
+    }
+
+    private function mayStudy(\App\Services\Ai\AiRequestScope $scope): bool
+    {
+        return $scope->isAdmin || in_array(strtolower((string) $scope->role), ['admin', 'administrator', 'hr'], true);
+    }
+}

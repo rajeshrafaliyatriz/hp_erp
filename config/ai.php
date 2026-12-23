@@ -178,6 +178,10 @@ return [
         'packs' => [
             'people_competency' => \App\Services\Lms\Content\G2gProductPack::class,
         ],
+        // Names a caller may use for a product, mapped to the product key agents carry.
+        'product_aliases' => ['g2g' => 'people_competency'],
+        // Where generated automations are kept (one JSON file each). Defaults to storage/app/ai/g2g_automations.
+        'automation_path' => env('AI_AUTOMATION_PATH', null),
         // Extra agent providers (see AgentProvider). G2G's own are built into the registry.
         'agent_providers' => [],
         // Which class runs an agent, by the agent's `source`.
@@ -186,6 +190,8 @@ return [
             'agent_gateway' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'crm_agent' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'content_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'assessment_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'generated_automation' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_tool' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_catalogue' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
         ],

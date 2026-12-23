@@ -161,11 +161,78 @@ final class G2gAgentProvider implements AgentProvider
             maxVerb: 'recommend',
             mayExecuteActions: true,
             allowedRoles: ['admin', 'administrator', 'hr'],
-                roleMatchIgnoresCase: true,
+            roleMatchIgnoresCase: true,
             available: class_exists(\App\Services\Lms\Content\G2gContentBatch::class),
             // G2G's own knowledge (KASBA), never K-12's.
             knowledgeSources: ['tables' => ['competency', 'competency_kasba_item', 'jobrole_competency_map', 's_user_jobrole', 'hrms_departments', 'course_competency_map']],
         );
+
+        // 3c. Shared-engine assessment agent: finds job roles with mapped KASBA items but no test, drafts a test for each.
+        $descriptors['g2g:assessment_generation'] = new AgentDescriptor(
+            key: 'g2g:assessment_generation',
+            name: 'G2G Assessment Generation Agent',
+            product: 'people_competency',
+            domain: 'lms',
+            module: 'lms',
+            source: 'assessment_engine',
+            agentType: 'domain',
+            purpose: 'Finds job roles whose competencies have no assessment test yet and drafts one per role from the role\'s own KASBA items. Lists only unless asked to generate. Never publishes.',
+            runnerClass: \App\Services\Lms\Assessment\G2gAssessmentBatch::class,
+            capabilities: ['assessment_generation', 'question_generation', 'kasba_assessment'],
+            keywords: ['assessment', 'generate assessment', 'question generation', 'kasba assessment', 'role test', 'competency test'],
+            entities: ['competency', 'jobrole', 'kasba_item', 'assessment'],
+            tools: ['jobrole_competency_map', 'competency_kasba_item', 'competency_assessment_test'],
+            dependencies: [],
+            produces: ['pending_jobroles', 'draft_assessments'],
+            maxVerb: 'recommend',
+            mayExecuteActions: true,
+            allowedRoles: ['admin', 'administrator', 'hr'],
+            roleMatchIgnoresCase: true,
+            available: class_exists(\App\Services\Lms\Assessment\G2gAssessmentBatch::class),
+            // G2G's own skills and knowledge (KASBA), never K-12's.
+            knowledgeSources: ['tables' => ['s_user_jobrole', 'jobrole_competency_map', 'competency', 'competency_kasba_item', 'competency_assessment_test', 'competency_assessment_question']],
+        );
+
+        // 3d. Read-only automations an administrator generated and activated for THIS institute (see G2gAutomationService).
+        if ($subInstituteId !== null) {
+            try {
+                foreach (app(\App\Domain\AI\ModuleAutomation\G2gAutomationStore::class)->active($subInstituteId) as $auto) {
+                    $module = (string) $auto['module'];
+                    $bp = (array) $auto['blueprint'];
+                    $reads = [];
+                    foreach ((array) ($bp['agents'] ?? []) as $a) {
+                        $reads = array_merge($reads, (array) ($a['reads'] ?? []));
+                    }
+                    $label = ucwords(str_replace(['_', '-'], ' ', $module));
+                    $descriptors['generated:' . $module] = new AgentDescriptor(
+                        key: 'generated:' . $module,
+                        name: $label . ' Report Automation (generated)',
+                        product: 'people_competency',
+                        domain: $module,
+                        module: $module,
+                        source: 'generated_automation',
+                        agentType: 'pipeline',
+                        purpose: 'Read-only report generated from the ' . $label . ' module: ' . (string) ($bp['instruction'] ?? ''),
+                        runnerClass: \App\Domain\AI\ModuleAutomation\G2gReadOnlyRunner::class,
+                        capabilities: ['generated_module_automation', 'read_only_report'],
+                        keywords: array_merge([$module], \App\Domain\AI\ModuleAutomation\BlueprintPlanner::tokens((string) ($bp['instruction'] ?? ''))),
+                        entities: [],
+                        tools: [],
+                        dependencies: [],
+                        produces: ['report'],
+                        maxVerb: 'recommend',
+                        mayExecuteActions: false,
+                        allowedRoles: ['admin', 'administrator', 'hr'],
+                        roleMatchIgnoresCase: true,
+                        available: true,
+                        metadata: ['generated' => true, 'proposal' => $auto['id'], 'read_only' => true],
+                        knowledgeSources: ['tables' => array_values(array_unique($reads))],
+                    );
+                }
+            } catch (Throwable) {
+                // A damaged automation file must never break the agent list.
+            }
+        }
 
         // 4. Agentic AI & AI Stack tool agents from `agentic_agents`
         if (Schema::hasTable('agentic_agents')) {

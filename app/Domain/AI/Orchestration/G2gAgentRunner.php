@@ -42,6 +42,8 @@ final class G2gAgentRunner implements AgentRunner
             'agent_gateway' => $this->runGateway($scope, $input),
             'crm_agent' => $this->runCrm($descriptor, $scope, $input),
             'content_engine' => $this->runContentEngine($scope, $input),
+            'assessment_engine' => $this->runAssessmentEngine($scope, $input),
+            'generated_automation' => $this->runGeneratedAutomation($descriptor, $scope),
             'agentic_tool' => $this->runAgenticTool($descriptor, $scope, $input),
             'agentic_catalogue' => $this->runAgenticCatalogue($descriptor, $scope, $input, $runReference),
             default => throw new RuntimeException("Unsupported agent source '{$descriptor->source}'."),
@@ -85,6 +87,63 @@ final class G2gAgentRunner implements AgentRunner
             'agent_run_id' => null,
             'counters' => $generate ? ['generated' => (int) ($res['generated_count'] ?? 0)] : [],
             'error' => null,
+        ];
+    }
+
+    /**
+     * The shared-engine assessment agent. Lists job roles without a test unless the input says `generate: true`; at most
+     * 3 per run. Writes DRAFT tests only (see AssessmentGenerator); publishing stays a person's action.
+     */
+    private function runAssessmentEngine(AiRequestScope $scope, array $input): array
+    {
+        $generate = filter_var($input['generate'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $limit = max(1, min(3, (int) ($input['limit'] ?? 3)));
+
+        try {
+            $res = \App\Services\Lms\Assessment\G2gAssessmentBatch::make($scope->userId)->run($scope->selectedInstituteId, $limit, ! $generate);
+        } catch (Throwable $e) {
+            return [
+                'status' => 'failed',
+                'summary' => 'The assessment agent could not run: ' . $e->getMessage(),
+                'result' => [],
+                'agent_run_id' => null,
+                'counters' => [],
+                'error' => $e->getMessage(),
+            ];
+        }
+
+        $summary = $generate
+            ? sprintf('Drafted %d assessment(s), %d failed; about %d job role(s) still without a test.',
+                (int) ($res['generated_count'] ?? 0), (int) ($res['failed_count'] ?? 0), (int) ($res['remaining_pending_estimate'] ?? 0))
+            : sprintf('%d job role(s) without an assessment (showing up to %d). Nothing was generated.', (int) ($res['pending_total'] ?? 0), $limit);
+
+        return [
+            'status' => 'completed',
+            'summary' => $summary,
+            'result' => $res,
+            'agent_run_id' => null,
+            'counters' => $generate ? ['generated' => (int) ($res['generated_count'] ?? 0)] : [],
+            'error' => null,
+        ];
+    }
+
+    /** A read-only automation an administrator generated and activated: runs its reader/analyst/drafter stages and returns the report. */
+    private function runGeneratedAutomation(AgentDescriptor $descriptor, AiRequestScope $scope): array
+    {
+        $module = substr($descriptor->key, strlen('generated:'));
+        try {
+            $res = app(\App\Domain\AI\ModuleAutomation\G2gAutomationService::class)->run($module, $scope);
+        } catch (Throwable $e) {
+            return ['status' => 'failed', 'summary' => 'The automation could not run: ' . $e->getMessage(), 'result' => [], 'agent_run_id' => null, 'counters' => [], 'error' => $e->getMessage()];
+        }
+
+        return [
+            'status' => $res['ok'] ? 'completed' : 'failed',
+            'summary' => (string) $res['summary'],
+            'result' => $res,
+            'agent_run_id' => null,
+            'counters' => ['tables' => count($res['tables'])],
+            'error' => $res['ok'] ? null : (string) $res['summary'],
         ];
     }
 

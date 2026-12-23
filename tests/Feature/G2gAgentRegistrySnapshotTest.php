@@ -39,6 +39,7 @@ class G2gAgentRegistrySnapshotTest extends TestCase
             'crm:outreach|people_competency|crm_agent',
             'crm:deal_coach|people_competency|crm_agent',
             'g2g:content_generation|people_competency|content_engine',
+            'g2g:assessment_generation|people_competency|assessment_engine',
             'ai_master_orchestrator|shared|coordinator',
         ], $rows);
     }
@@ -63,12 +64,12 @@ class G2gAgentRegistrySnapshotTest extends TestCase
     public function test_every_source_has_a_runner_and_a_provider_failure_does_not_break_listing(): void
     {
         $runners = config('ai.orchestration.agent_runners');
-        foreach (['gtm_agent', 'agent_gateway', 'crm_agent', 'content_engine', 'agentic_tool', 'agentic_catalogue'] as $source) {
+        foreach (['gtm_agent', 'agent_gateway', 'crm_agent', 'content_engine', 'assessment_engine', 'agentic_tool', 'agentic_catalogue'] as $source) {
             $this->assertSame(G2gAgentRunner::class, $runners[$source] ?? null, $source);
         }
 
         config(['ai.orchestration.agent_providers' => ['No\\Such\\Provider']]);
-        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1));
         $this->assertTrue(is_subclass_of(\App\Domain\AI\Orchestration\G2gAgentProvider::class, AgentProvider::class));
         $this->assertInstanceOf(ExistingAgentExecutor::class, app(ExistingAgentExecutor::class));
     }
@@ -78,9 +79,9 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         $this->assertTrue((bool) config('ai.orchestration.isolate_products'));
         $this->assertSame('people_competency', config('ai.orchestration.product'));
 
-        // Every G2G agent is people_competency or shared, so isolation on lists the same 11.
-        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1));
-        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1, 'all'));
+        // Every G2G agent is people_competency or shared, so isolation on lists the same 12.
+        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(12, app(CentralAgentRegistry::class)->all(1, 'all'));
         // Asking for another product's agents still returns only this product's.
         foreach (app(CentralAgentRegistry::class)->all(1, 'k12') as $d) {
             $this->assertContains($d->product, ['people_competency', 'shared']);
