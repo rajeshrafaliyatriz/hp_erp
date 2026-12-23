@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Mobility;
 
 use App\Http\Controllers\Controller;
+use App\Services\People\DesignationGrades;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
@@ -259,13 +260,31 @@ class MobilityOverviewController extends Controller
                 ->values();
         };
 
-        return $this->mobilityResponse([
+        /*
+         * THE ORGANISATION'S OWN LADDER OF GRADES (Master Setup > Designations and grades, the owner's answers of 23 Dec 2026).
+         *
+         * Until an organisation saves a list there is none, `grades` is the distinct grades already typed on its jobs exactly as above, and the answer has no `grade_ladder` key at all.
+         * With a list, `grades` is the saved grades IN THE SAVED ORDER (the same `{value, label}` shape), and `grade_ladder` carries each grade with its designation so the grade
+         * drop-down can show "G2 - Executive". Nothing is enforced: a grade that is not on the ladder still saves on a job or a promotion (MobilityJobController, MobilityPromotionController
+         * validate a typed string, unchanged).
+         */
+        $ladder = app(DesignationGrades::class)->steps((int) $subInstituteId);
+
+        $answer = [
             'departments' => $departments,
             'employees' => $employees,
             'jobroles' => $jobroles,
             'locations' => $optionsFrom('location'),
-            'grades' => $optionsFrom('grade'),
+            'grades' => $ladder === []
+                ? $optionsFrom('grade')
+                : collect($ladder)->map(fn (array $step) => ['value' => $step['grade'], 'label' => $step['grade']])->values(),
             'job_types' => $optionsFrom('job_type'),
-        ]);
+        ];
+
+        if ($ladder !== []) {
+            $answer['grade_ladder'] = collect($ladder)->map(fn (array $step) => ['grade' => $step['grade'], 'designation' => $step['designation']])->values();
+        }
+
+        return $this->mobilityResponse($answer);
     }
 }
