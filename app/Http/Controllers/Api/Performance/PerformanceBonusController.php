@@ -48,6 +48,9 @@ class PerformanceBonusController extends Controller
         // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
         // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
         $this->scopePerformanceToSelf($query, $context, 'b.user_id');
+        // ...and only the ones that are decided (approved or paid), not a draft or a proposal waiting for approval (cold review, 23 Dec 2026). The totals above the list are counted from
+        // this same query.
+        $this->leaveOutOwnUndecidedRows($query, $context, 'b.user_id', 'b.status', self::DECIDED_STATUSES['bonus']);
         $total = (clone $query)->count('b.id');
 
         $rows = $query

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Services\Performance\RatingScale;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\DB;
 class PerformanceOverviewController extends Controller
 {
     use ResolvesPerformanceContext;
+
+    /** A group of fewer rated people than this has no average to show to anybody who does not read the whole organisation (see teamComparison()). */
+    private const MIN_RATED_PEOPLE_TO_COMPARE = 3;
 
     /**
      * GET /api/performance/overview
@@ -387,7 +391,15 @@ class PerformanceOverviewController extends Controller
 
         $rated = (clone $scope)->whereNotNull('overall_rating');
         $ratedCount = (clone $rated)->count();
-        $average = $ratedCount > 0 ? round((float) (clone $rated)->avg('overall_rating'), 2) : null;
+
+        // A group of fewer than three rated people is not an average: for one person it is that person's rating, called "the average", "the lowest" or "the top" (cold review, 23 Dec
+        // 2026). Everybody but the people who read the whole organisation (HR_ELEVATED) is told how many reviews are rated and no figure that follows from them. People, not reviews: one
+        // person rated in three cycles is still one person.
+        $small = !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)
+            && (clone $rated)->distinct()->count('user_id') < self::MIN_RATED_PEOPLE_TO_COMPARE;
+        $shown = $ratedCount > 0 && !$small;
+
+        $average = $shown ? round((float) (clone $rated)->avg('overall_rating'), 2) : null;
 
         // With a cycle chosen every rating is on that cycle's scale, and the shares, the five bands and the words below follow it. With no cycle the ratings of several cycles
         // are counted together, each on its own scale, which has no single answer: the default 5 points apply, as they always did.
@@ -395,8 +407,8 @@ class PerformanceOverviewController extends Controller
 
         // Top performer = 4.0 and above; low performer = below 2.5 (on the default 5 points). On another scale the same two lines are moved along the straight line that maps its
         // points to the five words (RatingScale::topFrom / lowBelow). Bands follow the same scale ratingLabel() renders.
-        $topCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '>=', RatingScale::topFrom($points))->count() : 0;
-        $lowCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '<', RatingScale::lowBelow($points))->count() : 0;
+        $topCount = $shown ? (clone $rated)->where('overall_rating', '>=', RatingScale::topFrom($points))->count() : 0;
+        $lowCount = $shown ? (clone $rated)->where('overall_rating', '<', RatingScale::lowBelow($points))->count() : 0;
 
         $session = DB::table('s_performance_calibration_sessions')
             ->where('sub_institute_id', $tenant)
@@ -433,7 +445,7 @@ class PerformanceOverviewController extends Controller
             $distribution[] = [
                 'band'  => $band,
                 'label' => $this->ratingLabel((float) $band),
-                'count' => $ratedCount > 0 ? $inBand->count() : 0,
+                'count' => $shown ? $inBand->count() : 0,
             ];
         }
 
@@ -444,8 +456,8 @@ class PerformanceOverviewController extends Controller
             'rated_count'        => $ratedCount,
             'average_rating'     => $average,
             'average_label'      => $average !== null ? $this->ratingBandName($average, $points) : null,
-            'top_performer_pct'  => $ratedCount > 0 ? (int) round($topCount / $ratedCount * 100) : 0,
-            'low_performer_pct'  => $ratedCount > 0 ? (int) round($lowCount / $ratedCount * 100) : 0,
+            'top_performer_pct'  => $shown ? (int) round($topCount / $ratedCount * 100) : 0,
+            'low_performer_pct'  => $shown ? (int) round($lowCount / $ratedCount * 100) : 0,
             'top_performers'     => $topCount,
             'low_performers'     => $lowCount,
             'distribution'       => $distribution,

@@ -65,8 +65,8 @@ class BulkRoutesTest extends TestCase
 
             $this->assertContains('profile:admin,hr,recruiter', $middleware, $verb . ' ' . $uri);
             $method === 'sendEmail'
-                ? $this->assertContains('throttle:6,1', $middleware, 'the e-mail batch is throttled')
-                : $this->assertNotContains('throttle:6,1', $middleware, $verb . ' ' . $uri);
+                ? $this->assertContains(\App\Http\Middleware\ThrottleByTokenOwner::class . ':bulk-email,6,1', $middleware, 'the e-mail batch is throttled, per person')
+                : $this->assertNotContains(\App\Http\Middleware\ThrottleByTokenOwner::class . ':bulk-email,6,1', $middleware, $verb . ' ' . $uri);
         }
     }
 

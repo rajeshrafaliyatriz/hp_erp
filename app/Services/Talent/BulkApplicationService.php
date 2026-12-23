@@ -22,7 +22,7 @@ use Throwable;
  * 2. A PER-CANDIDATE ANSWER, NEVER A VERDICT ON THE BATCH. Whatever could not be done is listed with its reason (`skipped`, or `results`), so the person who clicked sees exactly
  *    what happened to each candidate.
  *
- * 3. E-MAIL LEAVES ONLY THROUGH ONE DOOR, AND THAT DOOR CHECKS THE ORGANISATION'S MAIL GATE FIRST. `deliver()` is the only place that can send, and `sendEmail()` asks
+ * 3. E-MAIL LEAVES ONLY THROUGH ONE DOOR, AND THAT DOOR CHECKS THE ORGANISATION'S MAIL GATE FIRST. `deliver()` is the only place that can send, and the batch asks
  *    MailGate::allowedForTenant() before it gets there; a closed gate means nothing is sent, every candidate is "not sent" with the gate's own reason, and every row is still
  *    logged. A test replaces `deliver()` (or closes the gate); no test ever needs a real mail server.
  */
@@ -48,6 +48,8 @@ class BulkApplicationService
     public const SEND_FAILED = 'The mail server did not accept this message.';
 
     public const HELD_BACK = 'The message was held back by the e-mail safety rules.';
+
+    public const BATCH_NOT_FOUND = 'No batch with this reference was found. A batch is kept for ' . BulkEmailBatch::KEEP_HOURS . ' hours.';
 
     // ── who can be a recruiter ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -281,60 +283,222 @@ class BulkApplicationService
      * The subject and body are the caller's, already checked (no unknown details, no line breaks in the subject, length limits). Each candidate gets their own merge; a candidate's
      * text is built from that candidate's row only.
      *
+     * THE BATCH CAN BE REPEATED (BulkEmailBatch). With the same `$batchId`: a repeat of a finished batch returns the stored answer and sends nothing (`replayed`), a repeat while the
+     * batch is still going is refused, and a repeat after it died sends only the recipients that are not done. Without one the server makes the id, so every request is its own batch,
+     * as it always was. The progress is written down after EVERY recipient, so a crash leaves a true partial record.
+     *
+     * ONE E-MAIL PER ADDRESS in a batch (capitals and spaces do not make another address): a second application of the same person is "not sent" and says whose address it is.
+     * THREE FAILED SENDS IN A ROW STOP THE BATCH: the rest are "not sent" with a sentence that says they were not tried, listed by name in `not_attempted`; a repeat does not try them.
+     * A rejected candidate is mailed like anyone else: a rejection mail is a legitimate use, and no rule skips them.
+     *
      * @param  list<int>  $ids
-     * @return array{batch_id:string, counts:array{sent:int, not_sent:int, failed:int}, mail_open:bool, results:list<array{application_id:int, name:?string, result:string, reason:?string}>, logged:bool}
+     * @return array{batch_id:string, counts:array{sent:int, not_sent:int, failed:int}, mail_open:bool, results:list<array{application_id:int, name:?string, result:string, reason:?string}>, logged:bool, replayed:bool, not_attempted:list<array{application_id:int, name:?string}>}
+     *
+     * @throws BulkBatchRefused when the batch is still going, was used for another message, or its progress cannot be saved (nothing is sent)
      */
-    public function sendEmail(int $tenant, int $actor, array $ids, string $subject, string $body): array
+    public function sendEmail(int $tenant, int $actor, array $ids, string $subject, string $body, ?string $batchId = null): array
     {
         $ids = $this->uniqueIds($ids);
+        $batchId = strtolower($batchId ?? (string) Str::uuid());
+        $fingerprint = hash('sha256', serialize([$ids, $subject, $body]));
+        $batch = new BulkEmailBatch($tenant, $batchId);
+
+        // The running mark is taken FIRST and everything else happens under it: two requests for one batch cannot both get past this point.
+        try {
+            $claimed = $batch->claim();
+            $state = $claimed ? BulkEmailBatch::load($tenant, $batchId) : null;
+        } catch (Throwable $e) {
+            Log::error('talent.bulk_email.batch_state_unavailable', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            $batch->release();
+
+            throw BulkBatchRefused::notSaved();
+        }
+
+        if (! $claimed) {
+            throw BulkBatchRefused::running();
+        }
+
+        try {
+            // the same id with another message or another list is not a repeat: it is refused, never replayed as if it were the old one and never sent under the old id
+            if ($state !== null && ($state['fingerprint'] ?? null) !== $fingerprint) {
+                throw BulkBatchRefused::changed();
+            }
+
+            if ($state !== null && ($state['status'] ?? null) === 'finished') {
+                return BulkEmailBatch::present($state, true);
+            }
+
+            return BulkEmailBatch::present($this->runBatch($batch, $state, $tenant, $actor, $ids, $subject, $body, $fingerprint), false);
+        } finally {
+            $batch->release();
+        }
+    }
+
+    /**
+     * What a batch has done so far, for `GET .../bulk/email/{batch_id}`: the answer the batch gave (counts, one line per candidate with a result, who was never tried) and `state`:
+     * 'finished', 'running' (a request is sending now) or 'interrupted' (it stopped before the end; a repeat of the same request carries on). Null when this organisation has no such
+     * batch (or it is older than 24 hours). Changes nothing.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function emailBatchStatus(int $tenant, string $batchId): ?array
+    {
+        $state = BulkEmailBatch::load($tenant, $batchId);
+
+        if ($state === null) {
+            return null;
+        }
+
+        $phase = 'finished';
+
+        if (($state['status'] ?? null) !== 'finished') {
+            $phase = BulkEmailBatch::isGoing($tenant, $batchId) ? 'running' : 'interrupted';
+
+            // a batch that died names the message that was in flight when it did: in doubt (a repeat that carries on writes that into the record)
+            if ($phase === 'interrupted') {
+                $state = BulkEmailBatch::settleInDoubt($state);
+            }
+        }
+
+        return BulkEmailBatch::present($state, false) + ['state' => $phase];
+    }
+
+    /**
+     * Sends to every candidate of the batch that has no outcome yet, in the order they were asked for, and writes the batch's record down after each one. Returns the record.
+     *
+     * Per candidate, in this order: the answer for a candidate that cannot be mailed is decided and written; for one that can, "being handed to the mail server" is written down
+     * BEFORE the send (so a crash in the middle leaves "in doubt", never "not sent"), then the outcome AFTER it, and only then the log row (a crash between the last two loses a log
+     * row, and never sends this candidate twice). Every write goes through BulkEmailBatch::save(), which renews the running mark and stops this request (409) when another one has
+     * taken the batch over: no message is handed over by a request that has lost the batch, and a request that lost it mid-send writes nothing over the new one's record.
+     *
+     * @param  array<string, mixed>|null  $state  the record of an earlier, interrupted run of this batch, or null for a new batch
+     * @param  list<int>  $ids
+     * @return array<string, mixed>
+     */
+    private function runBatch(BulkEmailBatch $batch, ?array $state, int $tenant, int $actor, array $ids, string $subject, string $body, string $fingerprint): array
+    {
         $candidates = $this->candidatesForMail($tenant, $ids);
         $company = $this->companyName($tenant);
         $needed = CandidateMessageRenderer::usedDetails($subject, $body);
 
-        // asked ONCE, before the first candidate: a closed gate means nothing at all is sent
+        // asked ONCE per run, before the first candidate of the run: a closed gate means nothing at all is sent
         $open = MailGate::allowedForTenant($tenant);
         $gateReason = $open ? null : (MailGate::reasonForTenant($tenant) ?? 'E-mail is switched off for this organisation.');
 
-        $batch = (string) Str::uuid();
-        $results = [];
-        $counts = ['sent' => 0, 'not_sent' => 0, 'failed' => 0];
-        $logged = true;
+        $inDoubt = null;
 
-        foreach ($ids as $id) {
+        if ($state === null) {
+            $names = [];
+            foreach ($ids as $id) {
+                $names[$id] = $candidates[$id]['name'] ?? null;
+            }
+
+            $state = BulkEmailBatch::fresh($batch->id(), $fingerprint, $ids, $names, $open);
+        } else {
+            $state['mail_open'] = $open;
+
+            // The message that was being handed to the mail server when the last run stopped may or may not have gone out: it is written down as that, and it is not sent again.
+            $inDoubt = $state['current'] ?? null;
+            $state = BulkEmailBatch::settleInDoubt($state);
+        }
+
+        // before the first send: if the progress cannot be written down, nothing is sent
+        try {
+            $batch->save($state);
+        } catch (BulkBatchRefused $refused) {
+            throw $refused;
+        } catch (Throwable $e) {
+            Log::error('talent.bulk_email.batch_state_unavailable', ['exception' => $e::class, 'message' => $e->getMessage()]);
+
+            throw BulkBatchRefused::notSaved();
+        }
+
+        if ($inDoubt !== null && isset($candidates[(int) $inDoubt])) {
+            [, $mergedSubject, $mergedBody] = $this->merge($candidates[(int) $inDoubt], $company, $subject, $body);
+
+            if (! $this->logMessage($tenant, (int) $inDoubt, $batch->id(), $actor, $mergedSubject, $mergedBody, 'failed', BulkEmailBatch::IN_DOUBT)) {
+                $state['logged'] = false;
+            }
+        }
+
+        $done = array_flip(array_map('intval', array_column($state['results'], 'application_id')));
+
+        foreach ($state['ids'] as $id) {
+            $id = (int) $id;
+
+            if (isset($done[$id])) {
+                continue;
+            }
+
             if (! isset($candidates[$id])) {
-                $results[] = ['application_id' => $id, 'name' => null, 'result' => 'not_sent', 'reason' => self::NOT_FOUND];
-                $counts['not_sent']++;
+                BulkEmailBatch::settle($state, $id, 'not_sent', self::NOT_FOUND);
+                $batch->save($state);
 
                 continue;
             }
 
             $candidate = $candidates[$id];
-            $values = ['candidate_name' => $candidate['name'], 'position' => $candidate['position'], 'company_name' => $company];
-            $mergedSubject = CandidateMessageRenderer::render($subject, $values);
-            $mergedBody = CandidateMessageRenderer::render($body, $values);
+            [$values, $mergedSubject, $mergedBody] = $this->merge($candidate, $company, $subject, $body);
 
-            [$result, $reason] = $this->decide($tenant, $candidate, $open, $gateReason, $needed, $values, $mergedSubject, $mergedBody);
+            if ($state['failed_in_a_row'] >= BulkEmailBatch::STOP_AFTER_FAILURES) {
+                $result = 'not_sent';
+                $reason = BulkEmailBatch::NOT_TRIED;
+                $state['not_tried'][] = $id;
+            } elseif (($refusal = $this->refusalFor($candidate, $open, $gateReason, $needed, $values, $mergedSubject, $state['addresses'])) !== null) {
+                [$result, $reason] = $refusal;
+            } else {
+                $state['addresses'][BulkEmailBatch::addressKey($candidate['email'])] = $candidate['name'];
+                $state['current'] = $id;
+                $batch->save($state);
 
-            $counts[$result]++;
-            $results[] = ['application_id' => $id, 'name' => $candidate['name'], 'result' => $result, 'reason' => $reason];
+                [$result, $reason] = $this->attempt($tenant, $candidate['email'], $mergedSubject, $mergedBody);
 
-            if (! $this->logMessage($tenant, $id, $batch, $actor, $mergedSubject, $mergedBody, $result, $reason)) {
-                $logged = false;
+                // only a refusal by the mail server counts: a candidate nobody tried to send to, and a message the safety rules held back, say nothing about the server
+                $state['failed_in_a_row'] = match ($result) {
+                    'failed' => $state['failed_in_a_row'] + 1,
+                    'sent' => 0,
+                    default => $state['failed_in_a_row'],
+                };
+            }
+
+            BulkEmailBatch::settle($state, $id, $result, $reason);
+            $batch->save($state);
+
+            if (! $this->logMessage($tenant, $id, $batch->id(), $actor, $mergedSubject, $mergedBody, $result, $reason)) {
+                $state['logged'] = false;
             }
         }
 
-        return ['batch_id' => $batch, 'counts' => $counts, 'mail_open' => $open, 'results' => $results, 'logged' => $logged];
+        $state['status'] = 'finished';
+        $batch->save($state);
+
+        return $state;
     }
 
     /**
-     * What happens to one candidate: [result, reason]. The gate is checked FIRST, so a closed gate sends nothing and says why, whatever else is true of the candidate.
+     * One candidate's message: the details that belong to them, and the subject and body with those details filled in.
+     *
+     * @param  array{name:string, email:string, position:string}  $candidate
+     * @return array{0: array<string, string>, 1: string, 2: string}
+     */
+    private function merge(array $candidate, string $company, string $subject, string $body): array
+    {
+        $values = ['candidate_name' => $candidate['name'], 'position' => $candidate['position'], 'company_name' => $company];
+
+        return [$values, CandidateMessageRenderer::render($subject, $values), CandidateMessageRenderer::render($body, $values)];
+    }
+
+    /**
+     * Why this candidate is NOT sent to, as [result, reason]; null when the message can go. The gate is checked FIRST, so a closed gate sends nothing and says why, whatever else is
+     * true of the candidate. The address check comes last: it is only a duplicate if everything else about the candidate would have let the message out.
      *
      * @param  array{name:string, email:string, position:string}  $candidate
      * @param  list<string>  $needed  the details the text uses
      * @param  array<string, string>  $values
-     * @return array{0:string, 1:?string}
+     * @param  array<string, string>  $addresses  the addresses already tried in this batch (BulkEmailBatch::addressKey) => the name of the candidate they were tried for
+     * @return array{0:string, 1:?string}|null
      */
-    private function decide(int $tenant, array $candidate, bool $open, ?string $gateReason, array $needed, array $values, string $subject, string $body): array
+    private function refusalFor(array $candidate, bool $open, ?string $gateReason, array $needed, array $values, string $subject, array $addresses): ?array
     {
         if (! $open) {
             return ['not_sent', $gateReason];
@@ -354,8 +518,24 @@ class BulkApplicationService
             return ['not_sent', 'The subject is too long once this candidate\'s details are filled in.'];
         }
 
+        $first = $addresses[BulkEmailBatch::addressKey($candidate['email'])] ?? null;
+
+        if ($first !== null) {
+            return ['not_sent', 'Same address as ' . ($first !== '' ? $first : 'another candidate') . ', already in this batch.'];
+        }
+
+        return null;
+    }
+
+    /**
+     * Hands one message to the mail server: [result, reason].
+     *
+     * @return array{0:string, 1:?string}
+     */
+    private function attempt(int $tenant, string $address, string $subject, string $body): array
+    {
         try {
-            return $this->deliver($tenant, $candidate['email'], $subject, $body) ? ['sent', null] : ['not_sent', self::HELD_BACK];
+            return $this->deliver($tenant, $address, $subject, $body) ? ['sent', null] : ['not_sent', self::HELD_BACK];
         } catch (Throwable $e) {
             // The exception text can carry an address or a server name: it goes to the log, never to the browser.
             Log::error('talent.bulk_email.send_failed', ['exception' => $e::class, 'message' => $e->getMessage()]);

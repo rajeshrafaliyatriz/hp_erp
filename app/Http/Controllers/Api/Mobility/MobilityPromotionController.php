@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Mobility;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\Events\EventRecorder;
+use App\Support\SubjectAuthority;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -235,6 +236,24 @@ class MobilityPromotionController extends Controller
 
         if (!$promo) {
             return $this->mobilityError('Promotion record not found', 404);
+        }
+
+        /*
+         * WHOSE GAPS THESE ARE (cold review, 23 Dec 2026).
+         *
+         * This read was tenant-only, so any employee could read a named colleague's competency gaps against the role they are proposed into by counting promotion ids. The gaps of a
+         * person are for that person, for the people who read the organisation's people records (administrator, HR, executive, auditor) and for the two line-management roles
+         * (reporting manager, department head): SubjectAuthority::RECORD_READERS is exactly those. Refused BEFORE anything about the promotion (its role, its designation) is looked up
+         * or said, and a promotion of another organisation is already a 404 above.
+         */
+        $verdict = SubjectAuthority::verdict((int) ($context['user_id'] ?? 0), (int) $promo->user_id, $sid, SubjectAuthority::RECORD_READERS);
+
+        if ($verdict === SubjectAuthority::NOT_FOUND) {
+            return $this->mobilityError('Promotion record not found', 404);
+        }
+
+        if ($verdict !== SubjectAuthority::OK) {
+            return $this->mobilityError('You may only view your own promotion readiness.', 403);
         }
 
         $jobroleId = DB::table('s_user_jobrole')

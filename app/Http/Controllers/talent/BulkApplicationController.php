@@ -5,11 +5,14 @@ namespace App\Http\Controllers\talent;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\Talent\BulkApplicationService;
+use App\Services\Talent\BulkBatchRefused;
+use App\Services\Talent\BulkEmailBatch;
 use App\Services\Talent\BulkRecruitingSchema;
 use App\Services\Talent\CandidateMessageRenderer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * Bulk actions on candidates, from the Recruitment screen's selection bar (22 Dec 2026): who can be a recruiter, the tags in use, assign a recruiter, add / remove tags,
@@ -20,7 +23,8 @@ use Illuminate\Support\Facades\Validator;
  * Who is calling and for which organisation (the token, never the request: ResolvesApiIdentity), whether the database has the new tables yet (409 when it has not), and
  * whether the request is well formed (422 with ONE plain sentence). Which candidates it applies to is the service's job, inside the caller's organisation.
  *
- * The routes (routes/api.php) carry `profile:admin,hr,recruiter`, the same tier that edits an application today, and the e-mail route adds `throttle:6,1`.
+ * The routes (routes/api.php) carry `profile:admin,hr,recruiter`, the same tier that edits an application today, and the e-mail route is throttled on top (per person: see the line
+ * in routes/api.php and App\Http\Middleware\ThrottleByTokenOwner).
  *
  * Envelope: `{status: 1|0, message, data}`.
  */
@@ -158,9 +162,14 @@ class BulkApplicationController extends Controller
     }
 
     /**
-     * POST /api/talent/applications/bulk/email - `{application_ids: int[1..50], subject: 1..150 without line breaks, body: 1..5000}`.
+     * POST /api/talent/applications/bulk/email - `{application_ids: int[1..50], subject: 1..150 without line breaks, body: 1..5000, batch_id?: uuid}`.
      *
      * Plain text, one send per candidate, a row in the log for each. A closed mail gate sends nothing and says so (`mail_open: false`).
+     *
+     * `batch_id` is a UUID the screen makes once per dialog opening. With it, the same request again returns the stored answer with `replayed: true` and sends nothing; while the first
+     * one is still going the repeat is a 409; after a crash a repeat sends only the recipients that are not done; the same id with another message or list is a 409; and
+     * `GET .../bulk/email/{batch_id}` says what was sent, failed and not tried so far. Without it the server makes the id and each request is its own batch. One e-mail per distinct
+     * address in a batch, and three failed sends in a row stop it (`not_attempted` names the candidates it left alone). Rules and the state are in BulkEmailBatch / BulkApplicationService.
      */
     public function sendEmail(Request $request): JsonResponse
     {
@@ -178,11 +187,14 @@ class BulkApplicationController extends Controller
             'application_ids.*' => ['integer', 'min:1'],
             'subject' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
+            'batch_id' => ['nullable', 'string', 'uuid'],
         ], $this->messages(BulkApplicationService::MAX_EMAIL_IDS) + [
             'subject.required' => 'Write a subject.',
             'subject.max' => 'The subject can be at most 150 characters.',
             'body.required' => 'Write a message.',
             'body.max' => 'The message can be at most 5000 characters.',
+            'batch_id.string' => 'The batch reference is not valid. Please close this window and try again.',
+            'batch_id.uuid' => 'The batch reference is not valid. Please close this window and try again.',
         ]);
 
         if ($validator->fails()) {
@@ -216,13 +228,48 @@ class BulkApplicationController extends Controller
             @set_time_limit(300);
         }
 
-        $result = $this->service->sendEmail($tenant, $identity['user_id'], $request->input('application_ids'), $subject, $body);
+        $batchId = trim((string) $request->input('batch_id')) ?: null;
+
+        try {
+            $result = $this->service->sendEmail($tenant, $identity['user_id'], $request->input('application_ids'), $subject, $body, $batchId);
+        } catch (BulkBatchRefused $refused) {
+            return response()->json(['status' => 0, 'message' => $refused->getMessage(), 'data' => null], $refused->status);
+        }
 
         $message = $result['mail_open']
             ? $result['counts']['sent'] . ' sent, ' . $result['counts']['not_sent'] . ' not sent, ' . $result['counts']['failed'] . ' failed.'
             : "Your organisation's e-mail is switched off, so nothing was sent.";
 
+        $notTried = count($result['not_attempted']);
+        if ($result['mail_open'] && $notTried > 0) {
+            $message .= ' Sending stopped after ' . BulkEmailBatch::STOP_AFTER_FAILURES . ' failed sends in a row, so ' . $notTried . ($notTried === 1 ? ' candidate was' : ' candidates were') . ' not tried.';
+        }
+
+        if ($result['replayed']) {
+            $message = 'This batch had already been processed, so nothing was sent again. ' . $message;
+        }
+
         return $this->ok($message, $result);
+    }
+
+    /**
+     * GET /api/talent/applications/bulk/email/{batch_id} - what a batch has sent, failed and not tried so far, by name: `{state: finished|running|interrupted, counts, results,
+     * not_attempted, ...}` as the batch answered. 404 when this organisation has no such batch (a batch is kept for 24 hours). Same gate as the POST; changes nothing.
+     */
+    public function emailBatch(Request $request, string $batch_id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $batch = Str::isUuid($batch_id) ? $this->service->emailBatchStatus($identity['sub_institute_id'], $batch_id) : null;
+
+        if ($batch === null) {
+            return response()->json(['status' => 0, 'message' => BulkApplicationService::BATCH_NOT_FOUND, 'data' => null], 404);
+        }
+
+        return $this->ok('Batch fetched.', $batch);
     }
 
     /**

@@ -66,7 +66,7 @@ class PerformanceGoalController extends Controller
             ->get();
 
         return $this->performanceResponse(
-            $rows->map(fn ($row) => $this->present($row))->all(),
+            $rows->map(fn ($row) => $this->present($row, $context))->all(),
             'Success',
             200,
             [
@@ -174,7 +174,7 @@ class PerformanceGoalController extends Controller
 
         $this->recordGoalFact($tenant, $goal);
 
-        return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal created', 201);
+        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal created', 201);
     }
 
     /** PUT /api/performance/goals/{id} */
@@ -235,7 +235,7 @@ class PerformanceGoalController extends Controller
 
         $this->recordGoalFact($tenant, $goal);
 
-        return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal updated');
+        return $this->performanceResponse($this->presentModel($tenant, $goal, $context), 'Goal updated');
     }
 
     /** DELETE /api/performance/goals/{id} */
@@ -319,6 +319,8 @@ class PerformanceGoalController extends Controller
             ->leftJoin('tbluser as emp', 'emp.id', '=', 'g.user_id')
             ->leftJoin('hrms_departments as dept', 'dept.id', '=', 'g.department_id')
             ->leftJoin('s_performance_cycles as c', 'c.id', '=', 'g.cycle_id')
+            // the stage of the review the goal belongs to: the manager's rating and comment on a goal are held back from its owner until that review is completed
+            ->leftJoin('s_performance_reviews as rv', 'rv.id', '=', 'g.review_id')
             ->where('g.sub_institute_id', $tenant)
             ->whereNull('g.deleted_at')
             ->select([
@@ -329,6 +331,7 @@ class PerformanceGoalController extends Controller
                 'emp.employee_no as emp_employee_no',
                 'dept.department as department_name',
                 'c.name as cycle_name',
+                'rv.stage as review_stage',
             ]);
 
         if (!empty($filters['cycle_id'])) {
@@ -388,10 +391,18 @@ class PerformanceGoalController extends Controller
         ];
     }
 
-    private function present($row): array
+    /**
+     * One goal. The manager's rating and comment on it are held back from the person it belongs to while the review it is part of is not completed: they are the manager's view of that
+     * review (cold review, 23 Dec 2026), and the same rule as the review's own ratings (ResolvesPerformanceContext::reviewIsHeldBack()). A goal that belongs to no review has nothing to wait
+     * for.
+     */
+    private function present($row, ?array $context = null): array
     {
         $employeeName = trim(($row->emp_first_name ?? '') . ' ' . ($row->emp_last_name ?? ''));
         $employeeName = $employeeName !== '' ? $employeeName : ($row->emp_user_name ?? 'Unknown');
+
+        $heldBack = $context !== null && ($row->review_stage ?? null) !== null
+            && $this->reviewIsHeldBack($context, (int) $row->user_id, $row->review_stage);
 
         return [
             'id'            => (int) $row->id,
@@ -417,8 +428,8 @@ class PerformanceGoalController extends Controller
                 && !in_array($row->status, ['achieved', 'cancelled'], true)
                 && \Carbon\Carbon::parse($row->due_date)->lt(now()->startOfDay())),
             'self_rating'   => $row->self_rating !== null ? (float) $row->self_rating : null,
-            'manager_rating'=> $row->manager_rating !== null ? (float) $row->manager_rating : null,
-            'manager_comments' => $row->manager_comments,
+            'manager_rating'=> $row->manager_rating !== null && !$heldBack ? (float) $row->manager_rating : null,
+            'manager_comments' => $heldBack ? null : $row->manager_comments,
             'user_id'       => (int) $row->user_id,
             'employee_name' => $employeeName,
             'employee_initials' => $this->initialsOf($employeeName),
@@ -432,12 +443,13 @@ class PerformanceGoalController extends Controller
     }
 
     /** Re-read through the same joins so create/update return the list row shape. */
-    private function presentModel(int $tenant, PerformanceGoal $goal): array
+    private function presentModel(int $tenant, PerformanceGoal $goal, ?array $context = null): array
     {
         $row = DB::table('s_performance_goals as g')
             ->leftJoin('tbluser as emp', 'emp.id', '=', 'g.user_id')
             ->leftJoin('hrms_departments as dept', 'dept.id', '=', 'g.department_id')
             ->leftJoin('s_performance_cycles as c', 'c.id', '=', 'g.cycle_id')
+            ->leftJoin('s_performance_reviews as rv', 'rv.id', '=', 'g.review_id')
             ->where('g.id', $goal->id)
             ->select([
                 'g.*',
@@ -447,10 +459,11 @@ class PerformanceGoalController extends Controller
                 'emp.employee_no as emp_employee_no',
                 'dept.department as department_name',
                 'c.name as cycle_name',
+                'rv.stage as review_stage',
             ])
             ->first();
 
-        return $this->present($row);
+        return $this->present($row, $context);
     }
 
     private function goalStatusLabel(?string $status): ?string

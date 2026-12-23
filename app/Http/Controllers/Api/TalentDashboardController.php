@@ -459,15 +459,20 @@ class TalentDashboardController extends Controller
      *
      * Decoded in PHP rather than with JSON_EXTRACT: the live host is MariaDB
      * 10.1, which has no JSON functions, and the row count here is small.
+     *
+     * ONLY EXITS STILL OPEN. An Employee's withdrawn resignation ('cancelled') and a
+     * closed exit keep their checklist on the row, with every task still 'Pending';
+     * counting those added eight to the tile for each resignation ever withdrawn.
+     * The Offboarding centre already treats both as over (OffboardingCase::whereOpen).
      */
     private function pendingClearances(int $sid): int
     {
         $open = 0;
 
-        DB::table('talent_offboarding_cases')
+        OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->whereNotNull('clearance_tasks')
+            ->whereNotNull('clearance_tasks'))
             ->orderBy('id')
             ->chunk(200, function ($cases) use (&$open) {
                 foreach ($cases as $case) {
@@ -695,10 +700,11 @@ class TalentDashboardController extends Controller
             $feed[] = $move;
         }
 
-        $exits = DB::table('talent_offboarding_cases as c')
+        // Only exits still open: a withdrawn resignation or a closed exit is not news, and must not take one of the places of the feed from a live one.
+        $exits = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases as c')
             ->leftJoin('tbluser as u', 'u.id', '=', 'c.employee_id')
             ->where('c.sub_institute_id', $sid)
-            ->whereNull('c.deleted_at')
+            ->whereNull('c.deleted_at'), 'c.status')
             ->orderByDesc('c.created_at')
             ->limit($limit)
             ->get([

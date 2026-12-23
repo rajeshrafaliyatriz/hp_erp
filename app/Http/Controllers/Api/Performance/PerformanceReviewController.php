@@ -71,7 +71,7 @@ class PerformanceReviewController extends Controller
         ['page' => $page, 'per_page' => $perPage] = $this->performancePaging($request);
         [$sortBy, $sortDir] = $this->performanceSort($request, self::SORTABLE, 'due_date', 'asc');
 
-        $query = $this->baseQuery($tenant, $filters);
+        $query = $this->baseQuery($tenant, $filters, $context);
 
         /*
          * S10 - an employee sees their OWN reviews here, not the organisation's.
@@ -93,10 +93,11 @@ class PerformanceReviewController extends Controller
 
         // Sorting on the joined display columns, not the raw ids.
         $orderColumn = match ($sortBy) {
-            'employee'   => DB::raw('emp.first_name'),
-            'department' => DB::raw('dept.department'),
-            'manager'    => DB::raw('mgr.first_name'),
-            default      => 'r.' . $sortBy,
+            'employee'       => DB::raw('emp.first_name'),
+            'department'     => DB::raw('dept.department'),
+            'manager'        => DB::raw('mgr.first_name'),
+            'overall_rating' => $this->ratingOrderColumn($context),
+            default          => 'r.' . $sortBy,
         };
 
         $rows = $query
@@ -146,7 +147,7 @@ class PerformanceReviewController extends Controller
             return $query;
         };
 
-        $totals = $scoped($this->baseQuery($tenant, $filters))
+        $totals = $scoped($this->baseQuery($tenant, $filters, $context))
             ->select('r.stage', DB::raw('COUNT(*) as total'))
             ->groupBy('r.stage')
             ->pluck('total', 'stage');
@@ -154,7 +155,7 @@ class PerformanceReviewController extends Controller
         $columns = [];
 
         foreach (PerformanceReview::STAGES as $stage) {
-            $rows = $scoped($this->baseQuery($tenant, array_merge($filters, ['stage' => $stage])))
+            $rows = $scoped($this->baseQuery($tenant, array_merge($filters, ['stage' => $stage]), $context))
                 ->orderBy('r.due_date')
                 ->orderByDesc('r.id')
                 ->limit($limit)
@@ -237,25 +238,34 @@ class PerformanceReviewController extends Controller
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
             ->where('review_id', $row->id)->count();
 
-        $compCount = DB::table('s_performance_compensation_revisions')
+        // The person the review is about counts the pay revisions and bonuses they may read (the decided ones); whoever else opens the review counts them all.
+        $compQuery = DB::table('s_performance_compensation_revisions')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
-            ->where('user_id', $row->user_id)->count();
+            ->where('user_id', $row->user_id);
+        $this->leaveOutOwnUndecidedRows($compQuery, $context, 'user_id', 'status', self::DECIDED_STATUSES['compensation']);
+        $compCount = $compQuery->count();
 
-        $bonusCount = DB::table('s_performance_bonus_awards')
+        $bonusQuery = DB::table('s_performance_bonus_awards')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
-            ->where('user_id', $row->user_id)->count();
+            ->where('user_id', $row->user_id);
+        $this->leaveOutOwnUndecidedRows($bonusQuery, $context, 'user_id', 'status', self::DECIDED_STATUSES['bonus']);
+        $bonusCount = $bonusQuery->count();
 
         $docCount = DB::table('s_performance_attachments')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
             ->where('review_id', $row->id)->count();
 
-        $commentCount = DB::table('s_performance_notes')
-            ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
-            ->where('review_id', $row->id)->where('note_type', 'comment')->count();
+        // Only the notes the caller may read are counted: a count that included the others would say how many were written for managers and HR.
+        $notesOfType = function (string $type) use ($tenant, $row, $context) {
+            $query = DB::table('s_performance_notes')
+                ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+                ->where('review_id', $row->id)->where('note_type', $type);
+            $this->restrictNotesToWhatCallerMayRead($query, $context, $row);
 
-        $noteCount = DB::table('s_performance_notes')
-            ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
-            ->where('review_id', $row->id)->where('note_type', 'note')->count();
+            return $query->count();
+        };
+        $commentCount = $notesOfType('comment');
+        $noteCount = $notesOfType('note');
 
         // Every review this employee has ever had - the sidebar's Reviews tab.
         $history = DB::table('s_performance_reviews as r')
@@ -269,18 +279,23 @@ class PerformanceReviewController extends Controller
                 'r.id', 'r.stage', 'r.status', 'r.overall_rating', 'r.overall_rating_label',
                 'r.due_date', 'c.name as cycle_name', 'c.period_start',
             ])
-            ->map(fn ($item) => [
-                'id'                   => (int) $item->id,
-                'cycle'                => $item->cycle_name,
-                'stage'                => $item->stage,
-                'stage_label'          => $this->stageLabel($item->stage),
-                'status'               => $item->status,
-                'status_label'         => $this->statusLabel($item->status),
-                'overall_rating'       => $item->overall_rating !== null ? (float) $item->overall_rating : null,
-                'overall_rating_label' => $item->overall_rating_label,
-                'due_label'            => $this->dateLabel($item->due_date),
-                'is_current'           => (int) $item->id === (int) $row->id,
-            ])
+            ->map(function ($item) use ($context, $row) {
+                $listed = [
+                    'id'                   => (int) $item->id,
+                    'cycle'                => $item->cycle_name,
+                    'stage'                => $item->stage,
+                    'stage_label'          => $this->stageLabel($item->stage),
+                    'status'               => $item->status,
+                    'status_label'         => $this->statusLabel($item->status),
+                    'overall_rating'       => $item->overall_rating !== null ? (float) $item->overall_rating : null,
+                    'overall_rating_label' => $item->overall_rating_label,
+                    'due_label'            => $this->dateLabel($item->due_date),
+                    'is_current'           => (int) $item->id === (int) $row->id,
+                ];
+
+                // The same rule as the row above, review by review: every item is a review of the person the sidebar is about.
+                return $this->reviewIsHeldBack($context, (int) $row->user_id, $item->stage) ? $this->withoutHeldBackReviewFields($listed) : $listed;
+            })
             ->all();
 
         return $this->performanceResponse(array_merge($base, [
@@ -318,12 +333,20 @@ class PerformanceReviewController extends Controller
         }
 
         $review = $reviewPayload['data'];
-        $tenant = $this->performanceContext($request)['sub_institute_id'];
+        $context = $this->performanceContext($request);
+        $tenant = $context['sub_institute_id'];
 
         $goals = DB::table('s_performance_goals')
             ->where('sub_institute_id', $tenant)->where('review_id', $id)->whereNull('deleted_at')
             ->get(['title', 'category', 'progress', 'status', 'target_value', 'achieved_value', 'unit', 'self_rating', 'manager_rating'])
             ->all();
+
+        // The manager's rating of a goal goes with the rest of the manager's view of a review that is not completed, for the person it is about (the goals list does the same).
+        if ($this->reviewIsHeldBack($context, (int) ($review['employee']['id'] ?? 0), $review['stage'] ?? null)) {
+            foreach ($goals as $goal) {
+                $goal->manager_rating = null;
+            }
+        }
 
         if (!$ai->isConfigured()) {
             return $this->performanceResponse(['review' => $review, 'goals' => $goals, 'narrative' => null]);
@@ -647,7 +670,12 @@ class PerformanceReviewController extends Controller
             $fields = array_merge($fields, ['self_rating', 'self_comments']);
         }
 
-        if ($isRowManager || $isManager) {
+        // A person's OWN review is rated by somebody else (cold review, 23 Dec 2026): a reporting manager or a department head who is the SUBJECT of a review writes their own words on
+        // it like any employee, and not the manager's rating and comments, the overall and potential ratings or the status: they would be rating themselves. HR keeps the keys (they key
+        // paper forms, and every write is logged field by field).
+        $ratesItThemselves = $isSubject && !$isHr;
+
+        if (($isRowManager || $isManager) && !$ratesItThemselves) {
             $fields = array_merge($fields, [
                 'manager_rating', 'manager_comments', 'overall_rating', 'potential_rating', 'status',
             ]);
@@ -811,6 +839,12 @@ class PerformanceReviewController extends Controller
 
         if (!$review) {
             return $this->performanceError('Review not found', 404);
+        }
+
+        // A person's OWN review is moved along by somebody else (cold review, 23 Dec 2026; the same rule as reviewWritableFields()): the route lets every reporting manager and department
+        // head advance a review, and advancing writes the manager's rating and completes the review, which is how a manager would rate and finish their own. HR keeps the keys.
+        if ((int) $review->user_id === (int) ($context['user_id'] ?? 0) && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+            return $this->performanceError('You may not move your own review along.', 403);
         }
 
         // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
@@ -1164,7 +1198,7 @@ class PerformanceReviewController extends Controller
      * One join set for the table, the board and the sidebar so all three render
      * identical employee / department / manager / cycle values.
      */
-    private function baseQuery(int $tenant, array $filters)
+    private function baseQuery(int $tenant, array $filters, ?array $context = null)
     {
         $query = DB::table('s_performance_reviews as r')
             ->leftJoin('tbluser as emp', 'emp.id', '=', 'r.user_id')
@@ -1240,6 +1274,16 @@ class PerformanceReviewController extends Controller
             $query->where('r.overall_rating', '<=', $filters['rating_max']);
         }
 
+        // A rating filter must not answer differently depending on a rating the caller may not read: the reviews of their own that hold their ratings back never match one, so
+        // "is it above 4.2?" has the same answer whatever the hidden value is.
+        if (!empty($filters['rating_min']) || !empty($filters['rating_max'])) {
+            $heldBack = $context !== null ? $this->heldBackReviewSql($context, 'r') : null;
+
+            if ($heldBack !== null) {
+                $query->whereRaw('NOT ' . $heldBack);
+            }
+        }
+
         if (!empty($filters['overdue_only'])) {
             $query->whereNotNull('r.due_date')
                 ->where('r.due_date', '<', now()->toDateString())
@@ -1265,25 +1309,28 @@ class PerformanceReviewController extends Controller
     /**
      * presentRow() for one caller.
      *
-     * An ordinary employee reading THEIR OWN review before it is completed must not receive the manager's rating and comments, the calibrated rating, the potential rating or the
-     * overall rating: those are still being decided about them (calibration is an HR-only conversation) and the screen only shows them once the review is finished. They are sent as
-     * null, not left to the screen to hide. Only the SUBJECT's own row is masked: a manager (or any person who is not the subject, even on an Employee profile) reading a report's row keeps what they
-     * write, and nothing is masked once the review is completed.
+     * A person reading THEIR OWN review before it is completed must not receive the manager's rating and comments, the calibrated rating, the potential rating or the overall rating:
+     * those are still being decided about them (calibration is an HR-only conversation) and the screen only shows them once the review is finished. They are sent as null, not left to
+     * the screen to hide. Only the SUBJECT's own row is held back, and from everybody but the people who read the whole organisation (HR, executives, auditors): a reporting manager or a
+     * department head is held back from their OWN review like any other employee; a manager (or any person who is not the subject, even on an Employee profile) reading a report's row keeps
+     * what they write; and nothing is held back once the review is completed. ResolvesPerformanceContext::reviewIsHeldBack() is the one rule every other reader of review fields shares.
      */
     private function presentRowFor($row, array $context): array
     {
         $presented = $this->presentRow($row);
-        $caller = (int) ($context['user_id'] ?? 0);
 
-        if ($row->stage === 'completed' || (int) $row->user_id !== $caller || !$this->performanceIsOrdinaryEmployee($context)) {
-            return $presented;
-        }
+        return $this->reviewIsHeldBack($context, (int) $row->user_id, $row->stage) ? $this->withoutHeldBackReviewFields($presented) : $presented;
+    }
 
-        foreach (['manager_rating', 'calibrated_rating', 'overall_rating', 'overall_rating_label', 'potential_rating', 'potential_rating_label', 'manager_comments', 'calibrated_label'] as $key) {
-            $presented[$key] = null;
-        }
+    /**
+     * What the list is sorted by when it is sorted by overall rating. For a caller who is held back from the rating of their own unfinished reviews, those rows sort as if they had no
+     * rating, so the order of the list says nothing about a value they may not read.
+     */
+    private function ratingOrderColumn(array $context)
+    {
+        $heldBack = $this->heldBackReviewSql($context, 'r');
 
-        return $presented;
+        return $heldBack === null ? 'r.overall_rating' : DB::raw('CASE WHEN ' . $heldBack . ' THEN NULL ELSE r.overall_rating END');
     }
 
     private function presentRow($row): array
