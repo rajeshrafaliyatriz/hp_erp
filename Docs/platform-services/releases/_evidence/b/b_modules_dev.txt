@@ -1,0 +1,11 @@
+ 1  /dashboard                         Main Dashboard
+ 2  /module/organizational-management  Organizational Management
+ 3  /module/crm                        Sales & Marketing Intelligence
+ 4  /module/capability-intelligence    Capability Intelligence
+ 5  /module/talent-management          Talent Management
+ 6  /module/lms                        LMS
+ 7  /module/hrit-solutions             HRIT Management
+ 8  /module/task-management            Task Management
+ 9  /module/agentic-ai                 Agentic AI
+10  /module/crm/support                Support
+11  /platform-services                 Platform services

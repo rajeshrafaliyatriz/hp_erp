@@ -1,0 +1,20 @@
+char                         \s /u    \p{Cf}  
+NBSP U+00A0                  1        0       
+ideographic space U+3000     1        0       
+line separator U+2028        1        0       
+zero width space U+200B      0        1       
+ZWNJ U+200C                  0        1       
+ZWJ U+200D                   0        1       
+soft hyphen U+00AD           0        1       
+BOM U+FEFF                   0        1       
+word joiner U+2060           0        1       
+letter a                     0        0       
+Gujarati KA U+0A95           0        0       
+Gujarati virama U+0ACD       0        0       
+
+blank test and strip on whole strings
+only ZWSP              blank=1  stripped_len=0  (original 1 chars)
+only joiners           blank=1  stripped_len=2  (original 2 chars)
+NBSP + ideographic     blank=1  stripped_len=2  (original 2 chars)
+Gujarati conjunct      blank=0  stripped_len=3  (original 3 chars)
+Gujarati with ZWJ      blank=0  stripped_len=4  (original 4 chars)

@@ -1,0 +1,8 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\rel-push\hp_erp\phpunit.xml
+
+Time: 02:25.173, Memory: 166.00 MB
+
+OK (273 tests, 3895 assertions)

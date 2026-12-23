@@ -1,0 +1,10 @@
+user 28 org=6 profile=16 owner=yes | expected 30 lines, service returned 30 (counts add to 30, docs 1) | SAME
+user 49 org=6 profile=17 owner=yes | expected 30 lines, service returned 30 (counts add to 30, docs 1) | SAME
+user 585 org=17 profile=81 owner=no | expected 18 lines, service returned 18 (counts add to 18, docs 1) | SAME
+user 922 org=25 profile=148 owner=no | expected 11 lines, service returned 11 (counts add to 11, docs 1) | SAME
+user 904 org=22 profile=121 owner=no | expected 11 lines, service returned 11 (counts add to 11, docs 1) | SAME
+user 377 org=14 profile=40 owner=no | expected 22 lines, service returned 22 (counts add to 22, docs 1) | SAME
+user 783 org=17 profile=76 owner=no | expected 11 lines, service returned 11 (counts add to 11, docs 1) | SAME
+user 21 org=5 profile=15 owner=no | expected 21 lines, service returned 21 (counts add to 21, docs 1) | SAME
+user 856 org=19 profile=94 owner=no | expected 11 lines, service returned 11 (counts add to 11, docs 1) | SAME
+ALL SAME

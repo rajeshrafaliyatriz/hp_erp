@@ -1,0 +1,32 @@
+connection: mysql | server 10.11.9-MariaDB-log
+PASS  before: g2g_releases exists
+PASS  before: g2g_release_items exists
+PASS  before: g2g_release_docs exists
+rows before: {"g2g_releases":0,"g2g_release_items":0,"g2g_release_docs":0}
+PASS  before: the three tables are empty (nothing to lose on dev)
+
+-- down() --
+PASS  after down(): g2g_releases is gone
+PASS  after down(): g2g_release_items is gone
+PASS  after down(): g2g_release_docs is gone
+PASS  after down(): the sentinel table is untouched
+PASS  after down(): the neighbour with a similar name is untouched
+
+-- down() again (nothing left to drop) --
+PASS  a second down() is not an error
+
+-- up() --
+PASS  after up(): g2g_releases exists
+PASS  after up(): g2g_release_items exists
+PASS  after up(): g2g_release_docs exists
+PASS  after up(): SHOW CREATE TABLE g2g_releases is identical to the one before down()
+PASS  after up(): SHOW CREATE TABLE g2g_release_items is identical to the one before down()
+PASS  after up(): SHOW CREATE TABLE g2g_release_docs is identical to the one before down()
+
+-- up() again (guarded, repeatable) --
+PASS  a second up() keeps a row that is there
+PASS  the probe row is removed again
+PASS  the two probe tables are dropped again
+PASS  the migrations table was not touched (1 row for this file)
+
+RESULT: all checks passed

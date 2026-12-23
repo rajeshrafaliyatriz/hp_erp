@@ -1,0 +1,195 @@
+diff --git a/components/shell/gtg-platform-services-launcher.tsx b/components/shell/gtg-platform-services-launcher.tsx
+index e936a021..6e1cc078 100644
+--- a/components/shell/gtg-platform-services-launcher.tsx
++++ b/components/shell/gtg-platform-services-launcher.tsx
+@@ -112,7 +112,7 @@ export function isPlatformServiceVisible(
+   service: PlatformService,
+   access: Pick<
+     PlatformServicesAccessResult,
+-    'anyModule' | 'processBuilder' | 'documentLibrary' | 'eventBus' | 'audit' | 'platformAdministration' | 'whatsComing'
++    'anyModule' | 'processBuilder' | 'documentLibrary' | 'eventBus' | 'audit' | 'platformAdministration' | 'whatsComing' | 'helpGuide'
+   >,
+   resolveService: (service: PlatformService) => { isRealScreen: boolean },
+ ): boolean {
+@@ -126,6 +126,9 @@ export function isPlatformServiceVisible(
+       // The getting-started guide is an own route, which `isRealScreen` reports as false (it is the service's own page, not another screen), so it cannot ride the
+       // case above. It needs no right: each step is filtered on the server by what this person may open, and a person with nothing to do sees a plain sentence.
+       return true
++    case 'releases':
++      // Reading releases needs no right of its own: the server leaves out every change and doc of a module the person cannot open, so a person with nothing to read sees a plain sentence.
++      return true
+     case 'workflow':
+     case 'scheduler':
+     // Communication (accounts, wording, the record of every message, the rules) is what "Integrations" was for the four ways a message leaves. The Integrations service and its page
+@@ -140,6 +143,9 @@ export function isPlatformServiceVisible(
+       return access.anyModule || access.processBuilder
+     case 'document-library':
+       return access.documentLibrary
++    case 'help-guide':
++      // Its own menu row (view right), granted to every profile by the migration that adds it; authoring is a separate right the screens ask the server about.
++      return access.helpGuide
+     case 'event-bus':
+       return access.eventBus
+     case 'audit':
+diff --git a/lib/platform/icons.tsx b/lib/platform/icons.tsx
+index 4e2960a6..40712399 100644
+--- a/lib/platform/icons.tsx
++++ b/lib/platform/icons.tsx
+@@ -24,10 +24,12 @@ import {
+   ClipboardCheck,
+   FileText,
+   LayoutDashboard,
++  LifeBuoy,
+   ListChecks,
+   Map as MapIcon,
+   MessageSquareText,
+   Network,
++  ScrollText,
+   ShieldCheck,
+   SlidersHorizontal,
+   Smartphone,
+@@ -46,6 +48,7 @@ const PLATFORM_ICONS: Record<string, LucideIcon> = {
+   audit: ClipboardCheck,
+   'event-bus': Waypoints,
+   'document-library': FileText,
++  'help-guide': LifeBuoy,
+   onboarding: ListChecks,
+   'add-process': CirclePlus,
+   'fields-configuration': SlidersHorizontal,
+@@ -53,6 +56,7 @@ const PLATFORM_ICONS: Record<string, LucideIcon> = {
+   'decentralized-knowledge-graph': Network,
+   'mobile-app-rights': Smartphone,
+   'platform-administration': LayoutDashboard,
++  releases: ScrollText,
+   'whats-coming': MapIcon,
+ }
+ 
+diff --git a/lib/platform/registry-onboarding.test.tsx b/lib/platform/registry-onboarding.test.tsx
+index 73b2babf..8d1280af 100644
+--- a/lib/platform/registry-onboarding.test.tsx
++++ b/lib/platform/registry-onboarding.test.tsx
+@@ -133,12 +133,12 @@ describe('the Platform Services strip', () => {
+ })
+ 
+ describe('the launcher', () => {
+-  it('draws Onboarding for a person with no Platform Services right at all, and nothing else of the platform column', async () => {
++  it('draws Onboarding and Releases for a person with no Platform Services right at all, and nothing else of the platform column', async () => {
+     const { isPlatformServiceVisible } = await import('../../components/shell/gtg-platform-services-launcher')
+     const visible = (access: Access) =>
+       PLATFORM_MENU_SECTION.columns.flatMap((column) => column.items.filter((service) => isPlatformServiceVisible(service, access, MENU_WITHOUT_SCREENS)).map((service) => service.name))
+ 
+-    assert.deepEqual(visible(NO_RIGHTS), ['Onboarding'])
++    assert.deepEqual(visible(NO_RIGHTS), ['Onboarding', 'Releases'])
+   })
+ 
+   it('still hides every right-gated tile from that person, and shows Onboarding to an administrator too', async () => {
+@@ -150,6 +150,8 @@ describe('the launcher', () => {
+     }
+     assert.equal(asksFor('onboarding'), true)
+     assert.equal(asksFor('onboarding', ALL_RIGHTS), true)
++    assert.equal(asksFor('releases'), true, 'reading releases needs no right: the server leaves out what the person may not open')
++    assert.equal(asksFor('releases', ALL_RIGHTS), true)
+   })
+ 
+   it('does not decide Onboarding from where the screen is: the Talent hiring screen being in or out of the person\'s menu changes nothing', async () => {
+diff --git a/lib/ui-regression/platform-launcher-panel.test.tsx b/lib/ui-regression/platform-launcher-panel.test.tsx
+index ce4126c6..3d2f4a70 100644
+--- a/lib/ui-regression/platform-launcher-panel.test.tsx
++++ b/lib/ui-regression/platform-launcher-panel.test.tsx
+@@ -150,25 +150,26 @@ describe('the panel layout', () => {
+ 
+     const expected = (await platformColumns()).map((column) => column.labels.length)
+     assert.deepEqual(heights(platform), expected, 'one row per tile the registry gives an administrator, in its two columns')
+-    // Eight, not seven, since Master setup joined the Setup column (Master Setup plan, decision D8): the AI list beside it is still cut 7 + 6 and the panel is still two columns.
+-    assert.ok(expected.length === 2 && expected.every((n) => n >= 1 && n <= 8), `${expected} rows: no column of the platform section is taller than eight`)
++    // Nine, not eight, since Releases joined the Setup column (Releases effort, 23 Dec 2026); it was eight, not seven, when Master setup joined it (Master Setup plan, decision D8). The AI list beside it is still cut 7 + 6 and the panel is still two columns.
++    assert.ok(expected.length === 2 && expected.every((n) => n >= 1 && n <= 9), `${expected} rows: no column of the platform section is taller than nine`)
+     assert.deepEqual(heights(ai), [7, 6])
+     assert.deepEqual(heights(signals), [3])
+     assert.ok(Math.max(...heights(ai)) <= Math.max(...heights(platform)))
+   })
+ 
+-  it('gives a person with no Platform Services right one tile, Onboarding, and the panel draws it', async () => {
++  it('gives a person with no Platform Services right two tiles, Onboarding and Releases, and the panel draws them', async () => {
+     const NO_RIGHTS = { anyModule: false, processBuilder: false, documentLibrary: false, eventBus: false, audit: false, platformAdministration: false, whatsComing: false, helpGuide: false } as Access
+     const columns = await platformColumns(NO_RIGHTS, false)
+-    assert.deepEqual(columns.map((column) => column.labels), [['Onboarding']])
++    assert.deepEqual(columns.map((column) => column.labels), [['Onboarding', 'Releases']])
+ 
+     const { k } = await mount([{
+       id: 'platform-services', label: 'Platform services', href: '/platform-services',
+       columns: columns.map((column) => ({ label: column.label, items: column.labels.map((label) => link(`p.${slug(label)}`, label, `/platform-services/${slug(label)}`)) })),
+     }])
+     assert.deepEqual(k.all('nav').map((nav) => k.w.document.getElementById(nav.getAttribute('aria-labelledby')!)?.textContent), ['Platform services'])
+-    assert.ok(k.one('button[title="Onboarding"]'), 'the tile is on the page')
+-    assert.equal(k.all('button[title]').length, 1, 'and it is the only one')
++    assert.ok(k.one('button[title="Onboarding"]'), 'the Onboarding tile is on the page')
++    assert.ok(k.one('button[title="Releases"]'), 'and so is the Releases tile')
++    assert.equal(k.all('button[title]').length, 2, 'and they are the only two')
+   })
+ 
+   it('says so when there is nothing to show', async () => {
+diff --git a/packages/platform-services-core/src/registry.ts b/packages/platform-services-core/src/registry.ts
+index 131744ca..c0ef94c5 100644
+--- a/packages/platform-services-core/src/registry.ts
++++ b/packages/platform-services-core/src/registry.ts
+@@ -189,6 +189,23 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     destination: { kind: 'existing-route', href: '/documents' },
+     phase: 1,
+   },
++  {
++    id: 'platform.help-guide',
++    slug: 'help-guide',
++    name: 'Help guide',
++    section: 'services',
++    icon: 'LifeBuoy',
++    purpose: 'Find a short guide for any screen, read it without leaving the page, and open the screen it is about.',
++    whyCentral:
++      'A guide kept inside each module would be written, filed and found a different way in every one. One place means one search box, one set of rights, and one document to update when a screen changes.',
++    todayInG2g:
++      'Guides are PDF documents in the Document Library, placed on a module or a screen. /platform-services/help-guide lists them by module with search and a reader; the strip above every module opens the same guides for the screen in use (/api/platform/help-guides). A guide is filed once and shows everywhere it is placed, and an update to the document shows at once. Platform guides are kept once and read by every organisation; an organisation can add its own.',
++    toBuild: [],
++    status: 'live',
++    destination: { kind: 'own-route', href: '/platform-services/help-guide' },
++    decentralizedModules: DECENTRALIZED_MODULES,
++    phase: 3,
++  },
+   {
+     id: 'platform.event-bus',
+     slug: 'event-bus',
+@@ -284,7 +301,7 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     status: 'live',
+     destination: { kind: 'own-route', href: '/platform-services/master-setup' },
+     // Only the modules that have a finished area: a chip that opens an empty page is a placeholder. Add a module here when its first area is whole (reader, screen, test).
+-    decentralizedModules: ['hrms', 'talent', 'task', 'competency'],
++    decentralizedModules: ['hrms'],
+     phase: 3,
+   },
+   {
+@@ -347,6 +364,26 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     destination: { kind: 'existing-route', href: '/platform-services' },
+     phase: 1,
+   },
++  {
++    /*
++     * What changed in each version of the product, for everybody, and the place where platform owners write it. Reading needs no right of its own: the server leaves out every change and
++     * doc that belongs to a module the person cannot open, so there is nothing to gate here. It is not a tile of any module's strip: it is about the whole product.
++     */
++    id: 'platform.releases',
++    slug: 'releases',
++    name: 'Releases',
++    section: 'setup',
++    icon: 'ScrollText',
++    purpose: 'See what changed in each version of the product, which modules it touches, and read the docs of that version.',
++    whyCentral:
++      'A product that changes every week needs one place that says what changed and what to do about it. Notes kept inside each module would be written, found and kept up to date in a different way in every one.',
++    todayInG2g:
++      'One page. The current version comes first, then earlier and upcoming ones. Each version lists its changes by type (new features, improvements, fixes, security, deprecated, removed) with the module each belongs to, says when an administrator has to do something, and has docs of its own. A person sees only the changes and docs of modules they can open. Search finds a change or a doc in any version. Platform owners write releases and their docs in an editor, schedule or publish them, and can withdraw one with a reason.',
++    toBuild: [],
++    status: 'live',
++    destination: { kind: 'own-route', href: '/platform-services/releases' },
++    phase: 3,
++  },
+   {
+     id: 'platform.whats-coming',
+     slug: 'whats-coming',

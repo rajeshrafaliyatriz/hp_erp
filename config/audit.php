@@ -47,6 +47,7 @@ return [
         'signals' => 'Market signals',
         'import' => 'Imports and exports',
         'getting_started' => 'Getting started',
+        'releases' => 'Releases',
     ],
 
     /**
@@ -232,6 +233,7 @@ return [
         'skip_paths' => [
             'api/audit/*', 'api/login', 'api/logout', 'api/*/login', 'api/*/logout', 'api/auth/*', '*otp*', '*password*', '*two-factor*', '*2fa*', '*/token*', '*refresh-token*',
             '*heartbeat*', '*telemetry*', '*analytics*', '*/track*', '*search*', '*autocomplete*', '*preview*', '*export*', '*download*', '*dry-run*', '*validate*',
+            'api/platform/releases*', // Releases write their own releases.* events; a save that changes nothing writes none, and the floor must not put a generic line in its place
         ],
         'read_verbs' => ['get', 'list', 'index', 'show', 'search', 'fetch', 'find', 'filter', 'preview', 'export', 'download', 'validate', 'query', 'lookup', 'suggest', 'autocomplete', 'calculate', 'compute', 'dry', 'ping', 'read', 'view', 'count', 'options', 'resolve', 'check', 'test', 'preview', 'simulate', 'drilldown'],
         // Any word of the action's name from this list makes it a read (a report, a print, a download), unless the name STARTS with a write verb (`confirmPreview` imports a file).

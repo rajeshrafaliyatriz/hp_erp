@@ -1,0 +1,80 @@
+diff --git a/components/shell/gtg-platform-services-launcher.tsx b/components/shell/gtg-platform-services-launcher.tsx
+index e936a021..de2028a2 100644
+--- a/components/shell/gtg-platform-services-launcher.tsx
++++ b/components/shell/gtg-platform-services-launcher.tsx
+@@ -112,7 +112,7 @@ export function isPlatformServiceVisible(
+   service: PlatformService,
+   access: Pick<
+     PlatformServicesAccessResult,
+-    'anyModule' | 'processBuilder' | 'documentLibrary' | 'eventBus' | 'audit' | 'platformAdministration' | 'whatsComing'
++    'anyModule' | 'processBuilder' | 'documentLibrary' | 'eventBus' | 'audit' | 'platformAdministration' | 'whatsComing' | 'helpGuide'
+   >,
+   resolveService: (service: PlatformService) => { isRealScreen: boolean },
+ ): boolean {
+@@ -140,6 +140,9 @@ export function isPlatformServiceVisible(
+       return access.anyModule || access.processBuilder
+     case 'document-library':
+       return access.documentLibrary
++    case 'help-guide':
++      // Its own menu row (view right), granted to every profile by the migration that adds it; authoring is a separate right the screens ask the server about.
++      return access.helpGuide
+     case 'event-bus':
+       return access.eventBus
+     case 'audit':
+diff --git a/lib/platform/icons.tsx b/lib/platform/icons.tsx
+index 4e2960a6..ac79a65a 100644
+--- a/lib/platform/icons.tsx
++++ b/lib/platform/icons.tsx
+@@ -24,6 +24,7 @@ import {
+   ClipboardCheck,
+   FileText,
+   LayoutDashboard,
++  LifeBuoy,
+   ListChecks,
+   Map as MapIcon,
+   MessageSquareText,
+@@ -46,6 +47,7 @@ const PLATFORM_ICONS: Record<string, LucideIcon> = {
+   audit: ClipboardCheck,
+   'event-bus': Waypoints,
+   'document-library': FileText,
++  'help-guide': LifeBuoy,
+   onboarding: ListChecks,
+   'add-process': CirclePlus,
+   'fields-configuration': SlidersHorizontal,
+diff --git a/packages/platform-services-core/src/registry.ts b/packages/platform-services-core/src/registry.ts
+index 131744ca..1b29cc09 100644
+--- a/packages/platform-services-core/src/registry.ts
++++ b/packages/platform-services-core/src/registry.ts
+@@ -189,6 +189,23 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     destination: { kind: 'existing-route', href: '/documents' },
+     phase: 1,
+   },
++  {
++    id: 'platform.help-guide',
++    slug: 'help-guide',
++    name: 'Help guide',
++    section: 'services',
++    icon: 'LifeBuoy',
++    purpose: 'Find a short guide for any screen, read it without leaving the page, and open the screen it is about.',
++    whyCentral:
++      'A guide kept inside each module would be written, filed and found a different way in every one. One place means one search box, one set of rights, and one document to update when a screen changes.',
++    todayInG2g:
++      'Guides are PDF documents in the Document Library, placed on a module or a screen. /platform-services/help-guide lists them by module with search and a reader; the strip above every module opens the same guides for the screen in use (/api/platform/help-guides). A guide is filed once and shows everywhere it is placed, and an update to the document shows at once. Platform guides are kept once and read by every organisation; an organisation can add its own.',
++    toBuild: [],
++    status: 'live',
++    destination: { kind: 'own-route', href: '/platform-services/help-guide' },
++    decentralizedModules: DECENTRALIZED_MODULES,
++    phase: 3,
++  },
+   {
+     id: 'platform.event-bus',
+     slug: 'event-bus',
+@@ -284,7 +301,7 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     status: 'live',
+     destination: { kind: 'own-route', href: '/platform-services/master-setup' },
+     // Only the modules that have a finished area: a chip that opens an empty page is a placeholder. Add a module here when its first area is whole (reader, screen, test).
+-    decentralizedModules: ['hrms', 'talent', 'task', 'competency'],
++    decentralizedModules: ['hrms'],
+     phase: 3,
+   },
+   {

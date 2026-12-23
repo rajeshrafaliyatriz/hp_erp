@@ -1,0 +1,22 @@
+patterns in skip_paths that mention releases: ["api\/platform\/releases*"]
+
+--- declared route uri
+  POST   create               api/platform/releases                      skipped=yes
+  PUT    save                 api/platform/releases/{id}                 skipped=yes
+  POST   change the status    api/platform/releases/{id}/status          skipped=yes
+  DELETE delete a draft       api/platform/releases/{id}                 skipped=yes
+--- concrete address
+  PUT    called as (save)     api/platform/releases/12                   skipped=yes
+  POST   called as (status)   api/platform/releases/12/status            skipped=yes
+  POST   called as (create)   api/platform/releases                      skipped=yes
+  DELETE called as            api/platform/releases/12                   skipped=yes
+--- neighbours
+  neighbour (must NOT skip)   api/platform/onboarding/steps/{key}        skipped=no
+  neighbour (must NOT skip)   api/platform/automations/{id}              skipped=no
+  neighbour (must NOT skip)   api/platform/events/replay                 skipped=no
+  neighbour (must NOT skip)    api/platform/field-config/{id}             skipped=no
+--- the same declared routes WITHOUT the entry (what the floor did before)
+  POST   create               api/platform/releases                      skipped=no
+  PUT    save                 api/platform/releases/{id}                 skipped=no
+  POST   change the status    api/platform/releases/{id}/status          skipped=no
+  DELETE delete a draft       api/platform/releases/{id}                 skipped=no

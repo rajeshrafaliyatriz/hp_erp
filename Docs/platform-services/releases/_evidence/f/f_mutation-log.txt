@@ -1,0 +1,35 @@
+Mutation proofs, Track F. For each: one behaviour was broken on purpose, the tests that guard it were run, the file was put back, and its hash was checked to be the one it had before.
+"fail N" is how many tests caught it. A mutation that no test caught is listed as such. Scripts: f_mutate_folded.sh (M6 to M15); M1 to M5 were run by hand the same way.
+
+The doc renderer (lib/releases/markdown.test.ts, 80 tests)
+M1  safeLink also allows javascript:                                   pass 73, fail 7
+M2  an outside link loses rel and target                               pass 73, fail 7
+M3  an image is read as a link                                         pass 78, fail 2
+M4  an unsafe link is dropped instead of kept as the text typed        pass 69, fail 11
+    restored: both files byte-identical
+
+The words on the screen (releases-screen.test.tsx)
+M5  a banned word ("slug") in the editor's hint                         pass 0, fail 1 (the one test that reads the words of the editor)
+    restored: release-editor.tsx byte-identical
+
+Folded rows, focus, revision (releases-screen.test.tsx: "one line each" = 13 tests, "a status change and the revision" = 5 tests)
+M6  a change is saved without its detail (folded text dropped)          pass 11, fail 2
+M7  a row with an error in its folded part does not open                pass 11, fail 2
+M8  a refused save does not move the keyboard to the wrong field        pass 9, fail 4
+M9  a new change is added folded                                        pass 11, fail 2
+M10 a folded row does not say what it holds                             pass 8, fail 5
+M11 a folded doc is saved without its text                              pass 7, fail 6
+M12 a status change is sent without the revision                        pass 2, fail 4
+M13 the editor sends the revision it read, not the one a save was       pass 4, fail 0  NOT CAUGHT by the first four tests: while the read after a save
+    answered with                                                       succeeds, the revision it read IS the new one. The weakness was real: a read
+                                                                        that fails after a save (also found: the screen then threw the editor away
+                                                                        because of the failed refresh, fixed) left the editor sending the old revision.
+                                                                        A fifth test makes that read fail. Re-run:   pass 4, fail 1  caught
+M14 a 409 on a status change is shown inside the question               pass 1, fail 1 in the first run, which was cut short by the stall described below;
+                                                                        re-run once that was fixed: pass 4, fail 1 (26 s)
+M15 a status change throws away what was typed and not saved            pass 3, fail 1
+    restored: the five files were byte-identical after M6 to M15
+
+A note on how the tests were made safe to fail. Run under this repo's loader, a failing assert.ok(...) with no message made Node search the source for the call and the process
+ran for minutes; and a failing assert.equal(<page element>, null) tried to print React's whole tree. lib/releases/ok.ts (ok, absent, same) now carries the message and compares with
+===, and every test of the folder uses it. A failing run of the whole screen file used to take 4 to 5 minutes; it now ends in about 15 seconds.
