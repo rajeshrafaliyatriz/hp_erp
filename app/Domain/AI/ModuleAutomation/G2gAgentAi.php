@@ -39,14 +39,28 @@ class G2gAgentAi
         }
 
         // 'agent_builder' is not a registered module, so the call resolves to the configured default driver.
-        $done = app(AiModelClient::class)->complete('agent_builder', $messages, [
+        $call = fn () => app(AiModelClient::class)->complete('agent_builder', $messages, [
             'json' => true,
             'max_tokens' => 8000,
             'temperature' => 0.2,
             'thinking_budget' => 0,
+            // gemini-3.6-flash hung past the 60s request limit in testing; the lite model answers in seconds.
+            'model' => (string) config('ai.agent_builder_model', 'gemini-3.1-flash-lite'),
+            // Stay under the 60s PHP request limit of the local dev server.
+            'timeout' => 40,
             'related_type' => $meta['related_type'],
             'user_id' => $userId,
         ], $inst);
+
+        // One slow answer must not lose the whole course: a timed-out or briefly unavailable call is tried once more.
+        try {
+            $done = $call();
+        } catch (\Throwable $e) {
+            if (! preg_match('/timed out|cURL error 28|503|overloaded|unavailable/i', $e->getMessage())) {
+                throw $e;
+            }
+            $done = $call();
+        }
 
         if ($done->wasTruncated()) {
             throw new RuntimeException('The AI answer was cut off; ask for a smaller course (fewer modules or lessons) and try again.');

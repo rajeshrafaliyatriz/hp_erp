@@ -57,7 +57,7 @@ class G2gCourseBuilderAgentTest extends TestCase
         $this->assertSame(['Development'], array_column($out['questions'][0]['options'], 'label'));
     }
 
-    public function test_plan_makes_one_ai_call_cleans_the_plan_and_writes_nothing(): void
+    public function test_plan_runs_the_team_cleans_the_plan_and_writes_nothing(): void
     {
         $calls = 0;
         $agent = new G2gCourseBuilderAgent(function () use (&$calls) {
@@ -68,7 +68,8 @@ class G2gCourseBuilderAgentTest extends TestCase
 
         $out = $agent->plan(['requirement' => 'a course on secure coding', 'department_id' => 1], $this->scope());
 
-        $this->assertSame(1, $calls);
+        $this->assertSame(3, $calls, 'outline, one lesson writer for the one module, quiz writer');
+        $this->assertSame(['g2g:course_outline', 'g2g:course_lesson_writer', 'g2g:course_quiz_writer', 'settings'], array_column($out['plan']['team'], 'key'));
         $p = $out['plan'];
         $this->assertSame('Secure Coding Basics', $p['title'], 'markup stripped');
         $this->assertCount(1, $p['modules'], 'a module with no usable lesson is dropped');
@@ -110,7 +111,8 @@ class G2gCourseBuilderAgentTest extends TestCase
 
         $this->assertSame('created', $out['status']);
         $this->assertSame(77, $out['course_id']);
-        $this->assertSame(['lms/courses', 'lms/learning/chapters', 'lms/learning/content', 'lms/assessments', 'lms/assessments/900/questions'], array_column($log, 1));
+        $this->assertSame(['lms/courses', 'lms/learning/chapters', 'lms/learning/content', 'lms/learning/content/1', 'lms/assessments', 'lms/assessments/900/questions'], array_column($log, 1));
+        $this->assertStringContainsString('/lms/interactive/lesson/1?signature=', $log[3][2]['url'], 'the lesson plays in the signed interactive player');
         $this->assertSame(['tok-abc'], array_values(array_unique(array_column($log, 3))), 'every call carries the signed-in person\'s own token');
         $this->assertSame(0, $log[0][2]['status'], 'a draft, never published');
         $this->assertSame(1, $log[0][2]['standard_id']);
@@ -174,7 +176,7 @@ class G2gCourseBuilderAgentTest extends TestCase
     {
         $seen = null;
         $agent = new G2gCourseBuilderAgent(function ($m) use (&$seen) {
-            $seen = json_encode($m, JSON_UNESCAPED_UNICODE);
+            $seen ??= json_encode($m, JSON_UNESCAPED_UNICODE);
 
             return ['title' => 'સુરક્ષિત કોડિંગ <b>પરિચય</b>', 'language' => 'Gujarati', 'summary' => 'શીખો.',
                 'modules' => [['title' => 'શરૂઆત', 'lessons' => [['title' => 'શા માટે', 'body' => 'સુરક્ષા મહત્વપૂર્ણ છે.']]]]];
@@ -206,5 +208,84 @@ class G2gCourseBuilderAgentTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $agent->plan(['requirement' => 'a course on secure coding for developers', 'department_id' => 1, 'language' => 'Klingon'], $this->scope());
+    }
+
+    public function test_each_agent_of_the_team_gets_its_own_job_and_the_lesson_text_comes_from_the_writer(): void
+    {
+        $jobs = [];
+        $agent = new G2gCourseBuilderAgent(function ($m) use (&$jobs) {
+            $sys = (string) $m[0]['content'];
+            if (str_contains($sys, 'outline designer')) {
+                $jobs[] = 'outline';
+
+                return ['title' => 'Safety', 'modules' => [['title' => 'M1', 'lessons' => [['title' => 'L1', 'objective' => 'Spot hazards'], ['title' => 'L2', 'objective' => 'Report them']]]]];
+            }
+            if (str_contains($sys, 'lesson writer')) {
+                $jobs[] = 'writer';
+
+                return ['lessons' => [['title' => 'L1', 'body' => "Intro.\nKey points:\n- a"], ['title' => 'L2', 'body' => 'Second body']]];
+            }
+            $jobs[] = 'quiz';
+            $this->assertStringContainsString('Second body', (string) $m[1]['content'], 'the quiz agent is given what the writer wrote');
+
+            return ['quiz' => ['name' => 'Q', 'questions' => [['question' => 'Q1?', 'options' => [['answer' => 'a', 'correct' => true], ['answer' => 'b', 'correct' => false]]]]]];
+        });
+
+        $out = $agent->plan(['requirement' => 'a course on workplace safety', 'department_id' => 1, 'lessons' => 2, 'modules' => 1, 'questions' => 1], $this->scope());
+
+        $this->assertSame(['outline', 'writer', 'quiz'], $jobs);
+        $this->assertSame("Intro.\nKey points:\n- a", $out['plan']['modules'][0]['lessons'][0]['body']);
+        $this->assertSame('Second body', $out['plan']['modules'][0]['lessons'][1]['body']);
+        $this->assertTrue($out['plan']['team'][0]['reused'], 'the outline agent is found in the shared registry');
+        $this->assertSame('done', $out['plan']['team'][1]['status']);
+    }
+
+    public function test_a_failing_agent_stops_the_plan_and_is_named(): void
+    {
+        $agent = new G2gCourseBuilderAgent(function ($m) {
+            if (str_contains((string) $m[0]['content'], 'lesson writer')) {
+                throw new \RuntimeException('quota');
+            }
+
+            return ['title' => 'T', 'modules' => [['title' => 'M', 'lessons' => [['title' => 'L', 'objective' => 'o']]]]];
+        });
+        $this->expectExceptionMessage('Course Lesson Writer Agent could not finish its part: quota');
+        $agent->plan(['requirement' => 'a course on workplace safety', 'department_id' => 1], $this->scope());
+    }
+
+    public function test_create_maps_the_course_to_its_competencies_right_after_basic_information(): void
+    {
+        $log = [];
+        $call = function ($method, $uri, $payload) use (&$log) {
+            $log[] = [$uri, $payload];
+
+            return match ($uri) {
+                'lms/courses' => ['status' => true, 'course_id' => 77],
+                'lms/learning/chapters', 'lms/assessments' => ['status' => true, 'data' => ['id' => 5]],
+                default => ['status' => true, 'data' => ['id' => 1]],
+            };
+        };
+        $agent = new G2gCourseBuilderAgent(fn () => $this->aiPlan(), $call);
+        $plan = $agent->plan(['requirement' => 'a course on secure coding', 'department_id' => 1], $this->scope())['plan'];
+        $plan['competencies'] = [['id' => 12, 'name' => 'Secure Coding', 'proficiency_level' => 3, 'is_primary' => true], ['id' => 0, 'name' => 'x']];
+
+        $out = $agent->create($plan, $this->scope(), 'tok');
+
+        $this->assertSame(['lms/courses', 'competency/course-map'], array_slice(array_column($log, 0), 0, 2));
+        $this->assertSame(['course_id' => 77, 'items' => [['competency_id' => 12, 'proficiency_level' => 3, 'is_primary' => true]]], $log[1][1]);
+        $this->assertSame('Capability mapping', $out['steps'][1]['step']);
+    }
+
+    public function test_a_refused_competency_mapping_stops_the_build_and_says_so(): void
+    {
+        $call = fn ($m, $uri) => $uri === 'lms/courses' ? ['status' => true, 'course_id' => 77] : ['status' => 0, 'message' => 'These competencies do not exist in this organisation: 12'];
+        $agent = new G2gCourseBuilderAgent(fn () => $this->aiPlan(), $call);
+        $plan = $agent->plan(['requirement' => 'a course on secure coding', 'department_id' => 1], $this->scope())['plan'];
+        $plan['competencies'] = [['id' => 12, 'name' => 'Secure Coding']];
+
+        $out = $agent->create($plan, $this->scope(), 'tok');
+
+        $this->assertSame('partial', $out['status']);
+        $this->assertStringContainsString('Capability mapping', json_encode($out['steps']));
     }
 }

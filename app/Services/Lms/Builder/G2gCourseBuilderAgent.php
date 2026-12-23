@@ -81,13 +81,43 @@ final class G2gCourseBuilderAgent
         $lessons = max(1, min(self::MAX_LESSONS, (int) ($in['lessons'] ?? 3)));
         $questions = max(0, min(self::MAX_QUESTIONS, (int) ($in['questions'] ?? 5)));
 
-        $raw = $this->ask($this->messages($requirement, (string) $department->department, $jobrole, $goals, $modules, $lessons, $questions, $language), $inst, $scope->userId);
+        $candidates = $this->candidateCompetencies($inst, $jobrole);
+        @set_time_limit(180);   // several small AI calls; the dev server's 60s default is too short
+        [$raw, $team] = $this->runTeam($requirement, (string) $department->department, $jobrole, $goals, $modules, $lessons, $questions, $language, $inst, $scope->userId, $candidates);
         $plan = $this->sanitize($raw, $departmentId, $jobrole === '' ? null : $jobrole, $modules, $lessons, $questions);
         if ($language !== '') {
             $plan['language'] = $language;   // the person's choice wins over what the AI says
         }
         $plan['department_name'] = (string) $department->department;
         $plan['learning_goals'] = $goals;
+        // The LMS refuses two courses with one name in a department; say so now and pick a free name rather than fail at Create.
+        $plan['notice'] = null;
+        try {
+            $taken = DB::table('sub_std_map')->where('sub_institute_id', $inst)->where('standard_id', $departmentId)->pluck('display_name')->map(static fn ($n) => mb_strtolower(trim((string) $n)))->all();
+        } catch (\Throwable) {
+            $taken = [];
+        }
+        if (in_array(mb_strtolower($plan['title']), $taken, true)) {
+            $base = $plan['title'];
+            for ($n = 2; $n < 50 && in_array(mb_strtolower($plan['title']), $taken, true); $n++) {
+                $plan['title'] = mb_substr($base, 0, 180) . " ({$n})";
+            }
+            $plan['notice'] = "A course named \"{$base}\" already exists in this department, so this one is named \"{$plan['title']}\". You can rename it in the Course Builder.";
+        }
+        $plan['team'] = $team;
+        // Only competencies that really exist in this organisation can be mapped; whatever else the AI named is dropped.
+        $byId = [];
+        foreach ($candidates as $c) {
+            $byId[$c['id']] = $c['name'];
+        }
+        $picked = [];
+        foreach (array_slice((array) ($raw['competency_ids'] ?? []), 0, 3) as $i => $cid) {
+            $cid = (int) $cid;
+            if (isset($byId[$cid]) && ! isset($picked[$cid])) {
+                $picked[$cid] = ['id' => $cid, 'name' => $byId[$cid], 'proficiency_level' => 3, 'is_primary' => $i === 0];
+            }
+        }
+        $plan['competencies'] = array_values($picked);
 
         return ['status' => 'plan', 'plan' => $plan, 'message' => 'Here is the course I would build. Nothing has been created yet.'];
     }
@@ -98,7 +128,10 @@ final class G2gCourseBuilderAgent
     public function create(array $plan, AiRequestScope $scope, string $token): array
     {
         $inst = $scope->selectedInstituteId;
+        $competencies = (array) ($plan['competencies'] ?? []);
         $plan = $this->sanitize($plan, (int) ($plan['department_id'] ?? 0), $plan['jobrole'] ?? null, self::MAX_MODULES, self::MAX_LESSONS, self::MAX_QUESTIONS);
+        // The LMS's own competency-map endpoint re-checks that every id belongs to this organisation; here they are only made plain.
+        $plan['competencies'] = array_slice(array_map(static fn ($c) => ['id' => (int) ($c['id'] ?? 0), 'name' => mb_substr(trim(strip_tags((string) ($c['name'] ?? ''))), 0, 191), 'proficiency_level' => (int) ($c['proficiency_level'] ?? 3), 'is_primary' => (bool) ($c['is_primary'] ?? false)], array_filter($competencies, 'is_array')), 0, 3);
         if (! DB::table('hrms_departments')->where('id', $plan['department_id'])->where('sub_institute_id', $inst)->whereNull('deleted_at')->exists()) {
             throw new InvalidArgumentException('That department does not belong to this organisation.');
         }
@@ -131,6 +164,17 @@ final class G2gCourseBuilderAgent
             return $fail('Basic information', (string) ($r['message'] ?? 'the course could not be created'));
         }
         $steps[] = ['step' => 'Basic information', 'ok' => true, 'detail' => "Draft course #{$courseId} created", 'id' => $courseId];
+        $map = array_values(array_filter((array) ($plan['competencies'] ?? []), static fn ($c) => (int) ($c['id'] ?? 0) > 0));
+        if ($map !== []) {
+            $m = $this->send('POST', 'competency/course-map', [
+                'course_id' => $courseId,
+                'items' => array_map(static fn ($c) => ['competency_id' => (int) $c['id'], 'proficiency_level' => max(1, min(5, (int) ($c['proficiency_level'] ?? 3))), 'is_primary' => (bool) ($c['is_primary'] ?? false)], $map),
+            ], $token);
+            if (($m['status'] ?? false) != true) {
+                return $fail('Capability mapping', (string) ($m['message'] ?? 'the course could not be mapped to its competencies'));
+            }
+            $steps[] = ['step' => 'Capability mapping', 'ok' => true, 'detail' => 'Mapped to ' . implode(', ', array_map(static fn ($c) => (string) $c['name'], $map))];
+        }
         $steps[] = ['step' => 'Certification', 'ok' => true, 'detail' => $plan['certification']['issue'] ? 'Certificate on' . ($plan['certification']['validity_months'] ? ", valid {$plan['certification']['validity_months']} months" : '') : 'Certificate off'];
         $steps[] = ['step' => 'Publish settings', 'ok' => true, 'detail' => 'Visible to this department only, open enrolment, left as a draft for you to publish'];
 
@@ -148,6 +192,18 @@ final class G2gCourseBuilderAgent
                 ], $token);
                 if (($x['status'] ?? false) !== true) {
                     return $fail('Content and modules', 'lesson "' . $l['title'] . '": ' . (string) ($x['message'] ?? 'could not be created'));
+                }
+                // The lesson plays in the interactive lesson player (slides, checklist, resources), which is served from this API and
+                // needs the lesson's id, so its link is saved on the lesson once the lesson exists.
+                $contentId = (int) ($x['data']['id'] ?? 0);
+                if ($contentId > 0) {
+                    $u = $this->send('PUT', "lms/learning/content/{$contentId}", [
+                        'title' => $l['title'], 'description' => $l['body'], 'file_type' => 'link', 'url' => $this->playerUrl($contentId),
+                        'content_category' => 'Reading', 'sort_order' => $j + 1,
+                    ], $token);
+                    if (($u['status'] ?? false) !== true) {
+                        return $fail('Content and modules', 'lesson "' . $l['title'] . '" was created but its player link could not be saved: ' . (string) ($u['message'] ?? ''));
+                    }
                 }
                 $lessonCount++;
             }
@@ -243,6 +299,36 @@ final class G2gCourseBuilderAgent
         ];
     }
 
+    /**
+     * The competencies this course may be mapped to: the job role's own first, then the organisation's other active ones (max 60).
+     *
+     * @return array<int,array{id:int,name:string}>
+     */
+    private function candidateCompetencies(int $inst, string $jobrole): array
+    {
+        try {
+            $out = [];
+            if ($jobrole !== '') {
+                $rows = DB::table('jobrole_competency_map as jcm')
+                    ->join('competency as c', 'c.id', '=', 'jcm.competency_id')
+                    ->join('s_user_jobrole as jr', 'jr.id', '=', 'jcm.jobrole_id')
+                    ->where('jcm.sub_institute_id', $inst)->where('c.sub_institute_id', $inst)->whereNull('c.deleted_at')->where('jr.jobrole', $jobrole)
+                    ->orderByDesc('jcm.is_mandatory')->limit(30)->get(['c.id', 'c.name']);
+                foreach ($rows as $r) {
+                    $out[(int) $r->id] = ['id' => (int) $r->id, 'name' => (string) $r->name];
+                }
+            }
+            $rows = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])->orderBy('name')->limit(60)->get(['id', 'name']);
+            foreach ($rows as $r) {
+                $out[(int) $r->id] ??= ['id' => (int) $r->id, 'name' => (string) $r->name];
+            }
+
+            return array_slice(array_values($out), 0, 60);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     /** @return array<int,string> the real competencies of a job role in this organisation */
     private function competenciesOf(int $inst, string $jobrole): array
     {
@@ -255,6 +341,140 @@ final class G2gCourseBuilderAgent
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    /**
+     * The coordinator. It splits the requirement between small agents that each do one job and hands each one's output to the next:
+     *   Outline agent -> Lesson writer agent (once per module) -> Quiz writer agent (only if a quiz is wanted).
+     * Each agent is looked up in the shared engine's registry first (reused = true); the answer is the same either way, and what every
+     * agent did is returned so the person can see who worked on their course. Settings (certification, publishing) need no AI.
+     *
+     * @param array<int,string> $goals
+     * @return array{0:array<string,mixed>,1:array<int,array<string,mixed>>} [raw course for sanitize(), team report]
+     */
+    private function runTeam(string $requirement, string $department, string $jobrole, array $goals, int $modules, int $lessons, int $questions, string $language, int $inst, int $userId, array $candidates = []): array
+    {
+        $team = [];
+        $run = function (string $key, string $name, string $job, callable $work) use (&$team, $inst) {
+            $started = microtime(true);
+            try {
+                [$out, $detail] = $work();
+            } catch (\Throwable $e) {
+                throw new RuntimeException($name . ' could not finish its part: ' . $e->getMessage(), 0, $e);
+            }
+            $team[] = ['key' => $key, 'name' => $name, 'job' => $job, 'status' => 'done', 'reused' => $this->inRegistry($key, $inst), 'ms' => (int) round((microtime(true) - $started) * 1000), 'detail' => $detail];
+
+            return $out;
+        };
+
+        $outline = $run('g2g:course_outline', 'Course Outline Agent', 'Designs the structure: modules, lessons, certification', function () use ($requirement, $department, $jobrole, $goals, $modules, $lessons, $questions, $language, $inst, $userId, $candidates) {
+            $o = $this->ask($this->outlineMessages($requirement, $department, $jobrole, $goals, $modules, $lessons, $questions, $language, $candidates), $inst, $userId);
+            $n = count((array) ($o['modules'] ?? []));
+
+            return [$o, "{$n} module(s) outlined, mapped to " . count(array_filter((array) ($o['competency_ids'] ?? []))) . ' competency(ies)'];
+        });
+
+        $written = 0;
+        $mods = array_slice(array_values((array) ($outline['modules'] ?? [])), 0, self::MAX_MODULES);
+        foreach ($mods as $mi => $m) {
+            $ls = array_slice(array_values((array) ($m['lessons'] ?? [])), 0, self::MAX_LESSONS);
+            if ($ls === []) {
+                continue;
+            }
+            $bodies = $run('g2g:course_lesson_writer', 'Course Lesson Writer Agent', 'Writes the lessons of module ' . ($mi + 1) . ': ' . mb_substr((string) ($m['title'] ?? ''), 0, 60), function () use ($m, $ls, $outline, $language, $inst, $userId) {
+                $r = $this->ask($this->writerMessages((string) ($outline['title'] ?? ''), $m, $ls, $language), $inst, $userId);
+
+                return [array_values((array) ($r['lessons'] ?? [])), count($ls) . ' lesson(s) written'];
+            });
+            foreach ($ls as $li => $l) {
+                $body = trim((string) ($bodies[$li]['body'] ?? ''));
+                $ls[$li] = ['title' => (string) ($l['title'] ?? ''), 'body' => $body !== '' ? $body : trim((string) ($l['body'] ?? $l['objective'] ?? ''))];
+                $written += $body !== '' ? 1 : 0;
+            }
+            $mods[$mi]['lessons'] = $ls;
+        }
+        $outline['modules'] = $mods;
+
+        $outline['quiz'] = null;
+        if ($questions > 0) {
+            $outline['quiz'] = $run('g2g:course_quiz_writer', 'Course Quiz Writer Agent', 'Writes quiz questions that test the lessons', function () use ($outline, $mods, $questions, $language, $inst, $userId) {
+                $r = $this->ask($this->quizMessages((string) ($outline['title'] ?? ''), $mods, $questions, $language), $inst, $userId);
+                $q = (array) ($r['quiz'] ?? $r);
+
+                return [$q, count((array) ($q['questions'] ?? [])) . ' question(s) written'];
+            });
+        }
+
+        $team[] = ['key' => 'settings', 'name' => 'Settings step', 'job' => 'Certification and publish settings (no AI needed)', 'status' => 'done', 'reused' => false, 'ms' => 0, 'detail' => 'Visible to the chosen department, open enrolment, saved as a draft'];
+
+        return [$outline, $team];
+    }
+
+    /** The signed link of the interactive lesson player for one lesson (see InteractiveLessonController). */
+    private function playerUrl(int $contentId): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('lms.interactive.lesson', ['id' => $contentId]);
+    }
+
+    private function inRegistry(string $key, int $inst): bool
+    {
+        try {
+            return app(\App\Domain\AI\Orchestration\CentralAgentRegistry::class)->find($key, $inst) !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function langRule(string $language): string
+    {
+        return $language !== ''
+            ? "The request may be in any language, but write everything in {$language}. "
+            : 'The request may be in any language. Write everything in the language the request is written in. ';
+    }
+
+    /** @param array<int,string> $goals @return array<int,array{role:string,content:string}> */
+    private function outlineMessages(string $requirement, string $department, string $jobrole, array $goals, int $modules, int $lessons, int $questions, string $language, array $candidates = []): array
+    {
+        $system = 'You are the outline designer of a workplace training course. Return only JSON: '
+            . '{"title":"","code":"","summary":"","category":"","type":"Self-paced course","language":"English","duration_minutes":0,"competency_ids":[],'
+            . '"modules":[{"title":"","description":"","lessons":[{"title":"","objective":""}]}],'
+            . '"certification":{"issue":true,"validity_months":0}}. '
+            . "Exactly {$modules} modules with {$lessons} lessons each; an objective is one sentence saying what the learner can do afterwards. "
+            . ($candidates !== [] ? '"competency_ids" lists the ids (1 to 3, most relevant first) of the competencies from the given list that this course develops; use only ids from that list, or [] when none fits. ' : '')
+            . ($language !== '' ? $this->langRule($language) . "Set \"language\" to \"{$language}\". " : $this->langRule('') . 'Put that language\'s English name in "language". ')
+            . 'Do not invent company facts, names, policies or numbers; the general professional subject only.';
+        $user = "Course requested: {$requirement}\nDepartment: {$department}\n" . ($jobrole !== '' ? "Job role: {$jobrole}\n" : '')
+            . ($goals !== [] ? "This organisation's competencies for that role (make the course develop them): " . implode('; ', $goals) . "\n" : '')
+            . ($candidates !== [] ? 'Competency list (id: name): ' . implode('; ', array_map(static fn ($c) => $c['id'] . ': ' . $c['name'], $candidates)) . "\n" : '')
+            . ($questions > 0 ? "A quiz of {$questions} questions will follow.\n" : '');
+
+        return [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]];
+    }
+
+    /** @param array<string,mixed> $module @param array<int,array<string,mixed>> $lessons @return array<int,array{role:string,content:string}> */
+    private function writerMessages(string $course, array $module, array $lessons, string $language): array
+    {
+        $system = 'You are the lesson writer of a workplace training course. Return only JSON: {"lessons":[{"title":"","body":""}]} with exactly one entry per lesson given, in the same order. '
+            . 'Each body is 150-220 words of real teaching content in plain text, in this shape: a 2-3 sentence introduction; a line "Key points:" followed by 4-5 lines starting with "- "; a line "Example:" with one short, realistic, generic example; a line "Summary:" with 2 sentences. '
+            . $this->langRule($language) . 'The three labels "Key points:", "Example:" and "Summary:" are always written exactly like that, in English, even when the lesson is in another language; everything else follows the language rule. Do not invent company facts, names, policies or numbers.';
+        $user = json_encode(['course' => $course, 'module' => (string) ($module['title'] ?? ''), 'lessons' => array_map(static fn ($l) => ['title' => (string) ($l['title'] ?? ''), 'objective' => (string) ($l['objective'] ?? $l['body'] ?? '')], $lessons)], JSON_UNESCAPED_UNICODE);
+
+        return [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => (string) $user]];
+    }
+
+    /** @param array<int,array<string,mixed>> $modules @return array<int,array{role:string,content:string}> */
+    private function quizMessages(string $course, array $modules, int $questions, string $language): array
+    {
+        $system = 'You write the quiz of a workplace training course. Return only JSON: {"quiz":{"name":"","pass_percent":70,"questions":[{"question":"","points":1,"options":[{"answer":"","correct":false}]}]}}. '
+            . "Exactly {$questions} multiple-choice questions, each with 4 options and exactly one correct option, testing only what the lessons below teach. " . $this->langRule($language);
+        $lessons = [];
+        foreach ($modules as $m) {
+            foreach ((array) ($m['lessons'] ?? []) as $l) {
+                $lessons[] = ['title' => (string) ($l['title'] ?? ''), 'text' => mb_substr((string) ($l['body'] ?? ''), 0, 700)];
+            }
+        }
+
+        return [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => (string) json_encode(['course' => $course, 'lessons' => $lessons], JSON_UNESCAPED_UNICODE)]];
     }
 
     /** @param array<int,string> $goals @return array<int,array{role:string,content:string}> */

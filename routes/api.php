@@ -1487,6 +1487,8 @@ Route::post('/lms/simulations/{id}/progress', [LmsSimulationController::class, '
 
 Route::get('/lms/courses/kpis', [LmsCourseController::class, 'kpis']);
 Route::get('/lms/courses/filters', [LmsCourseController::class, 'filters']);
+// The interactive lesson player for agent-written lessons. Public on purpose (it opens inside an iframe, which cannot send a bearer token); the signature ties each link to ONE lesson, read-only.
+Route::get('/lms/interactive/lesson/{id}', [\App\Http\Controllers\Api\InteractiveLessonController::class, 'show'])->whereNumber('id')->name('lms.interactive.lesson')->middleware('signed');
 // Bulk activate / deactivate / DELETE from the catalogue's selection bar, which the UI shows only to
 // course authors (isHrAdmin). Gated to the same people: leaving it open would make the single-course
 // delete gate below pointless.
