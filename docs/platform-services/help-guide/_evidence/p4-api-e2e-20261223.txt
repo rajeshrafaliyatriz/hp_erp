@@ -1,0 +1,36 @@
+API end-to-end of the Help Guide, dev, 23 Dec 2026, synthetic demo people only (demo19_admin, demo19_emp1, demo20_admin, demo20_emp1).
+Backend: a second 'php -S' on 127.0.0.1:8011 started with HELP_GUIDES_MASTER_SUB_INSTITUTE_ID=19 (so organisation 19 plays the master and organisation 20 'another organisation'); the guide-writing agents kept using 8010 with the real master 6.
+Run 1 (11:10): 24/28. The 4 failures are all 'sees count 1 on Task Management' with count=3: the three E2E probe guides of 21-23 Dec were in that module (the lead's old test rows 1 and 2, plus this run's), so the absolute count assertion was wrong, not the product.
+Then the old test rows (entries 1 and 2, documents 282 and 283) were removed through the product endpoints (all 200) and the run repeated from a clean state.
+Run 2 (11:12), from a clean state, with --cleanup:
+PASS employee upload with a Help placement is refused  status=403
+PASS master admin uploads a guide with a placement  status=200 entry=31
+PASS demo19_admin sees the platform guide  entries=1 match=module title=E2E Probe Guide
+PASS demo19_admin sees count 1 on Task Management  count=1
+PASS demo19_emp1 sees the platform guide  entries=1 match=module title=E2E Probe Guide
+PASS demo19_emp1 sees count 1 on Task Management  count=1
+PASS demo20_admin sees the platform guide  entries=1 match=module title=E2E Probe Guide
+PASS demo20_admin sees count 1 on Task Management  count=1
+PASS demo20_emp1 sees the platform guide  entries=1 match=module title=E2E Probe Guide
+PASS demo20_emp1 sees count 1 on Task Management  count=1
+PASS demo19_emp1 opens the PDF through the entry  status=200 bytes=464206 type=application/pdf
+PASS demo20_emp1 opens the PDF through the entry  status=200 bytes=464206 type=application/pdf
+PASS org 20 cannot download the master document through the Document Library  status=404
+PASS org 20 admin cannot read the document record  status=404
+PASS org 20 Document Library search does not list it  status=200 rows=0
+PASS admin sets the entry to draft  status=200
+PASS a draft is hidden from another organisation
+PASS a draft file is a 404 for another organisation  status=404
+PASS admin publishes again  status=200
+PASS search "profile" runs on MariaDB without error  status=200 entries=0
+PASS search "organisation" runs on MariaDB without error  status=200 entries=0
+PASS search "is" runs on MariaDB without error  status=200 entries=1
+PASS a search with no hit returns zero entries
+PASS an employee cannot create an entry  status=403
+PASS another organisation's admin cannot place the master organisation's document  status=404
+PASS a "was this useful" vote is recorded  status=201
+PASS insights for the author  status=200
+PASS insights refused for an employee  status=403
+
+28/28 passed; entry=31 doc=313
+PASS cleanup: the entry and the document of this run are removed  entry=200 document=200
