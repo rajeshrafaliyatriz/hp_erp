@@ -115,5 +115,18 @@
 - **Index "organisation + number" karo:** aaje invoice_no, quote_no, so_no ni unique index badha organisation maate ek j chhe (global), etle be organisation ne ek j number male to insert tute. Tame **"Index 'organisation + number' karo"** pasand karyu: darek organisation ni potani series `INV/2026-27/00001` (tamara udaharan jevi). 3 CRM table ma nano index-badlav (dev ma 9/15/10 row, db3 ma 5/9/5); column VARCHAR(100) hovathi MariaDB 10.1 ni 767-byte limit ma aave chhe, prefix index nahi joiye.
 - **Kya sudhi:** migration file banavi ne **dev par hu chalavish ane db3 par scratch table par rehearsal**; **live (db3) par asli index badalvani pehla tamaro navo go puchish.** Pehlethi chalti random code (`INV-XXXXXXXX`) badha organisation ne tya sudhi male jyaa sudhi te series chalu na kare. Pahela slice ma fakt Invoice, Quote ane Sales order.
 
+### D26. CRM deal stages: "Jeet" ane "Haar" (B11): tamaro jawab 23 Dec 2026
+- **Master Setup ma 'Jeet' (won) ane 'Haar' (lost) stage chuntay** (tame recommended pasand karyu): aaje code ma `'Closed Won'` / `'Closed Lost'` naam fix lakhela chhe (lagbhag 10 jagya e), ane CRM ane GTM ni stage list alag chhe (`Proposal/Price Quote` vs `Proposal/Quotation`). Org stage nu naam badle to jeet-haar na report khotta thai shake. Have: org potani stage na naam, kram, rang Field Settings ma rakhe (e tya j raheshe), pan **kai stage 'jeet' ane kai 'haar' che** te Master Setup ma chuntay; forecast, report ane GTM e j vanche. Kai save na kare tya sudhi aajna `Closed Won` / `Closed Lost` j.
+- **Kya sudhi:** pehla brief ane read-only evidence, pachhi build. CRM files badha `docs/agentic-crm/00-PROGRESS.md` ma nondhaay. **Banavvanu baaki.**
+
+### D27. Deal 'Lost' reasons (B11): tamaro jawab 23 Dec 2026
+- **Org potani reasons ni list + 'reason jaroori' no switch** (recommended): aaje 7 fix reasons chhe (`cfg/crm_sales.php`) ane `loss_reason_required = false`. Udaharan: Org A 'Price vadhare', 'Competitor jityo' rakhe ane switch chalu kare to reason vagar deal Lost nahi thay. Kai save na kare tya sudhi aajna 7 reasons ane "jaroori nathi" j. **Banavvanu baaki.**
+
+### D28. Quote ane invoice terms (B11): tamaro jawab 23 Dec 2026
+- **Validity divas + payment divas org lakhe** (recommended): aaje quote kyarey automatic 'Expired' nathi thatu ane payment 30 divas fix chhe. Udaharan: Org A validity 15 divas, payment 45 divas: 15 divas pachhi quote automatic 'Expired', invoice no due-date 45 divas thi. Kai save na kare tya sudhi aajna jevu j (auto-Expire nahi, 30 divas). **Banavvanu baaki.**
+
+### D29. Designation ane grade ni list (B14): tamaro jawab 23 Dec 2026
+- **Ha, designation + grade ni list kram sathe** (recommended): aaje designation darek person ma free text chhe (`org_designation`), koi master nathi. Org list banave (udaharan G1, G2, G3, kram sathe); pachhi probation ane notice **grade pramane** alag rakhi shakay, 'employee category' sathe. List na banave to aajnu j chalu. Pehlo bhag (list + kram) nano chhe. "Grade pramane" policy mate Resolver ma "grade" ek navo scope umervo pade (maro anuman, haju vachyu nathi): e moto badlav chhe, etle pehla brief ane read-only evidence, pachhi tamari sathe check, pachhi build. **Banavvanu baaki.**
+
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.

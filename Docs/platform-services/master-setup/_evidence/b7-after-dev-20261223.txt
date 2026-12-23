@@ -1,0 +1,29 @@
+# B7 after-image on DEV, 23 Dec 2026 (READ-ONLY probe), after migration 2027_01_25_100000
+== dev: host 202.47.117.220, database hp_erp, version 10.11.9-MariaDB-log
+-- crm_invoices (invoice_no): 9 rows
+     crm_invoices_sub_institute_id_invoice_no_unique     UNIQUE      (sub_institute_id,invoice_no)
+     column: varchar(100) utf8mb4_unicode_ci nullable=NO
+     numbers held by more than one row: 0
+     organisations holding documents: 9; rows with a NULL organisation: 0
+-- crm_quotes (quote_no): 15 rows
+     crm_quotes_sub_institute_id_quote_no_unique         UNIQUE      (sub_institute_id,quote_no)
+     column: varchar(100) utf8mb4_unicode_ci nullable=NO
+     numbers held by more than one row: 0
+     organisations holding documents: 15; rows with a NULL organisation: 0
+-- crm_sales_orders (so_no): 10 rows
+     crm_sales_orders_sub_institute_id_so_no_unique      UNIQUE      (sub_institute_id,so_no)
+     column: varchar(100) utf8mb4_unicode_ci nullable=NO
+     numbers held by more than one row: 0
+     organisations holding documents: 10; rows with a NULL organisation: 0
+migration recorded: [{"migration":"2027_01_25_100000_make_crm_document_numbers_unique_per_organisation","batch":575}]
+counters (g2g_number_sequences): {"lead:all":110}
+
+# the same migration run a SECOND time (must change nothing):
+
+   INFO  Nothing to migrate.  
+
+
+     crm_invoices_sub_institute_id_invoice_no_unique     UNIQUE      (sub_institute_id,invoice_no)
+     crm_quotes_sub_institute_id_quote_no_unique         UNIQUE      (sub_institute_id,quote_no)
+     crm_sales_orders_sub_institute_id_so_no_unique      UNIQUE      (sub_institute_id,so_no)
+migration recorded: [{"migration":"2027_01_25_100000_make_crm_document_numbers_unique_per_organisation","batch":575}]
