@@ -55,6 +55,20 @@ class EbEnrichmentIngestClient
     }
 
     /**
+     * Self-Evolving KG phase 2 — pushes an approved/pending
+     * g2g_competency_relationship_candidates row to EB's centralized
+     * relationship-recommendations store (POST .../ingest/relationship),
+     * same shared endpoint K-12's own EbEnrichmentIngestClient pushes to.
+     *
+     * @param  array<string, mixed>  $relationship
+     * @return array{ok: bool, status: int, data?: array<mixed>, error?: string}
+     */
+    public function ingestRelationship(string $tenantId, string $dedupKey, array $relationship): array
+    {
+        return $this->post($tenantId, $dedupKey, 'ingest/relationship', 'relationship', $relationship);
+    }
+
+    /**
      * Shared POST plumbing for both ingest endpoints: same JWT minting, same
      * uniform {ok, status, data|error} return, same never-reports-ok-unless-2xx
      * discipline. $bodyKey is "document" or "activity" — the only thing that

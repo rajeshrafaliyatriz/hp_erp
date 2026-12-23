@@ -36,6 +36,13 @@ return Application::configure(basePath: dirname(__DIR__))
             // which is the same reason user-api.php is registered bare.
             Route::group([], base_path('routes/ai.php'));
 
+            // Universal Graph Intelligence API (G2G's backend slice, v1) - its own
+            // `api/ai/v1` prefix and the same middleware stack as routes/ai.php
+            // directly above, so it is registered bare for the identical reason:
+            // reached by the token-authenticated frontend/MCP tools, and a session
+            // guard would 401 them.
+            Route::group([], base_path('routes/ai_graph_intelligence_v1.php'));
+
             // Platform Services. Same reasoning as routes/ai.php directly above:
             // declares its own prefix and its own middleware stack, so it is registered
             // bare rather than wrapped in the web/session group - these routes are
