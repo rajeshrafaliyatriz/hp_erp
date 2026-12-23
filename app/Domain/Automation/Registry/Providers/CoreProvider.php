@@ -14,6 +14,7 @@ use App\Domain\Automation\Support\Audit;
 use App\Domain\Automation\Support\InternalPath;
 use App\Domain\Automation\Support\Utc;
 use App\Domain\Crm\Leads\LeadActivity;
+use App\Services\TaskManagement\TaskSla;
 use App\Services\Tasks\TaskPublisher;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -57,7 +58,9 @@ final class CoreProvider implements AutomationModuleProvider
                 new ParamDef('title', 'Task', 'string', true, [], null, 191),
                 new ParamDef('description', 'Details', 'text', false, [], null, 2000),
                 new ParamDef('due_in_days', 'Due in (days)', 'number', false, [], 0, 365, 7),
-                new ParamDef('priority', 'Priority', 'enum', false, ['Low', 'Medium', 'High'], null, null, 'Medium'),
+                // The four levels as KEYS (the catalogue is the same for every organisation, so it cannot hold an organisation's own words): "Urgent" is stored as "Urgent" whatever the
+                // organisation calls it on screen. At run time `createTask` also reads the organisation's own word for a level and the name of one of its own priorities.
+                new ParamDef('priority', 'Priority', 'enum', false, ['Low', 'Medium', 'High', 'Urgent'], null, null, 'Medium'),
             ], fn (ActionContext $c, array $p) => $this->createTask($c, $p), 'Creates a task in Task Management for each person.'),
 
             // Handled by the run executor like `wait` (the whole run must sleep until a person answers), so the runner is never called. The decision itself is made
@@ -124,7 +127,12 @@ final class CoreProvider implements AutomationModuleProvider
         $syear = LeadActivity::currentSyear($c->tenantId);
         $publisher = new TaskPublisher();
         // Every optional field is read with a fallback: a definition saved before a field existed, or by another road than the builder, must still run.
-        $priority = (string) ($p['priority'] ?? 'Medium');
+        // The priority is stored as its KEY: Urgent is Urgent (it used to become Medium here), and the organisation's own word for a level ("P1") or the name of one of its own priorities, which a
+        // definition saved by another road may hold, is read the same way. A word that is none of them still runs, as Medium, and the step's result says so instead of doing it silently.
+        $asked = trim((string) ($p['priority'] ?? 'Medium'));
+        $priority = app(TaskSla::class)->keyForWord($c->tenantId, $asked);
+        $unknown = $priority === null ? ' "' . mb_substr($asked, 0, 40) . '" is not a priority of this organisation, so Medium was used.' : '';
+        $priority ??= 'Medium';
 
         foreach ($people as $userId) {
             $publisher->publish(
@@ -136,10 +144,10 @@ final class CoreProvider implements AutomationModuleProvider
                 subInstituteId: $c->tenantId,
                 syear: (int) $syear,
                 idempotencyKey: sha1($c->idempotencyKey . ':' . $userId),
-                priority: in_array($priority, ['Low', 'Medium', 'High'], true) ? $priority : 'Medium',
+                priority: $priority,
             );
         }
 
-        return new ActionResult(count($people), 'Created ' . count($people) . ' ' . (count($people) === 1 ? 'task' : 'tasks') . ', due ' . $due->format('j M Y') . '.');
+        return new ActionResult(count($people), 'Created ' . count($people) . ' ' . (count($people) === 1 ? 'task' : 'tasks') . ', due ' . $due->format('j M Y') . '.' . $unknown);
     }
 }

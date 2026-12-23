@@ -18,7 +18,7 @@ $backlogFields = [
     'notes' => ['label' => 'Notes'],
     // A word map is applied only to the `status` type (LabelRegistry::display); `kind` keeps the change worded "changed", not "status".
     'type' => ['label' => 'Kind', 'type' => 'status', 'kind' => 'changed', 'map' => $types],
-    'priority' => ['label' => 'Priority'],
+    'priority' => ['label' => 'Priority', 'type' => 'priority'],
     'status' => ['label' => 'Status', 'type' => 'status', 'map' => $statuses],
     'project_id' => ['label' => 'Project', 'type' => 'reference', 'ref' => 'project', 'kind' => 'relationship'],
 ];
@@ -41,7 +41,7 @@ $projectFields = [
     'name' => ['label' => 'Name'],
     'description' => ['label' => 'Description'],
     'category' => ['label' => 'Category'],
-    'priority' => ['label' => 'Priority'],
+    'priority' => ['label' => 'Priority', 'type' => 'priority'],
     'status' => ['label' => 'Status', 'type' => 'status', 'map' => $projectStatuses],
     'manager_id' => $person('Project manager'),
     'sponsor_id' => $person('Sponsor'),
@@ -157,7 +157,7 @@ return $records + [
         'task_title' => ['label' => 'Title'],
         'task_date' => ['label' => 'Due date', 'type' => 'date'],
         'status' => ['label' => 'Status', 'type' => 'status'],
-        'task_type' => ['label' => 'Priority'],
+        'task_type' => ['label' => 'Priority', 'type' => 'priority'],
         'task_allocated_to' => $person('Assigned to'),
     ]],
     'task.task_project_linked' => $taskItem + ['label' => 'Task put into a project', 'changes' => false, 'summary' => '{actor} put the task {subject} into a project'],

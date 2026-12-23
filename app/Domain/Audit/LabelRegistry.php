@@ -193,6 +193,11 @@ final class LabelRegistry
                 // A word is readable as it is ("approved"); a bare code ("2") is not, and is not guessed.
                 return is_numeric($value) ? null : self::humanize((string) $value);
 
+            case 'priority':
+                // A task, project or backlog priority: the RAW value of the line stays the stored word ("Urgent"); what the line SAYS is the organisation's own word for it on the day it was
+                // written ("P1", Master Setup > Task priorities and deadlines). An old line is never rewritten. `$meta['tenant']` is the organisation; without it the word is its own.
+                return app(\App\Services\TaskManagement\TaskSla::class)->labelFor((int) ($meta['tenant'] ?? 0), (string) $value);
+
             case 'money':
                 return is_numeric($value) ? number_format((float) $value, 2) : (string) $value;
 

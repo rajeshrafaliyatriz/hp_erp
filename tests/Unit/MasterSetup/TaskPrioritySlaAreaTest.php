@@ -121,7 +121,7 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame([], $this->area->presets(), 'no example and no default: an organisation writes its own');
     }
 
-    public function test_it_has_the_seven_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
+    public function test_it_has_its_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
     {
         $settings = [];
         foreach ($this->area->settings() as $setting) {
@@ -129,8 +129,12 @@ class TaskPrioritySlaAreaTest extends TestCase
             $this->assertNotSame([], $setting->readers, $setting->key . ' names a reader');
         }
 
-        // the six of the first slice, in the order they always had, and the support ticket switch last
-        $this->assertSame(['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'], array_keys($settings));
+        // CHANGED ON PURPOSE (Track 20, the words of the four levels; this was the seven settings): the six of the first slice, in the order they always had, the support ticket switch,
+        // and the four words of the levels after them
+        $this->assertSame(
+            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours', 'levels.urgent.label', 'levels.high.label', 'levels.medium.label', 'levels.low.label'],
+            array_keys($settings),
+        );
         $this->assertSame(['Opening time', 'Closing time'], [$settings['work_start']->label, $settings['work_end']->label]);
         $this->assertSame(['09:00', '18:00'], [$settings['work_start']->default, $settings['work_end']->default]);
         $this->assertSame('Working hours to finish an Urgent task', $settings['levels.urgent.sla_hours']->label);
@@ -162,8 +166,9 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\LegacyTaskController::store'], 'the Create Task modal\'s route reads every setting');
         $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\MyTasksController::quickAdd'], 'the quick add of My Tasks and the calendar reads every setting');
         $this->assertSame(6, $named['App\Services\TaskManagement\TaskSla::applyDefault']);
-        $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\SlaDefaultController::show'], 'the read the Create Task modal pre-fills the due date from');
-        $this->assertSame(4, $named['App\Services\TaskManagement\TaskOptionSetService::priorities'], 'the priority lists show the hours of each level');
+        // CHANGED ON PURPOSE (Track 20): these two also show the words of the four levels (`label`), so each is named by the four word settings as well (was 6 and 4)
+        $this->assertSame(10, $named['App\Http\Controllers\Api\TaskManagement\SlaDefaultController::show'], 'the read the Create Task modal pre-fills the due date from: six settings of the clock and the four words');
+        $this->assertSame(8, $named['App\Services\TaskManagement\TaskOptionSetService::priorities'], 'the priority lists show the hours of each level and its word');
     }
 
     public function test_the_area_is_in_the_shipped_list_and_shown(): void
@@ -612,6 +617,240 @@ class TaskPrioritySlaAreaTest extends TestCase
         $due = TicketSlaCalculator::dueAtFor(Carbon::parse('2027-01-04 16:00', 'Asia/Kolkata'), 4.0, $clock);
 
         $this->assertSame($preview['ticket']['due'], $due->format('Y-m-d H:i'));
+    }
+
+    // ── the words of the four levels (Track 20: the owner's answers D17 and D34) ─────────────────────────────────────────────────────
+
+    /** @return array<string, mixed> a clean payload with the given words ("level" => "word") and no hours */
+    private function worded(array $words): array
+    {
+        $levels = [];
+        foreach ($words as $level => $word) {
+            $levels[$level] = ['label' => $word];
+        }
+
+        return ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels];
+    }
+
+    public function test_a_level_may_be_given_a_word_which_is_tidied_and_stored_after_the_hours(): void
+    {
+        $clean = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4, 'label' => "  P \t 1  "], 'low' => ['label' => 'Whenever']]]);
+
+        $this->assertSame(['sla_hours' => 4, 'label' => 'P 1'], $clean['levels']['urgent'], 'outer spaces gone, a run of spaces one space, the word after the hours');
+        $this->assertSame(['sla_hours' => null, 'label' => 'Whenever'], $clean['levels']['low']);
+        $this->assertSame(['sla_hours' => null], $clean['levels']['high'], 'a level with no word has none stored');
+        $this->assertSame('{"work_start":"09:00","work_end":"18:00","levels":{"urgent":{"sla_hours":4,"label":"P 1"},"high":{"sla_hours":null},"medium":{"sla_hours":null},"low":{"sla_hours":null,"label":"Whenever"}}}', json_encode($clean));
+    }
+
+    /** @return array<string, array{0: mixed}> */
+    public static function noWord(): array
+    {
+        return ['null' => [null], 'empty text' => [''], 'spaces' => ['   '], 'the standard word itself' => ['Urgent'], 'the standard word with spaces' => ['  Urgent ']];
+    }
+
+    #[DataProvider('noWord')]
+    public function test_an_empty_box_and_the_standard_word_are_no_word_and_nothing_is_stored(mixed $given): void
+    {
+        $payload = $this->payload(['urgent' => 4]);
+        $payload['levels']['urgent']['label'] = $given;
+        $with = $this->area->normalise(self::T, $payload);
+
+        $this->assertSame($this->area->normalise(self::T, $this->payload(['urgent' => 4])), $with, 'exactly the payload a version saved before words existed holds');
+        $this->assertArrayNotHasKey('label', $with['levels']['urgent']);
+    }
+
+    /** @return array<string, array{0: mixed, 1: string}> */
+    public static function badWords(): array
+    {
+        $none = 'Enter the word as text, 1 to 30 characters.';
+
+        return [
+            '31 characters' => [str_repeat('a', 31), 'Use at most 30 characters.'],
+            'a less-than sign' => ['P<1', 'Do not use < or > in a word.'],
+            'a greater-than sign' => ['P>1', 'Do not use < or > in a word.'],
+            'a control character' => ["P\x071", 'Do not use < or > in a word.'],
+            'a list' => [['P1'], $none],
+            'true' => [true, $none],
+            'bytes that are not text' => ["P\xC3\x281", $none],
+        ];
+    }
+
+    #[DataProvider('badWords')]
+    public function test_a_word_that_cannot_be_saved_is_refused_next_to_its_own_box(mixed $given, string $sentence): void
+    {
+        $fields = $this->refused($this->worded(['urgent' => $given, 'high' => 'P2']));
+
+        $this->assertSame(['levels.urgent.label'], array_keys($fields), 'only the wrong box is named');
+        $this->assertSame($sentence, $fields['levels.urgent.label']);
+        $this->assertDoesNotMatchRegularExpression('/engine|ledger|accrual|version|payload|\bLOP\b|scope|schema|null|json|array|key\b/i', $fields['levels.urgent.label']);
+    }
+
+    public function test_thirty_characters_are_allowed_and_a_number_is_read_as_its_digits(): void
+    {
+        $clean = $this->area->normalise(self::T, $this->worded(['urgent' => str_repeat('é', 30), 'high' => 7]));
+
+        $this->assertSame([str_repeat('é', 30), '7'], [$clean['levels']['urgent']['label'], $clean['levels']['high']['label']], '30 characters, not 30 bytes');
+    }
+
+    public function test_the_four_words_must_differ_and_may_not_be_the_standard_word_of_another_level(): void
+    {
+        // two levels, one word, capitals not counting: both boxes say so
+        $fields = $this->refused($this->worded(['urgent' => 'p1', 'high' => 'P1', 'low' => 'P3']));
+        $this->assertSame(['levels.urgent.label' => 'Two priorities cannot have the same word.', 'levels.high.label' => 'Two priorities cannot have the same word.'], $fields);
+
+        // renaming Urgent to "High" is refused, and stays refused when High itself is renamed (the stored word of the High level is "High")
+        $this->assertSame(['levels.urgent.label' => 'High is the standard word of another priority. Choose a different word.'], $this->refused($this->worded(['urgent' => 'High'])));
+        $this->assertSame(['levels.urgent.label' => 'High is the standard word of another priority. Choose a different word.'], $this->refused($this->worded(['urgent' => 'high', 'high' => 'P2'])), 'capitals do not count, and a level that is renamed away does not free its standard word');
+
+        // a word that is only the level's own standard word in other capitals is a word of its own, and so is a swap of nothing else
+        $this->assertSame('URGENT', $this->area->normalise(self::T, $this->worded(['urgent' => 'URGENT']))['levels']['urgent']['label']);
+    }
+
+    public function test_a_word_may_not_be_the_name_of_a_priority_the_organisation_made_itself_switched_on_or_off_and_another_organisations_do_not_count(): void
+    {
+        $this->assertSame('P1', $this->area->normalise(self::T, $this->worded(['urgent' => 'P1']))['levels']['urgent']['label'], 'a host without the priorities table has none: nothing to clash with');
+
+        Schema::create('task_management_priorities', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('name');
+            $t->boolean('active')->default(true);
+        });
+        DB::table('task_management_priorities')->insert([
+            ['sub_institute_id' => self::T, 'name' => 'Critical', 'active' => 1],
+            ['sub_institute_id' => self::T, 'name' => 'Retired', 'active' => 0],
+            ['sub_institute_id' => 11, 'name' => 'Theirs', 'active' => 1],
+        ]);
+
+        $fields = $this->refused($this->worded(['urgent' => 'critical', 'high' => ' Retired ', 'low' => 'Theirs']));
+        $this->assertSame(['levels.urgent.label', 'levels.high.label'], array_keys($fields));
+        $this->assertSame('A priority of your own is already called this. Choose a different word.', $fields['levels.urgent.label']);
+        $this->assertSame('A priority of your own is already called this. Choose a different word.', $fields['levels.high.label'], 'a switched-off priority is still named on the tasks that carry it');
+        $this->assertSame('Theirs', $this->area->normalise(self::T, $this->worded(['low' => 'Theirs']))['levels']['low']['label'], 'another organisation\'s priority is nothing here');
+    }
+
+    public function test_a_word_is_refused_even_when_the_hours_are_wrong_and_every_wrong_box_is_named_at_once(): void
+    {
+        $fields = $this->refused(['work_start' => '9am', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 0, 'label' => 'P<1'], 'high' => ['label' => 'Low']]]);
+
+        $named = array_keys($fields);
+        sort($named);
+        $this->assertSame(['levels.high.label', 'levels.urgent.label', 'levels.urgent.sla_hours', 'work_start'], $named);
+    }
+
+    public function test_the_words_belong_to_the_whole_organisation_and_are_refused_for_a_department_a_category_or_a_person(): void
+    {
+        $clean = $this->area->normalise(self::T, $this->worded(['urgent' => 'P1', 'low' => 'P4']));
+
+        $this->area->beforeSave(self::T, Scope::ORGANISATION, '', $clean, '2027-01-04');
+        $this->addToAssertionCount(1);   // the organisation's own rule is allowed
+
+        foreach ([[Scope::DEPARTMENT, '5'], [Scope::CATEGORY, 'Teaching'], [Scope::EMPLOYEE, '1']] as [$scope, $id]) {
+            try {
+                $this->area->beforeSave(self::T, $scope, $id, $clean, '2027-01-04');
+                $this->fail("a word was accepted for {$scope}");
+            } catch (PolicyException $e) {
+                $this->assertSame(422, $e->status);
+                $this->assertSame(['levels.urgent.label', 'levels.low.label'], array_keys($e->fields), $scope . ': each renamed level is named next to its own box');
+                $this->assertSame('The words for priorities are the same for the whole organisation. Set them in the rule for everyone, not for one department, category or person.', $e->fields['levels.urgent.label']);
+            }
+        }
+
+        // a rule for a department that renames nothing is as it always was, and the ticket switch is named in the same refusal as a word
+        $this->area->beforeSave(self::T, Scope::DEPARTMENT, '5', $this->area->normalise(self::T, $this->payload(['urgent' => 4])), '2027-01-04');
+        try {
+            $this->area->beforeSave(self::T, Scope::DEPARTMENT, '5', $this->area->normalise(self::T, $this->worded(['urgent' => 'P1']) + ['tickets_working_hours' => true]), '2027-01-04');
+            $this->fail('the switch and the word were accepted');
+        } catch (PolicyException $e) {
+            $this->assertSame(['tickets_working_hours', 'levels.urgent.label'], array_keys($e->fields));
+        }
+    }
+
+    public function test_each_level_is_said_with_its_own_word_and_an_article_picked_from_it(): void
+    {
+        $payload = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => [
+            'urgent' => ['sla_hours' => 4, 'label' => 'P1'], 'high' => ['sla_hours' => 1, 'label' => 'S2'], 'medium' => ['label' => 'Express'],
+        ]]);
+        $sentences = $this->area->sentences(self::T, $payload);
+
+        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets'], array_column($sentences, 'key'), 'the words add no sentence and change no place');
+        $this->assertSame(['Working hours', 'P1', 'S2', 'Express', 'Low', 'Support tickets'], array_column($sentences, 'label'));
+        $this->assertSame([
+            'Working hours are 09:00 to 18:00.',
+            'A P1 task is due 4 working hours after it is made.',
+            'An S2 task is due 1 working hour after it is made.',
+            'An Express task gets no automatic due time.',
+            'A Low task gets no automatic due time.',
+            'Support tickets are timed round the clock.',
+        ], array_column($sentences, 'sentence'));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function articles(): array
+    {
+        $an = ['S1', 'F1', 'M1', 'L1', 'N1', 'R1', 'X1', 'A1', 'E1', 'H1', 'I1', 'O1', 's7', 'F12'];
+        $a = ['P1', 'B2', 'C3', 'D4', 'G5', 'J6', 'K7', 'Q8', 'T9', 'U1', 'V2', 'W3', 'Y4', 'Z5'];
+        $out = [];
+        foreach ($an as $word) {
+            $out[$word . ' is said with an'] = [$word, 'An'];
+        }
+        foreach ($a as $word) {
+            $out[$word . ' is said with a'] = [$word, 'A'];
+        }
+
+        // an ordinary word is read by its first letter; a word that merely starts like a code (a letter and letters) is an ordinary word
+        return $out + ['Urgently' => ['Urgently', 'An'], 'Express' => ['Express', 'An'], 'Critical' => ['Critical', 'A'], 'Rush' => ['Rush', 'A'], 'Top1' => ['Top1', 'A'], 'Ok' => ['Ok', 'An']];
+    }
+
+    #[DataProvider('articles')]
+    public function test_the_article_is_picked_from_the_word_as_it_is_spoken(string $word, string $article): void
+    {
+        $sentences = $this->area->sentences(self::T, $this->area->normalise(self::T, $this->worded(['medium' => $word])));
+
+        $this->assertSame($article . ' ' . $word . ' task gets no automatic due time.', array_column($sentences, 'sentence', 'key')['medium']);
+    }
+
+    public function test_the_preview_prints_the_words_and_says_once_that_reports_use_them_too(): void
+    {
+        $this->world();
+        DB::table('hrms_holidays')->delete();
+        $payload = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4, 'label' => 'P1'], 'low' => ['label' => 'S9']]]);
+
+        $preview = $this->area->preview(self::T, $payload, ['as_of' => '2027-01-04']);
+
+        $this->assertSame(['P1'], array_column($preview['examples'], 'name'));
+        $this->assertSame('A P1 task made on Mon 4 Jan at 4:00 PM is due on Tue 5 Jan at 11:00 AM.', $preview['lines']['urgent']);
+        $this->assertSame('An S9 task gets no automatic due time.', $preview['lines']['low']);
+        $this->assertSame('A High task gets no automatic due time.', $preview['lines']['high'], 'a level with no word keeps its standard word');
+        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets', 'words'], array_keys($preview['lines']));
+        $this->assertSame('Reports, exports and answers use these words too. The stored word is not changed.', $preview['lines']['words']);
+
+        // nothing renamed: not a word more, and the example keeps its standard name
+        $plain = $this->area->preview(self::T, $this->payload(['urgent' => 4]), ['as_of' => '2027-01-04']);
+        $this->assertArrayNotHasKey('words', $plain['lines']);
+        $this->assertSame('Urgent', $plain['examples'][0]['name']);
+    }
+
+    public function test_a_stored_word_that_was_edited_by_hand_into_nonsense_is_not_trusted_and_the_standard_words_are_said(): void
+    {
+        $bad = [
+            'too long' => ['urgent' => str_repeat('x', 31)],
+            'a less-than sign' => ['urgent' => 'P<1'],
+            'another levels standard word' => ['urgent' => 'High', 'high' => 'P2'],
+            'one word twice' => ['urgent' => 'P1', 'high' => 'p1'],
+        ];
+
+        foreach ($bad as $why => $words) {
+            $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => []];
+            foreach ($words as $level => $word) {
+                $payload['levels'][$level] = ['sla_hours' => null, 'label' => $word];
+            }
+
+            $this->assertSame([], TaskSla::cleanLabels($payload), $why . ': none of it is used');
+            $this->assertSame('An Urgent task gets no automatic due time.', $this->area->sentences(self::T, $payload)[1]['sentence'], $why);
+        }
+
+        $this->assertSame(['Urgent' => 'P1'], TaskSla::cleanLabels(['levels' => ['urgent' => ['label' => ' P1 '], 'high' => ['label' => 'High'], 'low' => 'x']]), 'a word that is the level\'s own, and a level that is no list, are nothing');
     }
 
     // ── pickers ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

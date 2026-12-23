@@ -140,11 +140,12 @@ class TaskSlaApiTest extends TestCase
             ->assertJsonPath('data.presets', [])
             ->assertJsonPath('data.pickers.departments.0.id', $sales)
             ->assertJsonPath('data.pickers.category_field', false);
+        // CHANGED ON PURPOSE (Track 20, the words of the four levels): the seven settings that were here keep their places, and the four words of the levels come after them
         $this->assertSame(
-            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'],
+            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours', 'levels.urgent.label', 'levels.high.label', 'levels.medium.label', 'levels.low.label'],
             array_column($show->json('data.settings'), 'key'),
         );
-        $this->assertSame(['09:00', '18:00', null, null, null, null, false], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved"');
+        $this->assertSame(['09:00', '18:00', null, null, null, null, false, 'Urgent', 'High', 'Medium', 'Low'], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved": the standard words');
         $this->assertSame(['flag', 'Count support ticket response time in working hours only', 'Weekly offs and holidays are skipped, as for tasks.'], [
             $show->json('data.settings.6.type'), $show->json('data.settings.6.label'), $show->json('data.settings.6.help'),
         ]);

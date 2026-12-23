@@ -490,6 +490,161 @@ class TaskSlaReaderTest extends TestCase
         $this->assertSame($this->columns(), $this->sla->applyDefault(0, 1, 'Urgent', $this->columns(), $this->at('2027-01-04 16:00')));
     }
 
+    // ── the words of the four levels (Track 20: the owner's answers D17 and D34) ─────────────────────────────────────────────────
+
+    /** @return array<string, string> */
+    private function standard(): array
+    {
+        return ['Urgent' => 'Urgent', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low'];
+    }
+
+    /** The organisation's words, saved the way the screen saves them (the area cleans them first). @param array<string, string> $words level => word */
+    private function saveWords(array $words, string $from = self::TODAY, int $tenant = self::T): void
+    {
+        Carbon::setTestNow('2027-01-04 10:30:00');   // "today" is after the day the version starts; the words are read for today (undone in tearDown)
+        $levels = [];
+        foreach ($words as $level => $word) {
+            $levels[$level] = ['label' => $word];
+        }
+        $this->save(Scope::ORGANISATION, '', $this->area->normalise($tenant, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), $from, $tenant);
+    }
+
+    public function test_before_any_version_every_level_has_its_standard_word_and_the_policy_shape_is_unchanged(): void
+    {
+        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T));
+        $this->assertSame(['Urgent', 'High', 'Medium', 'Low'], array_keys($this->sla->labelsFor(self::T)), 'always all four, Urgent first');
+        $this->assertSame(['work_start', 'work_end', 'levels', 'source'], array_keys($this->sla->policyFor(self::T, 1, '2027-01-04')), 'policyFor keeps its shape: the words are a sibling reader');
+        $this->assertSame($this->standard(), $this->sla->labelsFor(0), 'no organisation: the standard words');
+    }
+
+    public function test_labelfor_answers_the_organisations_word_for_a_stored_word_in_any_capitals_and_every_other_word_as_it_is(): void
+    {
+        DB::table('task_management_priorities')->insert([['sub_institute_id' => self::T, 'name' => 'Critical', 'sla_hours' => 12, 'active' => 1], ['sub_institute_id' => self::T, 'name' => 'Retired', 'sla_hours' => 12, 'active' => 0]]);
+        $this->saveWords(['urgent' => 'P1', 'low' => 'Whenever']);
+
+        $this->assertSame(['P1', 'High', 'Medium', 'Whenever'], array_values($this->sla->labelsFor(self::T)));
+        $this->assertSame(['P1', 'P1', 'P1', 'Whenever', 'High'], [$this->sla->labelFor(self::T, 'Urgent'), $this->sla->labelFor(self::T, 'URGENT'), $this->sla->labelFor(self::T, ' urgent '), $this->sla->labelFor(self::T, 'low'), $this->sla->labelFor(self::T, 'High')]);
+        $this->assertSame(['Critical', 'Retired', 'Whenever?', '', '  '], [$this->sla->labelFor(self::T, 'Critical'), $this->sla->labelFor(self::T, 'Retired'), $this->sla->labelFor(self::T, 'Whenever?'), $this->sla->labelFor(self::T, ''), $this->sla->labelFor(self::T, '  ')], 'a custom priority or any other word is its own word');
+        $this->assertNull($this->sla->labelFor(self::T, null), 'nothing stays nothing');
+    }
+
+    public function test_only_the_organisations_own_version_is_read_for_the_words_never_a_departments_or_a_persons_or_another_organisations(): void
+    {
+        $this->saveWords(['urgent' => 'P1']);
+        // a department's and a person's version that somehow holds words (the screen refuses them): they are not read
+        $this->save(Scope::DEPARTMENT, '5', ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => null, 'label' => 'D1']]]);
+        $this->save(Scope::EMPLOYEE, '4', ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => null, 'label' => 'E1']]]);
+        $this->saveWords(['urgent' => 'Z9', 'high' => 'Z8'], self::TODAY, self::OTHER);
+
+        $this->assertSame('P1', $this->sla->labelFor(self::T, 'Urgent'));
+        $this->assertSame('Z9', $this->sla->labelFor(self::OTHER, 'Urgent'));
+        $this->assertSame('High', $this->sla->labelFor(self::T, 'High'), 'another organisation\'s word is never read');
+        $this->assertSame($this->standard(), $this->sla->labelsFor(12), 'an organisation that saved nothing');
+    }
+
+    public function test_the_words_apply_from_their_day_and_a_later_version_replaces_them_without_touching_the_past(): void
+    {
+        $this->saveWords(['urgent' => 'P1'], '2027-01-01');
+        $this->saveWords(['urgent' => 'P2'], '2027-01-10');
+
+        $this->assertSame('P1', $this->sla->labelsFor(self::T, '2027-01-09')['Urgent']);
+        $this->assertSame('P2', $this->sla->labelsFor(self::T, '2027-01-10')['Urgent']);
+        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T, '2026-12-31'), 'before anything was saved');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->sla->labelsFor(self::T, 'tomorrow');
+    }
+
+    public function test_the_answer_is_worked_out_once_per_organisation_and_a_forget_or_a_day_asks_the_policy_again(): void
+    {
+        $this->saveWords(['urgent' => 'P1']);
+        Carbon::setTestNow('2027-01-04 10:30:00');
+        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent']);
+
+        DB::table(PolicyStore::TABLE)->delete();   // the test's own reset; the application never deletes a version
+        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent'], 'remembered: one lookup per organisation for the life of the object');
+        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T, '2027-01-04'), 'a call with a day is never remembered, and never remembers');
+        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent']);
+
+        $this->sla->forget();
+        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T), 'forgotten: the policy is asked again');
+    }
+
+    public function test_a_host_without_the_policy_table_has_the_standard_words_and_never_fails(): void
+    {
+        Schema::drop(PolicyStore::TABLE);
+
+        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T));
+        $this->assertSame('Urgent', $this->sla->labelFor(self::T, 'urgent'));
+        $this->assertSame('Urgent', $this->sla->keyForWord(self::T, 'URGENT'));
+        $this->assertNull($this->sla->keyForWord(self::T, 'P1'));
+    }
+
+    public function test_a_stored_version_edited_by_hand_into_nonsense_gives_the_standard_words_for_every_level(): void
+    {
+        foreach ([
+            'too long' => ['urgent' => str_repeat('x', 31), 'low' => 'P4'],
+            'a less-than sign' => ['urgent' => 'P<1', 'low' => 'P4'],
+            'the standard word of another level' => ['urgent' => 'High', 'low' => 'P4'],
+            'one word twice' => ['urgent' => 'P1', 'low' => 'p1'],
+        ] as $why => $words) {
+            DB::table(PolicyStore::TABLE)->delete();
+            $levels = [];
+            foreach ($words as $level => $word) {
+                $levels[$level] = ['sla_hours' => null, 'label' => $word];
+            }
+            DB::table(PolicyStore::TABLE)->insert([
+                'sub_institute_id' => self::T, 'area_key' => TaskSla::AREA, 'scope_type' => 'organisation', 'scope_id' => '', 'version_no' => 1, 'effective_from' => '2027-01-01', 'state' => 'set',
+                'payload' => json_encode(['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), 'schema_version' => 1, 'created_by' => 1, 'created_at' => '2027-01-01 00:00:00',
+            ]);
+            $this->sla->forget();
+
+            $this->assertSame($this->standard(), $this->sla->labelsFor(self::T), $why . ': not a naming anybody chose, so none of it is used (not even the good word)');
+        }
+    }
+
+    public function test_a_typed_key_or_word_is_read_back_as_the_stored_key_in_any_capitals_and_a_word_that_means_nothing_is_null(): void
+    {
+        $this->app->instance(TaskSla::class, $this->sla);   // the vocabulary asks the container's reader, which here is this one
+        DB::table('task_management_priorities')->insert([
+            ['sub_institute_id' => self::T, 'name' => 'Critical', 'sla_hours' => 12, 'active' => 1], ['sub_institute_id' => self::T, 'name' => 'Retired', 'sla_hours' => 12, 'active' => 0],
+            ['sub_institute_id' => self::OTHER, 'name' => 'Theirs', 'sla_hours' => 5, 'active' => 1],
+        ]);
+        $this->saveWords(['urgent' => 'P1', 'low' => 'Whenever']);
+        $this->saveWords(['urgent' => 'Z9'], self::TODAY, self::OTHER);
+
+        foreach (['Urgent' => ['Urgent', 'urgent', 'URGENT', ' Urgent ', 'P1', 'p1', ' P1 '], 'High' => ['High', 'high'], 'Medium' => ['medium'], 'Low' => ['Low', 'whenever', 'WHENEVER'], 'Critical' => ['Critical', 'critical']] as $key => $typed) {
+            foreach ($typed as $word) {
+                $this->assertSame($key, $this->sla->keyForWord(self::T, $word), '"' . $word . '" is ' . $key);
+            }
+        }
+        foreach (['Retired', 'Theirs', 'Z9', 'Made up', '', '   ', null] as $word) {
+            $this->assertNull($this->sla->keyForWord(self::T, $word), var_export($word, true) . ' means nothing here');
+        }
+        $this->assertSame('Urgent', $this->sla->keyForWord(self::OTHER, 'z9'), 'each organisation reads its own words');
+        $this->assertNull($this->sla->keyForWord(self::OTHER, 'P1'));
+    }
+
+    public function test_the_word_of_a_level_as_sql_changes_only_the_levels_that_were_renamed_and_is_the_column_itself_when_nothing_was(): void
+    {
+        $this->assertSame('t.task_type', $this->sla->labelSql(self::T, 't.task_type'), 'nothing renamed: the very expression it was');
+        $this->assertSame("COALESCE(t.task_type, 'Not set')", $this->sla->labelSql(self::T, 't.task_type', "COALESCE(t.task_type, 'Not set')"));
+
+        $this->saveWords(['urgent' => 'P1', 'high' => "Can't wait"]);
+        $this->sla->forget();
+        Schema::create('words', function (Blueprint $t) {
+            $t->id();
+            $t->string('task_type')->nullable();
+        });
+        foreach (['Urgent', 'URGENT', ' high ', 'Medium', 'Critical', null] as $stored) {
+            DB::table('words')->insert(['task_type' => $stored]);
+        }
+
+        $sql = $this->sla->labelSql(self::T, 'task_type', "COALESCE(task_type, 'Not set')");
+        $this->assertSame(['P1', 'P1', "Can't wait", 'Medium', 'Critical', 'Not set'], DB::table('words')->orderBy('id')->selectRaw($sql . ' as w')->pluck('w')->all(), 'a renamed level reads as its word whatever its capitals, every other word as it is');
+        $this->assertStringContainsString("'Can''t wait'", $sql, 'a word with a quote in it is quoted by the driver');
+    }
+
     public function test_the_area_the_reader_serves_is_the_one_the_area_class_names(): void
     {
         $this->assertSame('task.priority_sla', TaskSla::AREA);

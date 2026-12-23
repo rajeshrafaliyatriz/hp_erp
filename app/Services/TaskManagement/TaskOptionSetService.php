@@ -89,11 +89,26 @@ class TaskOptionSetService
      * Each system level carries the SLA hours of the Master Setup policy in force TODAY for the organisation (`TaskSla`; null where the organisation filled none in, which is
      * every level until it does), so the screens can show them as they show the custom rows' own hours.
      *
-     * @return array<int, array{id: ?string, name: string, sort_order: int, sla_hours: ?int, is_system: bool}>
+     * EVERY row carries a `label`, the word a person reads (the owner's answers D17 and D34): a system level has the organisation's own word for it ("P1" for Urgent) or its name when the
+     * organisation named none, a custom priority is its own name. `name` is always the KEY, the word that is stored in `task.task_type` and sent back when a priority is picked; the label is never stored.
+     *
+     * @return array<int, array{id: ?string, name: string, sort_order: int, sla_hours: ?int, is_system: bool, label: string}>
      */
     public function priorities(int $sid, bool $activeOnly = true): array
     {
-        $hours = app(TaskSla::class)->policyFor($sid, null, TenantClock::today($sid))['levels'];
+        $sla = app(TaskSla::class);
+        $hours = $sla->policyFor($sid, null, TenantClock::today($sid))['levels'];
+        $labels = $sla->labelsFor($sid);
+
+        // A host without the custom priorities table has the four system levels only (as `priorityNames` has always said): the lists of the Projects and Backlog screens now ask this too.
+        try {
+            $customRows = $this->customPriorityRows($sid, $activeOnly);
+        } catch (QueryException $e) {
+            if (! TaskSla::isMissingSchema($e)) {
+                throw $e;
+            }
+            $customRows = [];
+        }
 
         $custom = array_map(fn ($row) => [
             'id' => (string) $row->id,
@@ -103,10 +118,11 @@ class TaskOptionSetService
             'sla_hours' => $row->sla_hours !== null ? (int) $row->sla_hours : null,
             'is_system' => false,
             'active' => (bool) $row->active,
-        ], $this->customPriorityRows($sid, $activeOnly));
+            'label' => (string) $row->name,
+        ], $customRows);
 
         $system = array_map(fn (array $priority) => $priority + [
-            'id' => null, 'sla_hours' => $hours[TaskSla::levelKey($priority['name'])] ?? null, 'is_system' => true, 'active' => true,
+            'id' => null, 'sla_hours' => $hours[TaskSla::levelKey($priority['name'])] ?? null, 'is_system' => true, 'active' => true, 'label' => $labels[$priority['name']] ?? $priority['name'],
         ], self::SYSTEM_PRIORITIES);
 
         $merged = array_merge($system, $custom);
@@ -192,7 +208,13 @@ class TaskOptionSetService
             : null;
     }
 
-    /** The stored priority name, or null when the value is not legal. */
+    /**
+     * The stored priority name, or null when the value is not legal.
+     *
+     * A typed word is read in three steps: one of the four levels in any capitals, else one of the organisation's ACTIVE custom priorities, else the organisation's own word for one of the four
+     * ("P1" is Urgent, the owner's answers D17 and D34), which is answered with the KEY ("Urgent"). So a word a person reads on screen can be typed back, and what is written is always the key:
+     * a label can never reach `task.task_type`. A host without the custom priorities table has no custom priority (as `priorityNames` has always said).
+     */
     public function resolvePriority(int $sid, string $value): ?string
     {
         $value = trim($value);
@@ -203,12 +225,28 @@ class TaskOptionSetService
             }
         }
 
-        $custom = DB::table('task_management_priorities')
-            ->where('sub_institute_id', $sid)
-            ->where('active', true)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
-            ->value('name');
+        try {
+            $custom = DB::table('task_management_priorities')
+                ->where('sub_institute_id', $sid)
+                ->where('active', true)
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+                ->value('name');
+        } catch (QueryException $e) {
+            if (! TaskSla::isMissingSchema($e)) {
+                throw $e;
+            }
+            $custom = null;
+        }
+        if ($custom !== null) {
+            return (string) $custom;
+        }
 
-        return $custom !== null ? (string) $custom : null;
+        foreach (app(TaskSla::class)->labelsFor($sid) as $key => $label) {
+            if ($label !== $key && mb_strtolower($label) === mb_strtolower($value)) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Domain\Reports;
 
 use App\Domain\Reports\TaskManagement\TaskManagementReportModules;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use App\Support\SubjectAuthority;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -120,13 +121,42 @@ final class ReportQueryExecutionService
     private function cacheKey(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): string
     {
         return sprintf(
-            'report_builder:%d:%s:%s:%s%s',
+            'report_builder:%d:%s:%s:%s%s%s',
             $subInstituteId,
             $reportType,
             $primaryModuleKey,
             md5(json_encode($definition)),
             $viewer === null ? '' : ($viewer['privileged'] ? ':viewer-all' : ':viewer-' . $viewer['viewer']),
+            $this->wordsSalt($primaryModuleKey, $definition, $subInstituteId),
         );
+    }
+
+    /**
+     * A result that names a task priority carries the organisation's own word for it, so the words are part of the cache key: a renamed priority shows at once and is never served from a result
+     * made before. Nothing is added for any other module, and nothing when the organisation has renamed nothing (the key is exactly what it was).
+     */
+    private function wordsSalt(string $primaryModuleKey, array $definition, int $subInstituteId): string
+    {
+        if ($primaryModuleKey !== 'task_management.tasks' && ! in_array('task_management.tasks', (array) ($definition['secondary_modules'] ?? []), true)) {
+            return '';
+        }
+
+        $renamed = array_filter(app(TaskSla::class)->labelsFor($subInstituteId), static fn (string $label, string $key): bool => $label !== $key, ARRAY_FILTER_USE_BOTH);
+
+        return $renamed === [] ? '' : ':words-' . substr(md5((string) json_encode($renamed)), 0, 8);
+    }
+
+    /**
+     * What a person reads for a stored value of a field. A task priority ("Urgent") is printed as the organisation's own word for it ("P1"); every other field, and a null, is the value itself.
+     * Only what is PRINTED goes through here: the filters, the sort and the grouping compare the stored word.
+     */
+    private function worded(?ReportFieldDefinition $field, mixed $value, int $subInstituteId): mixed
+    {
+        if ($field === null || $field->words !== ReportFieldDefinition::TASK_PRIORITY || $value === null || $value === '') {
+            return $value;
+        }
+
+        return app(TaskSla::class)->labelFor($subInstituteId, (string) $value);
     }
 
     private function runUncached(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): array
@@ -328,6 +358,12 @@ final class ReportQueryExecutionService
         $operator = $condition['operator'] ?? 'equals';
         $value = $condition['value'] ?? null;
 
+        // A word typed for a task priority may be the organisation's own ("P1") or the stored one ("Urgent"): the comparison is always on the stored word.
+        if ($field->words === ReportFieldDefinition::TASK_PRIORITY && in_array($operator, ['equals', 'not_equals', 'in', 'not_in'], true)) {
+            $stored = static fn (mixed $v): mixed => is_string($v) ? (app(TaskSla::class)->keyForWord($subInstituteId, $v) ?? $v) : $v;
+            $value = is_array($value) ? array_map($stored, $value) : $stored($value);
+        }
+
         match ($operator) {
             'contains' => $query->where($column, 'LIKE', '%' . $value . '%', $boolean),
             'starts_with' => $query->where($column, 'LIKE', $value . '%', $boolean),
@@ -396,9 +432,14 @@ final class ReportQueryExecutionService
             $select[] = DB::raw($primary->colorByUserColumn . ' as __color_user_id');
         }
 
+        $worded = [];   // the columns whose stored value is printed as the organisation's own word (a task priority)
+
         foreach ($realColumns as $col) {
             $field = $this->requireField($col['module'], $col['field'], $subInstituteId);
             $select[] = DB::raw($field->column . ' as `' . $col['module'] . '.' . $col['field'] . '`');
+            if ($field->words !== null) {
+                $worded[$col['module'] . '.' . $col['field']] = $field;
+            }
         }
 
         $sortColumns = $definition['sort_columns'] ?? [];
@@ -444,6 +485,16 @@ final class ReportQueryExecutionService
             ->get()
             ->map(fn ($row) => (array) $row)
             ->all();
+
+        // The query above filtered, sorted and counted on the stored word; only what is shown is the organisation's own word for it.
+        if ($worded !== []) {
+            foreach ($rows as &$row) {
+                foreach ($worded as $key => $field) {
+                    $row[$key] = $this->worded($field, $row[$key] ?? null, $subInstituteId);
+                }
+            }
+            unset($row);
+        }
 
         if ($customColumns !== [] && $rows !== []) {
             $recordIds = array_column($rows, '__primary_id');
@@ -543,12 +594,13 @@ final class ReportQueryExecutionService
 
         $rows = $query->select($select)->groupBy($groupByRaw)->limit(self::MAX_GROUPS)->get();
 
-        $groups = $rows->map(function ($row) use ($groupFields) {
+        $groups = $rows->map(function ($row) use ($groupFields, $subInstituteId) {
             $arr = (array) $row;
             $labelParts = [];
 
             foreach ($groupFields as $i => $field) {
-                $labelParts[] = (string) ($arr["g{$i}"] ?? '—');
+                // grouped on the stored word, shown as the organisation's own word for it (the drill-down turns it back: ReportController::drilldown)
+                $labelParts[] = (string) ($this->worded($field, $arr["g{$i}"] ?? null, $subInstituteId) ?? '—');
             }
 
             return array_merge(['label' => implode(' / ', $labelParts), 'count' => (int) $arr['__count']], array_diff_key($arr, array_flip(array_merge(array_map(fn ($i) => "g{$i}", array_keys($groupFields)), ['__count']))));
@@ -585,8 +637,8 @@ final class ReportQueryExecutionService
         $cells = [];
 
         foreach ($rows as $row) {
-            $r = (string) ($row->row_dim ?? '—');
-            $c = (string) ($row->col_dim ?? '—');
+            $r = (string) ($this->worded($rowField, $row->row_dim ?? null, $subInstituteId) ?? '—');
+            $c = (string) ($this->worded($colField, $row->col_dim ?? null, $subInstituteId) ?? '—');
 
             if (!in_array($r, $rowLabels, true)) {
                 $rowLabels[] = $r;
@@ -647,7 +699,7 @@ final class ReportQueryExecutionService
 
         $rows = $query->select($select)->groupBy(DB::raw($groupField->column))->limit(self::MAX_GROUPS)->get();
 
-        $labels = $rows->map(fn ($r) => (string) ($r->label ?? '—'))->all();
+        $labels = $rows->map(fn ($r) => (string) ($this->worded($groupField, $r->label ?? null, $subInstituteId) ?? '—'))->all();
         $series = [];
 
         foreach ($dataFields as $i => $spec) {

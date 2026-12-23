@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\ResolvesTaskDuty;
 use App\Http\Requests\TaskManagement\BulkTaskImportRequest;
 use App\Models\front_desk\taskModel;
 use App\Models\user\tbluserModel;
+use App\Services\TaskManagement\TaskSla;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -171,7 +172,7 @@ class BulkTaskController extends Controller
                     }
                 }
 
-                $task_type = $this->normalizeTaskType($this->getTaskFieldValue($taskValue, [
+                $task_type = $this->normalizeTaskType((int) $sub_institute_id, $this->getTaskFieldValue($taskValue, [
                     'task_type',
                     'task_priority',
                 ], 'Medium'));
@@ -279,7 +280,9 @@ class BulkTaskController extends Controller
                 $calendarStatus = trim((string) $this->getTaskFieldValue($taskValue, ['calendar_status'], ''));
                 $taskStatus = $this->mapTaskStatus($calendarStatus);
 
-                $dates = $this->getDatesWithoutSundays($task_type, $task_date, $repeat_days, $repeat_until);
+                // The walk is the same for every priority. It used to be asked of a word that could only be High, Medium or Low, and a row now keeps Urgent or one of the organisation's own
+                // priorities, which must step by the repeat days exactly as they did when they were turned into Medium.
+                $dates = $this->getDatesWithoutSundays(in_array($task_type, ['High', 'Medium', 'Low'], true) ? $task_type : 'Medium', $task_date, $repeat_days, $repeat_until);
 
                 /*
                  * WHICH DUTY IS THIS? The tenant-ownership check runs ONCE per
@@ -515,11 +518,14 @@ class BulkTaskController extends Controller
         return $default;
     }
 
-    private function normalizeTaskType($taskType): string
+    /**
+     * The priority of a row, as the key that is stored. A file is written with the words people read, so the key ("Urgent"), the organisation's own word for it ("P1") and the name of one of
+     * its own priorities all work, in any capitals; a word that is none of them is Medium, as it always was. Urgent used to be Medium here too (only High, Medium and Low were read), which
+     * made Urgent and every renamed word impossible to import: a fault, fixed.
+     */
+    private function normalizeTaskType(int $tenant, $taskType): string
     {
-        $taskType = ucfirst(strtolower(trim((string) $taskType)));
-
-        return in_array($taskType, ['High', 'Medium', 'Low'], true) ? $taskType : 'Medium';
+        return app(TaskSla::class)->keyForWord($tenant, (string) $taskType) ?? 'Medium';
     }
 
     private function parseTaskDate($value): ?string

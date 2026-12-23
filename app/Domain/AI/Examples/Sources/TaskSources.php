@@ -4,6 +4,7 @@ namespace App\Domain\AI\Examples\Sources;
 
 use App\Services\Ai\AiRequestScope;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -106,12 +107,15 @@ final class TaskSources extends SourceGroup
                 'description' => 'How many tasks carry each priority, how many are completed and how many are overdue.',
                 'arguments' => [],
                 'query' => function (AiRequestScope $scope, array $a): Builder {
+                    // The priority is read as the organisation calls it ("P1" for Urgent, Master Setup > Task priorities and deadlines): grouped and shown by that word. An organisation that
+                    // renamed nothing runs exactly the query it always ran.
+                    $priority = app(TaskSla::class)->labelSql((int) $scope->selectedInstituteId, 't.task_type', "COALESCE(t.task_type, 'Not set')");
                     $q = DB::table('task as t')
                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('t.deleted_at')
                         ->whereRaw(LinkedTaskService::notOngoingSql('t'))
-                        ->groupByRaw("COALESCE(t.task_type, 'Not set')")
-                        ->selectRaw("COALESCE(t.task_type, 'Not set') as priority")
+                        ->groupByRaw($priority)
+                        ->selectRaw($priority . ' as priority')
                         ->selectRaw('COUNT(*) as tasks')
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
                         ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
@@ -217,7 +221,10 @@ final class TaskSources extends SourceGroup
                         })
                         ->where('p.sub_institute_id', $tenant)
                         ->whereNull('p.archived_at')
-                        ->select(['p.id as project_id', 'p.code', 'p.name as project', 'p.category', 'p.status', 'p.priority', 'p.start_date', 'p.due_date'])
+                        ->select(['p.id as project_id', 'p.code', 'p.name as project', 'p.category', 'p.status'])
+                        // a project's priority is the same vocabulary as a task's: shown as the organisation calls it (an organisation that renamed nothing runs the column as it was)
+                        ->selectRaw(app(TaskSla::class)->labelSql((int) $tenant, 'p.priority') . ' as priority')
+                        ->addSelect(['p.start_date', 'p.due_date'])
                         ->selectRaw("TRIM(CONCAT(COALESCE(m.first_name, ''), ' ', COALESCE(m.last_name, ''))) as manager")
                         ->selectRaw('(SELECT COUNT(*) FROM task_management_workstreams w WHERE w.project_id = p.id) as workstreams')
                         ->selectRaw('(SELECT COUNT(*) FROM task_management_project_tasks pt WHERE pt.project_id = p.id) as tasks')
