@@ -1,0 +1,2889 @@
+diff --git a/app/Http/Controllers/Api/Mobility/Concerns/ResolvesMobilityContext.php b/app/Http/Controllers/Api/Mobility/Concerns/ResolvesMobilityContext.php
+index 04a6ebdb7..362ec2f11 100644
+--- a/app/Http/Controllers/Api/Mobility/Concerns/ResolvesMobilityContext.php
++++ b/app/Http/Controllers/Api/Mobility/Concerns/ResolvesMobilityContext.php
+@@ -5,6 +5,7 @@
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\DB;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
++use App\Support\Performance\PerformanceTeam;
+ use App\Support\SubjectAuthority;
+ 
+ trait ResolvesMobilityContext
+@@ -45,6 +46,39 @@ protected function scopeMobilityToSelf($query, array $context, string $column =
+         return true;
+     }
+ 
++    /**
++     * The team of a reporting manager or a department head (themself included), for the lists and the single records that are narrowed to it; null for everybody else, whose reach is
++     * not a team (HR, executives and auditors read the whole organisation; an ordinary employee has their own rows). 23 Dec 2026, the owner's "team nu": until that day the two
++     * line-management roles reached the whole organisation here. See App\Support\Performance\PerformanceTeam.
++     *
++     * @return array<int, int>|null
++     */
++    protected function mobilityLineManagerTeam(array $context): ?array
++    {
++        $userId = (int) ($context['user_id'] ?? 0);
++
++        return PerformanceTeam::isLineManager($userId)
++            ? PerformanceTeam::teamOf($userId, (int) ($context['sub_institute_id'] ?? 0))
++            : null;
++    }
++
++    /**
++     * The hiring side of ONE job: who holds it now and how many others applied. HR, executives and auditors have it for every job; a reporting manager or a department head only
++     * for the jobs that name them as the hiring manager; an ordinary employee for none.
++     *
++     * @param  object  $job  a job posting row or model (hiring_manager_id)
++     */
++    protected function mobilityMaySeeHiringSide(array $context, $job): bool
++    {
++        if ($this->mobilityIsOrdinaryEmployee($context)) {
++            return false;
++        }
++
++        $userId = (int) ($context['user_id'] ?? 0);
++
++        return !PerformanceTeam::isLineManager($userId) || (int) ($job->hiring_manager_id ?? 0) === $userId;
++    }
++
+     /**
+      * An ordinary employee: neither a reader of the whole organisation (HR_ELEVATED) nor a people manager (PEOPLE_MANAGERS). They get open jobs and their own applications, not a
+      * directory of colleagues and not who currently holds a job or how many others applied.
+diff --git a/app/Http/Controllers/Api/Mobility/MobilityJobController.php b/app/Http/Controllers/Api/Mobility/MobilityJobController.php
+index 6862eace2..f0da867c0 100644
+--- a/app/Http/Controllers/Api/Mobility/MobilityJobController.php
++++ b/app/Http/Controllers/Api/Mobility/MobilityJobController.php
+@@ -111,9 +111,9 @@ public function index(Request $request)
+             ->get();
+ 
+         // Top up with application counters. An ordinary employee is told neither how many others applied nor who holds the job now (found 21 Dec 2026): both are the hiring side's.
+-        $ordinary = $this->mobilityIsOrdinaryEmployee($context);
++        // A reporting manager or a department head is the hiring side of the jobs that name them as the hiring manager, and of no other (23 Dec 2026, the owner's "team nu").
+         foreach ($items as $item) {
+-            if ($ordinary) {
++            if (!$this->mobilityMaySeeHiringSide($context, $item)) {
+                 $item->makeHidden(['current_incumbent']);
+                 continue;
+             }
+@@ -270,7 +270,7 @@ public function show(Request $request, $id)
+             return $this->mobilityError('Job posting not found', 404);
+         }
+ 
+-        if ($this->mobilityIsOrdinaryEmployee($context)) {
++        if (!$this->mobilityMaySeeHiringSide($context, $job)) {
+             $job->makeHidden(['current_incumbent']);
+ 
+             return $this->mobilityResponse($job);
+diff --git a/app/Http/Controllers/Api/Mobility/MobilityOverviewController.php b/app/Http/Controllers/Api/Mobility/MobilityOverviewController.php
+index 429e534ef..8796c60cb 100644
+--- a/app/Http/Controllers/Api/Mobility/MobilityOverviewController.php
++++ b/app/Http/Controllers/Api/Mobility/MobilityOverviewController.php
+@@ -215,8 +215,13 @@ public function filters(Request $request)
+             ->orderBy('department')
+             ->get();
+ 
++        // A reporting manager or a department head is offered the people of their TEAM, not every person of the organisation (23 Dec 2026, the owner's "team nu"); HR, executives and
++        // auditors are offered everybody, as before.
++        $team = $this->mobilityLineManagerTeam($context);
++
+         $employees = DB::table('tbluser')
+             ->where('sub_institute_id', $subInstituteId)
++            ->when($team !== null, fn ($query) => $query->whereIn('id', $team))
+             ->select('id as value', DB::raw("CONCAT(first_name, ' ', last_name) as label"))
+             ->orderBy('first_name')
+             ->get();
+diff --git a/app/Http/Controllers/Api/Mobility/MobilityPromotionController.php b/app/Http/Controllers/Api/Mobility/MobilityPromotionController.php
+index ab2e8e2e3..fd6efa2ad 100644
+--- a/app/Http/Controllers/Api/Mobility/MobilityPromotionController.php
++++ b/app/Http/Controllers/Api/Mobility/MobilityPromotionController.php
+@@ -5,6 +5,7 @@
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
+ use App\Services\Events\EventRecorder;
++use App\Support\Performance\PerformanceTeam;
+ use App\Support\SubjectAuthority;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Log;
+@@ -256,6 +257,12 @@ public function readiness(Request $request, $id)
+             return $this->mobilityError('You may only view your own promotion readiness.', 403);
+         }
+ 
++        // A reporting manager or a department head reads the readiness of the people of their TEAM and of no other (23 Dec 2026, the owner's "team nu"); HR, executives and auditors
++        // read everybody's, and a person their own.
++        if (!PerformanceTeam::includes((int) ($context['user_id'] ?? 0), $sid, (int) $promo->user_id)) {
++            return $this->mobilityError('You can only open the records of the people in your team.', 403);
++        }
++
+         $jobroleId = DB::table('s_user_jobrole')
+             ->where('sub_institute_id', $sid)
+             ->whereNull('deleted_at')
+diff --git a/app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php b/app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php
+index 33d1998dc..87f791417 100644
+--- a/app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php
++++ b/app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php
+@@ -6,6 +6,7 @@
+ use Illuminate\Support\Facades\DB;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Services\Performance\RatingScale;
++use App\Support\Performance\PerformanceTeam;
+ use App\Support\SubjectAuthority;
+ use Illuminate\Validation\ValidationException;
+ 
+@@ -81,8 +82,11 @@ protected function performanceContext(Request $request)
+      *
+      * The tier is PEOPLE_MANAGERS, not HR_ELEVATED: a reporting manager rates
+      * their reports and a department head owns their department's reviews, and
+-     * excluding them would break the thing this module is for. See
+-     * SubjectAuthority::PEOPLE_MANAGERS for why that is tenant-wide today.
++     * excluding them would break the thing this module is for.
++     *
++     * A reporting manager or a department head reaches only the people of their own TEAM (the owner's decision of 23 Dec 2026, App\Support\Performance\PerformanceTeam): after the
++     * verdict says yes, a person outside the team is refused with its own sentence. The order is unchanged and carries the meaning: another organisation's id is a 404 first, so
++     * the team question is never asked of an id that is not even in the organisation.
+      *
+      * @return int|\Illuminate\Http\JsonResponse
+      */
+@@ -98,7 +102,7 @@ protected function performanceSubject(array $context, $requestedId, ?array $tier
+         );
+ 
+         if ($verdict === SubjectAuthority::OK) {
+-            return $subjectId;
++            return $this->performanceReaches($context, $subjectId) ? $subjectId : $this->performanceOutsideTeam();
+         }
+ 
+         // 404 before 403, so a cross-tenant id cannot be probed for existence.
+@@ -107,6 +111,93 @@ protected function performanceSubject(array $context, $requestedId, ?array $tier
+             : $this->performanceError('You may only access your own performance records.', 403);
+     }
+ 
++    /** What a reporting manager or a department head is told when the person is not in their team. */
++    protected const OUTSIDE_TEAM_MESSAGE = 'You can only open the records of the people in your team.';
++
++    protected function performanceOutsideTeam()
++    {
++        return $this->performanceError(self::OUTSIDE_TEAM_MESSAGE, 403);
++    }
++
++    /** Does the caller reach this person (a record about them, a rating of them, their name in a list)? */
++    protected function performanceReaches(array $context, $personId): bool
++    {
++        return PerformanceTeam::includes((int) ($context['user_id'] ?? 0), (int) ($context['sub_institute_id'] ?? 0), (int) $personId);
++    }
++
++    /**
++     * Does the caller reach this REVIEW? Yes for the person it is about, for the manager named on it (HR named them, and the review is theirs whoever its person is), and for whoever
++     * reaches its person (HR, executives and auditors: everybody; a reporting manager or a department head: their team). No for everybody else.
++     *
++     * @param  object  $review  a row of s_performance_reviews (user_id, manager_id)
++     */
++    protected function performanceReachesReview(array $context, $review): bool
++    {
++        $callerId = (int) ($context['user_id'] ?? 0);
++
++        if ($callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId) {
++            return true;
++        }
++
++        return $this->performanceReaches($context, (int) ($review->user_id ?? 0));
++    }
++
++    /**
++     * Narrow a LIST of rows to the people the caller reaches, for the lists a reporting manager or a department head works from: HR, executives and auditors are not narrowed; a line
++     * manager gets their team's rows (themself included) and, when `$managerColumn` names the column of the manager on the row, the rows that name them as that manager; anybody else gets
++     * their own rows, exactly as scopePerformanceToSelf() does.
++     *
++     * Not used for the lists of pay revisions, bonuses and appraisals: those a line manager has never read for anybody but themself, and what the team is paid is not something this
++     * decision gave them.
++     *
++     * @param  string       $userColumn     the owner column on the query's own table
++     * @param  string|null  $managerColumn  the column that names the row's manager, when it has one
++     * @return bool  True when the query was narrowed.
++     */
++    protected function scopePerformanceToReach($query, array $context, string $userColumn, ?string $managerColumn = null): bool
++    {
++        $team = $this->performanceLineManagerTeam($context);
++
++        if ($team === null) {
++            return $this->scopePerformanceToSelf($query, $context, $userColumn);
++        }
++
++        $this->narrowPerformanceToTeam($query, $team, (int) $context['user_id'], $userColumn, $managerColumn);
++
++        return true;
++    }
++
++    /**
++     * The team of a reporting manager or a department head (themself included), for the figures and lists that are narrowed to it; null for everybody else, whose figures are not
++     * narrowed to a team (HR, executives and auditors read the whole organisation; an ordinary employee has their own rows and nothing here).
++     *
++     * @return array<int, int>|null
++     */
++    protected function performanceLineManagerTeam(array $context): ?array
++    {
++        $callerId = (int) ($context['user_id'] ?? 0);
++
++        return PerformanceTeam::isLineManager($callerId)
++            ? PerformanceTeam::teamOf($callerId, (int) ($context['sub_institute_id'] ?? 0))
++            : null;
++    }
++
++    /**
++     * Keep of a query the rows about a team's people and, when the table has a column for it, the rows that name the caller as their manager.
++     *
++     * @param  array<int, int>  $team
++     */
++    protected function narrowPerformanceToTeam($query, array $team, int $callerId, string $userColumn, ?string $managerColumn = null): void
++    {
++        $query->where(function ($rows) use ($team, $userColumn, $managerColumn, $callerId) {
++            $rows->whereIn($userColumn, $team);
++
++            if ($managerColumn !== null) {
++                $rows->orWhere($managerColumn, $callerId);
++            }
++        });
++    }
++
+     /**
+      * Is the caller allowed to act on people other than themselves?
+      *
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceActivityController.php b/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
+index 7abf62593..8e698cf7e 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
+@@ -6,6 +6,7 @@
+ use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
+ use App\Models\Performance\PerformanceAttachment;
+ use App\Models\Performance\PerformanceNote;
++use App\Support\Performance\PerformanceTeam;
+ use App\Support\SubjectAuthority;
+ use Illuminate\Http\JsonResponse;
+ use Illuminate\Http\Request;
+@@ -48,6 +49,14 @@ class PerformanceActivityController extends Controller
+         'bonus'        => 's_performance_bonus_awards',
+     ];
+ 
++    /** log subject_type => the table of the rows about ONE person whose log entries carry only the row's id (a goal, an appraisal, a pay revision, a bonus), so a team's feed can tell whose they are. */
++    private const PERSON_ROW_TABLES = [
++        'goal'         => 's_performance_goals',
++        'appraisal'    => 's_performance_appraisals',
++        'compensation' => 's_performance_compensation_revisions',
++        'bonus'        => 's_performance_bonus_awards',
++    ];
++
+     /** The kinds of file a performance attachment may be, as the extensions they are stored under. */
+     private const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'png', 'jpg', 'txt', 'csv'];
+ 
+@@ -211,18 +220,46 @@ private function auditEntriesWithNothingLeftToShow(int $tenant, array $held): ar
+ 
+     /**
+      * AU-016 (15 Dec 2026). The feed and the audit trail were tenant-only: any signed-in employee could read every review, rating and compensation entry of
+-     * every colleague. Those who may read people's records (administrator, HR, executive, auditor, and the two line-management roles that already comment on
+-     * reviews) still see the whole organisation; anybody else sees what they did themselves and what happened on their own review (as the employee or as its
+-     * manager). The empty answer for them is therefore honest, not an error, and the screen keeps working.
++     * every colleague. Those who read the whole organisation's people records (administrator, HR, executive, auditor) still see the whole organisation; a reporting
++     * manager or a department head sees what they did themselves and what happened to their TEAM (23 Dec 2026, the owner's "team nu": until that day the two line-management
++     * roles read the whole organisation's feed); anybody else sees what they did themselves and what happened on their own review (as the employee or as its manager).
++     * The empty answer for them is therefore honest, not an error, and the screen keeps working.
++     *
++     * For a line manager "what happened to their team" is: the entries of a review of a person in their team or one that names them as its manager (the review's notes,
++     * attachments, calibration and stage moves all carry the review), and the entries about a goal, an appraisal, a pay revision or a bonus of a person in their team (many of
++     * those carry no review, only the id of the row). An entry about nobody (a cycle launched, a saved view, a bulk action) is not about their team and is not in their feed.
+      */
+     private function narrowFeedToCaller($query, array $context, $tenant): void
+     {
+-        if ($this->performanceElevated($context, SubjectAuthority::RECORD_READERS)) {
++        if ($this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+             return;
+         }
+ 
+         $me = (int) ($context['user_id'] ?? 0);
+ 
++        if (PerformanceTeam::isLineManager($me)) {
++            $team = PerformanceTeam::teamOf($me, (int) $tenant);
++
++            $query->where(function ($q) use ($me, $tenant, $team) {
++                $q->where('l.user_id', $me)
++                    ->orWhereIn('l.review_id', function ($reviews) use ($me, $tenant, $team) {
++                        $reviews->select('id')->from('s_performance_reviews')
++                            ->where('sub_institute_id', $tenant)
++                            ->where(fn ($theirs) => $theirs->whereIn('user_id', $team)->orWhere('manager_id', $me));
++                    });
++
++                foreach (self::PERSON_ROW_TABLES as $type => $table) {
++                    $q->orWhere(function ($entry) use ($type, $table, $tenant, $team) {
++                        $entry->where('l.subject_type', $type)->whereIn('l.subject_id', function ($rows) use ($table, $tenant, $team) {
++                            $rows->select('id')->from($table)->where('sub_institute_id', $tenant)->whereIn('user_id', $team);
++                        });
++                    });
++                }
++            });
++
++            return;
++        }
++
+         $query->where(function ($q) use ($me, $tenant) {
+             $q->where('l.user_id', $me)
+                 ->orWhereIn('l.review_id', function ($reviews) use ($me, $tenant) {
+@@ -387,8 +424,10 @@ private function refuseUnlessReviewIsTheirs(array $context, $review, bool $readi
+             return null;
+         }
+ 
++        // HR and administrators reach every review; a reporting manager or a department head only the reviews of the people of their TEAM (23 Dec 2026), and the manager named
++        // on a review has been let in above.
+         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
+-            return null;
++            return $this->performanceReaches($context, (int) ($review->user_id ?? 0)) ? null : $this->performanceOutsideTeam();
+         }
+ 
+         if ($reading && $this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+@@ -445,8 +484,19 @@ private function refuseUnlessAuthor(array $context, $row, string $noun)
+             return null;
+         }
+ 
++        // HR and administrators change anybody's; a reporting manager or a department head only the notes and attachments on the review of a person in their TEAM, or on a review that
++        // names them as its manager (23 Dec 2026). The row's own person is the review's person.
+         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
+-            return null;
++            if ($this->performanceReaches($context, (int) ($row->user_id ?? 0))) {
++                return null;
++            }
++
++            $namedManager = (int) DB::table('s_performance_reviews')
++                ->where('sub_institute_id', $context['sub_institute_id'])
++                ->where('id', (int) ($row->review_id ?? 0))
++                ->value('manager_id');
++
++            return $callerId > 0 && $namedManager === $callerId ? null : $this->performanceOutsideTeam();
+         }
+ 
+         return $this->performanceError('You may only change your own ' . $noun . '.', 403);
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceCycleController.php b/app/Http/Controllers/Api/Performance/PerformanceCycleController.php
+index a8d28c474..94f81d54a 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceCycleController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceCycleController.php
+@@ -53,11 +53,15 @@ public function index(Request $request)
+             ->orderByDesc('id')
+             ->get();
+ 
+-        // Participant counts for every cycle in one grouped query.
+-        $counts = DB::table('s_performance_reviews')
++        // Participant counts for every cycle in one grouped query. A reporting manager or a department head is counted their TEAM's reviews (and the ones that name them as the
++        // manager), not the organisation's (23 Dec 2026, the owner's "team nu"); the cycles themselves are the organisation's.
++        $participants = DB::table('s_performance_reviews')
+             ->where('sub_institute_id', $tenant)
+             ->whereNull('deleted_at')
+-            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0])
++            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0]);
++        $this->narrowCycleCountsForLineManager($participants, $context);
++
++        $counts = $participants
+             ->select('cycle_id', DB::raw('COUNT(*) as total'), DB::raw('SUM(stage = "completed") as completed'))
+             ->groupBy('cycle_id')
+             ->get()
+@@ -88,14 +92,34 @@ public function show(Request $request, $id)
+             return $this->performanceError('Cycle not found', 404);
+         }
+ 
+-        $total = DB::table('s_performance_reviews')
+-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->count();
+-        $completed = DB::table('s_performance_reviews')
+-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->where('stage', 'completed')->count();
++        $participants = fn () => $this->narrowCycleCountsForLineManager(
++            DB::table('s_performance_reviews')->where('cycle_id', $cycle->id)->whereNull('deleted_at'),
++            $context
++        );
++        $total = $participants()->count();
++        $completed = $participants()->where('stage', 'completed')->count();
+ 
+         return $this->performanceResponse($this->presentCycle($cycle, $total, $completed));
+     }
+ 
++    /**
++     * The participant figures of a cycle for a reporting manager or a department head are about their TEAM (and the reviews that name them as the manager); for everybody else the
++     * query is returned as it came (23 Dec 2026, the owner's "team nu").
++     *
++     * @param  \Illuminate\Database\Query\Builder  $query  a query over s_performance_reviews
++     * @return \Illuminate\Database\Query\Builder
++     */
++    private function narrowCycleCountsForLineManager($query, array $context)
++    {
++        $team = $this->performanceLineManagerTeam($context);
++
++        if ($team !== null) {
++            $this->narrowPerformanceToTeam($query, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
++        }
++
++        return $query;
++    }
++
+     /** POST /api/performance/cycles */
+     public function store(Request $request)
+     {
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceGoalController.php b/app/Http/Controllers/Api/Performance/PerformanceGoalController.php
+index b16acf14d..7994516a7 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceGoalController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceGoalController.php
+@@ -58,8 +58,9 @@ public function index(Request $request)
+ 
+         $query = $this->baseQuery($tenant, $filters, $request);
+         // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
+-        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
+-        $this->scopePerformanceToSelf($query, $context, 'g.user_id');
++        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; a reporting manager or a department head reads their TEAM's goals (23 Dec 2026,
++        // the owner's "team nu": until that day the list gave them only their own); the summary below counts from this same scoped query.
++        $this->scopePerformanceToReach($query, $context, 'g.user_id');
+         $total = (clone $query)->count('g.id');
+ 
+         $rows = $query
+@@ -122,7 +123,14 @@ public function store(Request $request)
+             'user_id_target' => 'required|integer',
+         ]);
+ 
+-        $ownerId = (int) $validated['user_id_target'];
++        // THE GOAL'S PERSON MUST BE ONE THE CALLER REACHES (23 Dec 2026, the owner's "team nu"): somebody of another organisation or who does not exist is a 404, and for a reporting
++        // manager or a department head a person outside their team is a 403 in its own words. This took `user_id_target` free-form until now, with no check of the organisation at all.
++        $owner = $this->performanceSubject($context, $validated['user_id_target']);
++        if (!is_int($owner)) {
++            return $owner;
++        }
++
++        $ownerId = $owner;
+ 
+         // THE COMPETENCY MUST BE THE CALLER'S OWN. An id is unique to the table,
+         // not to a tenant, so an unchecked value here would let one organisation
+@@ -150,6 +158,11 @@ public function store(Request $request)
+                 ->find($validated['review_id'])
+             : null;
+ 
++        // A goal is not written into the review of somebody the caller does not reach (the review's goals are read by that person and by HR).
++        if ($review && !$this->performanceReachesReview($context, $review)) {
++            return $this->performanceOutsideTeam();
++        }
++
+         $goal = PerformanceGoal::create(array_merge($validated, [
+             'sub_institute_id' => $tenant,
+             'user_id'          => $ownerId,
+@@ -195,6 +208,11 @@ public function update(Request $request, $id)
+             return $this->performanceError('Goal not found', 404);
+         }
+ 
++        // The goal of a person outside the caller's team is not theirs to change: a reporting manager or a department head reaches their team only (23 Dec 2026).
++        if (!$this->performanceReaches($context, (int) $goal->user_id)) {
++            return $this->performanceOutsideTeam();
++        }
++
+         $validated = $request->validate([
+             'title'          => 'sometimes|required|string|max:191',
+             'description'    => 'nullable|string',
+@@ -270,6 +288,11 @@ public function destroy(Request $request, $id)
+             return $this->performanceError('Goal not found', 404);
+         }
+ 
++        // The goal of a person outside the caller's team is not theirs to remove (23 Dec 2026).
++        if (!$this->performanceReaches($context, (int) $goal->user_id)) {
++            return $this->performanceOutsideTeam();
++        }
++
+         // A person who is not HR does not delete their OWN goal (C4): the routes admit every reporting manager and department head, and a manager would be removing the goal that
+         // somebody else is to rate. HR, executives and auditors keep every key.
+         if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
+@@ -402,7 +425,7 @@ private function baseQuery(int $tenant, array $filters, Request $request)
+     private function summary(int $tenant, array $filters, Request $request, array $context): array
+     {
+         $scope = $this->baseQuery($tenant, $filters, $request);
+-        $this->scopePerformanceToSelf($scope, $context, 'g.user_id');
++        $this->scopePerformanceToReach($scope, $context, 'g.user_id');
+ 
+         return [
+             'total'        => (clone $scope)->count('g.id'),
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceOverviewController.php b/app/Http/Controllers/Api/Performance/PerformanceOverviewController.php
+index 19fb35696..728d31323 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceOverviewController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceOverviewController.php
+@@ -41,6 +41,11 @@ public function index(Request $request)
+         $cycleId = $this->activePerfFilter($request->input('cycle_id'));
+         $today = now()->startOfDay();
+ 
++        // A reporting manager or a department head is told the figures of their TEAM (and of the reviews that name them as the manager), not of the organisation (23 Dec 2026, the
++        // owner's "team nu"). Everybody else's figures are the organisation's, as before. The cycles and the calibration meetings are not about people and are the organisation's for all.
++        $team = $this->performanceLineManagerTeam($context);
++        $callerId = (int) ($context['user_id'] ?? 0);
++
+         /* 1. Active Review Cycles ---------------------------------------- */
+         $activeCycles = DB::table('s_performance_cycles')
+             ->where('sub_institute_id', $tenant)
+@@ -56,17 +61,33 @@ public function index(Request $request)
+             ->count();
+ 
+         /* Shared review scope for cards 2, 3, 4, 6 ----------------------- */
+-        $reviewScope = fn () => DB::table('s_performance_reviews')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNull('deleted_at')
+-            ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
++        $reviewScope = function () use ($tenant, $cycleId, $team, $callerId) {
++            $query = DB::table('s_performance_reviews')
++                ->where('sub_institute_id', $tenant)
++                ->whereNull('deleted_at')
++                ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
++
++            if ($team !== null) {
++                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
++            }
++
++            return $query;
++        };
+ 
+         /* 2. Employees in Cycle ------------------------------------------ */
+         $employeesInCycle = (clone $reviewScope())->distinct()->count('user_id');
+ 
++        // For a line manager the coverage is measured against the people the figures are about: their team and the people of the reviews that name them as the manager (so it never
++        // reads above 100%).
++        $peopleInReach = $team === null ? null : array_values(array_unique(array_merge(
++            $team,
++            DB::table('s_performance_reviews')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->where('manager_id', $callerId)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
++        )));
++
+         $totalEmployees = DB::table('tbluser')
+             ->where('sub_institute_id', $tenant)
+             ->whereNull('deleted_at')
++            ->when($peopleInReach !== null, fn ($q) => $q->whereIn('id', $peopleInReach))
+             ->count();
+ 
+         $coveragePct = $totalEmployees > 0 ? (int) round($employeesInCycle / $totalEmployees * 100) : 0;
+@@ -113,6 +134,7 @@ public function index(Request $request)
+             ->whereNull('deleted_at')
+             ->whereIn('status', $pendingStatuses)
+             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
++            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
+             ->count();
+ 
+         $bonusPending = DB::table('s_performance_bonus_awards')
+@@ -120,6 +142,7 @@ public function index(Request $request)
+             ->whereNull('deleted_at')
+             ->whereIn('status', $pendingStatuses)
+             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
++            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
+             ->count();
+ 
+         return $this->performanceResponse([
+@@ -218,10 +241,24 @@ public function filters(Request $request)
+             'period_label' => $this->periodLabel($cycle->period_start, $cycle->period_end),
+         ])->all();
+ 
++        // A reporting manager or a department head is offered the people and the options of their TEAM (and of the reviews that name them as the manager), not of the organisation
++        // (23 Dec 2026, the owner's "team nu"); everybody else's options are the organisation's, as before.
++        $team = $this->performanceLineManagerTeam($context);
++        $callerId = (int) ($context['user_id'] ?? 0);
++        $reviewsInReach = function () use ($tenant, $team, $callerId) {
++            $query = DB::table('s_performance_reviews')
++                ->where('sub_institute_id', $tenant)
++                ->whereNull('deleted_at');
++
++            if ($team !== null) {
++                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
++            }
++
++            return $query;
++        };
++
+         // Departments that appear on reviews, resolved against the department master.
+-        $reviewDepartmentIds = DB::table('s_performance_reviews')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNull('deleted_at')
++        $reviewDepartmentIds = $reviewsInReach()
+             ->whereNotNull('department_id')
+             ->distinct()
+             ->pluck('department_id')
+@@ -242,9 +279,7 @@ public function filters(Request $request)
+             ->all();
+ 
+         // Managers named on reviews.
+-        $managerIds = DB::table('s_performance_reviews')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNull('deleted_at')
++        $managerIds = $reviewsInReach()
+             ->whereNotNull('manager_id')
+             ->distinct()
+             ->pluck('manager_id')
+@@ -261,6 +296,7 @@ public function filters(Request $request)
+         $employees = DB::table('tbluser')
+             ->where('sub_institute_id', $tenant)
+             ->whereNull('deleted_at')
++            ->when($team !== null, fn ($q) => $q->whereIn('id', $team))
+             ->orderBy('first_name')
+             ->limit(500)
+             ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id'])
+@@ -284,9 +320,7 @@ public function filters(Request $request)
+             $employees = [];
+         }
+ 
+-        $jobroles = DB::table('s_performance_reviews')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNull('deleted_at')
++        $jobroles = $reviewsInReach()
+             ->whereNotNull('jobrole')
+             ->where('jobrole', '!=', '')
+             ->distinct()
+@@ -389,6 +423,13 @@ public function teamComparison(Request $request)
+             ->where('department_id', $departmentId)
+             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+ 
++        // A reporting manager or a department head compares the people of their TEAM (and the reviews that name them as the manager) in that department, not the whole department
++        // (23 Dec 2026, the owner's "team nu"). The small-group rule below then applies to that group.
++        $team = $this->performanceLineManagerTeam($context);
++        if ($team !== null) {
++            $this->narrowPerformanceToTeam($scope, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
++        }
++
+         $rated = (clone $scope)->whereNotNull('overall_rating');
+         $ratedCount = (clone $rated)->count();
+ 
+@@ -500,11 +541,19 @@ public function timeline(Request $request)
+             return $this->performanceResponse([]);
+         }
+ 
+-        // One grouped count query for every cycle on screen, rather than N per stage.
+-        $stageCounts = DB::table('s_performance_reviews')
++        // One grouped count query for every cycle on screen, rather than N per stage. A reporting manager or a department head is counted the reviews of their TEAM (and the ones
++        // that name them as the manager), not the organisation's (23 Dec 2026, the owner's "team nu").
++        $stageQuery = DB::table('s_performance_reviews')
+             ->where('sub_institute_id', $tenant)
+             ->whereNull('deleted_at')
+-            ->whereIn('cycle_id', $cycles->pluck('id')->all())
++            ->whereIn('cycle_id', $cycles->pluck('id')->all());
++
++        $team = $this->performanceLineManagerTeam($context);
++        if ($team !== null) {
++            $this->narrowPerformanceToTeam($stageQuery, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
++        }
++
++        $stageCounts = $stageQuery
+             ->select('cycle_id', 'stage', DB::raw('COUNT(*) as total'))
+             ->groupBy('cycle_id', 'stage')
+             ->get()
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceReviewController.php b/app/Http/Controllers/Api/Performance/PerformanceReviewController.php
+index 0055f08f2..5b0445dad 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceReviewController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceReviewController.php
+@@ -92,8 +92,12 @@ public function index(Request $request)
+          * therefore zero rows - silently, because that filter is what the
+          * frontend's own "mine" tab sends from localStorage and a stale value
+          * there must not lock anybody out.
++         *
++         * A reporting manager or a department head reads their TEAM's reviews and
++         * the reviews that name them as the manager (23 Dec 2026, the owner's
++         * "team nu"); until that day the list gave them only their own.
+          */
+-        $this->scopePerformanceToSelf($query, $context, 'r.user_id');
++        $this->scopePerformanceToReach($query, $context, 'r.user_id', 'r.manager_id');
+ 
+         $total = (clone $query)->count('r.id');
+ 
+@@ -148,10 +152,10 @@ public function board(Request $request)
+         $filters = $this->performanceFilters($request);
+         $limit = min(200, max(10, (int) ($request->input('column_limit') ?: 50)));
+ 
+-        // Same self-scope as index(), applied to both of the board's queries so
++        // Same scope as index(), applied to both of the board's queries so
+         // the column counts cannot disagree with the cards under them.
+         $scoped = function ($query) use ($context) {
+-            $this->scopePerformanceToSelf($query, $context, 'r.user_id');
++            $this->scopePerformanceToReach($query, $context, 'r.user_id', 'r.manager_id');
+ 
+             return $query;
+         };
+@@ -217,7 +221,10 @@ public function show(Request $request, $id)
+          * it is completed, see presentRowFor()).
+          */
+         if ($this->reviewFieldsOfCaller($context, $row) === []) {
+-            return $this->performanceError('You may only view your own review.', 403);
++            // a reporting manager or a department head is refused for one reason only: the person is not in their team (and they are not the manager named on the review)
++            return $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)
++                ? $this->performanceOutsideTeam()
++                : $this->performanceError('You may only view your own review.', 403);
+         }
+ 
+         // The two things the Employee's self-review screen reads on a row (the points of the cycle, and whether the caller may write their self-review now).
+@@ -653,8 +660,11 @@ private function reviewExplanationUserPrompt(array $review, array $gap, ?array $
+      *    is set on 17 of 235 reviews on the app database and 15 of 121 on
+      *    live, so this path is real but thin, and it degrades to the tier
+      *    below when the column is null.
+-     * 3. PEOPLE_MANAGERS - HR, admin, executives, auditors, and managers by
+-     *    role. Writes the manager and calibration fields.
++     * 3. PEOPLE_MANAGERS - HR and administrators, and the two line-management
++     *    roles (reporting manager, department head) FOR THEIR TEAM ONLY (the
++     *    owner's decision of 23 Dec 2026, App\Support\Performance\PerformanceTeam):
++     *    a line manager has this path on the review of a person they reach, and
++     *    on nobody else's. Writes the manager and calibration fields.
+      *
+      * `due_date` and `manager_id` are HR_ELEVATED only, deliberately narrower
+      * than the rest. Reassigning a review's manager is already an HR act via
+@@ -675,7 +685,8 @@ private function reviewFieldsOfCaller(array $context, $review): array
+ 
+         $isSubject    = $callerId > 0 && (int) $review->user_id === $callerId;
+         $isRowManager = $callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId;
+-        $isManager    = $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS);
++        // a reporting manager or a department head is a people manager of the review of a person in their TEAM only (HR and administrators reach everybody)
++        $isManager    = $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS) && $this->performanceReaches($context, (int) $review->user_id);
+         $isHr         = $this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+ 
+         $fields = [];
+@@ -790,6 +801,11 @@ public function update(Request $request, $id)
+                 ]);
+             }
+ 
++            // A reporting manager or a department head is refused for one reason only: the person is not in their team (and they are not the manager named on the review).
++            if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
++                return $this->performanceOutsideTeam();
++            }
++
+             // Not the subject, not the row's manager, not elevated. Nothing on
+             // this review is theirs to change.
+             return $this->performanceError('You may not change this review.', 403);
+@@ -893,6 +909,11 @@ public function advance(Request $request, $id)
+             return $this->performanceError('You may not move your own review along.', 403);
+         }
+ 
++        // A reporting manager moves on the reviews of their TEAM and the ones that name them as the manager, and no other (23 Dec 2026; HR and administrators reach everybody).
++        if (!$this->performanceReachesReview($context, $review)) {
++            return $this->performanceOutsideTeam();
++        }
++
+         // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
+         $scale = $this->ratingScaleOf($review->cycle_id !== null ? (int) $review->cycle_id : null);
+ 
+@@ -1091,6 +1112,11 @@ public function sendReminder(Request $request, $id)
+             return $this->performanceError('Review not found', 404);
+         }
+ 
++        // The route admits every reporting manager and department head; the review must be one of their team's or one that names them as its manager (23 Dec 2026).
++        if (!$this->performanceReachesReview($context, $review)) {
++            return $this->performanceOutsideTeam();
++        }
++
+         $review->last_reminder_at = now();
+         $review->updated_by = $context['user_id'];
+         $review->save();
+diff --git a/app/Support/Performance/PerformanceTeam.php b/app/Support/Performance/PerformanceTeam.php
+new file mode 100644
+index 000000000..92ec8413b
+--- /dev/null
++++ b/app/Support/Performance/PerformanceTeam.php
+@@ -0,0 +1,269 @@
++<?php
++
++namespace App\Support\Performance;
++
++use App\Support\ColumnExists;
++use App\Support\RoleKey;
++use App\Support\SubjectAuthority;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * WHO A PERSON REACHES - the team of a reporting manager or a department head (the owner's decision of 23 Dec 2026: "a manager sees only their own team", "team nu").
++ *
++ * Until that day SubjectAuthority::PEOPLE_MANAGERS was by ROLE and organisation-wide: a reporting manager or a department head could open, rate and comment on anybody's review in the
++ * organisation. This class is the enforcement version of "my team" (App\Support\Competency\TeamScope is a VIEW filter for the Dashboard's "My direct reports" and stays as it is: direct
++ * reports only, active people only, grants nothing).
++ *
++ * ── THE ANSWER ──────────────────────────────────────────────────────────────
++ *
++ * reach() answers for any caller and organisation:
++ *
++ *   null              everybody of the organisation. For everybody in SubjectAuthority::HR_ELEVATED (administrator, hr_manager, hr_executive, executive, auditor): nothing changes for them.
++ *   a list of ids     for a reporting manager or a department head: their TEAM (below), the caller always in it.
++ *   [the caller]      for anybody else (an ordinary employee, a recruiter, a role that does not resolve): themself only, as before.
++ *   []                for a caller that cannot be named (id 0 or less) or who is not a person of this organisation: nobody.
++ *
++ * THE TEAM of a reporting manager or a department head, in one organisation:
++ *   1. the caller themself;
++ *   2. everybody BELOW the caller in the reporting line: `tbluser.reporting_manager_id` followed downwards (direct reports, their reports, and so on), at most MAX_DEPTH levels;
++ *   3. for each department the caller HEADS (`hrms_departments.head_user_id`, same organisation, not deleted) every person whose `department_id` is that department or one of its
++ *      sub-departments (`hrms_departments.parent_id` followed downwards, at most MAX_DEPTH levels below the headed department, deleted ones left out with everything under them).
++ * People of ANY status are in the team (a leaver's old review stays with their old manager). A manager's own manager, peers and the people of other organisations are never in it, and a
++ * manager with no reports who heads nothing has a team of one: themself. That is the owner's rule, and nothing here invents a fallback (no "department of the caller", no "everybody").
++ *
++ * ── WHAT IT WILL NOT BE FOOLED BY ───────────────────────────────────────────
++ *
++ * A reporting line and a department tree are graphs and nothing in the database stops them looping (A reports to B reports to A; a department that is its own parent; a person who names
++ * themself). Both walks keep a visited set and stop at MAX_DEPTH, so a loop ends and a person is counted once. `reporting_manager_id` and `parent_id` of 0 or NULL mean "none": the walks
++ * only ever ask for the ids of people and departments already found (always positive), so a 0 or a NULL can never match.
++ *
++ * ── THE COST ────────────────────────────────────────────────────────────────
++ *
++ * The live host is MariaDB 10.1: no recursive CTE, no JSON, no window functions. The walks are breadth-first IN PHP, one `whereIn` per level (in chunks of CHUNK ids), so the number of
++ * queries follows the DEPTH of the line and of the tree and never the number of people: at most 2 for the role, 1 per level of the reporting line, a few for the departments (the
++ * check that the head column exists, the departments the caller heads, the people in them) and 1 per level of the tree. Nothing is remembered between calls: a test, a
++ * long-running worker and a request that changed a reporting line a moment ago all see the database as it is (RoleKey keeps its own cache of profiles; that is the only one).
++ *
++ * The organisation of a RECORD is never decided here: it comes from the table it was read from, and verdict() settles "another organisation" with a 404 before any question of reach, so
++ * reach() answers "which of this organisation's people", and null is "all of this organisation's". The only check is of the CALLER: a person is of one organisation and reaches nobody in another.
++ */
++final class PerformanceTeam
++{
++    /** How many levels below the caller the reporting line, and how many levels of sub-departments below a headed department, are followed. */
++    public const MAX_DEPTH = 12;
++
++    /** The two line-management roles: the only ones whose reach is a team. */
++    public const LINE_MANAGER_ROLES = ['reporting_manager', 'department_head'];
++
++    /** Ids per `whereIn`, so a wide level never builds a statement the engine refuses (sqlite allows 999 variables in older builds). */
++    private const CHUNK = 500;
++
++    /**
++     * Whom does this caller reach in this organisation?
++     *
++     * @return array<int, int>|null  null for everybody of the organisation; otherwise the user ids, ascending, the caller included (empty for a caller that cannot be named)
++     */
++    public static function reach(int $callerId, int $tenantId): ?array
++    {
++        $caller = self::callerOf($callerId, $tenantId);
++
++        if ($caller === null) {
++            return [];
++        }
++
++        $role = RoleKey::forProfileId($caller->user_profile_id ? (int) $caller->user_profile_id : null);
++
++        if (SubjectAuthority::roleSatisfies($role, SubjectAuthority::HR_ELEVATED)) {
++            return null;
++        }
++
++        if (!SubjectAuthority::roleSatisfies($role, self::LINE_MANAGER_ROLES)) {
++            return [$callerId];
++        }
++
++        return self::walk($callerId, $tenantId);
++    }
++
++    /** Is this person one the caller reaches? A person always reaches themself; nobody reaches "person 0". */
++    public static function includes(int $callerId, int $tenantId, int $personId): bool
++    {
++        if ($callerId <= 0 || $personId <= 0) {
++            return false;
++        }
++
++        if ($personId === $callerId) {
++            return true;
++        }
++
++        $reach = self::reach($callerId, $tenantId);
++
++        return $reach === null || in_array($personId, $reach, true);
++    }
++
++    /**
++     * Is this caller one of the two line-management roles, and so one whose reach is a team? (HR_ELEVATED comes first: a role is one thing, but a tier list could one day name both.)
++     */
++    public static function isLineManager(int $callerId): bool
++    {
++        if ($callerId <= 0) {
++            return false;
++        }
++
++        $role = RoleKey::forUserId($callerId);
++
++        return !SubjectAuthority::roleSatisfies($role, SubjectAuthority::HR_ELEVATED)
++            && SubjectAuthority::roleSatisfies($role, self::LINE_MANAGER_ROLES);
++    }
++
++    /**
++     * The team of one person: themself, everybody below them in the reporting line and everybody in the departments they head.
++     *
++     * @return array<int, int>  user ids, ascending
++     */
++    public static function teamOf(int $managerId, int $tenantId): array
++    {
++        // a manager of ANOTHER organisation (or nobody) has no team here
++        if (self::callerOf($managerId, $tenantId) === null) {
++            return [];
++        }
++
++        return self::walk($managerId, $tenantId);
++    }
++
++    /** The caller's row, when it is a person of this organisation: a person is of ONE organisation and reaches nobody in another. */
++    private static function callerOf(int $callerId, int $tenantId): ?object
++    {
++        if ($callerId <= 0) {
++            return null;
++        }
++
++        $caller = DB::table('tbluser')->where('id', $callerId)->first(['user_profile_id', 'sub_institute_id']);
++
++        return $caller !== null && (int) $caller->sub_institute_id === $tenantId ? $caller : null;
++    }
++
++    /**
++     * The walks of teamOf(): the manager, everybody below them in the reporting line and everybody in the departments they head.
++     *
++     * @return array<int, int>  user ids, ascending
++     */
++    private static function walk(int $managerId, int $tenantId): array
++    {
++        $team = [$managerId => true];
++
++        foreach (self::belowInReportingLine($managerId, $tenantId) as $id) {
++            $team[$id] = true;
++        }
++
++        foreach (self::inHeadedDepartments($managerId, $tenantId) as $id) {
++            $team[$id] = true;
++        }
++
++        $ids = array_keys($team);
++        sort($ids);
++
++        return $ids;
++    }
++
++    /**
++     * Everybody below the manager in the reporting line, one query per level.
++     *
++     * @return array<int, int>
++     */
++    private static function belowInReportingLine(int $managerId, int $tenantId): array
++    {
++        $seen = [$managerId => true];
++        $found = [];
++        $frontier = [$managerId];
++
++        for ($level = 1; $level <= self::MAX_DEPTH && $frontier !== []; $level++) {
++            $next = [];
++
++            foreach (array_chunk($frontier, self::CHUNK) as $chunk) {
++                $ids = DB::table('tbluser')
++                    ->where('sub_institute_id', $tenantId)
++                    ->whereIn('reporting_manager_id', $chunk)
++                    ->pluck('id');
++
++                foreach ($ids as $id) {
++                    $id = (int) $id;
++
++                    if ($id > 0 && !isset($seen[$id])) {
++                        $seen[$id] = true;
++                        $found[] = $id;
++                        $next[] = $id;
++                    }
++                }
++            }
++
++            $frontier = $next;
++        }
++
++        return $found;
++    }
++
++    /**
++     * Everybody whose department is one the manager heads or one below it, in three steps: the departments they head, the sub-departments below those (one query per level), the people.
++     *
++     * A host whose department table has no head column yet (the migration of 7 Aug 2026 not run) has nobody who heads a department: the answer is "no department", the narrower one.
++     *
++     * @return array<int, int>
++     */
++    private static function inHeadedDepartments(int $managerId, int $tenantId): array
++    {
++        if (!ColumnExists::has('hrms_departments', 'head_user_id')) {
++            return [];
++        }
++
++        $headed = DB::table('hrms_departments')
++            ->where('sub_institute_id', $tenantId)
++            ->whereNull('deleted_at')
++            ->where('head_user_id', $managerId)
++            ->pluck('id')
++            ->map(fn ($id) => (int) $id)
++            ->filter(fn (int $id) => $id > 0)
++            ->all();
++
++        if ($headed === []) {
++            return [];
++        }
++
++        $departments = array_fill_keys($headed, true);
++        $frontier = $headed;
++
++        if (ColumnExists::has('hrms_departments', 'parent_id')) {
++            for ($level = 1; $level <= self::MAX_DEPTH && $frontier !== []; $level++) {
++                $next = [];
++
++                foreach (array_chunk($frontier, self::CHUNK) as $chunk) {
++                    $ids = DB::table('hrms_departments')
++                        ->where('sub_institute_id', $tenantId)
++                        ->whereNull('deleted_at')
++                        ->whereIn('parent_id', $chunk)
++                        ->pluck('id');
++
++                    foreach ($ids as $id) {
++                        $id = (int) $id;
++
++                        if ($id > 0 && !isset($departments[$id])) {
++                            $departments[$id] = true;
++                            $next[] = $id;
++                        }
++                    }
++                }
++
++                $frontier = $next;
++            }
++        }
++
++        $people = [];
++
++        foreach (array_chunk(array_keys($departments), self::CHUNK) as $chunk) {
++            foreach (DB::table('tbluser')->where('sub_institute_id', $tenantId)->whereIn('department_id', $chunk)->pluck('id') as $id) {
++                $people[] = (int) $id;
++            }
++        }
++
++        return $people;
++    }
++}
+diff --git a/app/Support/SubjectAuthority.php b/app/Support/SubjectAuthority.php
+index e798dd762..c3a9827a8 100644
+--- a/app/Support/SubjectAuthority.php
++++ b/app/Support/SubjectAuthority.php
+@@ -120,6 +120,15 @@ final class SubjectAuthority
+      * nothing-at-all that was enforced before. It narrows to real team scope the
+      * day the owner decides reporting lines are reliable enough to enforce, with
+      * no call-site changes.
++     *
++     * UPDATE 23 Dec 2026: the owner decided ("team nu"): a reporting manager or a
++     * department head reaches only the people of their own team. The tier itself is
++     * unchanged, and the "no call-site changes" above turned out to be wrong: a tier
++     * is a list of ROLES and cannot say whose records, so every place that acts on
++     * ONE PERSON now also asks App\Support\Performance\PerformanceTeam (the
++     * Performance centre and the people lists of Internal Mobility do). Still
++     * tenant-wide by this tier, until their own slices: Competency, Documents, the
++     * Audit viewer and Task Management.
+      */
+     public const PEOPLE_MANAGERS = [
+         // SPREAD, not restated: the tier cannot fall out of step with the one
+diff --git a/tests/Feature/Fields/FieldPerformanceGoalTest.php b/tests/Feature/Fields/FieldPerformanceGoalTest.php
+index a7b8d33e6..cdf3db50b 100644
+--- a/tests/Feature/Fields/FieldPerformanceGoalTest.php
++++ b/tests/Feature/Fields/FieldPerformanceGoalTest.php
+@@ -23,6 +23,7 @@ protected function setUp(): void
+         }
+         Schema::table('tbluser', function ($table): void {
+             $table->unsignedBigInteger('department_id')->nullable();
++            $table->unsignedBigInteger('reporting_manager_id')->nullable();   // the team of a reporting manager is read from it (23 Dec 2026)
+             $table->string('employee_no')->nullable();
+         });
+         Schema::create('hrms_departments', function ($table): void {
+@@ -139,6 +140,8 @@ public function test_a_person_without_the_hosts_role_is_refused_exactly_as_the_h
+ 
+         // a reporting manager is inside it: the host lets them write a goal, and so do the answers
+         $manager = $this->person('reporting_manager', [], self::A);
++        // the owner is in the manager's team: since 23 Dec 2026 a reporting manager writes the goals of their own team only
++        DB::table('tbluser')->where('id', $owner)->update(['reporting_manager_id' => $manager['id']]);
+         $newId = (int) $this->postJson('/api/performance/goals', ['title' => 'Team goal', 'user_id_target' => $owner, 'custom_fields' => [(string) $field => 'From the manager']], $manager['h'])->assertCreated()->json('data.id');
+         $this->assertSame('From the manager', $this->storedAnswer($newId, $field));
+         $this->putJson("/api/performance/goals/{$newId}", ['title' => 'Team goal v2', 'custom_fields' => [(string) $field => 'From the manager again']], $manager['h'])->assertOk();
+diff --git a/tests/Feature/Performance/EmployeeNoDirectoryTest.php b/tests/Feature/Performance/EmployeeNoDirectoryTest.php
+index 6ceb3ca74..bb4512800 100644
+--- a/tests/Feature/Performance/EmployeeNoDirectoryTest.php
++++ b/tests/Feature/Performance/EmployeeNoDirectoryTest.php
+@@ -155,12 +155,18 @@ public function test_an_employee_gets_the_performance_options_but_not_the_people
+         $this->assertNotEmpty($body['data']['stages'], 'the option lists the screen does need are still there');
+     }
+ 
+-    public function test_hr_and_a_manager_still_get_the_people_to_pick_from(): void
++    public function test_hr_still_gets_the_people_to_pick_from_and_a_manager_the_people_of_their_team(): void
+     {
+-        foreach ([$this->hr, $this->manager] as $caller) {
+-            [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $caller);
+-            $this->assertGreaterThanOrEqual(4, count($body['data']['employees']), 'caller ' . $caller . ' keeps the employee picker');
+-        }
++        // since 23 Dec 2026 a reporting manager is offered the people of their own team (here Asha and Ravi report to her), not every person of the organisation; HR is offered everybody
++        DB::table('tbluser')->whereIn('id', [$this->asha, $this->ravi])->update(['reporting_manager_id' => $this->manager]);
++
++        [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $this->hr);
++        $this->assertGreaterThanOrEqual(4, count($body['data']['employees']), 'HR keeps the employee picker');
++
++        [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $this->manager);
++        $picked = array_map('intval', array_column($body['data']['employees'], 'value'));
++        sort($picked);
++        $this->assertSame([$this->asha, $this->ravi, $this->manager], $picked, 'the manager is offered herself and her two reports, and not HR');
+     }
+ 
+     /* ------------------------------------------------------------------ own unfinished review */
+diff --git a/tests/Feature/Performance/ManagerCannotRateOwnReviewTest.php b/tests/Feature/Performance/ManagerCannotRateOwnReviewTest.php
+index 3c775058a..8926f9d30 100644
+--- a/tests/Feature/Performance/ManagerCannotRateOwnReviewTest.php
++++ b/tests/Feature/Performance/ManagerCannotRateOwnReviewTest.php
+@@ -84,6 +84,8 @@ public function test_a_manager_still_rates_the_people_they_manage(): void
+     public function test_a_manager_who_is_only_a_peoples_manager_by_role_still_rates_a_report(): void
+     {
+         $id = $this->review($this->asha, 'manager_review');
++        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha is in Dhruv's team
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
+ 
+         [$status] = $this->update($this->dhruv, $id, ['potential_rating' => 3.0]);
+ 
+diff --git a/tests/Feature/Performance/MobilityPromotionReadinessAccessTest.php b/tests/Feature/Performance/MobilityPromotionReadinessAccessTest.php
+index 8c3a85f18..ad4f1c323 100644
+--- a/tests/Feature/Performance/MobilityPromotionReadinessAccessTest.php
++++ b/tests/Feature/Performance/MobilityPromotionReadinessAccessTest.php
+@@ -40,6 +40,10 @@ protected function setUp(): void
+             $t->boolean('is_mandatory')->default(false);
+         });
+ 
++        // Ravi reports to Meera and Meera to Dhruv, so both line managers have Ravi in their team (23 Dec 2026: they read the readiness of their team; TeamScopeMobilityTest says what happens outside it)
++        DB::table('tbluser')->where('id', $this->ravi)->update(['reporting_manager_id' => $this->meera]);
++        DB::table('tbluser')->where('id', $this->meera)->update(['reporting_manager_id' => $this->dhruv]);
++
+         $this->ravisPromotion = $this->promotion($this->ravi, self::ORG);
+         $this->ashasPromotion = $this->promotion($this->asha, self::ORG);
+     }
+@@ -76,7 +80,7 @@ public function test_the_person_a_promotion_is_for_reads_their_own_readiness():
+         $this->assertSame($this->ashasPromotion, $body['data']['promotion_id']);
+     }
+ 
+-    public function test_hr_auditors_and_the_line_management_roles_read_anybodys_readiness(): void
++    public function test_hr_auditors_and_the_line_management_roles_read_the_readiness_of_the_people_they_reach(): void
+     {
+         foreach (['HR' => $this->hema, 'an auditor' => $this->arun, 'a reporting manager' => $this->meera, 'a department head' => $this->dhruv] as $who => $caller) {
+             [$status, $body] = $this->readiness($caller, $this->ravisPromotion);
+diff --git a/tests/Feature/Performance/OwnGoalManagerSideTest.php b/tests/Feature/Performance/OwnGoalManagerSideTest.php
+index 1f895cf21..e3d9a371f 100644
+--- a/tests/Feature/Performance/OwnGoalManagerSideTest.php
++++ b/tests/Feature/Performance/OwnGoalManagerSideTest.php
+@@ -158,6 +158,8 @@ public function test_the_owners_own_fields_are_saved_without_a_word_about_ignore
+ 
+     public function test_a_manager_still_rates_the_goal_of_somebody_else(): void
+     {
++        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha and Dhruv are in Meera's team
++        DB::table('tbluser')->whereIn('id', [$this->asha, $this->dhruv])->update(['reporting_manager_id' => $this->meera]);
+         $ashas = $this->goal($this->asha);
+         $dhruvs = $this->goal($this->dhruv);
+ 
+@@ -218,6 +220,8 @@ public function test_a_manager_cannot_delete_their_own_goal(string $who): void
+ 
+     public function test_a_manager_still_deletes_the_goal_of_somebody_else(): void
+     {
++        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha is in Dhruv's team
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
+         $id = $this->goal($this->asha);
+ 
+         [$status, $body] = $this->destroy($this->dhruv, $id);
+diff --git a/tests/Feature/Performance/OwnReviewMaskEveryPathTest.php b/tests/Feature/Performance/OwnReviewMaskEveryPathTest.php
+index 41407021d..1cd5b5947 100644
+--- a/tests/Feature/Performance/OwnReviewMaskEveryPathTest.php
++++ b/tests/Feature/Performance/OwnReviewMaskEveryPathTest.php
+@@ -143,7 +143,8 @@ public function test_the_audit_trail_and_the_feed_carry_no_value_the_review_hold
+             $this->assertStringNotContainsString('NEW-COMMENT-HIDDEN', (string) json_encode($payload));
+         }
+ 
+-        // HR, and a department head reading the feed of their organisation, read the same entry with every value: the rule is for the person the review is about
++        // HR, and a department head whose team Asha is in, read the same entry with every value: the rule is for the person the review is about
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
+         foreach ([$this->hema, $this->dhruv] as $reader) {
+             [, $full] = $this->asPerson($reader, PerformanceActivityController::class, 'index', 'GET', ['review_id' => $id, 'tab' => 'audit']);
+             $this->assertCount(1, $full['data'], 'caller ' . $reader);
+diff --git a/tests/Feature/Performance/OwnReviewNotesAndAttachmentsTest.php b/tests/Feature/Performance/OwnReviewNotesAndAttachmentsTest.php
+index d9a393972..9db183d77 100644
+--- a/tests/Feature/Performance/OwnReviewNotesAndAttachmentsTest.php
++++ b/tests/Feature/Performance/OwnReviewNotesAndAttachmentsTest.php
+@@ -85,9 +85,10 @@ public function test_the_person_a_review_is_about_reads_the_notes_written_for_ev
+     public function test_the_manager_of_the_row_and_the_people_managers_read_the_notes_for_everybody_and_for_managers(): void
+     {
+         $this->notesOnAshasReview();
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
+ 
+         $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->meera), 'the manager named on the review');
+-        $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->dhruv), 'a department head, who may open any review of the organisation');
++        $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->dhruv), 'a department head, whose team Asha is in (23 Dec 2026: not any review of the organisation)');
+     }
+ 
+     public function test_a_colleague_named_as_the_manager_of_a_review_reads_it_even_on_an_employee_profile(): void
+@@ -190,6 +191,7 @@ public function test_a_colleague_cannot_list_the_attachments_of_a_review_that_is
+     public function test_everybody_who_may_open_the_review_lists_its_attachments(): void
+     {
+         $this->attachmentOnAshasReview();
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
+ 
+         foreach (['the person it is about' => $this->asha, 'the manager named on it' => $this->meera, 'a department head' => $this->dhruv, 'HR' => $this->hema, 'an auditor' => $this->arun] as $who => $caller) {
+             [$status, $body] = $this->asPerson($caller, PerformanceActivityController::class, 'attachments', arguments: ['reviewId' => $this->ashasReview]);
+diff --git a/tests/Feature/Performance/PerformanceTeamTest.php b/tests/Feature/Performance/PerformanceTeamTest.php
+new file mode 100644
+index 000000000..74fc53ea1
+--- /dev/null
++++ b/tests/Feature/Performance/PerformanceTeamTest.php
+@@ -0,0 +1,364 @@
++<?php
++
++namespace Tests\Feature\Performance;
++
++use App\Support\Performance\PerformanceTeam;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * Whom a person reaches (23 Dec 2026, the owner's "team nu"): the unit tests of App\Support\Performance\PerformanceTeam.
++ *
++ * The answer is `null` for everybody of the organisation (administrator, HR, executive, auditor), a list of user ids for a reporting manager or a department head (the reporting line
++ * below them, the departments they head with their sub-departments, themself), and themself only for anybody else. These pin the lists exactly, the loops that must end, the depth cap, the
++ * organisation boundary, and that the walks stay breadth-first with one query per level (the live host is MariaDB 10.1: no recursive query, no window function, no JSON).
++ */
++class PerformanceTeamTest extends TeamScopeWorldTestCase
++{
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
++    }
++
++    /** Sorted copy of ids, so a list is compared as a set. @param array<int, int> $ids @return array<int, int> */
++    private function sorted(array $ids): array
++    {
++        sort($ids);
++
++        return array_values($ids);
++    }
++
++    private function reach(int $callerId, int $tenant = self::ORG): ?array
++    {
++        return PerformanceTeam::reach($callerId, $tenant);
++    }
++
++    /* ------------------------------------------------------------------ the answer for each person of the world */
++
++    public function test_a_reporting_manager_reaches_the_reporting_line_below_them_and_themself(): void
++    {
++        $this->assertSame($this->sorted([$this->meera, $this->asha, $this->ravi, $this->nila]), $this->reach($this->meera), 'direct report, their report, and one more level');
++        $this->assertSame($this->sorted([$this->maya, $this->omar]), $this->reach($this->maya));
++    }
++
++    public function test_a_department_head_reaches_the_people_of_the_departments_they_head_and_the_ones_below_them(): void
++    {
++        $this->assertSame(
++            $this->sorted([$this->dhruv, $this->dev1, $this->plat1, $this->qa1]),
++            $this->reach($this->dhruv),
++            'Development, Platform (below it) and Platform QA (below that), and Dhruv'
++        );
++    }
++
++    public function test_a_line_manager_with_no_reports_and_no_department_reaches_only_themself(): void
++    {
++        $this->assertSame([$this->nina], $this->reach($this->nina), 'no fallback to the department of the manager, to their peers or to the organisation');
++    }
++
++    public function test_everybody_who_reads_the_organisation_reaches_everybody_and_the_answer_is_null(): void
++    {
++        foreach (['administrator' => $this->adam, 'HR manager' => $this->hema, 'executive' => $this->xavier, 'auditor' => $this->arun] as $who => $caller) {
++            $this->assertNull($this->reach($caller), $who);
++        }
++    }
++
++    public function test_an_ordinary_employee_and_roles_that_are_not_line_management_reach_themself_only(): void
++    {
++        DB::table('tbluserprofilemaster')->insert([
++            ['id' => 26, 'name' => 'Recruiter', 'role_key' => 'recruiter'],
++            ['id' => 27, 'name' => 'Something Nobody Defined', 'role_key' => null],
++        ]);
++        $recruiter = $this->person('Rita', 26, self::ORG, self::LEGAL);
++        $unresolved = $this->person('Uma', 27, self::ORG, self::LEGAL);
++        $this->reportsTo($this->eve, $recruiter);      // a person who has a report is not made a manager by it: the role decides
++
++        foreach (['an Employee' => $this->eve, 'a recruiter' => $recruiter, 'a profile that resolves to no role' => $unresolved, 'an Employee with a line below them' => $this->asha] as $who => $caller) {
++            $this->assertSame([$caller], $this->reach($caller), $who);
++        }
++    }
++
++    public function test_a_department_is_headed_by_the_role_and_not_by_the_name_in_the_department_row(): void
++    {
++        // an Employee who is named head of Legal in the department table is not a department head by role: they reach themself only (the role decides, as everywhere)
++        DB::table('hrms_departments')->where('id', self::LEGAL)->update(['head_user_id' => $this->eve]);
++
++        $this->assertSame([$this->eve], $this->reach($this->eve));
++    }
++
++    public function test_a_caller_who_cannot_be_named_reaches_nobody(): void
++    {
++        $this->assertSame([], $this->reach(0));
++        $this->assertSame([], $this->reach(-5));
++        $this->assertSame([], $this->reach(99999), 'a person who does not exist');
++        $this->assertFalse(PerformanceTeam::includes(0, self::ORG, $this->asha));
++        $this->assertFalse(PerformanceTeam::includes($this->meera, self::ORG, 0), 'nobody reaches "person 0"');
++    }
++
++    /* ------------------------------------------------------------------ the reporting line */
++
++    public function test_the_line_is_followed_down_twelve_levels_and_no_further(): void
++    {
++        $top = $this->person('Top', 21, self::ORG, self::LEGAL);
++        $previous = $top;
++        $chain = [];
++        for ($level = 1; $level <= 13; $level++) {
++            $chain[$level] = $this->person('Level' . $level, 17, self::ORG, self::LEGAL);
++            $this->reportsTo($chain[$level], $previous);
++            $previous = $chain[$level];
++        }
++
++        $team = $this->reach($top);
++
++        $this->assertContains($chain[12], $team, 'the twelfth level below is in the team');
++        $this->assertNotContains($chain[13], $team, 'the thirteenth is not');
++        $this->assertCount(13, $team, 'Top and twelve levels');
++    }
++
++    public function test_a_line_that_loops_ends_and_counts_everybody_once(): void
++    {
++        $boss = $this->person('Loopboss', 21, self::ORG, self::LEGAL);
++        $a = $this->person('LoopA', 17, self::ORG, self::LEGAL);
++        $b = $this->person('LoopB', 17, self::ORG, self::LEGAL);
++        $this->reportsTo($a, $boss);
++        $this->reportsTo($b, $a);
++        $this->reportsTo($boss, $b);            // the boss reports to their own report's report: a loop of three
++
++        $this->assertSame($this->sorted([$boss, $a, $b]), $this->reach($boss));
++        $this->assertSame($this->sorted([$boss, $a, $b]), PerformanceTeam::teamOf($boss, self::ORG), 'teamOf() answers the same');
++    }
++
++    public function test_a_loop_is_walked_once_and_not_again_until_the_depth_cap(): void
++    {
++        // the visited set is what stops a loop: without it the result is the same (the cap ends the walk and a person is counted once) but twelve levels are asked for instead of three
++        $boss = $this->person('Loopboss2', 21, self::ORG, self::LEGAL);
++        $a = $this->person('LoopC', 17, self::ORG, self::LEGAL);
++        $b = $this->person('LoopD', 17, self::ORG, self::LEGAL);
++        $this->reportsTo($a, $boss);
++        $this->reportsTo($b, $a);
++        $this->reportsTo($boss, $b);
++
++        $this->reach($boss);   // the first call also reads the role's profile
++        $line = array_filter($this->statementsOf(fn () => $this->reach($boss)), fn (string $sql) => str_contains($sql, 'reporting_manager_id'));
++        $this->assertLessThanOrEqual(4, count($line), 'a line of three that loops back is exhausted in three levels (and one more that finds nobody new)');
++
++        // the same for departments: Own parent (200) and Child (201) name each other as parent
++        $head = $this->person('Loophead2', 22, self::ORG, self::LEGAL);
++        DB::table('hrms_departments')->insert(['id' => 210, 'department' => 'Loop one', 'sub_institute_id' => self::ORG, 'parent_id' => 211, 'head_user_id' => $head, 'deleted_at' => null]);
++        DB::table('hrms_departments')->insert(['id' => 211, 'department' => 'Loop two', 'sub_institute_id' => self::ORG, 'parent_id' => 210, 'head_user_id' => null, 'deleted_at' => null]);
++        $this->reach($head);
++        $tree = array_filter($this->statementsOf(fn () => $this->reach($head)), fn (string $sql) => str_contains($sql, 'parent_id'));
++        $this->assertLessThanOrEqual(4, count($tree), 'two departments that name each other as parent are exhausted in two levels (and one more that finds nobody new)');
++    }
++
++    public function test_a_person_who_names_themself_is_not_their_own_report_twice_and_does_not_loop(): void
++    {
++        $this->reportsTo($this->eve, $this->eve);
++        $this->reportsTo($this->nina, $this->nina);
++
++        $this->assertSame([$this->nina], $this->reach($this->nina), 'a manager who names themself has no team because of it');
++        $this->assertNotContains($this->eve, $this->reach($this->meera));
++    }
++
++    public function test_zero_and_null_reporting_managers_never_match_anybody(): void
++    {
++        DB::table('tbluser')->whereIn('id', [$this->eve, $this->lena])->update(['reporting_manager_id' => 0]);
++        DB::table('tbluser')->where('id', $this->ghost)->update(['reporting_manager_id' => null]);
++
++        foreach ([$this->meera, $this->dhruv, $this->maya, $this->nina] as $manager) {
++            $team = $this->reach($manager);
++            foreach ([$this->eve, $this->lena] as $unmanaged) {
++                $this->assertNotContains($unmanaged, $team, 'a reporting manager of 0 is "none", not a manager called 0');
++            }
++        }
++        $this->assertSame([$this->nina], $this->reach($this->nina));
++    }
++
++    public function test_people_of_any_status_are_in_the_team(): void
++    {
++        $leaver = $this->person('Leaver', 17, self::ORG, self::LEGAL);
++        DB::table('tbluser')->where('id', $leaver)->update(['status' => 0, 'deleted_at' => '2026-10-01 10:00:00']);
++        $this->reportsTo($leaver, $this->meera);
++
++        $this->assertContains($leaver, $this->reach($this->meera), 'a leaver\'s old review stays with their old manager');
++    }
++
++    public function test_the_reporting_line_and_the_departments_are_added_together(): void
++    {
++        $this->reportsTo($this->lena, $this->dhruv);
++        $this->reportsTo($this->eve, $this->lena);
++
++        $this->assertSame($this->sorted([$this->dhruv, $this->dev1, $this->plat1, $this->qa1, $this->lena, $this->eve]), $this->reach($this->dhruv));
++    }
++
++    /* ------------------------------------------------------------------ the department tree */
++
++    public function test_a_deleted_department_gives_nothing_and_neither_does_a_deleted_one_below_a_headed_one(): void
++    {
++        // Retired (16) is deleted and headed by Dhruv: Ghost is not his. A deleted sub-department cuts off everything under it.
++        $this->assertNotContains($this->ghost, $this->reach($this->dhruv));
++
++        DB::table('hrms_departments')->insert(['id' => 30, 'department' => 'Cut', 'sub_institute_id' => self::ORG, 'parent_id' => self::DEVELOPMENT, 'head_user_id' => null, 'deleted_at' => '2026-10-01 10:00:00']);
++        DB::table('hrms_departments')->insert(['id' => 31, 'department' => 'Under the cut', 'sub_institute_id' => self::ORG, 'parent_id' => 30, 'head_user_id' => null, 'deleted_at' => null]);
++        $underTheCut = $this->person('Undercut', 17, self::ORG, 31);
++
++        $this->assertNotContains($underTheCut, $this->reach($this->dhruv), 'the walk cannot pass through a deleted department');
++    }
++
++    public function test_the_department_tree_is_followed_down_twelve_levels_and_no_further(): void
++    {
++        $head = $this->person('Deepboss', 22, self::ORG, self::LEGAL);
++        DB::table('hrms_departments')->insert(['id' => 100, 'department' => 'Root', 'sub_institute_id' => self::ORG, 'parent_id' => null, 'head_user_id' => $head, 'deleted_at' => null]);
++        $inLevel = [0 => $this->person('Level0', 17, self::ORG, 100)];
++        for ($level = 1; $level <= 13; $level++) {
++            DB::table('hrms_departments')->insert(['id' => 100 + $level, 'department' => 'Level ' . $level, 'sub_institute_id' => self::ORG, 'parent_id' => 99 + $level, 'head_user_id' => null, 'deleted_at' => null]);
++            $inLevel[$level] = $this->person('Level' . $level, 17, self::ORG, 100 + $level);
++        }
++
++        $team = $this->reach($head);
++
++        $this->assertContains($inLevel[12], $team, 'the twelfth sub-department below the one that is headed is in');
++        $this->assertNotContains($inLevel[13], $team, 'the thirteenth is not');
++        $this->assertContains($inLevel[0], $team);
++    }
++
++    public function test_a_department_that_is_its_own_parent_or_loops_back_ends(): void
++    {
++        $head = $this->person('Loophead', 22, self::ORG, self::LEGAL);
++        DB::table('hrms_departments')->insert(['id' => 200, 'department' => 'Own parent', 'sub_institute_id' => self::ORG, 'parent_id' => 200, 'head_user_id' => $head, 'deleted_at' => null]);
++        DB::table('hrms_departments')->insert(['id' => 201, 'department' => 'Child', 'sub_institute_id' => self::ORG, 'parent_id' => 200, 'head_user_id' => null, 'deleted_at' => null]);
++        DB::table('hrms_departments')->where('id', 200)->update(['parent_id' => 201]);   // 200 -> 201 -> 200
++        $member = $this->person('Looper', 17, self::ORG, 201);
++
++        $this->assertSame($this->sorted([$head, $member]), $this->reach($head));
++    }
++
++    public function test_a_department_with_no_parent_value_or_zero_never_joins_a_headed_tree(): void
++    {
++        // parent_id 0 (this table's own "none" in places) and NULL must not make a department a child of "department 0" or of anything
++        DB::table('hrms_departments')->insert(['id' => 300, 'department' => 'Zero parent', 'sub_institute_id' => self::ORG, 'parent_id' => 0, 'head_user_id' => null, 'deleted_at' => null]);
++        $inZero = $this->person('Inzero', 17, self::ORG, 300);
++
++        $this->assertNotContains($inZero, $this->reach($this->dhruv));
++    }
++
++    public function test_a_department_of_another_organisation_named_by_a_head_of_this_one_gives_nothing(): void
++    {
++        // Dhruv is named head of Operations (21) of organisation 7, and Olga of organisation 7 has department_id 11 (Development's id): neither makes them his
++        $team = $this->reach($this->dhruv);
++
++        $this->assertNotContains($this->pia, $team);
++        $this->assertNotContains($this->olga, $team);
++    }
++
++    /* ------------------------------------------------------------------ the organisation boundary */
++
++    public function test_a_person_of_another_organisation_who_names_a_manager_here_is_not_in_their_team_and_the_manager_reaches_nobody_there(): void
++    {
++        $this->assertNotContains($this->pia, $this->reach($this->meera), 'Pia is of organisation 7 and names Meera as her manager');
++        $this->assertSame([], $this->reach($this->meera, self::OTHER_ORG), 'Meera is of organisation 6: she reaches nobody in 7, Pia included');
++        $this->assertSame([], PerformanceTeam::teamOf($this->dhruv, self::OTHER_ORG), 'Operations of organisation 7 names Dhruv, who is of 6');
++        $this->assertSame($this->sorted([$this->oscar, $this->olga]), $this->reach($this->oscar, self::OTHER_ORG), 'organisation 7\'s own manager reaches their own report');
++    }
++
++    public function test_everybody_who_reads_the_organisation_gets_null_only_for_their_own_organisation(): void
++    {
++        $this->assertNull($this->reach($this->hema, self::ORG));
++        $this->assertSame([], $this->reach($this->hema, self::OTHER_ORG), 'HR of organisation 6 reaches nobody of organisation 7');
++    }
++
++    /* ------------------------------------------------------------------ includes() and isLineManager() */
++
++    public function test_includes_answers_for_one_person(): void
++    {
++        $this->assertTrue(PerformanceTeam::includes($this->meera, self::ORG, $this->nila));
++        $this->assertTrue(PerformanceTeam::includes($this->meera, self::ORG, $this->meera), 'a person is always in their own reach');
++        $this->assertFalse(PerformanceTeam::includes($this->meera, self::ORG, $this->maya), 'a peer');
++        $this->assertFalse(PerformanceTeam::includes($this->asha, self::ORG, $this->meera), 'a person does not reach their own manager');
++        $this->assertFalse(PerformanceTeam::includes($this->dhruv, self::ORG, $this->lena));
++        $this->assertTrue(PerformanceTeam::includes($this->hema, self::ORG, $this->lena));
++        $this->assertTrue(PerformanceTeam::includes($this->eve, self::ORG, $this->eve));
++        $this->assertFalse(PerformanceTeam::includes($this->eve, self::ORG, $this->asha));
++    }
++
++    public function test_is_line_manager_is_true_for_the_two_line_roles_only(): void
++    {
++        foreach (['Meera' => $this->meera, 'Dhruv' => $this->dhruv, 'Maya' => $this->maya, 'Nina' => $this->nina] as $who => $caller) {
++            $this->assertTrue(PerformanceTeam::isLineManager($caller), $who);
++        }
++        foreach (['HR' => $this->hema, 'auditor' => $this->arun, 'administrator' => $this->adam, 'executive' => $this->xavier, 'an Employee' => $this->asha, 'nobody' => 0] as $who => $caller) {
++            $this->assertFalse(PerformanceTeam::isLineManager($caller), $who);
++        }
++    }
++
++    /* ------------------------------------------------------------------ the cost: MariaDB 10.1 safe, and bounded */
++
++    /** @return array<int, string> the statements a call sent */
++    private function statementsOf(callable $call): array
++    {
++        DB::flushQueryLog();
++        DB::enableQueryLog();
++        $call();
++        DB::disableQueryLog();
++
++        return array_map(fn (array $entry) => strtolower((string) $entry['query']), DB::getQueryLog());
++    }
++
++    public function test_the_walks_use_no_recursive_query_no_window_function_and_no_json(): void
++    {
++        $statements = array_merge(
++            $this->statementsOf(fn () => $this->reach($this->meera)),
++            $this->statementsOf(fn () => $this->reach($this->dhruv)),
++            $this->statementsOf(fn () => PerformanceTeam::includes($this->meera, self::ORG, $this->nila))
++        );
++
++        $this->assertNotEmpty($statements);
++        foreach ($statements as $sql) {
++            $this->assertDoesNotMatchRegularExpression('/\bwith\s+(recursive\s+)?\w+\s+as\s*\(|\brecursive\b/', $sql, 'no common table expression (MariaDB 10.1 has none)');
++            $this->assertDoesNotMatchRegularExpression('/\bover\s*\(|\brow_number\b|\bdense_rank\b/', $sql, 'no window function');
++            $this->assertDoesNotMatchRegularExpression('/\bjson_|->>|->\'/', $sql, 'no JSON function');
++        }
++    }
++
++    public function test_the_number_of_queries_follows_the_depth_and_never_the_number_of_people(): void
++    {
++        $this->reach($this->meera);   // the first call also reads the role's profile, which RoleKey then remembers: measure the second
++        $this->reach($this->dhruv);
++        $meeraSmall = count($this->statementsOf(fn () => $this->reach($this->meera)));
++        $dhruvSmall = count($this->statementsOf(fn () => $this->reach($this->dhruv)));
++
++        // forty more direct reports of Meera, and forty more people in Platform for Dhruv: the same depth, many more people
++        for ($i = 0; $i < 40; $i++) {
++            $this->reportsTo($this->person('Extra' . $i, 17, self::ORG, self::LEGAL), $this->meera);
++        }
++        for ($i = 0; $i < 40; $i++) {
++            $this->person('Dept' . $i, 17, self::ORG, self::PLATFORM);
++        }
++
++        $this->assertSame($meeraSmall, count($this->statementsOf(fn () => $this->reach($this->meera))), 'Meera: the same queries for 44 people as for 4');
++        $this->assertSame($dhruvSmall, count($this->statementsOf(fn () => $this->reach($this->dhruv))), 'Dhruv: the same queries for 44 people as for 4');
++        $this->assertLessThanOrEqual(30, $dhruvSmall, 'a handful per call, at most one per level of the line and of the tree');
++        $this->assertCount(44, $this->reach($this->meera));
++        $this->assertCount(44, $this->reach($this->dhruv));
++    }
++
++    public function test_a_wide_level_is_asked_for_in_chunks_the_engine_accepts(): void
++    {
++        // 1,200 direct reports: the second level asks for 1,200 ids, which is sent in chunks of 500 so no statement carries more than the engine's variable limit
++        $rows = [];
++        for ($i = 0; $i < 1200; $i++) {
++            $rows[] = [
++                'user_name' => 'wide' . $i, 'first_name' => 'Wide' . $i, 'last_name' => 'Test', 'sub_institute_id' => self::ORG, 'user_profile_id' => 17,
++                'department_id' => self::LEGAL, 'reporting_manager_id' => $this->nina, 'status' => 1,
++            ];
++        }
++        foreach (array_chunk($rows, 100) as $chunk) {
++            DB::table('tbluser')->insert($chunk);
++        }
++
++        $team = $this->reach($this->nina);
++
++        $this->assertCount(1201, $team, 'Nina and all 1,200');
++        $perStatement = array_map(fn (string $sql) => substr_count($sql, '?'), $this->statementsOf(fn () => $this->reach($this->nina)));
++        $this->assertLessThanOrEqual(520, max($perStatement), 'no statement carries more than a chunk of ids');
++    }
++}
+diff --git a/tests/Feature/Performance/ReviewRowSelfReviewFieldsTest.php b/tests/Feature/Performance/ReviewRowSelfReviewFieldsTest.php
+index 9fb26cbeb..e309b0e47 100644
+--- a/tests/Feature/Performance/ReviewRowSelfReviewFieldsTest.php
++++ b/tests/Feature/Performance/ReviewRowSelfReviewFieldsTest.php
+@@ -138,6 +138,7 @@ public function test_a_people_manager_and_an_auditor_are_offered_their_own_self_
+             $own[$who] = $this->review($this->{$who}, 'self_review', ['manager_id' => $this->hema]);
+         }
+         $ashas = $this->review($this->asha, 'self_review');
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);   // Asha is in Dhruv's team (23 Dec 2026): they may open her review
+ 
+         foreach ($own as $who => $id) {
+             $this->assertTrue($this->showAs($this->{$who}, $id)['can_self_review'], $who . ' opens their own review');
+diff --git a/tests/Feature/Performance/SelfReviewWindowTest.php b/tests/Feature/Performance/SelfReviewWindowTest.php
+index 22e440c09..8b71be8e7 100644
+--- a/tests/Feature/Performance/SelfReviewWindowTest.php
++++ b/tests/Feature/Performance/SelfReviewWindowTest.php
+@@ -201,6 +201,7 @@ public function test_the_manager_named_on_the_review_is_unchanged_at_every_stage
+     public function test_a_department_head_who_is_not_the_subject_is_unchanged(): void
+     {
+         $id = $this->review($this->asha, 'calibration');
++        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);   // Asha is in Dhruv's team (23 Dec 2026)
+ 
+         [$status] = $this->update($this->dhruv, $id, ['potential_rating' => 2.0, 'is_draft' => 0]);
+ 
+diff --git a/tests/Feature/Performance/SubjectManagerOwnReviewNotesTest.php b/tests/Feature/Performance/SubjectManagerOwnReviewNotesTest.php
+index 175c3b2c5..1e0b7b89c 100644
+--- a/tests/Feature/Performance/SubjectManagerOwnReviewNotesTest.php
++++ b/tests/Feature/Performance/SubjectManagerOwnReviewNotesTest.php
+@@ -72,6 +72,7 @@ public function test_the_person_a_review_is_about_has_the_notes_rights_of_an_ord
+         // what the others read of it: HR everything; a people manager who is not the subject what was written for everybody and for managers (and not the private note of somebody else)
+         $this->assertSame(['ALL', 'HR', 'MANAGER', 'MINE', 'PRIVATE'], $this->readBy($this->hema, $review), 'HR reads every note');
+         $reader = $subject === $this->dhruv ? $this->meera : $this->dhruv;
++        DB::table('tbluser')->where('id', $subject)->update(['reporting_manager_id' => $reader]);   // the person is in the other manager's team (23 Dec 2026)
+         $this->assertSame(['ALL', 'MANAGER', 'MINE'], $this->readBy($reader, $review), 'the note they wrote for everybody is read by the people who manage the review');
+     }
+ }
+diff --git a/tests/Feature/Performance/TeamComparisonSmallGroupTest.php b/tests/Feature/Performance/TeamComparisonSmallGroupTest.php
+index 9409b4f78..222c746de 100644
+--- a/tests/Feature/Performance/TeamComparisonSmallGroupTest.php
++++ b/tests/Feature/Performance/TeamComparisonSmallGroupTest.php
+@@ -116,6 +116,7 @@ public function test_hr_executives_and_auditors_still_read_the_figures_of_a_smal
+     public function test_a_manager_who_is_not_hr_is_held_to_the_same_minimum(): void
+     {
+         $this->rated($this->ravi, 1.2);
++        DB::table('tbluser')->where('id', $this->ravi)->update(['reporting_manager_id' => $this->dhruv]);   // Meera is named as the manager of the review; Ravi is in Dhruv's team (23 Dec 2026)
+ 
+         $this->assertNothingToShow($this->compare($this->meera), 1);
+         $this->assertNothingToShow($this->compare($this->dhruv), 1);
+diff --git a/tests/Feature/Performance/TeamScopeListsTest.php b/tests/Feature/Performance/TeamScopeListsTest.php
+new file mode 100644
+index 000000000..e8f5d236d
+--- /dev/null
++++ b/tests/Feature/Performance/TeamScopeListsTest.php
+@@ -0,0 +1,405 @@
++<?php
++
++namespace Tests\Feature\Performance;
++
++use Illuminate\Support\Facades\DB;
++use Illuminate\Testing\TestResponse;
++use PHPUnit\Framework\Attributes\DataProvider;
++
++/**
++ * A reporting manager or a department head is given the people, rows and figures of their own TEAM and no others (23 Dec 2026, the owner's "team nu"), on every list, board, filter list,
++ * overview figure, comparison, timeline and activity feed of the Performance centre. Real requests over the real route table; the exact people each caller is given are written below by hand.
++ *
++ * HR, the administrator, an executive and an auditor are given everybody of the organisation (and nobody of the other one), as before; an ordinary Employee is given their own rows, as before.
++ * A line manager's lists of REVIEWS and GOALS used to give them only their own rows (since 21 Dec 2026); they now give the team's (the reviews also the ones that name them as the manager). The
++ * lists of appraisals, pay revisions and bonuses are NOT widened: a line manager has never read those for anybody but themself.
++ */
++class TeamScopeListsTest extends TeamScopeWorldTestCase
++{
++    /** everybody who has a review in organisation 6 */
++    private const ALL = ['asha', 'ravi', 'nila', 'meera', 'dhruv', 'dev1', 'plat1', 'qa1', 'ghost', 'omar', 'maya', 'nina', 'eve', 'hema', 'arun', 'lena'];
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
++    }
++
++    /**
++     * Each caller and the people whose REVIEWS they are given (their team, and the reviews that name them as the manager).
++     *
++     * @return array<string, array{0: string, 1: array<int, string>}>
++     */
++    public static function reviewLists(): array
++    {
++        return [
++            'the administrator' => ['adam', self::ALL],
++            'HR'                => ['hema', self::ALL],
++            'an executive'      => ['xavier', self::ALL],
++            'an auditor'        => ['arun', self::ALL],
++            'a reporting manager (a line three levels deep, and a review that names her)' => ['meera', ['meera', 'asha', 'ravi', 'nila', 'lena']],
++            'a department head (a department, a sub-department, a sub-sub-department)'    => ['dhruv', ['dhruv', 'dev1', 'plat1', 'qa1']],
++            'another reporting manager'  => ['maya', ['maya', 'omar']],
++            'a manager with no team'     => ['nina', ['nina']],
++            'an Employee'                => ['eve', ['eve']],
++        ];
++    }
++
++    /** @return array<int, int> the ids a response lists at `$key` of each item of its data, ascending */
++    private function idsFrom(TestResponse $response, callable $pick): array
++    {
++        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
++        $ids = array_map($pick, $response->json('data'));
++        sort($ids);
++
++        return $ids;
++    }
++
++    /** @param array<int, string> $names */
++    private function assertPeople(array $names, array $ids, string $what): void
++    {
++        $this->assertSame($this->idsOf($names), array_values($ids), $what . ': expected ' . $this->namesOf($this->idsOf($names)) . ', got ' . $this->namesOf($ids));
++    }
++
++    /* ------------------------------------------------------------------ the lists of reviews and goals */
++
++    #[DataProvider('reviewLists')]
++    public function test_the_list_of_reviews_gives_each_caller_their_people(string $caller, array $names): void
++    {
++        $response = $this->api($this->{$caller}, 'GET', '/performance/reviews?per_page=100');
++
++        $this->assertPeople($names, $this->idsFrom($response, fn (array $row) => $row['employee']['id']), 'the Employee List');
++        $this->assertSame(count($names), $response->json('pagination.total'), 'the total counts the same rows');
++    }
++
++    #[DataProvider('reviewLists')]
++    public function test_the_review_board_gives_each_caller_the_same_people_and_counts_the_same(string $caller, array $names): void
++    {
++        $columns = $this->api($this->{$caller}, 'GET', '/performance/reviews/board?column_limit=200')->json('data');
++
++        $cards = [];
++        $counted = 0;
++        foreach ($columns as $column) {
++            $counted += $column['column_total'];
++            foreach ($column['cards'] as $card) {
++                $cards[] = $card['employee']['id'];
++            }
++        }
++        sort($cards);
++
++        $this->assertPeople($names, $cards, 'the Review Board cards');
++        $this->assertSame(count($names), $counted, 'the column totals are counted over the same rows as the cards');
++    }
++
++    public function test_a_line_manager_cannot_widen_the_review_list_by_naming_somebody_outside_their_team(): void
++    {
++        $response = $this->api($this->meera, 'GET', '/performance/reviews?user_id_filter=' . $this->dev1);
++
++        $this->assertSame([], $response->json('data'), 'the filter narrows the team, it does not widen it');
++        $this->assertSame([$this->asha], $this->idsFrom($this->api($this->meera, 'GET', '/performance/reviews?user_id_filter=' . $this->asha), fn (array $row) => $row['employee']['id']));
++    }
++
++    /** @return array<string, array{0: string, 1: array<int, string>}> goals are reached by the TEAM only: the review that names a manager gives them nothing here */
++    public static function goalLists(): array
++    {
++        return [
++            'the administrator' => ['adam', self::ALL],
++            'HR'                => ['hema', self::ALL],
++            'an executive'      => ['xavier', self::ALL],
++            'an auditor'        => ['arun', self::ALL],
++            'a reporting manager (not Lena: only her review names her)' => ['meera', ['meera', 'asha', 'ravi', 'nila']],
++            'a department head'          => ['dhruv', ['dhruv', 'dev1', 'plat1', 'qa1']],
++            'another reporting manager'  => ['maya', ['maya', 'omar']],
++            'a manager with no team'     => ['nina', ['nina']],
++            'an Employee'                => ['eve', ['eve']],
++        ];
++    }
++
++    #[DataProvider('goalLists')]
++    public function test_the_list_of_goals_and_its_totals_give_each_caller_their_people(string $caller, array $names): void
++    {
++        $response = $this->api($this->{$caller}, 'GET', '/performance/goals?per_page=100');
++
++        $this->assertPeople($names, $this->idsFrom($response, fn (array $row) => $row['user_id']), 'the Goals tab');
++        $this->assertSame(count($names), $response->json('summary.total'), 'the totals above the list are counted from the same rows');
++    }
++
++    /** @return array<string, array{0: string}> */
++    public static function payLists(): array
++    {
++        return ['appraisals' => ['/performance/appraisals?per_page=100'], 'pay revisions' => ['/performance/compensation?per_page=100'], 'bonuses' => ['/performance/bonus?per_page=100']];
++    }
++
++    #[DataProvider('payLists')]
++    public function test_the_lists_of_appraisals_pay_revisions_and_bonuses_stay_their_own_for_a_line_manager(string $path): void
++    {
++        $this->payRowsForEverybody();
++
++        foreach (['meera' => ['meera'], 'dhruv' => ['dhruv'], 'maya' => ['maya'], 'nina' => ['nina'], 'eve' => ['eve']] as $caller => $names) {
++            $response = $this->api($this->{$caller}, 'GET', $path);
++            $this->assertPeople($names, $this->idsFrom($response, fn (array $row) => $row['user_id']), $caller . ' reads their own rows only: what a team is paid is not given to a line manager');
++            $this->assertSame(1, $response->json('summary.total'));
++        }
++
++        foreach (['adam', 'hema', 'xavier', 'arun'] as $caller) {
++            $this->assertPeople(self::ALL, $this->idsFrom($this->api($this->{$caller}, 'GET', $path), fn (array $row) => $row['user_id']), $caller . ' reads the whole organisation, and not the other one');
++        }
++    }
++
++    /* ------------------------------------------------------------------ the pick lists and the options */
++
++    public function test_the_filter_lists_name_the_callers_team_and_not_the_organisation(): void
++    {
++        $expected = [
++            'adam' => [$this->everybodyOfTheOrganisation(), ['hema', 'meera']],
++            'hema' => [$this->everybodyOfTheOrganisation(), ['hema', 'meera']],
++            'xavier' => [$this->everybodyOfTheOrganisation(), ['hema', 'meera']],
++            'arun' => [$this->everybodyOfTheOrganisation(), ['hema', 'meera']],
++            'meera' => [$this->idsOf(['meera', 'asha', 'ravi', 'nila']), ['hema', 'meera']],     // her team's reviews name HR, and Lena's review names her
++            'dhruv' => [$this->idsOf(['dhruv', 'dev1', 'plat1', 'qa1']), ['hema']],
++            'maya' => [$this->idsOf(['maya', 'omar']), ['hema']],
++            'nina' => [$this->idsOf(['nina']), ['hema']],
++            'eve' => [[], []],                                                                    // an Employee is offered no directory (as before)
++        ];
++
++        foreach ($expected as $caller => [$employees, $managers]) {
++            $response = $this->api($this->{$caller}, 'GET', '/performance/filters');
++            $this->assertSame(200, $response->getStatusCode());
++
++            $given = array_map('intval', array_column($response->json('data.employees'), 'value'));
++            sort($given);
++            $this->assertSame($employees, $given, $caller . ': the employee picker (' . $this->namesOf($given) . ')');
++
++            $givenManagers = array_map('intval', array_column($response->json('data.managers'), 'value'));
++            sort($givenManagers);
++            $this->assertSame($this->idsOf($managers), $givenManagers, $caller . ': the managers named on reviews');
++        }
++    }
++
++    public function test_the_department_and_job_role_options_come_from_the_reviews_the_caller_reaches(): void
++    {
++        // Eve's review is in a department nobody else's is, and carries a job role: only the people who reach Eve are offered them
++        DB::table('hrms_departments')->insert(['id' => 40, 'department' => 'Only Eve', 'sub_institute_id' => self::ORG, 'parent_id' => null, 'head_user_id' => null, 'deleted_at' => null]);
++        DB::table('s_performance_reviews')->where('id', $this->reviewOf[$this->eve])->update(['department_id' => 40, 'jobrole' => 'Secret Role']);
++
++        $labels = fn (int $caller) => array_column($this->api($caller, 'GET', '/performance/filters')->json('data.departments'), 'label');
++        $roles = fn (int $caller) => array_column($this->api($caller, 'GET', '/performance/filters')->json('data.jobroles'), 'value');
++
++        $this->assertContains('Only Eve', $labels($this->hema));
++        $this->assertContains('Secret Role', $roles($this->hema));
++        foreach ([$this->meera, $this->dhruv, $this->maya, $this->nina] as $manager) {
++            $this->assertNotContains('Only Eve', $labels($manager), 'a department that only an outsider\'s review is in');
++            $this->assertNotContains('Secret Role', $roles($manager));
++            $this->assertContains('Development', $labels($manager), 'the departments of the reviews they do reach');
++        }
++    }
++
++    /* ------------------------------------------------------------------ the figures */
++
++    /** @return array<string, array{0: string, 1: int, 2: int, 3: int}> caller, the reviews counted, the people in the organisation counted, the pay decisions waiting */
++    public static function figures(): array
++    {
++        return [
++            'HR'                          => ['hema', 16, -1, 6],
++            'the administrator'           => ['adam', 16, -1, 6],
++            'an executive'                => ['xavier', 16, -1, 6],
++            'an auditor'                  => ['arun', 16, -1, 6],
++            'a reporting manager'         => ['meera', 5, 5, 3],   // her team of four and Lena, whose review names her
++            'a department head'           => ['dhruv', 4, 4, 1],
++            'another reporting manager'   => ['maya', 2, 2, 1],
++            'a manager with no team'      => ['nina', 1, 1, 0],
++        ];
++    }
++
++    private function waitingPayDecisions(): void
++    {
++        $common = ['sub_institute_id' => self::ORG, 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00'];
++        // pay revisions waiting for a decision: Asha (Meera's), Dev (Dhruv's), Omar (Maya's), Eve (nobody's)
++        foreach ([$this->asha, $this->dev1, $this->omar, $this->eve] as $person) {
++            DB::table('s_performance_compensation_revisions')->insert($common + ['user_id' => $person, 'status' => 'draft', 'current_ctc' => 100000, 'proposed_ctc' => 110000, 'increment_amount' => 10000, 'increment_pct' => 10]);
++        }
++        // bonuses waiting: Asha and Ravi, both Meera's
++        foreach ([$this->asha, $this->ravi] as $person) {
++            DB::table('s_performance_bonus_awards')->insert($common + ['user_id' => $person, 'status' => 'pending_approval', 'amount' => 5000]);
++        }
++    }
++
++    #[DataProvider('figures')]
++    public function test_the_overview_counts_the_callers_people_and_not_the_organisation(string $caller, int $reviews, int $people, int $payDecisions): void
++    {
++        $this->waitingPayDecisions();
++        $response = $this->api($this->{$caller}, 'GET', '/performance/overview');
++        $this->assertSame(200, $response->getStatusCode());
++
++        $kpi = fn (string $id) => collect($response->json('data.kpis'))->firstWhere('id', $id)['value'];
++        $isLineManager = $people !== -1;
++        $people = $people === -1 ? count($this->everybodyOfTheOrganisation()) : $people;
++
++        $this->assertSame($reviews, $response->json('data.totals.total_reviews'), 'reviews counted');
++        $this->assertSame((string) $reviews, $kpi('employees_in_cycle'), 'people in the cycle: one review each');
++        $this->assertSame((string) $reviews, $kpi('manager_reviews_pending'), 'every review is at the manager\'s stage');
++        $this->assertSame($people, $response->json('data.totals.total_employees'), 'people the coverage is measured against');
++        if ($isLineManager) {
++            $this->assertSame('100% of total employees', collect($response->json('data.kpis'))->firstWhere('id', 'employees_in_cycle')['subtitle'], 'every person the figures are about has a review: never above 100%');
++        }
++        $this->assertSame($payDecisions, $response->json('data.totals.comp_pending') + $response->json('data.totals.bonus_pending'), 'pay decisions waiting, of the callers people');
++    }
++
++    #[DataProvider('figures')]
++    public function test_the_timeline_and_the_cycles_count_the_callers_reviews(string $caller, int $reviews): void
++    {
++        $timeline = $this->api($this->{$caller}, 'GET', '/performance/timeline')->json('data');
++        $cycles = $this->api($this->{$caller}, 'GET', '/performance/cycles')->json('data');
++
++        $this->assertSame($reviews, array_sum(array_column($timeline, 'total_reviews')), 'the timeline');
++        $this->assertSame($reviews, array_sum(array_column($cycles, 'total_reviews')), 'the cycle list');
++        $this->assertSame(0, array_sum(array_column($cycles, 'completed_reviews')));
++    }
++
++    public function test_one_cycle_counts_only_the_callers_people(): void
++    {
++        $devsCycle = (int) DB::table('s_performance_reviews')->where('id', $this->reviewOf[$this->dev1])->value('cycle_id');
++
++        foreach (['hema' => 1, 'adam' => 1, 'dhruv' => 1, 'meera' => 0, 'maya' => 0, 'nina' => 0] as $caller => $expected) {
++            $this->assertSame($expected, $this->api($this->{$caller}, 'GET', '/performance/cycles/' . $devsCycle)->json('data.total_reviews'), $caller);
++        }
++    }
++
++    public function test_the_team_comparison_compares_the_callers_people_in_that_department(): void
++    {
++        // every review of the world is in department 11 with the same rating: HR compares all 16, a line manager their own people, and a group of fewer than three is told nothing but its size
++        $compare = fn (string $caller) => $this->api($this->{$caller}, 'GET', '/performance/team-comparison?department_id=11')->json('data');
++
++        $this->assertSame(16, $compare('hema')['rated_count']);
++        $this->assertEquals(4.37, $compare('hema')['average_rating']);
++        $this->assertSame(5, $compare('meera')['rated_count']);
++        $this->assertEquals(4.37, $compare('meera')['average_rating'], 'five people: an average may be shown');
++        $this->assertSame(4, $compare('dhruv')['rated_count']);
++        $this->assertSame(2, $compare('maya')['rated_count']);
++        $this->assertNull($compare('maya')['average_rating'], 'two people: no average (the small-group rule, over the people she is given)');
++        $this->assertSame(1, $compare('nina')['rated_count']);
++        $this->assertNull($compare('nina')['average_rating']);
++    }
++
++    /* ------------------------------------------------------------------ the activity feed and the audit trail */
++
++    /** One line of the feed about each person's review and goal, a cycle line and a bulk line (about nobody), and a line Meera wrote about a review that is no longer hers to reach. */
++    private function feedWorld(): void
++    {
++        $line = fn (array $over) => $over + ['sub_institute_id' => self::ORG, 'created_at' => '2026-12-05 10:00:00', 'updated_at' => '2026-12-05 10:00:00', 'changes' => null];
++
++        foreach (self::ALL as $name) {
++            $person = $this->{$name};
++            DB::table('s_performance_activity_log')->insert($line([
++                'user_id' => $this->hema, 'actor_name' => 'Hema Test', 'action' => 'updated_review', 'description' => 'updated the review for ' . ucfirst($name),
++                'subject_type' => 'review', 'subject_id' => $this->reviewOf[$person], 'subject_name' => 'review ' . $name, 'review_id' => $this->reviewOf[$person], 'cycle_id' => null,
++            ]));
++            DB::table('s_performance_activity_log')->insert($line([
++                'user_id' => $this->hema, 'actor_name' => 'Hema Test', 'action' => 'updated_goal', 'description' => 'updated a goal of ' . ucfirst($name),
++                'subject_type' => 'goal', 'subject_id' => $this->goalOf[$person], 'subject_name' => 'goal ' . $name, 'review_id' => null, 'cycle_id' => null,
++            ]));
++        }
++        DB::table('s_performance_activity_log')->insert($line(['user_id' => $this->adam, 'actor_name' => 'Adam Test', 'action' => 'launched_cycle', 'description' => 'launched review cycle FY26', 'subject_type' => 'cycle', 'subject_id' => 1, 'subject_name' => 'cycle']));
++        DB::table('s_performance_activity_log')->insert($line(['user_id' => $this->adam, 'actor_name' => 'Adam Test', 'action' => 'bulk_advance', 'description' => 'advanced 3 review(s)', 'subject_type' => 'review', 'subject_id' => null, 'subject_name' => 'bulk']));
++        DB::table('s_performance_activity_log')->insert($line([
++            'user_id' => $this->meera, 'actor_name' => 'Meera Test', 'action' => 'updated_review', 'description' => 'updated the review for Dev', 'subject_type' => 'review',
++            'subject_id' => $this->reviewOf[$this->dev1], 'subject_name' => 'meera on dev1', 'review_id' => $this->reviewOf[$this->dev1],
++        ]));
++    }
++
++    /** @return array<int, string> the subject names of the feed lines, sorted */
++    private function feedOf(string $caller, string $tab = 'feed'): array
++    {
++        $response = $this->api($this->{$caller}, 'GET', '/performance/activity?per_page=200&tab=' . $tab);
++        $this->assertSame(200, $response->getStatusCode());
++        $names = array_column($response->json('data'), 'subject_name');
++        sort($names);
++
++        return $names;
++    }
++
++    /** @param array<int, string> $people */
++    private function linesAbout(array $people, array $extra = []): array
++    {
++        $names = $extra;
++        foreach ($people as $name) {
++            $names[] = 'review ' . $name;
++            $names[] = 'goal ' . $name;
++        }
++        sort($names);
++
++        return $names;
++    }
++
++    public function test_the_feed_gives_a_line_manager_what_happened_to_their_team_and_what_they_did_themselves(): void
++    {
++        $this->feedWorld();
++
++        // Meera: her team's review and goal lines, the review that names her (Lena's: a review line only), and the line she wrote herself about a review that is not hers now
++        $this->assertSame(
++            $this->linesAbout(['meera', 'asha', 'ravi', 'nila'], ['review lena', 'meera on dev1']),
++            $this->feedOf('meera')
++        );
++        $this->assertSame($this->linesAbout(['dhruv', 'dev1', 'plat1', 'qa1'], ['meera on dev1']), $this->feedOf('dhruv'), 'and the line Meera wrote about the review of Dev, who is in his team');
++        $this->assertSame($this->linesAbout(['maya', 'omar']), $this->feedOf('maya'));
++        $this->assertSame($this->linesAbout(['nina']), $this->feedOf('nina'));
++    }
++
++    public function test_the_feed_of_everybody_who_reads_the_organisation_is_the_whole_of_it(): void
++    {
++        $this->feedWorld();
++        $whole = $this->linesAbout(self::ALL, ['cycle', 'bulk', 'meera on dev1']);
++
++        foreach (['adam', 'hema', 'xavier', 'arun'] as $caller) {
++            $this->assertSame($whole, $this->feedOf($caller), $caller);
++        }
++    }
++
++    public function test_an_ordinary_employee_still_gets_only_their_own_review_in_the_feed(): void
++    {
++        $this->feedWorld();
++
++        $this->assertSame(['review eve'], $this->feedOf('eve'), 'unchanged: what they did and what happened on their own review');
++    }
++
++    public function test_the_audit_trail_tab_is_narrowed_the_same_way(): void
++    {
++        $this->feedWorld();
++        DB::table('s_performance_activity_log')->whereIn('subject_name', ['review asha', 'review dev1', 'review eve'])->update(['changes' => json_encode([['field' => 'stage', 'label' => 'Stage', 'old' => 'a', 'new' => 'b']])]);
++
++        $this->assertSame(['review asha'], $this->feedOf('meera', 'audit'));
++        $this->assertSame(['review dev1'], $this->feedOf('dhruv', 'audit'));
++        $this->assertSame([], $this->feedOf('maya', 'audit'));
++        $this->assertSame(['review asha', 'review dev1', 'review eve'], $this->feedOf('hema', 'audit'));
++    }
++
++    public function test_the_feed_filters_offer_only_the_actors_and_the_modules_of_the_feed_the_caller_is_given(): void
++    {
++        $this->feedWorld();
++
++        $options = function (string $caller) {
++            $data = $this->api($this->{$caller}, 'GET', '/performance/activity/filters')->json('data');
++            $actors = array_column($data['actors'], 'label');
++            $modules = array_column($data['modules'], 'value');
++            sort($actors);
++            sort($modules);
++
++            return [$actors, $modules];
++        };
++
++        $this->assertSame([['Adam Test', 'Hema Test', 'Meera Test'], ['cycle', 'goal', 'review']], $options('hema'));
++        $this->assertSame([['Hema Test', 'Meera Test'], ['goal', 'review']], $options('meera'), 'no cycle, and no Adam');
++        $this->assertSame([['Hema Test'], ['goal', 'review']], $options('nina'));
++    }
++
++    public function test_a_line_manager_cannot_search_their_way_to_the_feed_of_somebody_outside_their_team(): void
++    {
++        $this->feedWorld();
++
++        $response = $this->api($this->meera, 'GET', '/performance/activity?per_page=200&search=Dev');
++        $this->assertSame(['meera on dev1'], array_column($response->json('data'), 'subject_name'), 'only the line she wrote herself');
++
++        $byReview = $this->api($this->meera, 'GET', '/performance/activity?per_page=200&review_id=' . $this->reviewOf[$this->dev1]);
++        $this->assertSame(['meera on dev1'], array_column($byReview->json('data'), 'subject_name'), 'asking for the review of an outsider gives her own line and nothing of what HR did to it');
++    }
++}
+diff --git a/tests/Feature/Performance/TeamScopeMobilityTest.php b/tests/Feature/Performance/TeamScopeMobilityTest.php
+new file mode 100644
+index 000000000..87cc32f68
+--- /dev/null
++++ b/tests/Feature/Performance/TeamScopeMobilityTest.php
+@@ -0,0 +1,171 @@
++<?php
++
++namespace Tests\Feature\Performance;
++
++use Illuminate\Support\Facades\DB;
++
++/**
++ * The people lists and the records about ONE person in Internal Mobility, for a reporting manager or a department head (23 Dec 2026, the owner's "team nu"): their team and no others.
++ *
++ *   the employee picker of Record Transfer / Promotion   the people of their team (HR, an executive, an auditor and the administrator are offered everybody, an Employee nobody)
++ *   the promotion readiness of one person                  a person of their team, or 403 in plain words; HR-level callers read everybody's
++ *   who holds a job now, and how many others applied       only on the jobs that name them as the hiring manager (HR-level callers: every job; an Employee: none)
++ *   the lists of applications, transfers and promotions    NOT widened: a line manager has been given their own rows only (S10), and still is
++ *
++ * Real requests over the real route table, in the world of TeamScopeWorldTestCase.
++ */
++class TeamScopeMobilityTest extends TeamScopeWorldTestCase
++{
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
++        // the employee picker builds a display name with CONCAT(), which sqlite does not have; MariaDB's behaviour is what the endpoint is written for
++        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', array_map('strval', $parts)));
++    }
++
++    private function promotion(int $userId, int $tenant = self::ORG): int
++    {
++        return (int) DB::table('s_mobility_promotions')->insertGetId([
++            'sub_institute_id' => $tenant, 'user_id' => $userId, 'current_designation' => 'Developer', 'proposed_designation' => 'Principal Engineer - not a catalogue role', 'proposed_grade' => 'G7',
++            'effective_date' => '2027-01-01', 'status' => 'Pending', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00',
++        ]);
++    }
++
++    private function job(string $title, ?int $hiringManager): int
++    {
++        return (int) DB::table('s_mobility_jobs')->insertGetId([
++            'sub_institute_id' => self::ORG, 'job_id' => 'INT-' . $title, 'title' => $title, 'department' => 'Development', 'location' => 'Ahmedabad', 'grade' => 'G5', 'job_type' => 'Permanent',
++            'posted_on' => '2026-12-18', 'vacancies' => 1, 'relocation_required' => 'No', 'status' => 'Open', 'current_incumbent' => 'Incumbent of ' . $title, 'hiring_manager_id' => $hiringManager,
++            'created_at' => '2026-12-18 10:00:00', 'updated_at' => '2026-12-18 10:00:00',
++        ]);
++    }
++
++    /* ------------------------------------------------------------------ the employee picker */
++
++    public function test_the_employee_picker_offers_a_line_manager_their_team_and_not_the_organisation(): void
++    {
++        $expected = [
++            'adam' => $this->everybodyOfTheOrganisation(), 'hema' => $this->everybodyOfTheOrganisation(), 'xavier' => $this->everybodyOfTheOrganisation(), 'arun' => $this->everybodyOfTheOrganisation(),
++            'meera' => $this->idsOf(['meera', 'asha', 'ravi', 'nila']),
++            'dhruv' => $this->idsOf(['dhruv', 'dev1', 'plat1', 'qa1']),
++            'maya' => $this->idsOf(['maya', 'omar']),
++            'nina' => $this->idsOf(['nina']),
++            'eve' => [],
++        ];
++
++        foreach ($expected as $caller => $ids) {
++            $response = $this->json('GET', '/api/mobility/filters', [], ['Authorization' => 'Bearer ' . $this->tokenOf($this->{$caller})]);
++            $this->assertSame(200, $response->getStatusCode(), $caller);
++
++            $given = array_map('intval', array_column($response->json('data.employees'), 'value'));
++            sort($given);
++            $this->assertSame($ids, $given, $caller . ': ' . $this->namesOf($given));
++        }
++    }
++
++    private function tokenOf(int $userId): string
++    {
++        return \App\Models\auth\tbluserModel::findOrFail($userId)->createToken('mobility')->plainTextToken;
++    }
++
++    private function mobility(int $caller, string $path): \Illuminate\Testing\TestResponse
++    {
++        return $this->json('GET', '/api/mobility' . $path, [], ['Authorization' => 'Bearer ' . $this->tokenOf($caller)]);
++    }
++
++    /* ------------------------------------------------------------------ the readiness of one person's promotion */
++
++    public function test_the_readiness_of_a_promotion_is_read_inside_the_callers_reach_and_nowhere_else(): void
++    {
++        $promotions = [];
++        foreach (['asha', 'nila', 'meera', 'dev1', 'qa1', 'omar', 'lena', 'eve', 'hema'] as $name) {
++            $promotions[$name] = $this->promotion($this->{$name});
++        }
++        $promotions['olga'] = $this->promotion($this->olga, self::OTHER_ORG);
++
++        $team = ['meera' => ['meera', 'asha', 'ravi', 'nila'], 'dhruv' => ['dhruv', 'dev1', 'plat1', 'qa1'], 'maya' => ['maya', 'omar'], 'nina' => ['nina']];
++        $failures = [];
++
++        foreach (['adam', 'hema', 'xavier', 'arun', 'meera', 'dhruv', 'maya', 'nina', 'eve'] as $caller) {
++            foreach ($promotions as $name => $promotionId) {
++                $response = $this->mobility($this->{$caller}, '/promotions/' . $promotionId . '/readiness');
++
++                if ($name === 'olga') {
++                    $expected = 404;
++                } elseif (in_array($caller, ['adam', 'hema', 'xavier', 'arun'], true)) {
++                    $expected = 200;
++                } elseif ($caller === 'eve') {
++                    $expected = $name === 'eve' ? 200 : 403;
++                } else {
++                    $expected = in_array($name, $team[$caller], true) ? 200 : 403;
++                }
++
++                if ($response->getStatusCode() !== $expected) {
++                    $failures[] = sprintf('%-6s on the promotion of %-6s: answered %d, expected %d', $caller, $name, $response->getStatusCode(), $expected);
++                }
++                if ($expected === 403 && $caller !== 'eve') {
++                    $this->assertSame('You can only open the records of the people in your team.', $response->json('message'), $caller . ' on ' . $name);
++                    $this->assertArrayNotHasKey('data', $response->json(), 'nothing about the promotion is said to a line manager outside the team');
++                }
++            }
++        }
++
++        $this->assertSame([], $failures, implode("\n", $failures));
++    }
++
++    /* ------------------------------------------------------------------ who holds a job, and how many applied */
++
++    public function test_the_hiring_side_of_a_job_is_told_only_to_its_hiring_manager_and_to_hr_level_callers(): void
++    {
++        $meerasJob = $this->job('MeerasJob', $this->meera);
++        $dhruvsJob = $this->job('DhruvsJob', $this->dhruv);
++        $nobodysJob = $this->job('NobodysJob', null);
++        DB::table('s_mobility_applications')->insert(['sub_institute_id' => self::ORG, 'job_posting_id' => $meerasJob, 'user_id' => $this->asha, 'applied_on' => '2026-12-19', 'status' => 'Applied', 'created_at' => '2026-12-19 10:00:00', 'updated_at' => '2026-12-19 10:00:00']);
++
++        $sees = ['adam' => [$meerasJob, $dhruvsJob, $nobodysJob], 'hema' => [$meerasJob, $dhruvsJob, $nobodysJob], 'xavier' => [$meerasJob, $dhruvsJob, $nobodysJob], 'arun' => [$meerasJob, $dhruvsJob, $nobodysJob],
++            'meera' => [$meerasJob], 'dhruv' => [$dhruvsJob], 'maya' => [], 'nina' => [], 'eve' => []];
++
++        foreach ($sees as $caller => $jobsWithTheHiringSide) {
++            $list = collect($this->mobility($this->{$caller}, '/jobs?status=Open')->json('data'))->keyBy('id');
++            $this->assertCount(3, $list, $caller . ' browses every open job');
++
++            foreach ([$meerasJob, $dhruvsJob, $nobodysJob] as $job) {
++                $told = in_array($job, $jobsWithTheHiringSide, true);
++                $this->assertSame($told, array_key_exists('current_incumbent', $list[$job]), $caller . ' job ' . $job . ': who holds it');
++                $this->assertSame($told, array_key_exists('applications_count', $list[$job]), $caller . ' job ' . $job . ': how many applied');
++
++                $one = $this->mobility($this->{$caller}, '/jobs/' . $job)->json('data');
++                $this->assertSame($told, array_key_exists('current_incumbent', $one), $caller . ' the job on its own');
++                $this->assertSame($told, array_key_exists('applications_count', $one));
++                $this->assertNotEmpty($one['title'], 'the job itself is open to everybody');
++            }
++        }
++
++        $this->assertSame(1, collect($this->mobility($this->meera, '/jobs?status=Open')->json('data'))->firstWhere('id', $meerasJob)['applications_count']);
++    }
++
++    /* ------------------------------------------------------------------ the lists that are not widened */
++
++    public function test_the_lists_of_applications_transfers_and_promotions_stay_their_own_for_a_line_manager(): void
++    {
++        $job = $this->job('AnyJob', $this->meera);
++        foreach ([$this->meera, $this->asha, $this->dev1] as $person) {
++            $this->promotion($person);
++            DB::table('s_mobility_applications')->insert(['sub_institute_id' => self::ORG, 'job_posting_id' => $job, 'user_id' => $person, 'applied_on' => '2026-12-19', 'status' => 'Applied', 'created_at' => '2026-12-19 10:00:00', 'updated_at' => '2026-12-19 10:00:00']);
++            DB::table('s_mobility_transfers')->insert([
++                'sub_institute_id' => self::ORG, 'user_id' => $person, 'from_department' => 'A', 'to_department' => 'B', 'effective_date' => '2027-01-01', 'status' => 'Completed',   // a pending transfer would also look up its approval chain, whose tables this world does not have
++                'created_at' => '2026-12-19 10:00:00', 'updated_at' => '2026-12-19 10:00:00',
++            ]);
++        }
++
++        foreach (['/promotions' => 'user_id', '/applications' => 'user_id', '/transfers' => 'user_id'] as $path => $column) {
++            $own = array_column($this->mobility($this->meera, $path)->json('data'), $column);
++            $this->assertSame([$this->meera], array_values(array_unique($own)), 'Meera is given her own ' . $path . ' and not her team\'s');
++
++            $all = array_unique(array_column($this->mobility($this->hema, $path)->json('data'), $column));
++            sort($all);
++            $this->assertSame($this->idsOf(['meera', 'asha', 'dev1']), $all, 'HR reads them all');
++        }
++    }
++}
+diff --git a/tests/Feature/Performance/TeamScopeRouteMatrixTest.php b/tests/Feature/Performance/TeamScopeRouteMatrixTest.php
+new file mode 100644
+index 000000000..ef5b0b3f6
+--- /dev/null
++++ b/tests/Feature/Performance/TeamScopeRouteMatrixTest.php
+@@ -0,0 +1,424 @@
++<?php
++
++namespace Tests\Feature\Performance;
++
++use Illuminate\Support\Facades\DB;
++
++/**
++ * A reporting manager or a department head reaches only the people of their own team (23 Dec 2026, the owner's "team nu"), on every route of the Performance centre that is about ONE person.
++ *
++ * Real requests over the real route table (the gates of the routes run), each caller against each person of the world (TeamScopeWorldTestCase): an administrator, HR, an executive and an auditor
++ * (who reach everybody of the organisation, as before), a department head (Development, Platform, Platform QA), a reporting manager (a line three levels deep), another reporting manager, a
++ * reporting manager with no team, and an Employee. What each caller must be answered is written below BY HAND, as the people say it, and not computed by the engine under test.
++ *
++ * The first test makes the table complete: every route under /api/performance has a line in ROUTES, so a route added tomorrow fails here until somebody says what it does about people.
++ */
++class TeamScopeRouteMatrixTest extends TeamScopeWorldTestCase
++{
++    /** What each person reaches by the TEAM rule, themself included. The administrator, HR, the executive and the auditor reach everybody of organisation 6 and are not in this table. */
++    private const TEAM = [
++        'meera' => ['meera', 'asha', 'ravi', 'nila'],
++        'dhruv' => ['dhruv', 'dev1', 'plat1', 'qa1'],
++        'maya'  => ['maya', 'omar'],
++        'nina'  => ['nina'],
++        'eve'   => ['eve'],
++    ];
++
++    /** The reviews that name the caller as their manager although their person is not in the caller's team (HR named Meera on Lena's review). */
++    private const NAMED = ['meera' => ['lena']];
++
++    private const EVERYBODY_READERS = ['adam', 'hema', 'xavier', 'arun'];
++
++    private const CALLERS = ['adam', 'hema', 'xavier', 'arun', 'dhruv', 'meera', 'maya', 'nina', 'eve'];
++
++    /**
++     * One person of each kind of relation to a caller, each with a review and a goal: a direct report (Asha), a report three levels down (Nila), a manager (Meera, Dhruv: themselves), a person of a
++     * headed department (Dev) and of a sub-department two levels below it (Qa), another manager's report (Omar), a person only a review's manager reaches (Lena), a person nobody's line reaches
++     * (Eve), a person in a retired department (Ghost), HR (Hema), and a person of another organisation (Olga).
++     */
++    private const SUBJECTS = ['asha', 'nila', 'meera', 'dhruv', 'dev1', 'qa1', 'omar', 'lena', 'eve', 'ghost', 'hema', 'olga'];
++
++    /** The same, a little shorter, for the ten routes about a review (each caller against each of them is a real request: 90 per route): the other kinds of person are in the tests of the notes and the goals. */
++    private const REVIEW_SUBJECTS = ['asha', 'nila', 'meera', 'dev1', 'qa1', 'omar', 'lena', 'eve', 'olga'];
++
++    /**
++     * The routes the gate lets each caller through, by hand. `null` means no gate on the route.
++     * (profile:admin,hr,manager is administrator, hr_manager, hr_executive and reporting_manager: a department head is NOT admitted to advance a review.)
++     */
++    private const GATE = [
++        'advance'  => ['adam', 'hema', 'meera', 'maya', 'nina'],
++        'reminder' => ['adam', 'hema', 'meera', 'dhruv', 'maya', 'nina'],
++        'goals'    => ['adam', 'hema', 'meera', 'dhruv', 'maya', 'nina'],
++    ];
++
++    /**
++     * Every route under /api/performance and what the team rule does about it.
++     *   review    one person, through the id of their review      row   one person, through the id of a note, an attachment or a goal
++     *   target    one person, named in the request body            list  people in a list or a feed        figure  a figure counted over people
++     *   hr_only   the gate does not admit a reporting manager or a department head     own  not about people
++     */
++    private const ROUTES = [
++        'GET api/performance/overview' => 'figure', 'GET api/performance/filters' => 'list', 'GET api/performance/team-comparison' => 'figure', 'GET api/performance/timeline' => 'figure',
++        'GET api/performance/cycles' => 'figure', 'POST api/performance/cycles' => 'hr_only', 'GET api/performance/cycles/{id}' => 'figure', 'PUT api/performance/cycles/{id}' => 'hr_only',
++        'POST api/performance/cycles/{id}/launch' => 'hr_only', 'POST api/performance/cycles/{id}/close' => 'hr_only', 'DELETE api/performance/cycles/{id}' => 'hr_only',
++        'GET api/performance/reviews/board' => 'list', 'POST api/performance/reviews/bulk' => 'hr_only', 'GET api/performance/reviews' => 'list', 'GET api/performance/reviews/{id}' => 'review',
++        'GET api/performance/reviews/{id}/narrative' => 'review', 'GET api/performance/reviews/{id}/explain' => 'review', 'PUT api/performance/reviews/{id}' => 'review',
++        'POST api/performance/reviews/{id}/advance' => 'review', 'POST api/performance/reviews/{id}/send-to-manager' => 'own', 'POST api/performance/reviews/{id}/reminder' => 'review',
++        'DELETE api/performance/reviews/{id}' => 'hr_only',
++        'GET api/performance/reviews/{reviewId}/notes' => 'review', 'POST api/performance/reviews/{reviewId}/notes' => 'review', 'PUT api/performance/notes/{id}' => 'row', 'DELETE api/performance/notes/{id}' => 'row',
++        'GET api/performance/reviews/{reviewId}/attachments' => 'review', 'POST api/performance/reviews/{reviewId}/attachments' => 'review', 'DELETE api/performance/attachments/{id}' => 'row',
++        'GET api/performance/goals' => 'list', 'POST api/performance/goals' => 'target', 'PUT api/performance/goals/{id}' => 'row', 'DELETE api/performance/goals/{id}' => 'row',
++        'GET api/performance/appraisals' => 'list', 'POST api/performance/appraisals/bulk' => 'hr_only', 'POST api/performance/appraisals' => 'hr_only', 'PUT api/performance/appraisals/{id}' => 'hr_only',
++        'PUT api/performance/appraisals/{id}/decision' => 'hr_only', 'DELETE api/performance/appraisals/{id}' => 'hr_only',
++        'GET api/performance/compensation' => 'list', 'POST api/performance/compensation/bulk' => 'hr_only', 'POST api/performance/compensation' => 'hr_only', 'PUT api/performance/compensation/{id}' => 'hr_only',
++        'PUT api/performance/compensation/{id}/decision' => 'hr_only', 'DELETE api/performance/compensation/{id}' => 'hr_only',
++        'GET api/performance/bonus' => 'list', 'POST api/performance/bonus/bulk' => 'hr_only', 'POST api/performance/bonus' => 'hr_only', 'PUT api/performance/bonus/{id}' => 'hr_only',
++        'PUT api/performance/bonus/{id}/decision' => 'hr_only', 'DELETE api/performance/bonus/{id}' => 'hr_only',
++        'GET api/performance/calibration-sessions' => 'hr_only', 'GET api/performance/calibration-sessions/{id}/grid' => 'hr_only', 'POST api/performance/calibration-sessions' => 'hr_only',
++        'PUT api/performance/calibration-sessions/{id}/calibrate' => 'hr_only', 'POST api/performance/calibration-sessions/{id}/lock' => 'hr_only', 'PUT api/performance/calibration-sessions/{id}' => 'hr_only',
++        'DELETE api/performance/calibration-sessions/{id}' => 'hr_only',
++        'GET api/performance/activity/filters' => 'list', 'GET api/performance/activity' => 'list',
++        'GET api/performance/saved-views' => 'own', 'POST api/performance/saved-views' => 'own', 'PUT api/performance/saved-views/{id}' => 'own', 'DELETE api/performance/saved-views/{id}' => 'own',
++    ];
++
++    /** @var array<string, int> name => user id */
++    private array $id = [];
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
++
++        $this->id = [
++            'adam' => $this->adam, 'hema' => $this->hema, 'xavier' => $this->xavier, 'arun' => $this->arun, 'dhruv' => $this->dhruv, 'meera' => $this->meera, 'maya' => $this->maya,
++            'nina' => $this->nina, 'eve' => $this->eve, 'asha' => $this->asha, 'ravi' => $this->ravi, 'nila' => $this->nila, 'dev1' => $this->dev1, 'plat1' => $this->plat1, 'qa1' => $this->qa1,
++            'ghost' => $this->ghost, 'omar' => $this->omar, 'lena' => $this->lena, 'olga' => $this->olga,
++        ];
++    }
++
++    /* ------------------------------------------------------------------ helpers */
++
++    /** One real request as a person (by the name the world gives them); the body is JSON. @param array<string, mixed> $body */
++    private function asCaller(string $caller, string $method, string $uri, array $body = []): \Illuminate\Testing\TestResponse
++    {
++        return $this->api($this->id[$caller], $method, '/performance' . $uri, $body);
++    }
++
++    private function gateAdmits(string $route, string $caller): bool
++    {
++        return !isset(self::GATE[$route]) || in_array($caller, self::GATE[$route], true);
++    }
++
++    /** Does the caller reach this person's records by being HR-level, by the team rule, or (only for a review) by being named as its manager? */
++    private function reaches(string $caller, string $subject, bool $named = false): bool
++    {
++        return in_array($caller, self::EVERYBODY_READERS, true)
++            || in_array($subject, self::TEAM[$caller] ?? [], true)
++            || ($named && in_array($subject, self::NAMED[$caller] ?? [], true));
++    }
++
++    /** @param array<int, string> $failures */
++    private function assertNoFailures(array $failures, string $what): void
++    {
++        $this->assertSame([], $failures, $what . ': ' . count($failures) . " answer(s) differ from the table:\n" . implode("\n", array_slice($failures, 0, 25)));
++    }
++
++    /* ------------------------------------------------------------------ the route table */
++
++    public function test_every_route_under_performance_has_a_line_in_the_matrix_and_none_is_left_over(): void
++    {
++        $found = [];
++        foreach (app('router')->getRoutes()->getRoutes() as $route) {
++            if (!str_starts_with($route->uri(), 'api/performance')) {
++                continue;
++            }
++            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
++                $found[] = $method . ' ' . $route->uri();
++            }
++        }
++        sort($found);
++        $listed = array_keys(self::ROUTES);
++        sort($listed);
++
++        $this->assertSame([], array_values(array_diff($found, $listed)), 'a route with no line in the team-scope matrix: say what it does about people');
++        $this->assertSame([], array_values(array_diff($listed, $found)), 'a line of the matrix for a route that does not exist');
++    }
++
++    public function test_the_gates_the_matrix_assumes_are_the_gates_the_routes_have(): void
++    {
++        $gates = ['advance' => 'profile:admin,hr,manager', 'reminder' => 'subject:people_managers', 'goals' => 'subject:people_managers'];
++        $uris = ['advance' => 'POST /api/performance/reviews/1/advance', 'reminder' => 'POST /api/performance/reviews/1/reminder', 'goals' => 'POST /api/performance/goals'];
++
++        foreach ($uris as $key => $line) {
++            [$method, $uri] = explode(' ', $line);
++            $route = app('router')->getRoutes()->match(\Illuminate\Http\Request::create($uri, $method));
++            $this->assertContains($gates[$key], $route->gatherMiddleware(), $line);
++        }
++        foreach (['GET api/performance/reviews/{id}', 'PUT api/performance/reviews/{id}', 'GET api/performance/reviews/{reviewId}/notes', 'GET api/performance/reviews'] as $open) {
++            [$method, $uri] = explode(' ', $open);
++            $route = collect(app('router')->getRoutes()->getRoutes())->first(fn ($r) => $r->uri() === $uri && in_array($method, $r->methods(), true));
++            $this->assertSame([], array_values(array_filter($route->gatherMiddleware(), fn ($m) => is_string($m) && (str_starts_with($m, 'profile:') || str_starts_with($m, 'subject:')))), $open . ' has no role gate: the controller decides');
++        }
++    }
++
++    /* ------------------------------------------------------------------ one person, through the id of their review */
++
++    /** @return array<string, array{0: string, 1: string, 2: string}> the route key of the matrix, the HTTP method and a template of the path */
++    public static function reviewRoutes(): array
++    {
++        return [
++            'show'         => ['GET', '/reviews/%d', 'show'],
++            'narrative'    => ['GET', '/reviews/%d/narrative', 'narrative'],
++            'explain'      => ['GET', '/reviews/%d/explain', 'explain'],
++            'update'       => ['PUT', '/reviews/%d', 'update'],
++            'advance'      => ['POST', '/reviews/%d/advance', 'advance'],
++            'reminder'     => ['POST', '/reviews/%d/reminder', 'reminder'],
++            'notes read'   => ['GET', '/reviews/%d/notes', 'notes.get'],
++            'notes write'  => ['POST', '/reviews/%d/notes', 'notes.post'],
++            'files read'   => ['GET', '/reviews/%d/attachments', 'attachments.get'],
++            'files write'  => ['POST', '/reviews/%d/attachments', 'attachments.post'],
++        ];
++    }
++
++    /** What the caller is answered on one review route, by hand. */
++    private function expectedOnReview(string $key, string $caller, string $subject): int
++    {
++        $gate = ['advance' => 'advance', 'reminder' => 'reminder'][$key] ?? null;
++        if ($gate !== null && !$this->gateAdmits($gate, $caller)) {
++            return 403;                                                   // the route's own gate, before the controller
++        }
++        if ($subject === 'olga') {
++            return 404;                                                   // another organisation's review: not found, before any question of reach
++        }
++
++        $hrWrites = in_array($caller, ['adam', 'hema'], true);
++        $reaches = $this->reaches($caller, $subject, true);
++
++        return match ($key) {
++            'show', 'narrative', 'explain', 'notes.get', 'attachments.get' => $reaches ? 200 : 403,
++            'notes.post', 'attachments.post' => $hrWrites ? 201 : (in_array($caller, ['xavier', 'arun'], true) ? ($caller === $subject ? 201 : 403) : ($reaches ? 201 : 403)),   // an executive or an auditor writes only on their own review
++            'update' => $hrWrites ? 200 : (($caller !== $subject && !in_array($caller, ['xavier', 'arun', 'eve'], true) && $reaches) ? 200 : 403),
++            'advance' => $hrWrites ? 200 : (($caller !== $subject && $reaches) ? 200 : 403),
++            'reminder' => $hrWrites ? 200 : ($reaches ? 200 : 403),
++        };
++    }
++
++    /** @return array<string, mixed> */
++    private function bodyFor(string $key): array
++    {
++        return match ($key) {
++            'update' => ['manager_comments' => 'A comment from the matrix'],
++            'notes.post' => ['body' => 'A note from the matrix', 'note_type' => 'comment'],
++            'attachments.post' => ['file_name' => 'matrix.pdf', 'file_path' => 'performance_attachments/6/matrix.pdf'],
++            default => [],
++        };
++    }
++
++    public function test_every_caller_against_every_review_on_the_routes_about_a_review(): void
++    {
++        $failures = [];
++
++        foreach (self::reviewRoutes() as $label => [$method, $template, $key]) {
++            foreach (self::CALLERS as $caller) {
++                foreach (self::REVIEW_SUBJECTS as $subject) {
++                    $review = $this->reviewOf[$this->id[$subject]];
++                    // every call starts from a review at the manager's stage, so the one before it does not change what the next may do
++                    DB::table('s_performance_reviews')->where('id', $review)->update(['stage' => 'manager_review', 'status' => 'in_progress', 'deleted_at' => null]);
++
++                    $status = $this->asCaller($caller, $method, sprintf($template, $review), $this->bodyFor($key))->getStatusCode();
++                    $expected = $this->expectedOnReview($key, $caller, $subject);
++
++                    if ($status !== $expected) {
++                        $failures[] = sprintf('%-11s %-7s on the review of %-6s: answered %d, expected %d', $label, $caller, $subject, $status, $expected);
++                    }
++                }
++            }
++        }
++
++        $this->assertNoFailures($failures, 'the routes about a review');
++    }
++
++    /* ------------------------------------------------------------------ one person, through the id of a note, an attachment or a goal */
++
++    public function test_the_notes_and_the_attachments_of_somebody_else_are_changed_only_inside_the_callers_reach(): void
++    {
++        $failures = [];
++
++        foreach (self::CALLERS as $caller) {
++            foreach (self::SUBJECTS as $subject) {
++                $subjectId = $this->id[$subject];
++                $review = $this->reviewOf[$subjectId];
++                $tenant = $subject === 'olga' ? self::OTHER_ORG : self::ORG;
++                $note = DB::table('s_performance_notes')->insertGetId([
++                    'sub_institute_id' => $tenant, 'review_id' => $review, 'user_id' => $subjectId, 'note_type' => 'comment', 'visibility' => 'all', 'body' => 'Written by HR',
++                    'author_id' => $this->hema, 'author_name' => 'Hema Test', 'created_by' => $this->hema, 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00',
++                ]);
++                $file = DB::table('s_performance_attachments')->insertGetId([
++                    'sub_institute_id' => $tenant, 'review_id' => $review, 'user_id' => $subjectId, 'title' => 'Letter', 'file_name' => 'letter.pdf', 'file_path' => 'performance_attachments/6/letter.pdf',
++                    'document_type' => 'other', 'uploaded_by' => $this->hema, 'uploaded_by_name' => 'Hema Test', 'created_by' => $this->hema, 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00',
++                ]);
++
++                // the creator (HR, Hema), the administrator and a people manager who reaches the person change it; an executive, an auditor and an Employee do not; another organisation's is not found
++                $creatorOrAdmin = in_array($caller, ['hema', 'adam'], true);
++                $manager = in_array($caller, ['dhruv', 'meera', 'maya', 'nina'], true) && $this->reaches($caller, $subject, true);
++                $expected = $subject === 'olga' ? 404 : (($creatorOrAdmin || $manager) ? 200 : 403);
++
++                foreach ([['PUT', '/notes/' . $note, ['body' => 'Edited']], ['DELETE', '/notes/' . $note, []], ['DELETE', '/attachments/' . $file, []]] as [$method, $uri, $body]) {
++                    $status = $this->asCaller($caller, $method, $uri, $body)->getStatusCode();
++                    if ($status !== $expected) {
++                        $failures[] = sprintf('%-6s %-24s %-7s on the review of %-6s: answered %d, expected %d', $method, $uri, $caller, $subject, $status, $expected);
++                    }
++                    // put the row back for the next caller (a delete is a soft delete)
++                    DB::table('s_performance_notes')->where('id', $note)->update(['deleted_at' => null, 'body' => 'Written by HR']);
++                    DB::table('s_performance_attachments')->where('id', $file)->update(['deleted_at' => null]);
++                }
++            }
++        }
++
++        $this->assertNoFailures($failures, 'the routes about a note or an attachment');
++    }
++
++    public function test_the_goals_of_somebody_else_are_changed_and_created_only_inside_the_callers_reach(): void
++    {
++        $failures = [];
++
++        foreach (self::CALLERS as $caller) {
++            foreach (self::SUBJECTS as $subject) {
++                $goal = $this->goalOf[$this->id[$subject]];
++                $tenantOf = fn () => $subject === 'olga';
++                DB::table('s_performance_goals')->where('id', $goal)->update(['deleted_at' => null, 'title' => 'Goal']);
++
++                $passes = $this->gateAdmits('goals', $caller);
++                $reaches = $this->reaches($caller, $subject);                       // goals are reached by the team only: being named on a review gives nothing here
++                $hr = in_array($caller, ['adam', 'hema'], true);
++
++                // create a goal FOR the person
++                $created = $this->asCaller($caller, 'POST', '/goals', ['title' => 'A goal from the matrix', 'user_id_target' => $this->id[$subject]])->getStatusCode();
++                $expectedCreate = !$passes ? 403 : ($tenantOf() ? 404 : ($reaches ? 201 : 403));
++                if ($created !== $expectedCreate) {
++                    $failures[] = sprintf('POST goals for %-6s by %-7s: answered %d, expected %d', $subject, $caller, $created, $expectedCreate);
++                }
++
++                // change it
++                $updated = $this->asCaller($caller, 'PUT', '/goals/' . $goal, ['title' => 'Edited'])->getStatusCode();
++                $expectedUpdate = !$passes ? 403 : ($tenantOf() ? 404 : ($reaches ? 200 : 403));
++                if ($updated !== $expectedUpdate) {
++                    $failures[] = sprintf('PUT goal of %-6s by %-7s: answered %d, expected %d', $subject, $caller, $updated, $expectedUpdate);
++                }
++
++                // remove it (a person who is not HR does not remove their OWN goal)
++                $deleted = $this->asCaller($caller, 'DELETE', '/goals/' . $goal)->getStatusCode();
++                $expectedDelete = !$passes ? 403 : ($tenantOf() ? 404 : ($hr ? 200 : (($reaches && $caller !== $subject) ? 200 : 403)));
++                if ($deleted !== $expectedDelete) {
++                    $failures[] = sprintf('DELETE goal of %-6s by %-7s: answered %d, expected %d', $subject, $caller, $deleted, $expectedDelete);
++                }
++            }
++        }
++
++        $this->assertNoFailures($failures, 'the routes about a goal');
++    }
++
++    /* ------------------------------------------------------------------ the routes a line manager is not admitted to, and the words of a refusal */
++
++    public function test_the_routes_the_gate_keeps_from_a_line_manager_still_do(): void
++    {
++        $failures = [];
++        $probe = ['POST api/performance/cycles' => [], 'PUT api/performance/cycles/{id}' => [], 'POST api/performance/cycles/{id}/launch' => [], 'POST api/performance/cycles/{id}/close' => [],
++            'DELETE api/performance/cycles/{id}' => [], 'POST api/performance/reviews/bulk' => ['ids' => [1], 'action' => 'remind'], 'DELETE api/performance/reviews/{id}' => [],
++            'POST api/performance/appraisals' => [], 'POST api/performance/compensation' => [], 'POST api/performance/bonus' => [], 'PUT api/performance/appraisals/{id}' => [],
++            'GET api/performance/calibration-sessions' => [], 'GET api/performance/calibration-sessions/{id}/grid' => [], 'POST api/performance/calibration-sessions' => []];
++
++        foreach ($probe as $line => $body) {
++            [$method, $uri] = explode(' ', $line);
++            $path = str_replace(['{id}', 'api/performance'], ['1', ''], $uri);
++            foreach (['dhruv', 'meera', 'maya', 'nina', 'eve'] as $caller) {
++                $status = $this->asCaller($caller, $method, $path, $body)->getStatusCode();
++                if ($status !== 403) {
++                    $failures[] = sprintf('%-45s %-6s answered %d, expected 403 at the gate', $line, $caller, $status);
++                }
++            }
++        }
++
++        $this->assertNoFailures($failures, 'the HR-only routes');
++    }
++
++    public function test_a_line_manager_outside_their_team_is_told_so_in_plain_words_and_nothing_is_written(): void
++    {
++        $review = $this->reviewOf[$this->dev1];       // Dhruv's person, not Meera's
++        $before = [
++            DB::table('s_performance_reviews')->where('id', $review)->first(),
++            DB::table('s_performance_notes')->count(), DB::table('s_performance_attachments')->count(), DB::table('s_performance_goals')->count(),
++            DB::table('s_performance_activity_log')->count(),
++        ];
++
++        $refused = [
++            $this->asCaller('meera', 'GET', '/reviews/' . $review),
++            $this->asCaller('meera', 'PUT', '/reviews/' . $review, ['manager_rating' => 1.5, 'manager_comments' => 'Not mine to rate']),
++            $this->asCaller('meera', 'POST', '/reviews/' . $review . '/advance'),
++            $this->asCaller('meera', 'POST', '/reviews/' . $review . '/reminder'),
++            $this->asCaller('meera', 'GET', '/reviews/' . $review . '/notes'),
++            $this->asCaller('meera', 'POST', '/reviews/' . $review . '/notes', ['body' => 'Not mine']),
++            $this->asCaller('meera', 'GET', '/reviews/' . $review . '/attachments'),
++            $this->asCaller('meera', 'POST', '/reviews/' . $review . '/attachments', ['file_name' => 'x.pdf', 'file_path' => 'x/x.pdf']),
++            $this->asCaller('meera', 'POST', '/goals', ['title' => 'Not mine', 'user_id_target' => $this->dev1]),
++            $this->asCaller('meera', 'PUT', '/goals/' . $this->goalOf[$this->dev1], ['title' => 'Not mine']),
++            $this->asCaller('meera', 'DELETE', '/goals/' . $this->goalOf[$this->dev1]),
++        ];
++
++        foreach ($refused as $index => $response) {
++            $this->assertSame(403, $response->getStatusCode(), 'request ' . $index);
++            $this->assertSame('You can only open the records of the people in your team.', $response->json('message'), 'request ' . $index);
++        }
++
++        $this->assertEquals($before[0], DB::table('s_performance_reviews')->where('id', $review)->first(), 'the review is exactly as it was');
++        $this->assertSame([$before[1], $before[2], $before[3], $before[4]], [
++            DB::table('s_performance_notes')->count(), DB::table('s_performance_attachments')->count(), DB::table('s_performance_goals')->count(), DB::table('s_performance_activity_log')->count(),
++        ], 'no note, attachment, goal or activity line was written');
++    }
++
++    public function test_another_organisation_is_a_404_before_the_question_of_the_team_and_for_everybody(): void
++    {
++        $olgasReview = $this->reviewOf[$this->olga];
++
++        foreach (['adam', 'hema', 'xavier', 'arun', 'dhruv', 'meera', 'maya', 'nina', 'eve'] as $caller) {
++            $this->assertSame(404, $this->asCaller($caller, 'GET', '/reviews/' . $olgasReview)->getStatusCode(), $caller . ' opening the review of a person of another organisation');
++            $this->assertSame(404, $this->asCaller($caller, 'GET', '/reviews/' . $olgasReview . '/notes')->getStatusCode(), $caller . ' on its notes');
++        }
++        foreach (['adam', 'hema', 'dhruv', 'meera', 'maya', 'nina'] as $caller) {
++            $response = $this->asCaller($caller, 'POST', '/goals', ['title' => 'Across the border', 'user_id_target' => $this->olga]);
++            $this->assertSame(404, $response->getStatusCode(), $caller . ' naming a person of another organisation');
++            $this->assertSame('Employee not found', $response->json('message'));
++        }
++        $this->assertSame(0, DB::table('s_performance_goals')->where('title', 'Across the border')->count());
++    }
++
++    public function test_a_goal_is_not_written_into_the_review_of_somebody_the_caller_does_not_reach(): void
++    {
++        // Meera may write a goal for Asha (her report); naming the review of Dev (Dhruv's) as the one it belongs to would put it in front of Dev and HR: refused, and nothing is written
++        $before = DB::table('s_performance_goals')->count();
++        $refused = $this->asCaller('meera', 'POST', '/goals', ['title' => 'Into Dev review', 'user_id_target' => $this->asha, 'review_id' => $this->reviewOf[$this->dev1]]);
++
++        $this->assertSame(403, $refused->getStatusCode());
++        $this->assertSame('You can only open the records of the people in your team.', $refused->json('message'));
++        $this->assertSame($before, DB::table('s_performance_goals')->count());
++
++        // the review of Asha (her team) and the review that names her as its manager (Lena's) are hers to write into; HR may write into any
++        $this->assertSame(201, $this->asCaller('meera', 'POST', '/goals', ['title' => 'Into Asha review', 'user_id_target' => $this->asha, 'review_id' => $this->reviewOf[$this->asha]])->getStatusCode());
++        $this->assertSame(201, $this->asCaller('meera', 'POST', '/goals', ['title' => 'Into Lena review', 'user_id_target' => $this->asha, 'review_id' => $this->reviewOf[$this->lena]])->getStatusCode());
++        $this->assertSame(201, $this->asCaller('hema', 'POST', '/goals', ['title' => 'Into Dev review', 'user_id_target' => $this->dev1, 'review_id' => $this->reviewOf[$this->dev1]])->getStatusCode());
++    }
++
++    public function test_the_manager_a_review_names_keeps_that_review_whoever_its_person_is_and_nothing_else_of_theirs(): void
++    {
++        // HR named Meera as the manager of Lena's review: the review, its notes, attachments and activity are Meera's; Lena's goals and everything else are not
++        $review = $this->reviewOf[$this->lena];
++
++        $this->assertSame(200, $this->asCaller('meera', 'GET', '/reviews/' . $review)->getStatusCode());
++        $this->assertSame(200, $this->asCaller('meera', 'PUT', '/reviews/' . $review, ['manager_comments' => 'Mine to write'])->getStatusCode());
++        $this->assertSame(201, $this->asCaller('meera', 'POST', '/reviews/' . $review . '/notes', ['body' => 'Mine'])->getStatusCode());
++        $this->assertSame(200, $this->asCaller('meera', 'POST', '/reviews/' . $review . '/advance')->getStatusCode());
++        $this->assertSame(403, $this->asCaller('meera', 'PUT', '/goals/' . $this->goalOf[$this->lena], ['title' => 'Not mine'])->getStatusCode(), 'the goals of the person stay out of reach');
++        $this->assertSame(403, $this->asCaller('meera', 'POST', '/goals', ['title' => 'Not mine', 'user_id_target' => $this->lena])->getStatusCode());
++        $this->assertSame(403, $this->asCaller('dhruv', 'GET', '/reviews/' . $review)->getStatusCode(), 'another department head is not the named manager');
++    }
++}
+diff --git a/tests/Feature/Performance/TeamScopeWorldTestCase.php b/tests/Feature/Performance/TeamScopeWorldTestCase.php
+new file mode 100644
+index 000000000..d72b232e4
+--- /dev/null
++++ b/tests/Feature/Performance/TeamScopeWorldTestCase.php
+@@ -0,0 +1,239 @@
++<?php
++
++namespace Tests\Feature\Performance;
++
++use App\Models\auth\tbluserModel;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++use Illuminate\Testing\TestResponse;
++
++/**
++ * The world the team rule of 23 Dec 2026 is tested in ("a reporting manager or a department head reaches only the people of their own team", the owner's "team nu").
++ *
++ * OwnReviewWorldTestCase has the people (Asha and Ravi are Employees, Hema is HR, Meera is a reporting manager, Dhruv a department head, Arun an auditor, Olga is of another organisation)
++ * but no reporting line and no department head. This adds what a team is made of, on top of it, in organisation 6 (organisation 7 is the other one):
++ *
++ *   the reporting line   Meera <- Asha <- Ravi <- Nila (Meera's direct report, and her report's report, and one more level);   Maya <- Omar;   Nina has nobody, Eve has no line.
++ *   the departments      Development (11, headed by Dhruv) > Platform (13) > Platform QA (14), with Dev1, Plat1 and Qa1 in them; Legal (12, nobody heads it); a RETIRED department (16, deleted,
++ *                        headed by Dhruv) with Ghost in it; in organisation 7 a department (21) that Dhruv is named head of although he is not of that organisation.
++ *   others               an administrator (Adam) and an executive (Xavier); Lena, whom nobody's line or department reaches but whose review names Meera as its manager (HR named her);
++ *                        Pia of organisation 7, who names Meera as her manager; Oscar, the reporting manager of Olga in organisation 7.
++ *
++ * Everybody of organisation 6 who has no department of their own is in Legal, so that Dhruv's department holds exactly the people put in it. Every review names HR (Hema) as its manager unless a
++ * test says otherwise, so a review is reached by the team rule and not by the manager named on it.
++ *
++ * What each person reaches (the matrix tests and the unit tests pin it):
++ *   Meera  Meera, Asha, Ravi, Nila               Dhruv  Dhruv, Dev1, Plat1, Qa1               Maya  Maya, Omar               Nina  Nina               Eve  Eve
++ *   Adam, Hema, Xavier, Arun: everybody of organisation 6, and nobody of organisation 7.
++ */
++abstract class TeamScopeWorldTestCase extends OwnReviewWorldTestCase
++{
++    protected const DEVELOPMENT = 11;
++
++    protected const LEGAL = 12;
++
++    protected const PLATFORM = 13;
++
++    protected const PLATFORM_QA = 14;
++
++    protected const RETIRED = 16;
++
++    protected const OTHER_ORG_OPS = 21;
++
++    protected int $adam;
++
++    protected int $xavier;
++
++    protected int $maya;
++
++    protected int $nina;
++
++    protected int $eve;
++
++    protected int $nila;
++
++    protected int $omar;
++
++    protected int $lena;
++
++    protected int $dev1;
++
++    protected int $plat1;
++
++    protected int $qa1;
++
++    protected int $ghost;
++
++    protected int $pia;
++
++    protected int $oscar;
++
++    /** @var array<int, int> user id => the id of that person's review of the cycle (organisation 6 and Olga) */
++    protected array $reviewOf = [];
++
++    /** @var array<int, int> user id => the id of that person's goal */
++    protected array $goalOf = [];
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++
++        // the route of a review's explanation takes the graph retriever, and Neo4jService refuses an empty NEO4J_URI (Neo4jTargetGuard): the matrix must not depend on the .env of the machine it runs on (nothing listens on this address)
++        config(['neo4j.uri' => 'bolt://127.0.0.1:7687', 'neo4j.expected_port' => 7687]);
++
++        // a goal that is written is also recorded as an event (EventRecorder), whose table the shared world does not make
++        (require base_path('database/migrations/2026_08_10_140000_create_g2g_event_store.php'))->up();
++
++        // the people lists name each person's designation
++        Schema::create('org_designation', function ($t) {
++            $t->id();
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->unsignedBigInteger('user_id')->nullable();
++            $t->string('designation')->nullable();
++        });
++
++        Schema::table('hrms_departments', function ($t) {
++            $t->unsignedBigInteger('head_user_id')->nullable();
++            $t->unsignedBigInteger('parent_id')->nullable();
++        });
++        DB::table('tbluserprofilemaster')->insert([
++            ['id' => 24, 'name' => 'Executive', 'role_key' => 'executive'],
++            ['id' => 25, 'name' => 'Administrator', 'role_key' => 'administrator'],
++        ]);
++
++        // the departments of organisation 6 (Development and Legal exist in the base world) and one department of organisation 7
++        DB::table('hrms_departments')->where('id', self::DEVELOPMENT)->update(['head_user_id' => $this->dhruv]);
++        $none = ['parent_id' => null, 'head_user_id' => null, 'deleted_at' => null];
++        DB::table('hrms_departments')->insert([
++            ['id' => self::PLATFORM, 'department' => 'Platform', 'sub_institute_id' => self::ORG, 'parent_id' => self::DEVELOPMENT] + $none,
++            ['id' => self::PLATFORM_QA, 'department' => 'Platform QA', 'sub_institute_id' => self::ORG, 'parent_id' => self::PLATFORM] + $none,
++            ['id' => self::RETIRED, 'department' => 'Retired', 'sub_institute_id' => self::ORG, 'head_user_id' => $this->dhruv, 'deleted_at' => '2026-11-01 10:00:00'] + $none,
++            ['id' => self::OTHER_ORG_OPS, 'department' => 'Operations', 'sub_institute_id' => self::OTHER_ORG, 'head_user_id' => $this->dhruv] + $none,
++        ]);
++
++        // everybody of the base world sits in Legal, except Dhruv (in Development, which he heads) and Olga (organisation 7, whose department id is, by accident, Development's: it must never count)
++        DB::table('tbluser')->whereIn('id', [$this->asha, $this->ravi, $this->hema, $this->meera, $this->arun])->update(['department_id' => self::LEGAL]);
++
++        $this->adam = $this->person('Adam', 25, self::ORG, self::LEGAL);
++        $this->xavier = $this->person('Xavier', 24, self::ORG, self::LEGAL);
++        $this->maya = $this->person('Maya', 21, self::ORG, self::LEGAL);
++        $this->nina = $this->person('Nina', 21, self::ORG, self::LEGAL);
++        $this->eve = $this->person('Eve', 17, self::ORG, self::LEGAL);
++        $this->nila = $this->person('Nila', 17, self::ORG, self::LEGAL);
++        $this->omar = $this->person('Omar', 17, self::ORG, self::LEGAL);
++        $this->lena = $this->person('Lena', 17, self::ORG, self::LEGAL);
++        $this->dev1 = $this->person('Dev', 17, self::ORG, self::DEVELOPMENT);
++        $this->plat1 = $this->person('Plat', 17, self::ORG, self::PLATFORM);
++        $this->qa1 = $this->person('Qa', 17, self::ORG, self::PLATFORM_QA);
++        $this->ghost = $this->person('Ghost', 17, self::ORG, self::RETIRED);
++        $this->pia = $this->person('Pia', 17, self::OTHER_ORG, self::OTHER_ORG_OPS);
++        $this->oscar = $this->person('Oscar', 21, self::OTHER_ORG, self::OTHER_ORG_OPS);
++
++        // the reporting line
++        $this->reportsTo($this->asha, $this->meera);
++        $this->reportsTo($this->ravi, $this->asha);
++        $this->reportsTo($this->nila, $this->ravi);
++        $this->reportsTo($this->omar, $this->maya);
++        $this->reportsTo($this->pia, $this->meera);        // a person of ANOTHER organisation naming Meera: not in her team
++        $this->reportsTo($this->olga, $this->oscar);       // Olga's own manager is of her organisation
++
++        // a review and a goal for everybody in the picture, HR named as the manager of each review; Lena's review names Meera (HR named her), Olga's is of organisation 7
++        foreach ([
++            $this->asha, $this->ravi, $this->nila, $this->meera, $this->dhruv, $this->dev1, $this->plat1, $this->qa1, $this->ghost,
++            $this->omar, $this->maya, $this->nina, $this->eve, $this->hema, $this->arun,
++        ] as $userId) {
++            $this->reviewOf[$userId] = $this->review($userId, 'manager_review', ['manager_id' => $this->hema]);
++        }
++        $this->reviewOf[$this->lena] = $this->review($this->lena, 'manager_review', ['manager_id' => $this->meera]);
++        $this->reviewOf[$this->olga] = $this->review($this->olga, 'manager_review', ['sub_institute_id' => self::OTHER_ORG, 'manager_id' => $this->oscar, 'cycle_id' => $this->cycle('FY26 other organisation', self::OTHER_ORG)]);
++
++        foreach (array_keys($this->reviewOf) as $userId) {
++            $this->goalOf[$userId] = $this->goalFor($userId);
++        }
++    }
++
++    /** @var array<int, string> user id => the Sanctum token of that person, made once */
++    private array $apiTokens = [];
++
++    /**
++     * One real request over the real route table as a person (the gates of the route run too). `$path` follows `/api/performance`.
++     *
++     * @param  array<string, mixed>  $body
++     */
++    protected function api(int $userId, string $method, string $path, array $body = []): TestResponse
++    {
++        $this->apiTokens[$userId] ??= tbluserModel::findOrFail($userId)->createToken('team-scope')->plainTextToken;
++
++        return $this->json($method, '/api' . $path, $body, ['Authorization' => 'Bearer ' . $this->apiTokens[$userId]]);
++    }
++
++    /**
++     * The user ids of people named as the world names them ('meera', 'dev1'), ascending.
++     *
++     * @param  array<int, string>  $names
++     * @return array<int, int>
++     */
++    protected function idsOf(array $names): array
++    {
++        $ids = array_map(fn (string $name) => (int) $this->{$name}, $names);
++        sort($ids);
++
++        return $ids;
++    }
++
++    protected function reportsTo(int $person, int $manager): void
++    {
++        DB::table('tbluser')->where('id', $person)->update(['reporting_manager_id' => $manager]);
++    }
++
++    protected function goalFor(int $userId): int
++    {
++        $tenant = (int) DB::table('tbluser')->where('id', $userId)->value('sub_institute_id');
++
++        return (int) DB::table('s_performance_goals')->insertGetId([
++            'sub_institute_id' => $tenant, 'user_id' => $userId, 'title' => 'Goal of ' . $userId, 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00',
++        ]);
++    }
++
++    /**
++     * Every row of a performance table of the person, one each, so a list tells whose rows it was given (appraisal, compensation revision, bonus award: all approved, so a person reads them).
++     *
++     * @return array<string, array<int, int>>  table => user id => row id
++     */
++    protected function payRowsForEverybody(): array
++    {
++        $rows = ['s_performance_appraisals' => [], 's_performance_compensation_revisions' => [], 's_performance_bonus_awards' => []];
++
++        foreach (array_keys($this->reviewOf) as $userId) {
++            $tenant = (int) DB::table('tbluser')->where('id', $userId)->value('sub_institute_id');
++            $common = ['sub_institute_id' => $tenant, 'user_id' => $userId, 'status' => 'approved', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00'];
++
++            $rows['s_performance_appraisals'][$userId] = (int) DB::table('s_performance_appraisals')->insertGetId($common);
++            $rows['s_performance_compensation_revisions'][$userId] = (int) DB::table('s_performance_compensation_revisions')->insertGetId($common + ['current_ctc' => 100000, 'proposed_ctc' => 110000, 'increment_amount' => 10000, 'increment_pct' => 10]);
++            $rows['s_performance_bonus_awards'][$userId] = (int) DB::table('s_performance_bonus_awards')->insertGetId($common + ['amount' => 5000]);
++        }
++
++        return $rows;
++    }
++
++    /**
++     * The people of the organisation, by the name the world gave them, for a failure message that says who rather than a number.
++     *
++     * @param  array<int, int>  $ids
++     */
++    protected function namesOf(array $ids): string
++    {
++        $names = DB::table('tbluser')->whereIn('id', $ids)->orderBy('first_name')->pluck('first_name')->all();
++
++        return '[' . implode(', ', $names) . ']';
++    }
++
++    /** The people of organisation 6 whom everybody who reads the organisation reaches: everybody of it, and nobody of organisation 7. */
++    protected function everybodyOfTheOrganisation(): array
++    {
++        $ids = DB::table('tbluser')->where('sub_institute_id', self::ORG)->pluck('id')->map(fn ($id) => (int) $id)->all();
++        sort($ids);
++
++        return $ids;
++    }
++}
