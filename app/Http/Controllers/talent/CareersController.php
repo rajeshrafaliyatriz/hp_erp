@@ -420,7 +420,8 @@ class CareersController extends Controller
             ->where('application_id', $application->id)
             ->where('sub_institute_id', $link->sub_institute_id)
             ->where(function ($q) use ($link) {
-                $q->where('status', 'sent')->orWhereExists(function ($sub) use ($link) {
+                // out = sent AND not past its last day (an offer is valid for 14 days): one that ran out is not something the candidate can still answer, so it is not announced
+                $q->where(fn ($out) => \App\Services\Talent\OfferStatus::whereStillValid($out->where('status', 'sent'), 'talent_offers.expires_at'))->orWhereExists(function ($sub) use ($link) {
                     $sub->select(DB::raw(1))->from('talent_offer_acceptances as x')
                         ->whereColumn('x.offer_id', 'talent_offers.id')
                         ->where('x.sub_institute_id', $link->sub_institute_id)

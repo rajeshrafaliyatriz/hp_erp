@@ -1282,10 +1282,15 @@ class PerformanceReviewController extends Controller
          * happened at all. The screen reports "N updated" from a counter, so
          * nobody would see which N.
          */
-        $affected = DB::transaction(function () use ($reviews, $action, $validated, $now, &$skipped, $context, $tenant, $labels, $scales) {
+        $affected = DB::transaction(function () use ($reviews, $action, $validated, $now, &$skipped, $context, $tenant, $labels, $scales, $request) {
             $affected = 0;
+            $recorded = 0;
 
             foreach ($reviews as $review) {
+                // The one step that puts a SELF-REVIEW in front of the manager is also an event (24 Dec 2026), here as in advance(): the trail before the move is read before the stage is written.
+                $reachesManager = false;
+                $before = [];
+
                 switch ($action) {
                     case 'advance':
                         $index = array_search($review->stage, PerformanceReview::STAGES, true);
@@ -1297,6 +1302,9 @@ class PerformanceReviewController extends Controller
                             $skipped[] = (int) $review->id;
                             continue 2;
                         }
+
+                        $reachesManager = $review->stage === self::SELF_REVIEW_STAGE && $target === 'manager_review';
+                        $before = $reachesManager ? $this->selfReviewTrail((int) $tenant, (int) $review->id) : [];
 
                         $review->stage = $target;
                         $review->status = $target === 'completed' ? 'completed' : 'in_progress';
@@ -1346,6 +1354,30 @@ class PerformanceReviewController extends Controller
                 $review->updated_by = $context['user_id'];
                 $review->save();
                 $affected++;
+
+                // Recorded in the same transaction as the move, by the person who pressed the button, exactly as advance() does (the manager is told by the dispatcher that reads it).
+                if ($reachesManager) {
+                    $this->recordSelfReviewMoved('performance.self_review_passed_on', $context, $review, $before);
+                    $recorded++;
+                }
+            }
+
+            // THE LINE THE FLOOR WOULD HAVE WRITTEN. Every event written through Audit::event marks the request as recorded, and the coverage floor then stays silent for the WHOLE request,
+            // so the one line that says who ran a bulk action and when (`performance.reviews_bulk`) would be lost with it. When this request recorded a typed event, the same line is written
+            // here, in the same transaction, with the type and the three facts the floor writes itself (ChangeFloor::declaredEvent): the log keeps both. A bulk request that recorded none is
+            // left to the floor, as before.
+            if ($recorded > 0) {
+                \App\Domain\Audit\Audit::event('performance.reviews_bulk')
+                    ->tenant((int) $tenant)
+                    ->actor((int) $context['user_id'])
+                    ->module('performance')
+                    ->subject('performance_review', null)
+                    ->with([
+                        'area' => \App\Domain\Audit\AuditCatalogue::moduleName('performance'),
+                        'path' => ltrim((string) ($request->route()?->uri() ?? 'api/performance/reviews/bulk'), '/'),
+                        'method' => $request->getMethod(),
+                    ])
+                    ->write();
             }
 
             $this->logPerformanceActivity(

@@ -1129,10 +1129,14 @@ class talent_jobpostingcontroller extends Controller
      */
     private function unansweredSentOffers(int $jobId, int $tenant): int
     {
-        return DB::table('talent_offers as o')
-            ->where('o.job_id', $jobId)
-            ->where('o.sub_institute_id', $tenant)
-            ->where('o.status', 'sent')
+        // "Sent and not answered" is "sent, not past its last day (an offer is valid for 14 days) and no answer": an offer that ran out can be answered by nobody, so it does not stand in the way.
+        return \App\Services\Talent\OfferStatus::whereStillValid(
+            DB::table('talent_offers as o')
+                ->where('o.job_id', $jobId)
+                ->where('o.sub_institute_id', $tenant)
+                ->where('o.status', 'sent'),
+            'o.expires_at'
+        )
             ->whereNotExists(function ($query) use ($tenant) {
                 $query->select(DB::raw(1))->from('talent_offer_acceptances as x')
                     ->whereColumn('x.offer_id', 'o.id')

@@ -133,6 +133,8 @@ trait BuildsHiringStagesWorld
             $t->unsignedBigInteger('application_id')->nullable();
             $t->string('position')->nullable();
             $t->date('start_date')->nullable();
+            // the last day an offer can be accepted: the real table has it (create migration), and the candidate's tracking page now reads it (24 Dec 2026, BE-5)
+            $t->date('expires_at')->nullable();
             $t->string('status')->default('draft');
             $t->timestamps();
         });
