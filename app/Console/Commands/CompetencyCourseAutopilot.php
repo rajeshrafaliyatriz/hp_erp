@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 /** Prepares draft courses for competencies that have none, for every organisation whose autopilot is switched on. */
 class CompetencyCourseAutopilot extends Command
 {
-    protected $signature = 'ai:competency-course-autopilot {--institute= : only this organisation}';
+    protected $signature = 'ai:competency-course-autopilot {--institute= : only this organisation} {--force : run even if switched off (an administrator pressed Run now)}';
 
     protected $description = 'Prepare a draft course for each competency that no course develops yet (organisations that switched the autopilot on)';
 
@@ -17,7 +17,7 @@ class CompetencyCourseAutopilot extends Command
         $only = (int) $this->option('institute');
         $insts = $only > 0 ? [$only] : $autopilot->enabledInstitutes();
         foreach ($insts as $inst) {
-            $r = $autopilot->runOnce($inst);
+            $r = $autopilot->runOnce($inst, (bool) $this->option('force') && $only > 0);
             $this->line("institute {$inst}: " . ($r['ran'] ? count($r['created']) . ' course(s) created' . ($r['stopped'] ? ' — ' . $r['stopped'] : '') : $r['reason']));
         }
 

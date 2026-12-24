@@ -100,7 +100,7 @@ class ModuleAutomationController extends AiController
             }
             @set_time_limit(300);
 
-            return ['Done.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->runOnce($scope->selectedInstituteId, true)];
+            return ['Done.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->start($scope->selectedInstituteId, $scope)];
         });
     }
 

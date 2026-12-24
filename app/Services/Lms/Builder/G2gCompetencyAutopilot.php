@@ -2,7 +2,7 @@
 
 namespace App\Services\Lms\Builder;
 
-use App\Models\User;
+use App\Models\auth\tbluserModel;
 use App\Services\Ai\AiRequestScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +55,7 @@ class G2gCompetencyAutopilot
 
         return $raw + [
             'enabled' => false, 'department_id' => null, 'batch' => 1, 'modules' => 1, 'lessons' => 2, 'questions' => 3, 'language' => '',
-            'run_as' => null, 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null,
+            'run_as' => null, 'running' => null, 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null,
         ];
     }
 
@@ -167,7 +167,9 @@ class G2gCompetencyAutopilot
         return [
             'enabled' => (bool) $s['enabled'], 'department_id' => $s['department_id'], 'batch' => $s['batch'], 'modules' => $s['modules'], 'lessons' => $s['lessons'],
             'questions' => $s['questions'], 'language' => $s['language'], 'switched_on_at' => $s['switched_on_at'], 'last_run' => $s['last_run'],
-            'competencies' => $total, 'without_course' => count($missing), 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
+            'running' => $this->liveRunning($s), 'competencies' => $total, 'without_course' => count($missing),
+            'counts' => ['pending' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'waiting')), 'failed' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'failed')),
+                'needs_person' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'partial')), 'created' => count($made)], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
             'schedule' => 'Checked every 15 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
     }
@@ -177,19 +179,18 @@ class G2gCompetencyAutopilot
     /**
      * One cycle: up to `batch` competencies without a course get a draft course. @return array<string,mixed>
      */
-    public function runOnce(int $inst, bool $force = false): array
+    public function runOnce(int $inst, bool $force = false, ?AiRequestScope $actor = null): array
     {
         $s = $this->settings($inst);
-        if (! $s['enabled'] && ! $force) {
-            return ['ran' => false, 'reason' => 'The autopilot is off for this organisation.', 'created' => []];
+        if ($force && $actor !== null) {
+            // "Run now" by an administrator: the courses are created as that person.
+            $s['run_as'] = ['user_id' => $actor->userId, 'role' => $actor->role, 'profile_id' => $actor->userProfileId, 'is_admin' => true];
         }
-        if (empty($s['department_id']) || empty($s['run_as']['user_id'])) {
-            return ['ran' => false, 'reason' => 'It has no department or no administrator to act as. Switch it on from the screen first.', 'created' => []];
+        $why = $this->cannotRun($inst, $s, $force);
+        if ($why !== null) {
+            return ['ran' => false, 'reason' => $why, 'created' => []];
         }
-        $user = $this->creator === null ? User::find((int) $s['run_as']['user_id']) : null;
-        if ($this->creator === null && $user === null) {
-            return ['ran' => false, 'reason' => 'The administrator who switched it on no longer exists. Switch it on again.', 'created' => []];
-        }
+        $user = $this->creator === null ? tbluserModel::find((int) $s['run_as']['user_id']) : null;
         $ra = $s['run_as'];
         $scope = new AiRequestScope((int) $ra['user_id'], (string) ($ra['role'] ?? 'administrator'), $inst, [$inst], isset($ra['profile_id']) ? (int) $ra['profile_id'] : null, null, true, false);
 
@@ -208,13 +209,17 @@ class G2gCompetencyAutopilot
         $token = null;
         $tokenModel = null;
         try {
-            foreach ($todo as $c) {
+            foreach ($todo as $i => $c) {
+                $s['running'] = ['competency' => $c['name'], 'step' => 'Designing the course with the AI team', 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
+                $this->save($inst, $s);
                 $a = $s['attempts'][$c['id']] ?? ['count' => 0];
                 $a['count'] = (int) ($a['count'] ?? 0) + 1;
                 $a['name'] = $c['name'];
                 $a['at'] = now()->toIso8601String();
                 try {
                     $plan = $this->plan($scope, $c, $s);
+                    $s['running']['step'] = 'Creating the draft course in the LMS';
+                    $this->save($inst, $s);
                     if ($token === null) {
                         if ($this->creator === null) {
                             $newToken = $user->createToken('competency-autopilot', ['*'], now()->addMinutes(30));
@@ -259,10 +264,76 @@ class G2gCompetencyAutopilot
             }
         }
 
-        $s['last_run'] = ['at' => now()->toIso8601String(), 'created' => count($created), 'stopped' => $stopped, 'looked_at' => count($todo)];
+        $s['running'] = null;
+        $s['last_run'] = ['at' => now()->toIso8601String(), 'created' => count($created), 'stopped' => $stopped, 'looked_at' => count($todo), 'courses' => $created];
         $this->save($inst, $s);
 
         return ['ran' => true, 'created' => $created, 'stopped' => $stopped, 'looked_at' => count($todo), 'without_course_left' => count($this->uncovered($inst))];
+    }
+
+    /** The cycle that is running right now, unless it is stale (a crashed process). @param array<string,mixed> $s @return array<string,mixed>|null */
+    private function liveRunning(array $s): ?array
+    {
+        $r = $s['running'] ?? null;
+        if (! is_array($r) || empty($r['started_at']) || now()->diffInMinutes(\Illuminate\Support\Carbon::parse($r['started_at'])) >= 10) {
+            return null;
+        }
+
+        return $r + ['seconds' => (int) now()->diffInSeconds(\Illuminate\Support\Carbon::parse($r['started_at']))];
+    }
+
+    /** Why a cycle cannot start, or null. @param array<string,mixed> $s */
+    public function cannotRun(int $inst, array $s, bool $force): ?string
+    {
+        if (! $s['enabled'] && ! $force) {
+            return 'The autopilot is off for this organisation.';
+        }
+        if (empty($s['department_id'])) {
+            return 'Choose the department first, then press "Save settings".';
+        }
+        if (empty($s['run_as']['user_id'])) {
+            return 'No administrator to act as. Press "Yes, switch it on" or "Run one cycle now" from the screen.';
+        }
+        if ($this->creator === null && tbluserModel::find((int) $s['run_as']['user_id']) === null) {
+            return 'The administrator who switched it on no longer exists. Switch it on again.';
+        }
+        $r = $s['running'] ?? null;
+        if (is_array($r) && ! empty($r['started_at']) && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($r['started_at'])) < 10) {
+            return 'A cycle is already running (' . ($r['competency'] ?? '') . '). Wait for it to finish.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Starts a cycle in a separate process so the screen can show live progress instead of waiting on one long request.
+     * Falls back to running here when no PHP command-line binary can be found.
+     *
+     * @return array<string,mixed>
+     */
+    public function start(int $inst, AiRequestScope $actor): array
+    {
+        $s = $this->settings($inst);
+        $s['run_as'] = ['user_id' => $actor->userId, 'role' => $actor->role, 'profile_id' => $actor->userProfileId, 'is_admin' => true];
+        $why = $this->cannotRun($inst, $s, true);
+        if ($why !== null) {
+            return ['started' => false, 'reason' => $why];
+        }
+        $this->save($inst, $s);
+        $php = PHP_BINDIR . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php');
+        if (! is_file($php) || $this->creator !== null) {
+            $r = $this->runOnce($inst, true, $actor);
+
+            return ['started' => false, 'ran_here' => true] + $r;
+        }
+        $cmd = escapeshellarg($php) . ' ' . escapeshellarg(base_path('artisan')) . ' ai:competency-course-autopilot --institute=' . $inst . ' --force';
+        if (PHP_OS_FAMILY === 'Windows') {
+            pclose(popen('start /B "" ' . $cmd . ' > NUL 2>&1', 'r'));
+        } else {
+            exec($cmd . ' > /dev/null 2>&1 &');
+        }
+
+        return ['started' => true];
     }
 
     /** @param array<string,mixed>|null $a */

@@ -199,6 +199,31 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame(2, $made, 'one partial course per competency, never a second for the same one');
     }
 
+    public function test_run_now_acts_as_the_administrator_who_pressed_it_and_reports_progress_counts(): void
+    {
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['department_id' => 1, 'batch' => 1], $this->scope());   // saved, but NOT switched on
+
+        $out = $pilot->start(1, $this->scope());
+
+        $this->assertTrue($out['ran_here']);
+        $this->assertCount(1, $out['created']);
+        $s = $pilot->status($this->scope());
+        $this->assertSame(5, $pilot->settings(1)['run_as']['user_id']);
+        $this->assertNull($s['running']);
+        $this->assertSame(['pending' => 1, 'failed' => 0, 'needs_person' => 0, 'created' => 1], $s['counts']);
+    }
+
+    public function test_run_now_without_a_department_says_what_to_do(): void
+    {
+        $p = []; $m = [];
+        $out = $this->pilot($p, $m)->start(1, $this->scope());
+
+        $this->assertFalse($out['started']);
+        $this->assertStringContainsString('Choose the department', $out['reason']);
+    }
+
     public function test_an_organisation_that_switched_it_off_is_not_in_the_scheduled_list(): void
     {
         $p = []; $m = [];
