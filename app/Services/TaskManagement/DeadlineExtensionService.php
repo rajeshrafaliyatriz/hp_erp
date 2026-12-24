@@ -380,8 +380,13 @@ class DeadlineExtensionService
         );
     }
 
-    /** @return array<string, mixed> */
-    public function resource(object $row, int $userId, bool $privileged): array
+    /**
+     * One request as the queue, the task panel and the export show it. `priority` is the KEY (the word stored on the task); `priority_label` is the word a person reads for it (the organisation's own
+     * word for Urgent, High, Medium or Low, anything else as it is), worked out for `$tenant`.
+     *
+     * @return array<string, mixed>
+     */
+    public function resource(object $row, int $userId, bool $privileged, int $tenant = 0): array
     {
         $created = $row->created_at ? Carbon::parse($row->created_at) : null;
         $pending = $row->status === 'pending';
@@ -398,6 +403,7 @@ class DeadlineExtensionService
             'task_id' => (string) $row->task_id,
             'task_title' => (string) $row->task_title,
             'priority' => $row->task_type ?: null,
+            'priority_label' => app(TaskSla::class)->labelFor($tenant, $row->task_type ?: null),
             'status' => (string) $row->status,
             'reason' => $row->reason,
             'requested_by_id' => $row->requested_by ? (string) $row->requested_by : null,
@@ -490,6 +496,8 @@ class DeadlineExtensionService
         $userId = $context['user_id'];
         $scope = fn (): Builder => tap($this->base($context), fn (Builder $q) => $this->limitToVisible($q, $userId, $privileged));
         $person = fn ($r) => ['id' => (string) $r->id, 'name' => $this->name($r->f, $r->m, $r->l) ?? ('User ' . $r->id)];
+        $priorities = $scope()->whereNotNull('t.task_type')->where('t.task_type', '<>', '')->distinct()->pluck('t.task_type')->map(fn ($v) => (string) $v)->all();
+        $sla = app(TaskSla::class);
 
         return [
             'requesters' => $scope()->selectRaw('e.requested_by as id, requester.first_name as f, requester.middle_name as m, requester.last_name as l')
@@ -499,7 +507,10 @@ class DeadlineExtensionService
             'departments' => $scope()->whereNotNull('assignee.department_id')->selectRaw('assignee.department_id as id, dept.department as name')
                 ->groupBy('assignee.department_id', 'dept.department')->limit(300)->get()
                 ->map(fn ($r) => ['id' => (string) $r->id, 'name' => (string) ($r->name ?: ('Department ' . $r->id))])->all(),
-            'priorities' => $scope()->whereNotNull('t.task_type')->where('t.task_type', '<>', '')->distinct()->pluck('t.task_type')->map(fn ($v) => (string) $v)->all(),
+            // the keys (what the filter sends back and compares: `t.task_type = key`) ...
+            'priorities' => $priorities,
+            // ... and the same words as rows for the dropdown, each with the word a person reads
+            'priority_options' => array_map(fn (string $word): array => ['value' => $word, 'label' => (string) $sla->labelFor((int) $context['sub_institute_id'], $word)], $priorities),
         ];
     }
 

@@ -9,6 +9,7 @@ use App\Domain\MasterSetup\Registry\SettingDef;
 use App\Domain\MasterSetup\Scope;
 use App\Domain\MasterSetup\TenantClock;
 use App\Http\Controllers\Api\Offboarding\NoticeDefaultController;
+use App\Services\People\DesignationGrades;
 use App\Services\People\ProbationNoticePolicy;
 use App\Services\Talent\OnboardingJourneyFactory;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,11 @@ use Illuminate\Support\Facades\DB;
  * The owner's answers of 22 Dec 2026 (`02-DECISIONS-GUJARATI.md` D16): NO probation length until an organisation writes its own (nothing is filled in and HR types the dates, as before);
  * 30 days of notice unless the organisation changes it; by employee category, department and person like every area. Not an area with an on / off (`liveState` stays null): a saved
  * version applies from its effective day, and before any version the defaults apply (`ProbationNoticePolicy::defaults`).
+ *
+ * And, from the owner's answers of 24 Dec 2026, by GRADE: a step of the organisation's own list "Designations and grades". This is the only area that has the grade level (leave days, the
+ * leave engine and task deadlines do not differ by grade). Precedence: person, department, grade, category, organisation: a person who is both "Contract" and "G3" follows the G3 rule when
+ * both have one. A person's grade is read from where it is stored today, the `level` of their `org_designation` row (`DbSubjectFacts::grades`); nobody's grade is changed here. A grade
+ * rule can only be given to a grade that is on the list today ("That was not found." otherwise, as for a department that is not the organisation's).
  *
  * Two numbers, each with the code that obeys it (named in `settings()`; until those exist the area is invisible):
  *   - `probation_months`: the onboarding journey fills the probation start and end from it (`OnboardingJourneyFactory::withProbationDefault`);
@@ -52,7 +58,7 @@ final class ProbationNoticeArea extends Area
 
     public function scopes(): array
     {
-        return [Scope::ORGANISATION, Scope::DEPARTMENT, Scope::CATEGORY, Scope::EMPLOYEE];
+        return [Scope::ORGANISATION, Scope::DEPARTMENT, Scope::GRADE, Scope::CATEGORY, Scope::EMPLOYEE];
     }
 
     public function settings(): array
@@ -177,8 +183,10 @@ final class ProbationNoticeArea extends Area
     // ── pickers served to the screen ───────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * What "Applies to" needs (departments, the employee categories and whether the organisation has the category field), served exactly as the Leave policy serves them. `months` and
-     * `leave_types` belong to the Leave form; they are empty here so the screen's one `AreaPickers` shape holds for every area.
+     * What "Applies to" needs (departments, the employee categories and whether the organisation has the category field), served exactly as the Leave policy serves them, and the
+     * organisation's grades: `grades` is the grade list in the order the organisation wrote it, each step as `{code, label}` (`label` is the grade as people read it, "G2"), and `grade_list`
+     * says whether the organisation has saved a list at all (no list: no grades to pick, and the screen says to make the list first). `months` and `leave_types` belong to the Leave form; they
+     * are empty here so the screen's one `AreaPickers` shape holds for every area.
      */
     public function pickers(int $tenant): array
     {
@@ -192,12 +200,19 @@ final class ProbationNoticeArea extends Area
                 ->map(fn ($o) => ['value' => (string) $o->display_value, 'label' => (string) $o->display_text])->all();
         }
 
+        $grades = array_map(
+            static fn (array $step): array => ['code' => $step['code'], 'label' => $step['grade']],
+            app(DesignationGrades::class)->steps($tenant),
+        );
+
         return [
             'months' => [],
             'leave_types' => [],
             'departments' => $departments,
             'categories' => $categories,
             'category_field' => $categoryField !== null,
+            'grades' => $grades,
+            'grade_list' => $grades !== [],
         ];
     }
 

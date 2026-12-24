@@ -8,6 +8,7 @@ use App\Models\front_desk\taskModel;
 use App\Models\user\tbluserModel;
 use App\Services\TaskManagement\TaskAuditService;
 use App\Services\TaskManagement\TaskDependencyResolutionService;
+use App\Services\TaskManagement\TaskSla;
 use App\Services\TaskManagement\TaskStatusTransitionService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View;
@@ -529,6 +530,28 @@ class taskController extends Controller
             $dates = $this->getDatesWithoutSundays("High", null, 1, $request->repeat_until);
             $task_type = $request->input('selType', ''); // fallback if not present
 
+            // THE PRIORITY IS STORED AS ITS KEY, NEVER AS THE WORD A PERSON READS (the owner's answers D17 and D34: "Urgent" can be called "P1" on screen, the stored word stays "Urgent").
+            // The Create Task modal sends the key, so nothing that works today changes; a word typed in other capitals, or the organisation's own word for a level, becomes the key, and a
+            // word the organisation does not have is stored as it was sent, exactly as this route always did (a decision of the lead on 23 Dec 2026: "nothing saved = today's behaviour", the owner's
+            // D34 asked for the label never to be saved, not for a new refusal). No priority at all is stored as it always was.
+            $sla = app(TaskSla::class);
+            if (trim((string) $task_type) !== '') {
+                $task_type = $sla->keyForWord((int) $sub_institute_id, (string) $task_type) ?? $task_type;
+            }
+            // a BulkTask row names its own priority: the same reading (a word the organisation does not have is left as the row sent it)
+            if ($request->formType == 'BulkTask' && $request->TASK_ALLOCATED_TO && $request->task_details) {
+                $rows = json_decode((string) $request->task_details, true);
+                if (is_array($rows)) {
+                    foreach ($rows as $i => $row) {
+                        if (! is_array($row) || trim((string) ($row['task_type'] ?? '')) === '') {
+                            continue;
+                        }
+                        $rows[$i]['task_type'] = $sla->keyForWord((int) $sub_institute_id, (string) $row['task_type']) ?? $row['task_type'];
+                    }
+                    $request->merge(['task_details' => json_encode($rows)]);
+                }
+            }
+
             // Prepare file upload
             $file_name = $ext = $file_size = "";
             if ($request->hasFile('TASK_ATTACHMENT')) {
@@ -895,6 +918,11 @@ class taskController extends Controller
         $KRA = $request->input("kra");
         $KPA = $request->input("kpa");
         $task_type = $request->input("selType");
+        // The organisation's own word for a level ("P1") is stored as the key ("Urgent"): a label can never be written to `task.task_type`. This old route has always stored what it was sent,
+        // so any other word is left as it was sent.
+        if (is_string($task_type) && trim($task_type) !== '') {
+            $task_type = app(TaskSla::class)->keyForWord((int) $sub_institute_id, $task_type) ?? $task_type;
+        }
         $required_skill = $request->skills ?? '';
         $observation_point = $request->observation_point;
         // store skills

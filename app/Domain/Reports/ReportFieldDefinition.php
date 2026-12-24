@@ -32,12 +32,18 @@ final class ReportFieldDefinition
         // than derived from raw columns: not every field belongs in a
         // first-glance report.
         public readonly bool $defaultColumn = false,
+        // The words a person reads for a stored value, when the organisation may call it something else. `TASK_PRIORITY`: the stored word is a task priority ("Urgent") and the report
+        // prints the organisation's own word for it ("P1", Master Setup > Task priorities and deadlines) while every filter, sort and grouping keeps comparing the stored word.
+        public readonly ?string $words = null,
     ) {
     }
 
-    public static function varchar(string $key, string $label, string $column, bool $groupable = true, bool $defaultColumn = false): self
+    /** `words` of a field that holds a task priority. */
+    public const TASK_PRIORITY = 'task_priority';
+
+    public static function varchar(string $key, string $label, string $column, bool $groupable = true, bool $defaultColumn = false, ?string $words = null): self
     {
-        return new self($key, $label, $column, 'varchar', groupable: $groupable, defaultColumn: $defaultColumn);
+        return new self($key, $label, $column, 'varchar', groupable: $groupable, defaultColumn: $defaultColumn, words: $words);
     }
 
     public static function numeric(string $key, string $label, string $column, bool $aggregatable = true, bool $defaultColumn = false): self

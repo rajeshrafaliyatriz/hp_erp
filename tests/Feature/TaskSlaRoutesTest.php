@@ -276,7 +276,7 @@ class TaskSlaRoutesTest extends TestCase
 
         // Ann asks about herself (no assignee_id): department 5, so Wed 6 Jan 11:00
         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Urgent'])->assertOk()
-            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation']]);
+            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent']]);
     }
 
     public function test_the_person_is_the_assignee_and_their_departments_holiday_is_the_one_that_counts(): void
@@ -284,10 +284,10 @@ class TaskSlaRoutesTest extends TestCase
         $this->writePolicy();
 
         $forBob = $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'urgent', 'assignee_id' => $this->bob])->assertOk();
-        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-05', 'time_end' => '11:00', 'source' => 'organisation'], $forBob->json('data'), 'Bob works Tuesday: his holiday is Wednesday');
+        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-05', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent'], $forBob->json('data'), 'Bob works Tuesday: his holiday is Wednesday');
 
         $forAnn = $this->api('GET', 'task-management/sla-default', $this->bob, ['priority' => 'Urgent', 'assignee_id' => $this->ann])->assertOk();
-        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation'], $forAnn->json('data'), 'asked by Bob, about Ann: her calendar');
+        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent'], $forAnn->json('data'), 'asked by Bob, about Ann: her calendar');
     }
 
     public function test_a_typed_from_moment_moves_the_clock(): void
@@ -313,19 +313,19 @@ class TaskSlaRoutesTest extends TestCase
 
         // Bob, Mon 16:00 + 12 hours: see the quick add above, Thu 7 Jan 10:00
         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Critical', 'assignee_id' => $this->bob])->assertOk()
-            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 12, 'due_date' => '2027-01-07', 'time_end' => '10:00', 'source' => 'custom']]);
+            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 12, 'due_date' => '2027-01-07', 'time_end' => '10:00', 'source' => 'custom', 'label' => 'Critical']]);
         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Whenever'])->assertOk()
-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'custom']);
+            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'custom', 'label' => 'Whenever']);
     }
 
     public function test_a_priority_with_no_clock_says_so_and_names_the_level_that_said_it(): void
     {
         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Urgent'])->assertOk()
-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default']);
+            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default', 'label' => 'Urgent']);
 
         $this->writePolicy();
         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Low'])->assertOk()
-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'organisation']);
+            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'organisation', 'label' => 'Low']);
     }
 
     public function test_the_source_is_the_narrowest_level_that_holds_a_version_for_the_person(): void
@@ -387,7 +387,7 @@ class TaskSlaRoutesTest extends TestCase
 
         // another organisation's administrator asking with this organisation's id in the request gets their own organisation's answer: no policy there, the defaults
         $this->withHeaders($this->as($this->olive))->json('GET', '/api/task-management/sla-default?syear=2025&priority=Urgent&sub_institute_id=' . $this->T)
-            ->assertOk()->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default']);
+            ->assertOk()->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default', 'label' => 'Urgent']);
     }
 
     // ── the priority lists ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -469,10 +469,14 @@ class TaskSlaRoutesTest extends TestCase
         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Urgent idea', 'priority' => 'Urgent'])->assertCreated();
         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Custom idea', 'priority' => 'Critical'])->assertCreated();
         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'No priority'])->assertCreated();
-        foreach (['Whenever', 'Retired', 'urgent'] as $refused) {
+        // CHANGED ON PURPOSE (Track 20, the words of the four levels): `urgent` was refused here (the rule compared the exact text); a typed word is now read as the My Tasks quick add has always
+        // read it, in any capitals, and stored as its key. It is no longer in the refused list, and the next lines say what is stored.
+        foreach (['Whenever', 'Retired'] as $refused) {
             $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Refused ' . $refused, 'priority' => $refused])->assertStatus(422)->assertJsonStructure(['errors' => ['priority']]);
         }
-        $this->assertSame(3, DB::table('task_management_backlog_items')->count());
+        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Lower case', 'priority' => 'urgent'])->assertCreated();
+        $this->assertSame('Urgent', DB::table('task_management_backlog_items')->where('title', 'Lower case')->value('priority'), 'stored as the key, with its own capitals');
+        $this->assertSame(4, DB::table('task_management_backlog_items')->count());
     }
 
     public function test_a_project_lists_urgent_and_accepts_it_and_refuses_a_made_up_priority(): void

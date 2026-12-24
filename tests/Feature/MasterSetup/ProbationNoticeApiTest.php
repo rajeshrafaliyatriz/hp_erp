@@ -106,7 +106,7 @@ class ProbationNoticeApiTest extends TestCase
 
         $show = $this->ms('GET', '/areas/' . self::KEY, $admin)->assertOk();
         $show->assertJsonPath('data.key', self::KEY)->assertJsonPath('data.module', 'talent')->assertJsonPath('data.title', 'Probation and notice')
-            ->assertJsonPath('data.scopes', ['organisation', 'department', 'category', 'employee'])
+            ->assertJsonPath('data.scopes', ['organisation', 'department', 'grade', 'category', 'employee'])   // the grade level was added on 24 Dec 2026; it used to be organisation, department, category, employee
             ->assertJsonPath('data.live', null)
             ->assertJsonPath('data.levels', [])
             ->assertJsonPath('data.has_organisation_policy', false)

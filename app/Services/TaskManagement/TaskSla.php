@@ -23,6 +23,9 @@ use UnexpectedValueException;
  *   - `deadline`         the moment a task made at `$from` is due, `$hours` of working time later (the working-hours walk below, over the organisation's real calendar);
  *   - `applyDefault`     what `LegacyTaskController::store` and `MyTasksController::quickAdd` call: fills a due date and a time in for a task whose maker typed none;
  *   - `ticketClockFor`   whether the organisation times the response of a SUPPORT TICKET in these working hours (the setting `tickets_working_hours`, off until it is turned on), for `TicketSlaClock`.
+ *   - `labelsFor`, `labelFor`, `keyForWord`, `labelSql`   THE WORDS (the owner's answers D17 and D34, 22 and 23 Dec 2026): the number and the order of the four levels are fixed, the organisation may call
+ *     each one something else ("Urgent" can be "P1"), and the new word shows EVERYWHERE the product prints one. The stored word stays the KEY (`task.task_type` holds "Urgent", never "P1": nothing is
+ *     migrated and a label can never be written there); the organisation's word is a LABEL saved in the same Master Setup payload (`levels.<key>.label`), exactly as the Hiring stages are.
  * `addWorkingHours` and `addWorkingMinutes` are the PURE core of `deadline` (no database: the calendar is a function handed in; the second counts minutes, which a response time of half an hour
  * needs), and the tests work their dates out by hand.
  *
@@ -64,6 +67,18 @@ final class TaskSla
 
     /** How many days of the calendar are read at a time. */
     private const CALENDAR_CHUNK_DAYS = 90;
+
+    /** The longest word an organisation may call a level. */
+    public const LABEL_MAX = 30;
+
+    /** `labelProblem` says this about a word of more than `LABEL_MAX` characters. */
+    public const LABEL_TOO_LONG = 'long';
+
+    /** `labelProblem` says this about a word with a `<` or `>` in it, or a control character. */
+    public const LABEL_BAD_CHARACTERS = 'characters';
+
+    /** @var array<int, array<string, string>> the words already worked out, by organisation: one lookup per organisation for the life of this object (the container makes one per request) */
+    private array $labelMemo = [];
 
     public function __construct(private readonly ?Resolver $resolver = null, private readonly ?LeaveDayCounter $days = null)
     {
@@ -164,6 +179,205 @@ final class TaskSla
 
         // only a real `true` turns it on: a stored value that was edited by hand into anything else is "off"
         return ['working_hours' => ($payload['tickets_working_hours'] ?? false) === true, 'work_start' => $day['work_start'], 'work_end' => $day['work_end']];
+    }
+
+    // ── the words of the four levels ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * What this organisation calls each of the four levels, keyed by the STORED word: `['Urgent' => 'P1', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low']`. The organisation's own word where
+     * it saved one, the standard word everywhere else; always all four, in the fixed order.
+     *
+     * Only the organisation's OWN rule is read (the words are not per department, per category or per person: a task is listed for people of every department), on a day (today, in the
+     * organisation's own timezone, unless a day is given). A version saved without a word, an organisation that never saved a version and a host that has not made the policy table yet all answer
+     * the standard words (a missing table is recognised, any other database error is not hidden). The answer is re-checked on the way out: a stored version that was hand-edited into something
+     * impossible (a word of 40 characters, a `<`, two levels with one word) is not a naming anybody chose, so every level keeps its standard word.
+     *
+     * One lookup per organisation per request (the container makes one `TaskSla` per request, `MasterSetupServiceProvider`); a call with a day is never remembered. `forget` empties it.
+     *
+     * @return array<string, string>
+     */
+    public function labelsFor(int $tenant, ?string $onDate = null): array
+    {
+        $standard = self::standardWords();
+        if ($onDate !== null) {
+            self::day($onDate);
+        }
+        if ($tenant <= 0) {
+            return $standard;
+        }
+        if ($onDate === null && isset($this->labelMemo[$tenant])) {
+            return $this->labelMemo[$tenant];
+        }
+
+        try {
+            $version = ($this->resolver ?? app(Resolver::class))->organisationDefault($tenant, self::AREA, $onDate ?? TenantClock::today($tenant));
+            $answer = $version === null ? $standard : array_replace($standard, self::cleanLabels($version->payload ?? []));
+        } catch (QueryException $e) {
+            if (! self::isMissingSchema($e)) {
+                throw $e;
+            }
+            $answer = $standard;
+        }
+
+        if ($onDate === null) {
+            $this->labelMemo[$tenant] = $answer;
+        }
+
+        return $answer;
+    }
+
+    /**
+     * What this organisation calls ONE priority, for anything that prints a priority a person reads (a report, an export, an answer, a chart). A stored word of the four, in any capitals, is
+     * answered with the organisation's word; a custom priority, a word that is none of the four and an empty word are answered as they are (a custom priority IS its own word); null stays null.
+     */
+    public function labelFor(int $tenant, ?string $storedWord): ?string
+    {
+        if ($storedWord === null) {
+            return null;
+        }
+        $key = self::levelKey($storedWord);
+
+        return $key === null ? $storedWord : $this->labelsFor($tenant)[ucfirst($key)];
+    }
+
+    /**
+     * The STORED word of a priority a person typed: the key ("Urgent") or the organisation's word for it ("P1"), in any capitals and with spaces round it, or the exact name of one of the
+     * organisation's active custom priorities; null for anything else (and for nothing). Used by every place that takes a typed priority and writes one: the CSV import, the Create Task route,
+     * Automation, Projects and the Backlog, so a word on screen can be typed back and is still stored as the key. It builds on `TaskOptionSetService::resolvePriority`, which answers it.
+     */
+    public function keyForWord(int $tenant, ?string $typed): ?string
+    {
+        $typed = trim((string) $typed);
+
+        return $typed === '' ? null : app(TaskOptionSetService::class)->resolvePriority($tenant, $typed);
+    }
+
+    /**
+     * The word of a priority as an SQL expression, for a query that prints it (the AI sources): `CASE UPPER(TRIM(t.task_type)) WHEN 'URGENT' THEN 'P1' ... ELSE <$else> END`, mapping only the levels the
+     * organisation renamed. With no word of its own at all the answer is `$else` itself (the column when none is given), so an organisation that never renamed anything runs the very query it ran
+     * before. `$column` and `$else` are trusted SQL written in code; the words are quoted by the database driver, and were cleaned when they were saved and again when they were read.
+     */
+    public function labelSql(int $tenant, string $column, ?string $else = null): string
+    {
+        $else ??= $column;
+        $renamed = array_filter($this->labelsFor($tenant), static fn (string $label, string $key): bool => $label !== $key, ARRAY_FILTER_USE_BOTH);
+        if ($renamed === []) {
+            return $else;
+        }
+
+        $pdo = DB::connection()->getPdo();
+        $sql = 'CASE UPPER(TRIM(' . $column . '))';
+        foreach ($renamed as $key => $label) {
+            $sql .= ' WHEN ' . $pdo->quote(strtoupper($key)) . ' THEN ' . $pdo->quote($label);
+        }
+
+        return $sql . ' ELSE ' . $else . ' END';
+    }
+
+    /** Forget every word already worked out (the next question goes to the policy again): a test that saves a new version and asks again. */
+    public function forget(): void
+    {
+        $this->labelMemo = [];
+    }
+
+    /** @return array<string, string> the stored word of each level and its standard word, in the fixed order: `['Urgent' => 'Urgent', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low']` */
+    public static function standardWords(): array
+    {
+        $words = [];
+        foreach (self::LEVELS as $key) {
+            $words[ucfirst($key)] = ucfirst($key);
+        }
+
+        return $words;
+    }
+
+    /**
+     * A box's text with its spaces tidied: outer spaces gone, and any run of spaces, tabs or line breaks one space. A number is read as its digits. Null when it is not text at all (a list, a
+     * bool, nothing, or bytes that are not valid text); an empty string is an EMPTY BOX, which is not a mistake (the level keeps its standard word).
+     */
+    public static function tidyLabel(mixed $v): ?string
+    {
+        if (is_int($v) || is_float($v)) {
+            $v = (string) $v;
+        }
+        if (! is_string($v) || ! mb_check_encoding($v, 'UTF-8')) {
+            return null;
+        }
+
+        return trim((string) preg_replace('/\s+/u', ' ', $v));
+    }
+
+    /** What is wrong with a tidied word that is not empty, or null when it can be saved: `LABEL_TOO_LONG` (over 30 characters) or `LABEL_BAD_CHARACTERS` (a `<` or `>`, or a control character). */
+    public static function labelProblem(string $word): ?string
+    {
+        if (mb_strlen($word) > self::LABEL_MAX) {
+            return self::LABEL_TOO_LONG;
+        }
+
+        return preg_match('/[<>\p{Cc}]/u', $word) === 1 ? self::LABEL_BAD_CHARACTERS : null;
+    }
+
+    /**
+     * The levels whose word is taken: a word that is another level's standard word (renaming Urgent to "High" is refused whatever High is called, because "High" is the stored word of the High
+     * level), or that another level has been given too (capitals do not count). In the fixed order. A level whose word is its own standard word is not in `$typed`, so it never collides with itself.
+     *
+     * @param  array<string, string>  $typed  level key (`urgent`) => the word the organisation typed for it (only the levels it renamed)
+     * @return list<string> level keys
+     */
+    public static function sharedLabels(array $typed): array
+    {
+        $taken = [];
+        foreach (self::LEVELS as $key) {
+            $taken[mb_strtolower(ucfirst($key))][] = $key;   // every level owns its standard word
+        }
+        foreach ($typed as $key => $word) {
+            $taken[mb_strtolower($word)][] = $key;
+        }
+
+        $shared = [];
+        foreach ($typed as $key => $word) {
+            if (count(array_unique($taken[mb_strtolower($word)])) > 1) {
+                $shared[] = $key;
+            }
+        }
+
+        return array_values(array_intersect(self::LEVELS, $shared));
+    }
+
+    /**
+     * The words a stored payload names, stored word => word (`['Urgent' => 'P1']`), cleaned: each level's own word, tidied, 1 to 30 characters, no `<` or `>`, and not the level's own standard
+     * word (that is no word at all). A level with no word, or whose word cannot be saved, is left out (it keeps its standard word); when any two levels would then share a word, or one takes
+     * another level's standard word, the whole set is not a naming anybody chose and none of it is used. In the fixed order. The area uses it to say what a stored payload means; `labelsFor`
+     * to decide what of it can be trusted.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, string>
+     */
+    public static function cleanLabels(array $payload): array
+    {
+        $levels = $payload['levels'] ?? null;
+        if (! is_array($levels)) {
+            return [];
+        }
+
+        $typed = [];
+        foreach (self::LEVELS as $key) {
+            $entry = $levels[$key] ?? null;
+            $tidy = is_array($entry) ? self::tidyLabel($entry['label'] ?? null) : null;
+            if ($tidy !== null && $tidy !== '' && self::labelProblem($tidy) === null && $tidy !== ucfirst($key)) {
+                $typed[$key] = $tidy;
+            }
+        }
+        if (self::sharedLabels($typed) !== []) {
+            return [];
+        }
+
+        $clean = [];
+        foreach ($typed as $key => $word) {
+            $clean[ucfirst($key)] = $word;
+        }
+
+        return $clean;
     }
 
     /**

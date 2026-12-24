@@ -60,7 +60,7 @@ class DeadlineExtensionController extends Controller
         $this->extensions->limitToVisible($query, $userId, $privileged);
 
         $rows = $this->extensions->select($query)->orderByDesc('e.id')->limit(200)->get()
-            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged));
+            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']));
 
         return $this->ok('Deadline extensions retrieved successfully.', ['extensions' => $rows->all()]);
     }
@@ -85,7 +85,7 @@ class DeadlineExtensionController extends Controller
         $page = $query->paginate(min(100, max(1, (int) $request->input('per_page', 25))));
 
         return $this->ok('Deadline extension requests retrieved successfully.', [
-            'requests' => collect($page->items())->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged))->all(),
+            'requests' => collect($page->items())->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']))->all(),
             'pagination' => [
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),
@@ -117,7 +117,7 @@ class DeadlineExtensionController extends Controller
         $privileged = $this->extensions->isPrivileged($userId);
         $rows = $this->extensions->select($this->extensions->queueQuery($request, $context, $privileged))
             ->limit(5000)->get()
-            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged));
+            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']));
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -127,7 +127,8 @@ class DeadlineExtensionController extends Controller
             ]);
             foreach ($rows as $row) {
                 fputcsv($out, array_map([$this, 'csvSafe'], [
-                    $row['id'], $row['task_title'], $row['requested_by'], $row['department'], $row['priority'],
+                    // the word a person reads for the priority (the organisation's own word for Urgent, High, Medium or Low): an export prints it too (the owner's answer D34)
+                    $row['id'], $row['task_title'], $row['requested_by'], $row['department'], $row['priority_label'],
                     $row['original_date'], $row['current_due_date'], $row['requested_date'],
                     $row['days_requested'], $row['nth'], $row['status'], $row['reason'],
                     $row['decided_by'], $row['decided_on'], $row['decision_remarks'], $row['created_at'],

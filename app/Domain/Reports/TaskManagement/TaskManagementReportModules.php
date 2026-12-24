@@ -107,7 +107,9 @@ final class TaskManagementReportModules
                 ReportFieldDefinition::date('task_date', 'Due Date', 't.task_date', defaultColumn: true),
                 ReportFieldDefinition::varchar('status', 'Status', 't.status', defaultColumn: true),
                 ReportFieldDefinition::userRef('task_allocated', 'Assigned By', "TRIM(CONCAT_WS(' ', u_allocator.first_name, u_allocator.middle_name, u_allocator.last_name))", defaultColumn: true),
-                ReportFieldDefinition::varchar('task_type', 'Priority', 't.task_type'),
+                // The stored word (Urgent, High, Medium, Low or a custom priority) is what every filter, sort and grouping compares; what a person READS in a column, a group, a chart or an export
+                // is the organisation's own word for it (ReportQueryExecutionService::worded).
+                ReportFieldDefinition::varchar('task_type', 'Priority', 't.task_type', words: ReportFieldDefinition::TASK_PRIORITY),
                 // Real `time` columns (confirmed: `SHOW COLUMNS FROM task`),
                 // not a separate start/end DATE — task_date is the one due
                 // date this module has. Offered, not default-checked, per

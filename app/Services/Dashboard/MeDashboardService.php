@@ -6,6 +6,7 @@ use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
@@ -164,7 +165,7 @@ class MeDashboardService
             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
             ->count();
 
-        // task_type is the priority vocabulary (High/Medium/Low). It is the more
+        // task_type is the priority vocabulary (Urgent/High/Medium/Low and the tenant's own). It is the more
         // useful second chart for a tenant whose every task shares one status —
         // on live it is populated on 488 of 611 tenant-6 rows and on all 1005
         // tenant-7 rows, where the status donut would be a single wedge.
@@ -173,9 +174,13 @@ class MeDashboardService
             ->selectRaw("UPPER(TRIM(COALESCE(task.task_type,''))) as p, COUNT(*) as n")
             ->pluck('n', 'p');
 
+        // The four levels, Urgent first. Urgent used to be left out here and counted as "Unset"; it is a level of its own now. The `label` is the word the organisation calls the level
+        // ("P1" for Urgent, Master Setup > Task priorities and deadlines); the `key` is the stored word, which is what the counts are made on.
+        $words = app(TaskSla::class)->labelsFor($sid);
         $priority = [];
-        foreach (['HIGH', 'MEDIUM', 'LOW'] as $label) {
-            $priority[] = ['label' => ucfirst(strtolower($label)), 'value' => (int) ($byPriority[$label] ?? 0)];
+        foreach (TaskSla::LEVELS as $level) {
+            $key = ucfirst($level);
+            $priority[] = ['label' => $words[$key], 'value' => (int) ($byPriority[strtoupper($level)] ?? 0), 'key' => $key];
         }
         $prioritySet = array_sum(array_column($priority, 'value'));
         if ($total > $prioritySet) {
@@ -231,6 +236,8 @@ class MeDashboardService
             ->whereNotNull('task.task_date');
         LinkedTaskService::whereNotOngoing($q, 'task');
 
+        $sla = app(TaskSla::class);
+
         return $q
             ->orderBy('task.task_date')
             ->limit($limit)
@@ -240,6 +247,8 @@ class MeDashboardService
                 'title'    => $r->task_title,
                 'due'      => $r->task_date,
                 'priority' => $r->task_type ?: null,
+                // the word a person reads for it (the organisation's own word for Urgent, High, Medium or Low); `priority` stays the key
+                'priority_label' => $sla->labelFor($sid, $r->task_type ?: null),
                 'status'   => trim((string) $r->status) ?: 'Not started',
                 'overdue'  => $r->task_date !== null && $r->task_date < now()->toDateString(),
             ])

@@ -62,6 +62,10 @@ class CandidateAssessmentResponseController extends Controller
             return $this->gone($resolved['reason']);
         }
 
+        if ($this->isClosed($resolved['row'])) {
+            return $this->gone('closed');
+        }
+
         $row = $resolved['row'];
         $sid = (int) $row->sub_institute_id;
 
@@ -135,6 +139,10 @@ class CandidateAssessmentResponseController extends Controller
 
         if (!$resolved['row']) {
             return $this->gone($resolved['reason']);
+        }
+
+        if ($this->isClosed($resolved['row'])) {
+            return $this->gone('closed');
         }
 
         /*
@@ -214,6 +222,10 @@ class CandidateAssessmentResponseController extends Controller
 
         if (!$resolved['row']) {
             return $this->gone($resolved['reason']);
+        }
+
+        if ($this->isClosed($resolved['row'])) {
+            return $this->gone('closed');
         }
 
         $row = $resolved['row'];
@@ -349,9 +361,35 @@ class CandidateAssessmentResponseController extends Controller
         $message = match ($reason) {
             'used'    => 'This assessment link has already been used.',
             'expired' => 'This assessment link has expired. Ask the hiring team for a new one.',
+            'closed'  => 'This assessment is no longer open.',
             default   => 'This assessment link is not valid.',
         };
 
         return response()->json(['status' => 0, 'message' => $message, 'reason' => $reason], 410);
+    }
+
+    /**
+     * Is there still somebody for this sitting to be about? Deleting a requisition deletes its applications (`talent_job_applications.deleted_at`) and the posting itself (`talent_job_postings.deleted_at`), and a candidate who holds
+     * the link must not be able to open the paper or submit answers that are stored against an application nobody can see (24 Dec 2026, CR1-12). Closed when the application behind the link is
+     * deleted or no longer there, or when its requisition is deleted. Both are looked up inside the sitting's own organisation, which comes from the row and never from the request.
+     * An application with no requisition at all (a candidate added by hand) is not shut out.
+     */
+    private function isClosed(object $row): bool
+    {
+        $sid = (int) $row->sub_institute_id;
+
+        $application = DB::table('talent_job_applications')
+            ->where('id', $row->application_id)->where('sub_institute_id', $sid)
+            ->first(['id', 'job_id', 'deleted_at']);
+
+        if (!$application || $application->deleted_at !== null) {
+            return true;
+        }
+
+        return $application->job_id !== null
+            && DB::table('talent_job_postings')
+                ->where('id', $application->job_id)->where('sub_institute_id', $sid)
+                ->whereNotNull('deleted_at')
+                ->exists();
     }
 }

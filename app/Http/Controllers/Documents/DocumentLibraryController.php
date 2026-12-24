@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessDocumentPipelineJob;
 use App\Services\Documents\DocumentAccess;
 use App\Services\Documents\DocumentDuplicator;
+use App\Services\Documents\DocumentRetention;
 use App\Services\Documents\DocumentShareService;
 use App\Services\Documents\DocumentStorageService;
 use App\Services\Documents\Extraction\TextExtractionManager;
@@ -280,6 +281,9 @@ class DocumentLibraryController extends Controller
 
         unset($row->extracted_text); // can be megabytes; never needed by the detail panel or the poller.
 
+        // The organisation's keeping time (Master Setup > Keeping time of documents): two extra keys when it has one, the row exactly as before when it has none.
+        $row = app(DocumentRetention::class)->marked((int) $identity['sub_institute_id'], $row);
+
         return response()->json(['status' => 1, 'data' => $row]);
     }
 
@@ -465,13 +469,16 @@ class DocumentLibraryController extends Controller
             ->pluck('document_id')
             ->all();
 
-        $data = $rows->map(function ($row) use ($recent, $starred) {
+        $retention = app(DocumentRetention::class);
+
+        $data = $rows->map(function ($row) use ($recent, $starred, $retention, $tenantId) {
             $out = (array) $row;
             $out['snippet'] = null;
             $out['last_viewed_at'] = $recent[$row->id];
             $out['starred'] = in_array($row->id, $starred, true);
 
-            return $out;
+            // the keeping time's two extra keys, only for an organisation that has one
+            return $retention->marked($tenantId, $out);
         })->sortByDesc('last_viewed_at')->take($limit)->values()->all();
 
         return response()->json(['status' => 1, 'data' => $data]);
@@ -498,7 +505,7 @@ class DocumentLibraryController extends Controller
         $perPage = min(100, max(1, (int) $request->input('per_page', 24)));
 
         $result = (new DocumentSearchService())->search(
-            $request->only(['q', 'category', 'document_type', 'department_id', 'source_system', 'date_from', 'date_to', 'owner_id', 'owner_name', 'folder_id']),
+            $request->only(['q', 'category', 'document_type', 'department_id', 'source_system', 'date_from', 'date_to', 'owner_id', 'owner_name', 'folder_id', 'retention']),
             (int) $identity['sub_institute_id'],
             (int) $identity['user_id'],
             $department,
@@ -1365,6 +1372,10 @@ class DocumentLibraryController extends Controller
                 'mime_type', 'size', 'visibility', 'processing_status', 'processing_step',
                 'source_system', 'document_date', 'created_at',
             ]);
+
+        // The organisation's keeping time (Master Setup > Keeping time of documents): two extra keys on each row when it has one, the rows exactly as before when it has none.
+        $retention = app(DocumentRetention::class);
+        $rows = $rows->map(fn ($row) => $retention->marked($tenantId, $row));
 
         return response()->json([
             'status' => 1,

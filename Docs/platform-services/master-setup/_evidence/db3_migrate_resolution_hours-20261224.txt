@@ -1,0 +1,8 @@
+db3 values read for: DB3_CONNECTION, DB3_DATABASE, DB3_HOST, DB3_PASSWORD, DB3_PORT, DB3_USERNAME (values not shown)
+
+   INFO  Running migrations.  
+
+  2027_01_28_100000_add_resolution_hours_to_crm_sla_policies ........................................... 562.96ms DONE
+
+
+exit code 0

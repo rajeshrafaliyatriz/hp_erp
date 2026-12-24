@@ -32,6 +32,7 @@ class MasterSetupWiringCommand extends Command
         'crm.loss_reasons' => 'WiringLedgerLossReasonsTest',
         'crm.deal_outcomes' => 'WiringLedgerDealOutcomesTest',
         'org.grades' => 'WiringLedgerDesignationGradesTest',
+        'documents.retention' => 'WiringLedgerDocumentRetentionTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

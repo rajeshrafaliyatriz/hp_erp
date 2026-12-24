@@ -6,6 +6,7 @@ use App\Domain\Audit\Audit;
 use App\Http\Controllers\Controller;
 use App\Services\Talent\OfferAcceptanceService;
 use App\Services\Talent\OfferLinkService;
+use App\Services\Talent\OfferStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -64,7 +65,7 @@ class OfferResponseController extends Controller
             ->where('o.id', $row->offer_id)
             ->where('o.sub_institute_id', $row->sub_institute_id)
             ->first([
-                'o.id', 'o.position', 'o.salary', 'o.start_date', 'o.status',
+                'o.id', 'o.position', 'o.salary', 'o.start_date', 'o.status', 'o.expires_at',
                 'p.location', 'p.employment_type',
                 'd.organization_name',
             ]);
@@ -75,7 +76,11 @@ class OfferResponseController extends Controller
 
         // An offer that a newer one replaced, that its requisition's delete closed (both are `expired`) or that HR rejected can no longer be answered: the candidate is told so before they
         // read a letter, its pay and a button that could only answer "can no longer be accepted".
-        if (in_array($offer->status, ['expired', 'rejected'], true)) {
+        // A SENT offer past its last day (valid for 14 days) is closed too, though its stored status still says sent. An offer that was ACCEPTED in time keeps its page: what was decided stays
+        // readable (`already_decided`), the calendar does not undo it.
+        $inEffect = $row->decision === 'accepted' ? (string) $offer->status : OfferStatus::effective($offer);
+
+        if (in_array($inEffect, ['expired', 'rejected'], true)) {
             return $this->gone('closed');
         }
 

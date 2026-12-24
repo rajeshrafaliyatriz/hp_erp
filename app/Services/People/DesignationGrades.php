@@ -15,8 +15,9 @@ use InvalidArgumentException;
  * (G1 Trainee, G2 Executive, G3 Manager).
  *
  * The owner's answers of 23 Dec 2026 (`02-DECISIONS-GUJARATI.md` D29 and D32): the organisation keeps ONE ladder in order. Its first reader is Mobility (the grade drop-down of internal jobs and
- * promotions, `MobilityOverviewController::filters`). NOTHING IS ENFORCED: a grade typed on a job or a promotion still saves, whether or not it is on the ladder. Nobody gets a grade from this and
- * no policy differs by grade yet (probation, notice and a grade on each person are a later part). Until an organisation saves a list there is no list: the answer is EMPTY, and every reader
+ * promotions, `MobilityOverviewController::filters`). NOTHING IS ENFORCED: a grade typed on a job or a promotion still saves, whether or not it is on the ladder. Nobody gets a grade from this.
+ * Its second reader (24 Dec 2026) is the `grade` level of Master Setup > Probation and notice: a person's grade is the `level` text of their `org_designation` row, turned into a code of this
+ * list by `codeOf` (`DbSubjectFacts::grades`); leave days and task deadlines do not differ by grade, and a grade box on the employee forms is a later part. Until an organisation saves a list there is no list: the answer is EMPTY, and every reader
  * behaves exactly as it did before this area existed. A host that has not made the policy table yet gives the same answer (a missing table is recognised, any other database error is not
  * hidden), so a screen is never refused because Master Setup is not there. Not per department: the organisation has one ladder.
  *
@@ -242,6 +243,54 @@ final class DesignationGrades
     public function designationOf(int $tenant, ?string $grade): ?string
     {
         return $this->stepOf($tenant, $grade)['designation'] ?? null;
+    }
+
+    /** Whether this organisation's ladder has a step with this CODE today (a code is exact: the server made it, a client cannot invent one). False when there is no ladder. */
+    public function hasCode(int $tenant, string $code): bool
+    {
+        return $this->gradeOfCode($tenant, $code) !== null;
+    }
+
+    /** The words of the grade (`G2`) of the step with this CODE, or null when this organisation's ladder has no such step today. */
+    public function gradeOfCode(int $tenant, string $code): ?string
+    {
+        foreach ($this->steps($tenant) as $step) {
+            if ($step['code'] === $code) {
+                return $step['grade'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The CODE of the step that a grade as it was typed on a person's record belongs to, or null when it belongs to none (a grade nobody put on the list is no grade).
+     *
+     * Capitals do not count and outer spaces do not matter (a run of spaces inside is one space). The text may be the grade as people read it (`G2`, `g2`, ` Grade 2 `) or the code itself. When the text
+     * is the code of one step and the grade words of another, the CODE wins: a code is exact, words can be reworded.
+     *
+     * @param  list<array{code: string, grade: string, designation: ?string}>  $steps  the ladder, as `steps()` gives it
+     */
+    public static function codeOf(array $steps, mixed $level): ?string
+    {
+        $wanted = self::tidy($level);
+        if ($wanted === null || $wanted === '') {
+            return null;
+        }
+        $wanted = mb_strtolower($wanted);
+
+        foreach ($steps as $step) {
+            if (mb_strtolower($step['code']) === $wanted) {
+                return $step['code'];
+            }
+        }
+        foreach ($steps as $step) {
+            if (mb_strtolower($step['grade']) === $wanted) {
+                return $step['code'];
+            }
+        }
+
+        return null;
     }
 
     /**

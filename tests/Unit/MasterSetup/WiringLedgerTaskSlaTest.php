@@ -64,8 +64,47 @@ class WiringLedgerTaskSlaTest extends TestCase
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->unsignedBigInteger('department_id')->nullable();
+            // the names the Tasks report joins to show an assignee (the report flip of the words of the levels)
+            $t->string('first_name')->nullable();
+            $t->string('middle_name')->nullable();
+            $t->string('last_name')->nullable();
         });
-        DB::table('tbluser')->insert(['id' => self::PERSON, 'sub_institute_id' => self::T, 'department_id' => 5]);
+        DB::table('tbluser')->insert(['id' => self::PERSON, 'sub_institute_id' => self::T, 'department_id' => 5, 'first_name' => 'Ravi', 'last_name' => 'Shah']);
+        // the Tasks report (the second reader of the words of the levels): the tasks, and the custom fields table the report registry reads
+        $pdo = DB::connection()->getPdo();
+        $pdo->sqliteCreateFunction('CONCAT_WS', fn (...$parts) => implode((string) array_shift($parts), array_filter($parts, fn ($p) => $p !== null && $p !== '')), -1);
+        Schema::create('task', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->string('task_title')->nullable();
+            $t->string('task_type', 50)->nullable();
+            $t->unsignedBigInteger('task_allocated')->nullable();
+            $t->unsignedBigInteger('task_allocated_to')->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('user_preferences', function (Blueprint $t) {   // read for the row colour of each assignee
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('user_id')->nullable();
+            $t->string('pref_key')->nullable();
+            $t->string('device_id')->default('');
+            $t->string('pref_value')->default('');
+        });
+        Schema::create('tblcustom_fields', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->string('table_name')->nullable();
+            $t->integer('status')->default(1);
+            $t->string('is_deleted')->default('N');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->integer('common_to_all')->default(0);
+            $t->string('field_name')->nullable();
+            $t->string('field_label')->nullable();
+            $t->string('column_header')->nullable();
+        });
+        config(['task_links.enabled' => false]);   // no task_links join: the report reads the task table alone
+        $registry = new \ReflectionProperty(\App\Domain\Reports\ReportModuleRegistry::class, 'cache');
+        $registry->setAccessible(true);
+        $registry->setValue(null, null);   // the module definitions depend on whether linked tasks are on
         Schema::create('hrms_weekdays', function (Blueprint $t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -119,6 +158,9 @@ class WiringLedgerTaskSlaTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        $registry = new \ReflectionProperty(\App\Domain\Reports\ReportModuleRegistry::class, 'cache');
+        $registry->setAccessible(true);
+        $registry->setValue(null, null);   // the definitions built with linked tasks off must not outlive this test
         parent::tearDown();
     }
 
@@ -150,7 +192,40 @@ class WiringLedgerTaskSlaTest extends TestCase
         // the support ticket switch: the due moment of one ticket, through the calculator the Tickets screens and the escalation sweep use
         $cases[TaskPrioritySlaArea::TICKETS_KEY] = [TicketSlaCalculator::class . '::forTicket', false, true, fn (array $clean) => $this->ticketDue($clean)];
 
+        // the word of each level (the owner's answers D17 and D34): the label the priority list gives the level. It is also flipped through the Tasks report, `TaskSla::labelsFor` and the
+        // reverse reader below, because the setting names those readers too.
+        foreach (TaskSla::LEVELS as $key) {
+            $cases['levels.' . $key . '.label'] = [TaskOptionSetService::class . '::priorities', 'P1', 'Q9', fn (array $clean) => $this->listedLabel($key, $clean)];
+        }
+
         return $cases;
+    }
+
+    /**
+     * Save the cleaned policy as the ORGANISATION's own version (the words are not per department) and ask the priority list what it calls one level.
+     *
+     * @param  array<string, mixed>  $clean
+     */
+    private function saveForEveryone(array $clean): void
+    {
+        DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();   // the test's own reset; the application never deletes a version
+        $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $clean, self::TODAY, self::TODAY, null, 1);
+        app(TaskSla::class)->forget();   // one lookup per request: a test that saves again asks the policy again
+        Carbon::setTestNow('2027-01-04 10:30:00');
+    }
+
+    /** @param array<string, mixed> $clean */
+    private function listedLabel(string $level, array $clean): ?string
+    {
+        $this->saveForEveryone($clean);
+
+        foreach ((new TaskOptionSetService())->priorities(self::T) as $priority) {
+            if (strtolower($priority['name']) === $level) {
+                return $priority['label'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -201,8 +276,8 @@ class WiringLedgerTaskSlaTest extends TestCase
         if ($key === 'work_start' || $key === 'work_end' || $key === TaskPrioritySlaArea::TICKETS_KEY) {
             $payload[$key] = $value;
         } else {
-            [, $level] = explode('.', $key);
-            $payload['levels'][$level]['sla_hours'] = $value;
+            [, $level, $field] = explode('.', $key);   // `levels.urgent.sla_hours` or `levels.urgent.label`
+            $payload['levels'][$level][$field] = $value;
         }
 
         return $this->area->normalise(self::T, $payload);
@@ -332,6 +407,46 @@ class WiringLedgerTaskSlaTest extends TestCase
 
         $this->assertSame(3, $shown(3), 'the list shows the hours the organisation wrote');
         $this->assertSame(30, $shown(30));
+    }
+
+    // ── the words of the four levels ──────────────────────────────────────────
+
+    #[DataProvider('levelKeys')]
+    public function test_flipping_the_word_of_a_level_changes_what_a_task_report_row_prints_and_the_stored_word_never_changes(string $level): void
+    {
+        $stored = ucfirst($level);
+        DB::table('task')->insert(['task_title' => 'A task', 'task_type' => $stored, 'task_allocated_to' => self::PERSON, 'sub_institute_id' => self::T]);
+        $printed = function (?string $word) use ($level): string {
+            $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $word === null ? [] : [$level => ['label' => $word]]];
+            $this->saveForEveryone($this->area->normalise(self::T, $payload));
+            $rows = app(\App\Domain\Reports\ReportQueryExecutionService::class)->execute('tabular', 'task_management.tasks', ['columns' => [
+                ['module' => 'task_management.tasks', 'field' => 'task_title', 'visible' => true],
+                ['module' => 'task_management.tasks', 'field' => 'task_type', 'visible' => true],
+            ]], self::T, true)['rows'];
+
+            return (string) $rows[0]['task_management.tasks.task_type'];
+        };
+
+        $this->assertSame($stored, $printed(null), 'nothing renamed: the standard word, as the report always printed it');
+        $this->assertSame('P1', $printed('P1'));
+        $this->assertSame('Q9', $printed('Q9'), 'a different word is a different answer');
+        $this->assertSame($stored, DB::table('task')->value('task_type'), 'the report prints the word and never changes what is stored');
+    }
+
+    #[DataProvider('levelKeys')]
+    public function test_flipping_the_word_of_a_level_changes_what_the_reader_says_and_what_a_typed_word_means(string $level): void
+    {
+        $stored = ucfirst($level);
+        $say = function (string $word) use ($level) {
+            $this->saveForEveryone($this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => [$level => ['label' => $word]]]));
+            $sla = app(TaskSla::class);
+
+            return [$sla->labelsFor(self::T)[ucfirst($level)], $sla->labelFor(self::T, strtoupper($level)), $sla->keyForWord(self::T, ' ' . strtolower($word) . ' '), $sla->keyForWord(self::T, $level)];
+        };
+
+        $this->assertSame(['P1', 'P1', $stored, $stored], $say('P1'), 'the word, the word of a stored word in other capitals, the key a typed word means (any capitals, spaces round it), the key itself');
+        $this->assertSame(['Q9', 'Q9', $stored, $stored], $say('Q9'));
+        $this->assertNull(app(TaskSla::class)->keyForWord(self::T, 'P1'), 'the word that was dropped means nothing any more');
     }
 
     // ── the support ticket switch ─────────────────────────────────────────────

@@ -49,7 +49,8 @@ final class ProbationNoticePolicy
      *
      * `$userId` null (no person yet, e.g. a candidate whose journey has no employee record) asks for the ORGANISATION's version. A person who is not in this organisation is treated the
      * same way: another organisation's policy is never read, and nothing is refused here (the callers that must say "not found" check the person themselves).
-     * `source` is the level that supplied the numbers: `employee`, `department`, `category`, `organisation`, or `default` when no version applies.
+     * `source` is the level that supplied the numbers: `employee`, `department`, `grade`, `category`, `organisation`, or `default` when no version applies. A person's grade is read by the Resolver
+     * (the `level` of their `org_designation` row, as a code of the organisation's grade list) and only when the organisation has a rule for a grade: nothing here asks for it.
      *
      * The numbers are re-checked on the way out: a stored payload that was hand-edited into something impossible falls back to the default for that number, so a bad row can never
      * stop an onboarding journey or an exit case from being made.

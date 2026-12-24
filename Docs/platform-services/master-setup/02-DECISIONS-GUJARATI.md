@@ -149,5 +149,20 @@ Maro evidence (`_evidence/b14-grade-evidence-20261223.md`): aaje koi master list
 ### D34. Task priority na shabdo (B2, slice 2): tamaro jawab 23 Dec 2026
 - **Badhe: screens, reports, export, AI jawab (Recommended):** Urgent ne 'P1' kaho to task screens, My dashboard, CSV import, Automation, reports, export ane AI na jawab ma 'P1' dekhay. Database ma shabdo 'Urgent' j rahe (key), koi junu data badlay nahi; label fakt Master Setup ma. **Sathe sudharo:** CSV import ma Urgent ab Medium nathi banto; bulk job-role panel, new-project form, Automation create-task ane My dashboard chart ma Urgent ane potana shabdo chale; Create Task ma label bhulthi pan save nathi thatu. Support ticket (Normal / High / Urgent) nu ekikaran B9 ma (live data joiye), aa slice ma nahi.
 
+### D35. Attendance dashboard nu leave year (B15a): tamaro jawab 24 Dec 2026
+- **Haa, darek organisation nu potanu year (Recommended):** be attendance dashboard (`AttendanceDashboardApiController::kpi` ane HRIT `AttendanceApiController::KPI`) April thi March nu year ane `Carbon::now()->year` vaapre chhe, etle January thi chaltu leave year hoy tya khotu dekhay. Have teo organisation nu Leave policy ma set karelu year-start vaape (`LeaveCycle::currentYearFor`, aaj no divas organisation ni potani calendar ma). Kai save na kare to junu j (April thi March).
+
+### D36. Support ticket finish time (B9): tamaro jawab 24 Dec 2026
+- **Haa, fakt badge (Recommended):** reply time uparant darek priority ne "finish hours" male, reply time jevi j working-hours ghadiyal (Task priorities ma "Count support ticket response time in working hours only" switch banne ne lagu). Time vatay to ticket par **"Late to finish"** badge ane **"Finish by"** line dekhay. **Koine khabar nathi apati** (mail, notification, escalation nahi). Priority ne finish hours na hoy to kai navu dekhatu nathi (junu j).
+- **Database:** navu column `crm_sla_policies.resolution_hours` (decimal, khali chale). **Migration FILE taiyar (`2027_01_28_100000_add_resolution_hours_to_crm_sla_policies.php`), koi host par chalavi nathi; dev par tamara go pachhi, db3 par alag navo go.** Column vagar na host par pan badhu junu j chale; finish hours save karvanu "have thai shakshe nahi" kahine 422 aape.
+
+### D37. Grade part B (B14): tamara jawab 24 Dec 2026
+- **Grade ni rule jite (Recommended):** manas "Contract" (category) ane "G3" (grade) banne hoy ane banne ni rule hoy to **grade ni rule jite**. Kram: **employee > department > grade > category > organisation**.
+- **Grade koi set kare:** HR, **Add/Edit Employee ma Grade select (Recommended)**. Aa form hal bija session (Organisation Management) badli rahyu chhe, etle te bhaag **B2 tarike rahyo**; hu te file ne hath nathi lagadto. Grade jyaa aaje sachvay chhe (`org_designation.level`) tyathi j vanchay chhe.
+- **Fakt probation ane notice** grade pramane judaa (leave ane task deadline hal jem chhe tem).
+
+### D38. Documents keeping time (B10), baki ni vigato: meri safe-side pasand 24 Dec 2026 (tame "badha decision safe ma leje" kahyu)
+- D23 pramane: organisation retention divas lakhe, **automatic delete nahi**, samay puro thay to document par chinha. Meri pasand (tame badli shako): (1) **ek j number badhi document-prakar mate**, khali = kai nahi (junu); (2) divas **library ma umervani tarikh** (`created_at`) thi ganay, document_date thi nahi; (3) chinha **fakt manase upload karela** document par (onboarding, LMS certificate jeva bija feature na index-copy par nahi); trash ma hoy te par nahi; (4) **koi delete nahi, koine khabar nahi**; trash na 30 divas ane held purge command ne hath nahi. Kai save na kare to badhu junu j.
+
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.

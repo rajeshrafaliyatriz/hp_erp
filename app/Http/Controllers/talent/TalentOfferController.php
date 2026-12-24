@@ -145,6 +145,13 @@ class TalentOfferController extends Controller
             ], 422);
         }
 
+        // HR's own choice of the last day the offer can be accepted (`expires_at` as a date, or `valid_days` 1 to 90), checked before anything is written. Without one, the offer is valid for
+        // 14 days from the day it is SENT (sendOfferLetter).
+        [$lastDay, $lastDayProblem] = OfferStatus::requestedLastDay($request->input('expires_at'), $request->input('valid_days'));
+        if ($lastDayProblem !== null) {
+            return response()->json(['status' => 0, 'message' => $lastDayProblem], 422);
+        }
+
         $application = talent_jobapplication::where('id', $request->application_id)
             ->where('sub_institute_id', $sub_institute_id)
             ->first();
@@ -192,6 +199,8 @@ class TalentOfferController extends Controller
                 // validated above: an active template of this organisation, or nothing (the standard letter). Kept on the offer so a letter made later
                 // (after an approval chain, or again) is made from the same template.
                 'template_id' => $request->filled('template_id') ? (string) (int) $request->template_id : null,
+                // HR's own last day, kept on the offer from the start so that an offer held for sign-off is still valid until the day HR chose when it is sent later. Empty = the default at the send.
+                'expires_at' => $lastDay,
                 'status' => 'draft', // default status
             ]);
 
@@ -416,6 +425,10 @@ class TalentOfferController extends Controller
                 ));
                 $offer->status = 'sent';
                 $offer->sent_at = now();
+                // VALID FOR 14 DAYS (24 Dec 2026): the last day it can be accepted is the day 14 days after it is sent, unless HR chose another day (kept: a value set earlier is never overwritten).
+                if (empty($offer->expires_at)) {
+                    $offer->expires_at = OfferStatus::lastDayFor();
+                }
                 $offer->save();
                 $mailed = true;
             } catch (\Throwable $e) {
@@ -620,7 +633,12 @@ class TalentOfferController extends Controller
                 if ($accepted->has($offer->id)) {
                     $offer->status = 'accepted';
                     $offer->accepted_employee_id = $accepted->get($offer->id);
+
+                    return;
                 }
+
+                // A SENT offer past its last day is expired in effect (an offer is valid for 14 days): shown as such, though nothing is stored.
+                $offer->status = OfferStatus::effective($offer);
             });
 
             /*
@@ -843,10 +861,12 @@ class TalentOfferController extends Controller
             return $blocked;
         }
 
-        if (in_array($offer->status, ['rejected', 'expired'], true)) {
+        // what the offer is in effect: one that ran out of its 14 days has a link nobody could use
+        $inEffect = OfferStatus::effective($offer);
+        if (in_array($inEffect, ['rejected', 'expired'], true)) {
             return response()->json([
                 'status'  => 0,
-                'message' => 'This offer is ' . $offer->status . ' and cannot be sent to a candidate.',
+                'message' => 'This offer is ' . $inEffect . ' and cannot be sent to a candidate.',
             ], 422);
         }
 

@@ -29,6 +29,7 @@ return [
         App\Domain\MasterSetup\Areas\LossReasonsArea::class,
         App\Domain\MasterSetup\Areas\DealOutcomesArea::class,
         App\Domain\MasterSetup\Areas\DesignationGradesArea::class,
+        App\Domain\MasterSetup\Areas\DocumentRetentionArea::class,
     ],
 
     'rights' => [
@@ -43,5 +44,6 @@ return [
     'hubs' => [
         ['key' => 'hrms.leave_types', 'module' => 'hrms', 'title' => 'Leave types and holidays', 'purpose' => 'The kinds of leave, the weekly offs and the holiday calendar.', 'href' => '/module/hrit-solutions/leave-management/leave-configuration'],
         ['key' => 'hrms.approvals', 'module' => 'hrms', 'title' => 'Who approves leave', 'purpose' => 'The approval steps, in Workflows.', 'href' => '/platform-services/workflow?module=hrms'],
+        ['key' => 'crm.support_times', 'module' => 'crm', 'title' => 'Support response times and who is told', 'purpose' => 'The time to give a first reply to a ticket and the time to finish it, for each priority, and who is warned when a reply is late, in Field settings.', 'href' => '/platform-services/fields-configuration?module=crm&tab=sla-policies'],
     ],
 ];

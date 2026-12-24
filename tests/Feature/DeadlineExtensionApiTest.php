@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Scope;
+use App\Domain\MasterSetup\Version;
 use App\Models\auth\tbluserModel;
 use App\Services\Events\EventRecorder;
+use App\Services\TaskManagement\TaskSla;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -491,6 +496,33 @@ class DeadlineExtensionApiTest extends TestCase
         $this->write('POST', 'deadline-extensions/bulk-decision', $this->admin, ['ids' => [$id], 'decision' => 'reject'])->assertStatus(422);
         $this->write('POST', 'deadline-extensions/bulk-decision', $this->admin, ['ids' => range(1, 51), 'decision' => 'approve'])->assertStatus(422);
         $this->write('POST', 'deadline-extensions/bulk-decision', $this->admin, ['ids' => [], 'decision' => 'approve'])->assertStatus(422);
+    }
+
+    public function test_the_queue_and_the_export_print_the_word_the_organisation_gives_a_level_and_keep_the_key_beside_it(): void
+    {
+        // Master Setup, Task priority words (the owner's D34): Urgent is called "P1" from 1 Nov 2026; the stored word and the filter value stay "Urgent"
+        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
+        try {
+            (new PolicyStore())->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, (new TaskPrioritySlaArea())->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['label' => 'P1']]]), '2026-11-01', '2026-11-01', null, $this->admin);
+            app(TaskSla::class)->forget();
+            $urgent = $this->ext($this->task(['task_title' => 'Urgent one', 'task_type' => 'Urgent']));
+            $this->ext($this->task(['task_title' => 'High one', 'task_type' => 'High']));
+
+            $rows = collect($this->read('deadline-extensions/queue', $this->admin)->assertOk()->json('data.requests'))->keyBy('id');
+            $this->assertSame(['Urgent', 'P1'], [$rows[$urgent]['priority'], $rows[$urgent]['priority_label']], 'the key stays in `priority`, the word is beside it');
+            $this->assertSame(['High', 'High'], [$rows->firstWhere('priority', 'High')['priority'], $rows->firstWhere('priority', 'High')['priority_label']], 'a level nobody renamed prints its own word');
+
+            $filters = $this->read('deadline-extensions/queue?include_filters=1', $this->admin)->assertOk()->json('data.filters');
+            $this->assertContains(['value' => 'Urgent', 'label' => 'P1'], $filters['priority_options'], 'the drop-down shows the word and sends the key');
+            $this->assertContains('Urgent', $filters['priorities'], 'the keys are still there as they were');
+
+            $csv = $this->read('deadline-extensions/queue/export', $this->admin)->assertOk()->streamedContent();
+            $this->assertStringContainsString('P1', $csv, 'the export prints the word a person reads');
+            $this->assertStringNotContainsString('Urgent', preg_replace('/Urgent one/', '', $csv), 'and never the stored key where the word is meant');
+        } finally {
+            \Illuminate\Support\Facades\Schema::dropIfExists(PolicyStore::TABLE);
+            app(TaskSla::class)->forget();
+        }
     }
 
     public function test_the_export_neutralises_spreadsheet_formulas(): void

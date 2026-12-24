@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
 use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +97,9 @@ class BacklogController extends Controller
                 'types'      => self::TYPES,
                 // The task vocabulary, reused rather than reinvented: the tenant's legal set.
                 'priorities' => $this->priorityNames($context),
+                // The same set as rows, each with the word a person reads (`label`: the organisation's own word for Urgent, High, Medium or Low, a custom priority's own name). `name` is
+                // the key that is sent back and stored; the label is only ever printed.
+                'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id']),
                 'statuses'   => self::STATUSES,
             ],
         ]);
@@ -312,8 +316,24 @@ class BacklogController extends Controller
         return app(TaskOptionSetService::class)->priorityNames($context['sub_institute_id']);
     }
 
+    /**
+     * A priority typed by the word a person reads ("P1", the organisation's word for Urgent) is the KEY ("Urgent") from here on, for what is checked and for what is stored, so a screen that
+     * posts the word by mistake cannot store it. The key itself, in any capitals, and the name of an active custom priority are the same. A word that is none of them is left as it was typed
+     * and is refused by the rule below, as it always was.
+     */
+    private function asPriorityKey(Request $request, array $context): void
+    {
+        $typed = $request->input('priority');
+        $key = is_string($typed) ? app(TaskSla::class)->keyForWord($context['sub_institute_id'], $typed) : null;
+        if ($key !== null) {
+            $request->merge(['priority' => $key]);
+        }
+    }
+
     private function validator(Request $request, array $context)
     {
+        $this->asPriorityKey($request, $context);
+
         return Validator::make($request->all(), [
             'title'         => 'required|string|max:255',
             'notes'         => 'nullable|string|max:10000',

@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\DB;
  * made then would get, and which level of the organisation said so. The Create Task modal asks it when a priority is picked, so the due date it shows BEFORE the task is made is the one
  * the task gets: both come from `TaskSla::dueFor`, the same call `TaskSla::applyDefault` fills a new task from.
  *
- *   data: { hours: int|null, due_date: 'Y-m-d'|null, time_end: 'HH:MM'|null, source: 'organisation'|'department'|'category'|'employee'|'custom'|'default' }
+ *   data: { hours: int|null, due_date: 'Y-m-d'|null, time_end: 'HH:MM'|null, source: 'organisation'|'department'|'category'|'employee'|'custom'|'default', label: string }
+ *
+ * `priority` may be the key ("Urgent") or the word the organisation calls it ("P1"), in any capitals (`TaskOptionSetService::resolvePriority`); `label` is the word a person reads for it.
  *
  * `hours`, `due_date` and `time_end` are all null when the priority has no clock (no hours for that level, a custom priority with none, or a calendar with no working time): the screen
  * says nothing then. The person is `assignee_id` when it names someone of the caller's organisation (their policy and their department's holidays), the caller when it is left out; a person of
@@ -81,6 +83,8 @@ final class SlaDefaultController extends Controller
                 'due_date' => $clock['due']?->toDateString(),
                 'time_end' => $clock['due']?->format('H:i'),
                 'source' => $clock['source'],
+                // The word a person reads for the priority asked about (the organisation's own word for Urgent, High, Medium or Low, a custom priority's own name). The key is what was asked.
+                'label' => $sla->labelFor($tenant, $priority),
             ],
         ]);
     }

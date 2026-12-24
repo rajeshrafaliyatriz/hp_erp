@@ -62,7 +62,7 @@ Track names: **BE-1** recruitment spine, **BE-2** hire / onboarding / notificati
 ## Seen on the way (not numbered)
 Employee pickers are cut at 500 people by first name (`OnboardingOverviewController`, `OffboardingController`, `PerformanceOverviewController`); `MobilitySuccessionController` takes `successor_user_id` as a bare integer; raw `created_at` / `updated_at` / `start_date` strings in the job details of `recruitment-action-drawer.tsx` (the file is held by another session); `scripts/offer-defaults.test.mjs` fails its last check.
 
-## Result of the 24 Dec afternoon run (14:45 IST): 82 of 104 rows fully closed
+## Result of the 24 Dec afternoon run (14:45 IST): 82 of 104 rows fully closed; evening addendum: 83 (T-C25 decided and built by the lead, see the end of this section)
 
 Six builders (BE-1, BE-2, BE-3, BE-4, FE-1, FE-2), one cold reviewer (12 findings, `../closure-audit/CR1-DISPOSITION.md`) and the lead's own follow-ups closed the rows below. Every row has a test that failed first and valid mutants (BE-1 112, BE-2 87, BE-3 93, FE-1 38, FE-2 81, plus the lead's own); the clean-checkout runs, the real-HTTP run on the local clone (36 of 36) and the one database change (three notification-template rows, applied on live) are in `../closure-audit/`.
 
@@ -75,7 +75,9 @@ Six builders (BE-1, BE-2, BE-3, BE-4, FE-1, FE-2), one cold reviewer (12 finding
 
 **Still PARTIAL (10):** T-C12 (custom-field check on a hire: the owner names the fields), T-C14 (the notice to the interview panel: the owner), T-C15 (which location wins on the journey: the owner), T-C22 (the five legacy tables' create migrations: a shared-database change), I6 (rule R8: the owner), T-A21 (the token in the address of the job-role call: step 2 is the next release, after this back end is live), T-B16 (HR's withdraw: the owner), T-B23 (bank and emergency fields: the owner), T-B28 (the profile deep link: the Directory is being rebuilt by another session), T-B30 (the four 3,000-line files: not today).
 **Still OPEN (2):** I4 (Field Settings entities), I7 (recruitment events into Workflows).
-**NEEDS-OWNER (10):** T-C21 + I3, T-C25, I2, I5, T-A7, T-A14, T-B10, T-B19(a), T-B24.
+**NEEDS-OWNER (10 at 14:45, 9 after the evening addendum):** T-C21 + I3, T-C25, I2, I5, T-A7, T-A14, T-B10, T-B19(a), T-B24.
+
+**Evening addendum (15:50 IST): T-C25 is FIXED.** The owner told the lead to decide: an offer is valid for 14 days from the day it is sent (HR may choose another day), worked out when read, no sweep, no back-fill (BE-5: 18 tests, 14 + 31 mutants killed). The count is now 83 closed, 9 waiting for the owner. Also done in the evening: HR's bulk advance tells the managers (CR1-8) and the public assessment link closes with a deleted requisition (CR1-12).
 
 ## Result column (filled in as each track lands, with the test that pins it)
 See the progress file, section "24 DEC (afternoon): THE WHOLE PLAN, HOW MUCH IS DONE, AND TODAY'S COMPLETION RUN".

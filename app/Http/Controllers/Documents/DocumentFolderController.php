@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Documents\DocumentAccess;
 use App\Services\Documents\DocumentDuplicator;
 use App\Services\Documents\DocumentFolderCascadeService;
+use App\Services\Documents\DocumentRetention;
 use App\Services\Documents\DocumentStorageService;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -85,6 +86,10 @@ class DocumentFolderController extends Controller
                 'mime_type', 'size', 'visibility', 'processing_status', 'processing_step',
                 'source_system', 'document_date', 'created_at',
             ]);
+
+        // The organisation's keeping time (Master Setup > Keeping time of documents): two extra keys on each document when it has one, the documents exactly as before when it has none.
+        $retention = app(DocumentRetention::class);
+        $documents = $documents->map(fn ($document) => $retention->marked($tenantId, $document));
 
         return response()->json(['status' => 1, 'data' => ['folders' => $folders, 'documents' => $documents]]);
     }

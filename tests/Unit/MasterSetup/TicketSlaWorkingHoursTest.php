@@ -351,15 +351,18 @@ class TicketSlaWorkingHoursTest extends TestCase
 
         $this->rule(false);
         $this->assertSame($expected, $this->sla($ticket)['dueAt'], 'a rule with the switch at no');
-        $this->assertSame(['dueAt' => $expected, 'status' => 'breached', 'responseHours' => $hours], $this->sla($ticket), 'the whole answer: now is after it on any clock');
+        // B9 (24 Dec 2026): the answer carries three more keys, and for a priority with no finish hours they say so and nothing else: the three keys it always had are the plain clock's, to the second
+        $this->assertSame(['dueAt' => $expected, 'status' => 'breached', 'responseHours' => $hours, 'resolutionDueAt' => null, 'resolutionStatus' => 'no_target', 'resolutionHours' => null], $this->sla($ticket), 'the whole answer: now is after it on any clock');
     }
 
     public function test_a_ticket_with_no_policy_for_its_priority_is_answered_as_it_always_was_whatever_the_rule_says(): void
     {
         $this->rule(true);
 
-        $this->assertSame(['dueAt' => null, 'status' => 'no_policy', 'responseHours' => null], $this->sla((object) ['priority' => 'Whenever', 'created_at' => '2027-01-08 12:00:00', 'first_response_at' => null]));
-        $this->assertSame(['dueAt' => null, 'status' => 'no_policy', 'responseHours' => null], $this->sla((object) ['priority' => null, 'created_at' => '2027-01-08 12:00:00', 'first_response_at' => null]));
+        // B9 (24 Dec 2026): the three keys it always had, plus the three of the finish time, which for a ticket with no policy say there is no target
+        $noPolicy = ['dueAt' => null, 'status' => 'no_policy', 'responseHours' => null, 'resolutionDueAt' => null, 'resolutionStatus' => 'no_target', 'resolutionHours' => null];
+        $this->assertSame($noPolicy, $this->sla((object) ['priority' => 'Whenever', 'created_at' => '2027-01-08 12:00:00', 'first_response_at' => null]));
+        $this->assertSame($noPolicy, $this->sla((object) ['priority' => null, 'created_at' => '2027-01-08 12:00:00', 'first_response_at' => null]));
     }
 
     // ── read once per request ─────────────────────────────────────────────────────────────────────────────────────────────────

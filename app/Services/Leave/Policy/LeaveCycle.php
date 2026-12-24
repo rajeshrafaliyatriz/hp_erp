@@ -74,6 +74,17 @@ final class LeaveCycle
         return self::startMonthOf($org?->payload ?? []);
     }
 
+    /**
+     * The leave year that contains TODAY, for one organisation: its own start month (April unless its leave engine is on) and its own day (`TenantClock`, not the server's). The reader of the two
+     * attendance dashboards (Master Setup B15a): they used to take April of this calendar year to March of the next, which from January to March is a year that has not begun.
+     *
+     * @return array{start: string, end: string}
+     */
+    public static function currentYearFor(int $tenant): array
+    {
+        return self::bounds(self::startMonthFor($tenant), TenantClock::today($tenant));
+    }
+
     // ── calendar helpers (public: the accrual and the preview use them; one implementation) ─────────────────────────────────────────────
 
     /** True for a real calendar date written `YYYY-MM-DD`. */

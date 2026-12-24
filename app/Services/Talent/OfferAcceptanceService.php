@@ -50,8 +50,10 @@ class OfferAcceptanceService
             ];
         }
 
-        if (in_array($offer->status, ['rejected', 'expired'], true)) {
-            return $this->fail('This offer is ' . $offer->status . ' and can no longer be accepted.', 422);
+        // What the offer is IN EFFECT (an offer is valid for 14 days): a SENT offer past its last day is expired, though nothing was stored.
+        $inEffect = OfferStatus::effective($offer);
+        if (in_array($inEffect, ['rejected', 'expired'], true)) {
+            return $this->fail('This offer is ' . $inEffect . ' and can no longer be accepted.', 422);
         }
 
         $application = DB::table('talent_job_applications')
@@ -227,6 +229,11 @@ class OfferAcceptanceService
         // marked the candidate Rejected even while a newer offer was open or already accepted.
         if (in_array($offer->status, ['expired', 'rejected'], true)) {
             return $this->fail('This offer was replaced by a newer one or has been closed, so it can no longer be answered.', 422);
+        }
+
+        // A SENT offer past its last day (valid for 14 days) can no longer be answered either, no yes and no no: nobody can answer it.
+        if (OfferStatus::effective($offer) === 'expired') {
+            return $this->fail('This offer was valid until ' . \Illuminate\Support\Carbon::parse(substr((string) $offer->expires_at, 0, 10))->format('j M Y') . ' and can no longer be answered.', 422);
         }
 
         $application = DB::table('talent_job_applications')

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\ProjectProgress;
 use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -60,7 +61,8 @@ class ProjectController extends Controller
                 'current_page' => $projects->currentPage(), 'last_page' => $projects->lastPage(),
                 'per_page' => $projects->perPage(), 'total' => $projects->total(),
             ],
-            'filters' => ['statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context)],
+            // `priorities` are the keys (what is sent back and stored); `priority_options` are the same set as rows with the word a person reads (`label`), see TaskOptionSetService::priorities.
+            'filters' => ['statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context), 'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id'])],
         ]]);
     }
 
@@ -280,6 +282,7 @@ class ProjectController extends Controller
         return response()->json(['status' => 1, 'message' => 'Project options retrieved successfully.', 'data' => [
             'users' => $users, 'departments' => $departments, 'tasks' => $tasks,
             'categories' => self::CATEGORIES, 'statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context),
+            'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id']),
         ]]);
     }
 
@@ -598,8 +601,24 @@ class ProjectController extends Controller
         return ['user_id' => (int) $user->id, 'sub_institute_id' => $subInstituteId, 'syear' => $syear];
     }
 
+    /**
+     * A priority typed by the word a person reads ("P1", the organisation's word for Urgent) is the KEY ("Urgent") from here on, for what is checked and for what is stored, so a screen that
+     * posts the word by mistake cannot store it. The key in any capitals and the name of an active custom priority are the same. A word that is none of them is left as it was typed and is
+     * refused by the rule below, as it always was.
+     */
+    private function asPriorityKey(Request $request, array $context): void
+    {
+        $typed = $request->input('priority');
+        $key = is_string($typed) ? app(TaskSla::class)->keyForWord($context['sub_institute_id'], $typed) : null;
+        if ($key !== null) {
+            $request->merge(['priority' => $key]);
+        }
+    }
+
     private function projectValidator(Request $request, array $context)
     {
+        $this->asPriorityKey($request, $context);
+
         return Validator::make($request->all(), [
             'name' => 'required|string|max:191', 'category' => ['nullable', Rule::in(self::CATEGORIES)],
             'description' => 'required|string', 'department_id' => 'nullable|integer',

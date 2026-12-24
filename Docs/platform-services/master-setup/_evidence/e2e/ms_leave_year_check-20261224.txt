@@ -1,0 +1,21 @@
+today on this machine: 2026-12-24
+== 0. both organisations: the same two leaves, nobody has said anything about a leave year yet
+PASS c_admin: /api/attendance/kpi answers
+PASS c_admin: the default April year counts 2 day(s) of the 5
+PASS c_admin: the older /api/KPI-HRITDashboard says the same
+PASS d_admin: /api/attendance/kpi answers
+PASS d_admin: the default April year counts 2 day(s) of the 5
+PASS d_admin: the older /api/KPI-HRITDashboard says the same
+== 1. the organisation saves a January leave year and turns its leave engine on (through the real Master Setup routes)
+PASS a January policy is saved
+PASS the live preview is ready
+PASS the engine is turned on
+PASS January start: both leaves count (5 days)
+PASS the older dashboard agrees
+PASS the control organisation is unchanged (April year, 2 days)
+== 2. the same organisation says March, then December
+PASS start month 3: 2 day(s) count
+PASS start month 3: the older dashboard agrees
+PASS start month 12: 0 day(s) count
+PASS start month 12: the older dashboard agrees
+ALL PASS

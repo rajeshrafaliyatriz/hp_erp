@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api\Reports;
 
 use App\Domain\Reports\ReportCsvExporter;
+use App\Domain\Reports\ReportFieldDefinition;
 use App\Domain\Reports\ReportModuleRegistry;
 use App\Domain\Reports\ReportQueryExecutionService;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\Reports\ReportShareService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -336,8 +338,15 @@ class ReportController extends Controller
         $conditions = [];
 
         foreach ($data['values'] as $value) {
-            if ($this->registry->resolve($value['module'], $value['field'], $tenantId) === null) {
+            $field = $this->registry->resolve($value['module'], $value['field'], $tenantId);
+            if ($field === null) {
                 return response()->json(['status' => false, 'message' => "Unknown field: {$value['module']}.{$value['field']}."], 422);
+            }
+
+            // A group of a task priority is PRINTED as the organisation's own word for it ("P1") and the caller sends back what it was shown, but the rows are filtered on the stored word
+            // ("Urgent"): the word is turned back into the key here. A word that is no key, label or custom priority is compared as it is.
+            if ($field->words === ReportFieldDefinition::TASK_PRIORITY && $value['value'] !== null && $value['value'] !== '—') {
+                $value['value'] = app(TaskSla::class)->keyForWord($tenantId, $value['value']) ?? $value['value'];
             }
 
             $conditions[] = ($value['value'] === null || $value['value'] === '—')
