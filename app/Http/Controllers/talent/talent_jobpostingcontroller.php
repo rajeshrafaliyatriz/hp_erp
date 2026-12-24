@@ -979,36 +979,102 @@ class talent_jobpostingcontroller extends Controller
                 return response()->json(['message' => 'Job posting not found or already deleted'], 404);
             }
 
-            // Soft delete related records
-            TalentEvaluationForm::where('job_id', $id)->whereNull('deleted_at')->update([
-                'deleted_at' => now(),
-            ]);
+            // A requisition that has hired people is closed, never deleted: its applications, offers and the employee records that came out of them would be left without it.
+            if ($this->requisitionHasHires((int) $id, (int) $sub_institute_id)) {
+                return response()->json(['status' => 0, 'message' => 'This requisition has hired people. Close it instead of deleting it.'], 422);
+            }
 
-            talent_interviewschedules::where('job_id', $id)->whereNull('deleted_at')->update([
-                'deleted_at' => now(),
-            ]);
+            $actor = $this->g2gActorId($request);
 
-            talent_jobapplication::where('job_id', $id)->whereNull('deleted_at')->update([
-                'deleted_at' => now(),
-            ]);
+            // ONE transaction: a failure anywhere leaves the posting and everything under it exactly as it was (the delete used to soft-delete the feedback, the
+            // interviews and the applications and then fail on its last statement, leaving a live posting with nothing in it).
+            $deleted = DB::transaction(function () use ($id, $sub_institute_id, $actor) {
+                $now = now();
 
-            TalentOffer::where('job_id', $id)->whereNull('deleted_at')->update([
-                'deleted_at' => now(),
-            ]);
+                // The posting first, and only if it is still there: two deletes at once cannot both go on to delete what is under it.
+                $claimed = talent_jobposting::where('id', $id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->whereNull('deleted_at')
+                    ->update(['deleted_at' => $now, 'deleted_by' => $actor]);
 
-            $delete = talent_jobposting::where('id', $id)->update([
-                'deleted_at' => now(),
-                'deleted_by' => $this->g2gActorId($request),
-            ]);
+                if (!$claimed) {
+                    return false;
+                }
 
-            if ($delete) {
+                // Soft delete related records
+                TalentEvaluationForm::where('job_id', $id)->whereNull('deleted_at')->update([
+                    'deleted_at' => $now,
+                ]);
+
+                talent_interviewschedules::where('job_id', $id)->whereNull('deleted_at')->update([
+                    'deleted_at' => $now,
+                ]);
+
+                talent_jobapplication::where('job_id', $id)->whereNull('deleted_at')->update([
+                    'deleted_at' => $now,
+                ]);
+
+                // An offer keeps its row: it is the record of what was offered, and talent_offers has no deleted_at column (dev and live). An offer that is still open is
+                // closed, as a newer offer closes an older one: the candidate's link answers it by id, so it would otherwise still hire somebody through a requisition that
+                // is gone. Whatever sign-off was waiting on it, or on the requisition itself, is closed with it.
+                $open = TalentOffer::where('job_id', $id)->whereIn('status', ['draft', 'sent'])->pluck('id');
+                if ($open->isNotEmpty()) {
+                    TalentOffer::whereIn('id', $open)->update(['status' => 'expired']);
+                    foreach ($open as $offerId) {
+                        app(\App\Services\Talent\OfferApprovalWorkflow::class)->closeOpenSteps((int) $offerId);
+                    }
+                }
+                app(\App\Services\Talent\RequisitionApprovalWorkflow::class)->closeOpenSteps((int) $id);
+
+                return true;
+            });
+
+            if ($deleted) {
                 return response()->json(['message' => 'Job posting and related data deleted successfully'], 200);
             }
 
-            return response()->json(['message' => 'Failed to delete job posting'], 400);
+            return response()->json(['message' => 'Job posting not found or already deleted'], 404);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('talent.job_posting.delete_failed', ['job_id' => $id, 'exception' => $e::class, 'message' => $e->getMessage()]);
+
+            return response()->json(['status' => 0, 'message' => 'The job posting could not be deleted. Nothing was changed.'], 500);
         }
+    }
+
+    /**
+     * Has this requisition hired anybody? An accepted answer to one of its offers (or for one of its applications), an application that reads Hired, or an onboarding journey that names
+     * one of its offers or applications. Every one of them is looked up inside the caller's organisation, and an answer or a journey that was itself deleted does not count.
+     *
+     * The applications and offers considered are ALL of the requisition's, deleted or not: the only way an application is deleted under a live posting is a delete that failed
+     * halfway (the one this replaces), and a person hired through one of those is still hired.
+     */
+    private function requisitionHasHires(int $jobId, int $tenant): bool
+    {
+        $offers = fn () => DB::table('talent_offers')->select('id')->where('job_id', $jobId)->where('sub_institute_id', $tenant);
+        $applications = fn () => DB::table('talent_job_applications')->select('id')->where('job_id', $jobId)->where('sub_institute_id', $tenant);
+
+        $accepted = DB::table('talent_offer_acceptances')
+            ->where('sub_institute_id', $tenant)
+            ->where('decision', 'accepted')
+            ->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereIn('offer_id', $offers())->orWhereIn('application_id', $applications()))
+            ->exists();
+
+        if ($accepted) {
+            return true;
+        }
+
+        $hiredLabel = $applications()->whereRaw('LOWER(status) = ?', ['hired'])->exists();
+
+        if ($hiredLabel) {
+            return true;
+        }
+
+        return DB::table('talent_onboarding_journeys')
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereIn('offer_id', $offers())->orWhereIn('application_id', $applications()))
+            ->exists();
     }
 
 

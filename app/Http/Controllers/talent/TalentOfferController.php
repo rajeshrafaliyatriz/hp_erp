@@ -195,7 +195,13 @@ class TalentOfferController extends Controller
                 'status' => 'draft', // default status
             ]);
 
-            if ($offer->save()) {
+            // ONE transaction for the new offer and the closing of the earlier ones: a failure while closing them used to leave the new offer saved beside the old ones that were
+            // meant to give way to it (two open offers for one candidate), or the old ones closed with no new offer.
+            $saved = DB::transaction(function () use ($offer, $request, $sub_institute_id) {
+                if (!$offer->save()) {
+                    return false;
+                }
+
                 // Set updated_at to null for new records
                 DB::table('talent_offers')->where('id', $offer->id)->update(['updated_at' => null]);
 
@@ -214,6 +220,10 @@ class TalentOfferController extends Controller
                     }
                 }
 
+                return true;
+            });
+
+            if ($saved) {
                 // Creating the offer is what moves the candidate to Offered (forward only), not something each screen has to remember to send.
                 $application->advanceTo('Offered');
 
@@ -484,6 +494,15 @@ class TalentOfferController extends Controller
             ], 403);
         }
 
+        // The same rule a requisition has (decideRequisition): nobody but the administrator signs off what they created themselves. The approval engine matches a step by role
+        // only, so without this the HR person who made an offer could approve it whenever the chain named their role.
+        if ($actorRoleKey !== 'administrator' && !empty($offer->created_by) && (int) $offer->created_by === (int) $actorId) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'You created this offer, so someone else has to approve it.',
+            ], 403);
+        }
+
         $decision = $request->input('decision') === 'approve' ? 'approved' : 'rejected';
 
         $progress = $workflow->recordDecision(
@@ -576,7 +595,15 @@ class TalentOfferController extends Controller
         }
 
         try {
-            $offers = TalentOffer::where('sub_institute_id', $sub_institute_id)->get();
+            // An offer keeps its row when its requisition is deleted (talent_offers has no deleted_at), but the application it was made for is deleted with it: the list
+            // must not show an offer with nobody behind it.
+            $offers = TalentOffer::where('sub_institute_id', $sub_institute_id)
+                ->whereNotExists(function ($query) {
+                    $query->select(DB::raw(1))->from('talent_job_applications as deleted_application')
+                        ->whereColumn('deleted_application.id', 'talent_offers.application_id')
+                        ->whereNotNull('deleted_application.deleted_at');
+                })
+                ->get();
 
             /*
              * The presented status, not the stored one.

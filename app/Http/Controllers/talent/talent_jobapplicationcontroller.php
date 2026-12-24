@@ -51,6 +51,17 @@ class talent_jobapplicationcontroller extends Controller
     ];
 
     /**
+     * The stages a NEW application may start in. Hired is earned by an accepted offer and Offered by an offer that exists (talent_jobapplication::statusChangeRefusal), so
+     * an application that is created already Hired or Offered would have nobody and nothing behind it. A later stage is reached by moving the candidate there.
+     */
+    public const CREATION_STATUSES = [
+        'Pending Review',
+        'Under Review',
+        'Shortlisted',
+        'Assessment',
+    ];
+
+    /**
      * The ACTING user, resolved from the token and never from the request.
      *
      * G-SEC-12. created_by / updated_by were taken from request input, so a caller
@@ -101,6 +112,7 @@ class talent_jobapplicationcontroller extends Controller
                 $talent = DB::table('talent_job_applications as a')
                             ->select('*')
                             ->where('a.sub_institute_id',$sub_institute_id)
+                            ->whereNull('a.deleted_at')   // an application deleted with its requisition is not listed
                             ->get();
 
                 // Each row also carries recruiter_name and tags (bulk actions on candidates): two queries for the whole list, both scoped to this organisation, and
@@ -176,10 +188,12 @@ class talent_jobapplicationcontroller extends Controller
             'skills'            => 'nullable|string',
             'certifications'    => 'nullable|string',
             'applied_date'      => 'nullable|date',
-            'status'            => ['required', \Illuminate\Validation\Rule::in(self::STATUSES)],
+            'status'            => ['required', \Illuminate\Validation\Rule::in(self::CREATION_STATUSES)],
             'sub_institute_id'  => 'required|integer',
             'user_id'           => 'required|integer',
             'resume_path'       => 'required|file|mimes:pdf,doc,docx|max:5120', // 5MB
+        ], [
+            'status.in' => 'A new application can only start as Pending Review, Under Review, Shortlisted or Assessment.',
         ]);
 
         if ($validator->fails()) {
@@ -643,7 +657,8 @@ public function getCandidateApplications(Request $request, $candidate_id)
                 'a.experience'
             )
             ->where('a.sub_institute_id', $sub_institute_id)
-            ->where('a.created_by', $candidate_id)
+            ->where('a.candidate_id', $candidate_id)
+            ->whereNull('a.deleted_at')   // an application deleted with its requisition is not listed
             ->orderBy('a.applied_date', 'desc')
             ->get();
 
@@ -704,6 +719,7 @@ public function getShortlistedCandidates(Request $request)
                 ->select('*')
                 ->where('a.sub_institute_id', $sub_institute_id)
                 ->where('a.status', 'Shortlisted')
+                ->whereNull('a.deleted_at')   // an application deleted with its requisition is not listed
                 ->get();
 
             return response()->json([
