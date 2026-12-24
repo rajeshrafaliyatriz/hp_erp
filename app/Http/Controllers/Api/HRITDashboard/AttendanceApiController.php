@@ -254,9 +254,10 @@ class AttendanceApiController extends Controller
         // ============================================================
         // LEAVE UTILIZATION
         // ============================================================
-        $currentYear = Carbon::now()->year;
-        $startDate   = $currentYear . '-04-01';
-        $endDate     = ($currentYear + 1) . '-03-31';
+        // The organisation's own leave year, the one that contains today (April to March unless its leave engine says another month; Master Setup B15a).
+        $leaveYear = \App\Services\Leave\Policy\LeaveCycle::currentYearFor((int) $subInstituteId);
+        $startDate = $leaveYear['start'];
+        $endDate   = $leaveYear['end'];
 
         // Master Setup, Track 1c: an organisation whose leave engine is on also counts its unpaid leave (`approved_lwp`) as leave taken.
         $leaveQuery = DB::table('hrms_emp_leaves')

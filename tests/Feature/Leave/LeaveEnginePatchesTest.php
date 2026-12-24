@@ -3,6 +3,7 @@
 namespace Tests\Feature\Leave;
 
 use App\Http\Controllers\Api\Attendance\AttendanceDashboardApiController;
+use App\Http\Controllers\Api\HRITDashboard\AttendanceApiController as HritAttendanceApiController;
 use App\Http\Controllers\Api\Attendance\AttendanceTrackingApiController;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Api\Leave\LeaveAllocationApiController;
@@ -422,6 +423,30 @@ class LeaveEnginePatchesTest extends TestCase
 
         $this->engineWithStandardPolicy('2027-06-10');
         $this->assertSame('9.3%', $kpi(), '14 / 150');
+    }
+
+    public function test_b15a_the_two_attendance_dashboards_read_the_leave_year_that_contains_today_for_each_organisation(): void
+    {
+        // Master Setup B15a (the owner said yes, 24 Dec 2026). Today is 15 Feb 2028. The old code took April of THIS calendar year to March of the next (1 Apr 2028 to 31 Mar 2029): a year that
+        // has not begun, so the figure fell to nothing every January to March. The leave year that contains today is 1 Apr 2027 to 31 Mar 2028, which holds the 13 approved days (13 / 150).
+        $this->atToday('2028-02-15');
+        $kpi = fn (): string => app(AttendanceDashboardApiController::class)->kpi(Request::create('/api/attendance/kpi', 'GET', ['token' => $this->tokenOf(self::RAVI)]))->getData(true)['leave_utilization'];
+        $hrit = fn (): string => app(HritAttendanceApiController::class)->KPI(Request::create('/api/KPI-HRITDashboard', 'GET', ['token' => $this->tokenOf(self::RAVI)]))->getData(true)['leave_utilization'];
+
+        $this->assertSame('8.7%', $kpi(), 'a default organisation in February: the year that began in April');
+        $this->assertSame('7.2%', $hrit(), 'the HR dashboard reads the same year (it counts six people, not five: 13 / 180)');
+
+        // an organisation whose leave year starts in January (engine on): the year that contains 15 Feb 2028 is calendar 2028, and the approved days of 2027 are not in it
+        $this->savePolicy($this->standardRules(), '2027-01-01', 'organisation', '', self::T, 1);
+        $this->engineOn(self::T, '2027-01-01');
+        $this->atToday('2028-02-15');
+        $this->assertSame('0%', $kpi(), 'its own year: 1 Jan 2028 to 31 Dec 2028');
+        $this->assertSame('0%', $hrit());
+
+        // and from April to December nothing changes for an organisation that saved nothing (organisation 11 here has no engine): the same year the old code read
+        $this->assertSame(['start' => '2027-04-01', 'end' => '2028-03-31'], \App\Services\Leave\Policy\LeaveCycle::currentYearFor(self::T2));
+        $this->atToday('2027-06-10');
+        $this->assertSame(['start' => '2027-04-01', 'end' => '2028-03-31'], \App\Services\Leave\Policy\LeaveCycle::currentYearFor(self::T2));
     }
 
     public function test_p6_the_monthly_attendance_report_shows_unpaid_leave_as_leave_only_for_an_engine_organisation(): void
