@@ -80,6 +80,20 @@ TaskRunLedger::track(
 );
 
 /*
+ * COMPETENCY COURSE AUTOPILOT — every 15 minutes. Does nothing for an organisation whose administrator has not switched it on; 
+ * when on, it prepares at most the chosen number of DRAFT courses per pass for competencies that have no course (a new 
+ * competency is therefore picked up within a quarter of an hour). It never publishes.
+ */
+TaskRunLedger::track(
+    Schedule::command('ai:competency-course-autopilot')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'competency.course_autopilot'
+);
+
+/*
 |--------------------------------------------------------------------------
 | MOVED HERE FROM app/Console/Kernel.php ON 2026-08-31, BECAUSE THAT FILE'S
 | schedule() HAS NEVER RUN.

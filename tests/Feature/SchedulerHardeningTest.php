@@ -72,6 +72,8 @@ class SchedulerHardeningTest extends TestCase
             'communications:dispatch' => 5,
             // Added on 8 Dec (b3dd0bde) without being recorded here, which left this test red at HEAD: hourly, so its lock expires after an hour like the other hourly jobs.
             'g2g:eb-crossref-sync' => 60,
+            // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
+            'ai:competency-course-autopilot' => 30,
         ];
         $seen = [];
 

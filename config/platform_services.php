@@ -582,6 +582,16 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together.',
         ],
+        'competency.course_autopilot' => [
+            'label' => 'Competency course autopilot',
+            'description' => 'Every 15 minutes: for each organisation whose administrator switched the autopilot on, prepares a DRAFT course for competencies that no course develops yet. It never publishes. It does nothing for an organisation that has not switched it on.',
+            'command' => 'ai:competency-course-autopilot',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation that switched it on; each course is created inside its own organisation.',
+        ],
+
         'documents.purge_trash' => [
             'label' => 'Purge document trash',
             'description' => 'Daily: permanently deletes document-library rows and files that have been in the trash for longer than the retention period. HELD by default (see scheduler_hold below): '
