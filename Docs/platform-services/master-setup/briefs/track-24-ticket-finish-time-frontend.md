@@ -1,0 +1,45 @@
+# Track 24 (front end only): B9 "Finish time per priority" for Support tickets, the screens (owner's answer of 24 Dec 2026)
+
+Owner's answer (24 Dec 2026, plain): besides the time to give a first reply, a ticket gets a time to be FINISHED, different for each priority, counted in the same working hours as the reply time. A ticket past its time shows **"Late to finish"**. Only a badge and a "Finish by" line: **NOBODY is told** (no notice, no mail, no escalation). A priority with no finish hours shows nothing new at all.
+
+Track 22 (the back end) is done, reviewed and committed by the lead (`hp_erp_ms` commit 292270305; read it, do not change it). **This track prints it and lets an administrator set it.**
+
+Where you work: ONLY `D:\Vivek Work\next\g2gv0_ms` (a private detached checkout of `milan1`). Do not touch `D:\Vivek Work\next\g2gv0` (the shared tree). Track 23 (the grade scope of Master Setup) runs at the same time in the same checkout: its files are `types/master-setup.ts`, `components/domain/master-setup/*`, `lib/master-setup/*`. **You must not edit any of those**; your files are the CRM ones below. If a file you need shows in `git status --short <file>` as modified by the other track, STOP and tell me.
+
+## THE CONTRACT (the back end, read-only for you; re-read `app/Domain/Crm/Support/TicketSlaCalculator.php` and `app/Http/Controllers/Api/Crm/CrmTicketController.php`, `CrmSlaPolicyController.php` in `D:\Vivek Work\laravel\hp_erp_ms` before you rely on a line)
+- **Every ticket** (list, show, create, update, status change) has three more keys beside the existing `slaDueAt / slaStatus / slaResponseHours / slaEscalatedAt`:
+  `slaResolutionDueAt: string | null` (the moment it must be finished by, "2027-01-06 17:00:00" style like `slaDueAt`), `slaResolutionStatus: 'no_target' | 'within' | 'met' | 'breached'`, `slaResolutionHours: number | null`.
+  - `no_target` = the priority has no finish hours: **print NOTHING about the finish time**.
+  - `within` = open and not yet past its time; `met` = closed on or before its time; `breached` = past its time (open) or closed after it. All three print the same way for open and closed tickets except the words below.
+  - An older back end without these keys: treat a missing key as `no_target` (type them optional; nothing may crash).
+- **Every policy** (`GET /crm/sla-policies`, `data.policies[]`) has `resolutionHours: number | null` beside `responseHours`.
+- `POST /crm/sla-policies` body `{priority, responseHours, resolutionHours?}`: **`resolutionHours` absent = the saved finish hours are not touched** (the existing "Set" flow of a priority with no policy yet must therefore NOT send the key); present and `null` = cleared; a number 0.25 to 8760 = saved. A 422 `{status:0, message}` comes back with the message "Finish hours cannot be saved on this system yet. Ask your administrator to finish the update." on a host that has no such column yet: show the server's message as the existing screens show errors (do not invent your own).
+- The same working-hours clock covers it (the switch of Master Setup > Task priorities and deadlines): nothing to build for that, only a sentence of explanation.
+
+## What to build
+1. `types/crm.ts` (`CrmTicket` near line 1755, `CrmTicketPayload`'s Omit list, `CrmSlaPolicy` near 1778): the three ticket keys as OPTIONAL fields (`slaResolutionDueAt?`, `slaResolutionStatus?`, `slaResolutionHours?`, so every existing fixture still compiles) and add the three to the `Omit` list of `CrmTicketPayload` (computed, never sent); `CrmSlaPolicy.resolutionHours?: number | null`.
+2. `services/crm/index.ts` `saveSlaPolicy(context, priority, responseHours, resolutionHours?: number | null)`: put `resolutionHours` in the payload ONLY when the fourth argument is not `undefined` (`null` is sent as null). The existing three-argument calls keep their exact payload.
+3. `components/domain/crm/ticket-sla-badge.tsx`: leave `TicketSlaBadge` exactly as it is. Add and export `TicketFinishBadge({ status, dueAt })`: renders nothing for `no_target` or a missing status; otherwise the shared `StatusBadge`: `within` "On track to finish" (success), `met` "Finished on time" (success), `breached` "Late to finish" (error); a `title` "Finish by {dueAt}" when there is a due time (the title is only a help: the detail page also prints the time as text).
+4. `components/domain/crm/ticket-list-view.tsx` (the cell at about line 230): under the existing reply badge, the finish badge, only when the ticket has a target. No new column, no header change, the reply badge unchanged.
+5. `components/domain/crm/ticket-detail-page.tsx` (the SLA field at about line 266): a new `ReadField` "Finish time" right after it, shown only when the ticket has a target: the finish badge, a text line "Finish by {slaResolutionDueAt}" in the style of the existing "Due ..." line, and "{n} hours to finish" when `slaResolutionHours` is known. A ticket with no target shows exactly what it shows today.
+6. `components/domain/crm/crm-sla-policy-admin.tsx`:
+   - the line of a priority that HAS a policy also says, when finish hours are set, "{n} hour(s) to finish" beside the existing "{n} hours to first response";
+   - a new child component `FinishRow` (the pattern of `EscalationRow`: its own Save, separate from Remove and from the reply hours) for every priority that HAS a policy: a number input (min 0.25, step 0.25, placeholder "hours") with an accessible name "Finish hours for {priority}", prefilled with the saved value; empty = no finish time; a "Save" button only when the value changed; saving calls `crmService.saveSlaPolicy(context, priority, policy.responseHours, value or null)` and reloads; an error shown next to the row in the screen's existing error style; visible words beside the box, e.g. "Finish within" and "hours". Keep the screen's existing Set / Remove / escalation behaviour and tests byte-for-byte;
+   - one plain sentence under the screen's intro: "Finish time is counted the same way as the first reply time (working hours only, if the organisation chose that in Master Setup). It only shows a badge and a finish time on the ticket: nobody is told.";
+   - the Remove confirmation (line 74) says what is lost: "...Tickets at that priority will show "No SLA" and no finish time until a new one is set." (nothing pins the old sentence, I checked).
+7. **Rules of the house:** plain words (no maker's words: "payload", "column", "endpoint" and the like never appear on a screen), no gradient / shadow-[ / blur- / uppercase / tracking- anywhere (comments included), a visible text beside every input, 44 px touch targets on phones where the screen already does that (match the neighbouring controls, do not shrink them), the React Compiler trap (no reads of values derived after a `useMemo`: a child component), eslint ONLY as `node node_modules/eslint/bin/eslint.js <files>` (never npx), tests with `node --import tsx --test <files>`, never `assert.equal` on DOM nodes (`assert.ok(a === b)`).
+
+## Tests (new files next to the existing CRM tests, `lib/crm/`; the pattern: `lib/crm/tax-rate-admin.test.tsx` with `screenKit` from `lib/leads/screen-kit` and `lib/scaffolds/dom-test-kit`)
+- badge: nothing for `no_target`/missing; the three words and the title; the reply badge unchanged;
+- list: a ticket with a target shows both badges; one without shows only the reply badge, byte-identical to today;
+- detail page: "Finish time" with the line "Finish by ...", and absent for `no_target` and for a payload with no such keys (an older back end);
+- policy admin: finish hours shown in the line; Save sends `{priority, responseHours: <the saved reply hours>, resolutionHours: 8}`; emptying the box and Save sends `resolutionHours: null`; the first "Set" of a priority with no policy sends NO `resolutionHours` key; a 422 message is shown next to the row; `FinishRow` does not appear for a priority with no policy;
+- `saveSlaPolicy`: the three-argument payload is unchanged; the four-argument one carries the key.
+Existing tests you must run and keep green: everything under `lib/crm/`, `lib/product-picker/`, `lib/platform/merged-screens-redirects.test.ts`, `lib/portfolio-address-gone.test.ts`, and any other test that imports the four files above (`rg -l "ticket-list-view|ticket-detail-page|crm-sla-policy-admin|ticket-sla-badge|saveSlaPolicy" --glob "*.test.*"`).
+Also run: `node node_modules/typescript/bin/tsc --noEmit -p .` and report ONLY errors in files you changed (the repository has about 20 old errors in Signals / Leave / Intelligence files, not yours).
+
+## Hard rules
+No git commit/add/stash/checkout/reset, no database, no server, nothing sent, no other agent started. `git status --short <file>` before EVERY edit; small exact Edits; scratch files only in the scratchpad.
+
+## Report (max 400 words)
+Files; tests with counts (new, existing ones you ran, changed on purpose with old and new); exactly what the list, the detail page and the policy screen print for (a) a priority with finish hours, (b) one without, (c) an older back end; what you did NOT verify (browser, axe, real data); where the brief was wrong.

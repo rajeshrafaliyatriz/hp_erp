@@ -18,6 +18,9 @@ Part A (done, in the code): the grade LIST: area `org.grades`, payload `{grades:
 ## Front end (`D:\Vivek Work\next\g2gv0_ms`, private checkout of `milan1`; nobody else works there)
 `types/master-setup.ts` (the Kind type), `components/domain/master-setup/applies-to.tsx` (kinds + picker: "Grade", the grades in the list's order), `copy.ts`, `lib/master-setup/fake-client.ts`, and the probation-notice form if it names scopes; tests next to the existing ones (`lib/master-setup/*.test.ts(x)`). Plain words ("People of grade G3"), 44 px targets, no gradient / shadow-[ / blur- / uppercase / tracking- anywhere (comments included), a visible text in every switch label, eslint only as `node node_modules/eslint/bin/eslint.js <files>`, never `assert.equal` on DOM nodes, tests with `node --import tsx --test <files>`. The React Compiler trap in `policy-area-screen.tsx`: do not read detail-derived values after the useMemo: use a child component.
 
+## Running at the same time
+Track 24 (the finish time of support tickets, front end only) works in the SAME front end checkout `g2gv0_ms`: its files are `types/crm.ts`, `services/crm/index.ts`, `components/domain/crm/*` and `lib/crm/*`. **Do not edit any of those.** Track 22 (back end) is already committed in `hp_erp_ms`, so the back end checkout is yours alone (clean at the start: `git status --short` prints nothing).
+
 ## Hard rules
 No git commit/add/stash/checkout/reset, no `artisan migrate`, no database except PHPUnit's in-memory sqlite, no server, nothing sent, no other agent, no new migration (the policy table already holds scope `grade`: `scope_type VARCHAR(16)`). One PHPUnit run at a time; split a run longer than ~5 minutes. Do NOT touch CRM files, `ProjectController`, Task files, Leave files, or anything under `EmployeeDirectoryController` / the Add and Edit Employee forms. If a file you need is already modified by another track (`git status --short <file>` shows it) tell me instead of editing around it.
 
