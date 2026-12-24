@@ -17,6 +17,14 @@ use RuntimeException;
  */
 class G2gAgentAi
 {
+    /** @var array<int,array{provider:string,model:?string,ms?:int}> every model call made since resetTrace(), so a run can say which model worked */
+    public static array $trace = [];
+
+    public static function resetTrace(): void
+    {
+        self::$trace = [];
+    }
+
     /**
      * @param  array<int,array{role:string,content:string}>  $messages
      * @param  array{module:string,related_type:string,deepseek_tables?:list<string>}  $meta
@@ -31,6 +39,8 @@ class G2gAgentAi
             if (! $ai->isConfigured()) {
                 throw new RuntimeException('The AI is not configured (DEEPSEEK_API_KEY is not set).');
             }
+
+            self::$trace[] = ['provider' => 'deepseek', 'model' => null];
 
             return $ai->chatJson($messages, [
                 'meter' => ['module' => $meta['module'], 'institute' => $inst, 'related_type' => $meta['related_type'], 'user_id' => $userId],
@@ -61,6 +71,8 @@ class G2gAgentAi
             }
             $done = $call();
         }
+
+        self::$trace[] = ['provider' => $done->provider, 'model' => $done->model, 'ms' => $done->latencyMs];
 
         if ($done->wasTruncated()) {
             throw new RuntimeException('The AI answer was cut off; ask for a smaller course (fewer modules or lessons) and try again.');
