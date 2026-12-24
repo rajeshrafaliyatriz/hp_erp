@@ -6,7 +6,10 @@
  * so each successful run leaves one hired candidate and one accepted offer behind; the cleanup suspends the new employee record (the Employee Directory has no delete). Run it once.
  * talent-onboarding.cjs uses Meera Sample's accepted offer 186 and does not depend on this walk. */
 const { ROLE, mainReady, pickById, ensureRole, withAppUrl, ensurePosting, openRecruitment, sheetOf, shotSheet, blockScreening, applyCandidate } = require('./talent-common.cjs')
-const CAND = { first: 'Kavya', last: 'Sample', email: 'kavya.sample@g2g-demo.example' }
+// 24 Dec 2026: every run needs a candidate who has never accepted an offer, and the product cannot delete one, so the run picks the first name of this list that is not yet in the candidate table
+// of organisation 20 (the guide's Example values say "for example Nila Sample" and tell the reader to use a name that is not in the list yet).
+const FIRSTS = ['Nila', 'Omkar', 'Pari', 'Rudra', 'Sana', 'Tejas', 'Uma', 'Vihan', 'Yash', 'Zoya']
+const CAND = { first: 'Nila', last: 'Sample', email: 'nila.sample@g2g-demo.example' }
 
 module.exports = {
   slug: 'talent-offer',
@@ -21,13 +24,18 @@ module.exports = {
     w.n = 0
     await ensureRole(w)
     await ensurePosting(w)
-    // reuse the example candidate when a left-over, not rejected one exists (the product has no candidate delete); otherwise record one
+    // a NEW candidate for every run: the first name of FIRSTS that is not in the candidate table yet
     await openRecruitment(w, 'Candidates')
     await page.getByRole('button', { name: 'Table' }).click()
     await page.getByPlaceholder(/Search candidates/).fill(CAND.last)
-    await page.waitForTimeout(2500)
-    const live = page.getByRole('row', { name: new RegExp(CAND.first + ' ' + CAND.last) }).filter({ hasNotText: /Rejected|Hired/ })
-    if (!(await live.count())) await applyCandidate(w, CAND)
+    await page.waitForTimeout(3500)
+    const tableText = await page.locator('main').innerText()
+    const free = FIRSTS.find((f) => !new RegExp('\\b' + f + ' ' + CAND.last).test(tableText))
+    if (!free) throw new Error('every first name in FIRSTS is used: extend the list')
+    CAND.first = free
+    CAND.email = free.toLowerCase() + '.sample@g2g-demo.example'
+    w.notes.push('example candidate of this run: ' + CAND.first + ' ' + CAND.last)
+    await applyCandidate(w, CAND)
 
     // cleanup: the Employee Directory has no delete, so the employee record that Accept offer created is suspended (the offer and the candidate stay: the product cannot delete them)
     w.onCleanup(async () => {
@@ -124,7 +132,13 @@ module.exports = {
       await w.shot('accept-confirm', '[role=alertdialog]', { pad: 8 })
       await page.getByRole('alertdialog').getByRole('button', { name: /Accept/ }).click()
       w.log('click', 'Accept')
-      await page.waitForTimeout(9000)
+      // 24 Dec 2026 (cold reader 9): a SECOND window opens and blocks the page until Close. It carries a set-password link, so it is never photographed.
+      await page.getByText('Offer accepted: hand over the sign-in link').first().waitFor({ state: 'visible', timeout: 90000 })
+      await w.snap()
+      w.notes.push('VERIFIED step 7: the second window "Offer accepted: hand over the sign-in link" opened after the confirmation (not photographed: it holds a set-password link)')
+      await page.getByRole('button', { name: 'Close', exact: true }).first().click()
+      w.log('click', 'Close')
+      await page.waitForTimeout(2000)
       await w.settleNow()
     })
 

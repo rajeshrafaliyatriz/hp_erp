@@ -53,6 +53,15 @@ module.exports = {
       await w.settleNow()
     })
 
-    await w.step(6, 'Add Task is on the same row', async () => {})
+    // 24 Dec 2026 (cold reader 12): step 6 of the guide names the Add Task window, a Title and the second Add Task, so the walk now does it (the task stays: it is all-day for today, listed in the track's Left-behind table)
+    await w.step(6, 'Add Task, Title, Add Task', async () => {
+      await w.click('Add Task')
+      await dialog().waitFor({ state: 'visible' })
+      await w.snap()
+      await w.fill('Title', TITLE, { within: dialog() })
+      await w.click('Add Task', { within: dialog() })
+      await page.waitForTimeout(3000)
+      await w.settleNow()
+    })
   },
 }

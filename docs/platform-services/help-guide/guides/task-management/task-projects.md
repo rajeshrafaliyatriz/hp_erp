@@ -16,13 +16,14 @@ flow:
   - Finalize Project
   - Add workstreams
 order: 10
-verified: 2026-12-21
-verified_commit: hp_erp@bd5733e51 g2gv0@91a2ee14
+verified: 2026-12-24
+verified_commit: hp_erp@613bcf42f g2gv0@3376a0d3
 ---
 
 ## Before you start
 - You are signed in as an Administrator. Other roles can use this screen only if an Administrator has given them rights to it.
 - The person who will lead the project exists in the Employee Directory.
+- Task Management is switched on for your organisation. If it is not, there is no clipboard icon in the sidebar; ask your administrator to switch it on on the Modules screen.
 
 ## Example values
 - **Project Name** (required): `Customer Support Revamp`
@@ -38,11 +39,11 @@ verified_commit: hp_erp@bd5733e51 g2gv0@91a2ee14
 3. On **Basics**, type **Project Name** and **Executive Summary**, then select **Continue**.
    ![The Basics step](shots/task-projects/03-basics.png)
 4. On **Governance**, choose the **Project Manager (Lead)**, then select **Continue**.
-5. On **Timeline & Scope**, set **Start Date** and **Target End Date**, then select **Continue**.
-   ![The Timeline & Scope step](shots/task-projects/05-timeline.png)
+5. On **Timeline & Scope**, the **Start Date** and **Target End Date** boxes are empty and each opens a small calendar. Choose today in **Start Date**; in **Target End Date** select the arrow to the next month three times and choose the same day. **Continue** only works once both dates are set. Then select **Continue**.
+   ![The Timeline & Scope step with both dates chosen](shots/task-projects/05-timeline.png)
 6. On **Compliance**, select **Finalize Project**.
 7. Open the project from the list and select the **Workstreams** tab.
-8. Select **New**, type the **Name** of the workstream, then select **Create workstream**.
+8. Select **New**, type the **Name** of the workstream (the **Code** is filled in for you, `WS01`), then select **Create workstream**. The button stays pale until a name is typed.
 
 ## Expected result
 The project appears in the **Projects & Workstreams** list, and the new workstream is listed under the **Workstreams** tab of that project.

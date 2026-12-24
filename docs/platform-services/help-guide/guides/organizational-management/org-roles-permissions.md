@@ -15,8 +15,8 @@ flow:
   - Tick what it may do
   - Save Changes
 order: 60
-verified: 2026-12-21
-verified_commit: hp_erp@c82cbad44 g2gv0@bd2d9c8c
+verified: 2026-12-24
+verified_commit: hp_erp@613bcf42f g2gv0@3376a0d3
 ---
 
 ## Before you start
@@ -36,13 +36,13 @@ verified_commit: hp_erp@c82cbad44 g2gv0@bd2d9c8c
    ![The Add New Role window](shots/org-roles-permissions/03-add-role.png)
 4. Select **Save Role**. The new role opens with no screens granted.
 5. Type the screen name in **Search screens**.
-6. Open the module that holds it, then tick **View** on the row of the screen.
+6. After the search the module that holds the screen is already open: if its rows are hidden, open the module first (a click on an open module closes it). Then tick **View** on the row of the screen.
    > View is what puts a screen in this role's sidebar. Tick **Add**, **Edit** or **Delete** only when people in the role may do that on the screen.
    ![View ticked on the screen's row](shots/org-roles-permissions/06-matrix.png)
 7. Select **Save Changes**.
 
 ## Expected result
-The button turns to **Saved** and the header counts the screen as granted. People who hold this role now have that screen in their sidebar.
+The button turns to **Saved** and the header count goes from 0 to 2: the screen and the module that holds it are both granted. People who hold this role now have that screen in their sidebar.
 
 ## Next
 [Start here: tasks, projects and workstreams](task-start-here)

@@ -1,0 +1,6 @@
+image of 11 row(s), taken 2026-12-24T06:32:49+00:00 on mysql
+touched rows as planned: yes | status, address and name of every touched row unchanged: yes | every other menu row identical: yes | every right identical: yes
+VERIFY PASS
+PLAN: 0 row(s) change, 11 already in place, 0 link(s) not on this host
+  would lose an entry: nobody
+  would newly see an entry: nobody
