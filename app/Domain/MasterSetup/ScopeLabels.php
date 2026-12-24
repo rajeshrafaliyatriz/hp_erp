@@ -2,11 +2,12 @@
 
 namespace App\Domain\MasterSetup;
 
+use App\Services\People\DesignationGrades;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A level of a policy in the words a person knows: "everyone", "the Sales department", "Contract staff", "Priya Shah". Never an id. Every lookup carries the organisation, so a scope id from
- * another organisation is not found, and `exists()` is how the API refuses a department or an employee that is not this organisation's.
+ * A level of a policy in the words a person knows: "everyone", "the Sales department", "grade G2", "Contract staff", "Priya Shah". Never an id. Every lookup carries the organisation, so a scope id
+ * from another organisation is not found, and `exists()` is how the API refuses a department, a grade or an employee that is not this organisation's.
  */
 final class ScopeLabels
 {
@@ -22,11 +23,13 @@ final class ScopeLabels
             Scope::DEPARTMENT => DB::table('hrms_departments')->where('sub_institute_id', $tenant)->where('id', (int) $scopeId)->whereNull('deleted_at')->exists(),
             Scope::EMPLOYEE => DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', (int) $scopeId)->exists(),
             Scope::CATEGORY => $this->categoryLabel($tenant, $scopeId) !== null,
+            // a grade exists when its code is a step of the organisation's own grade list today: no list, no grade
+            Scope::GRADE => $this->gradeLabel($tenant, $scopeId) !== null,
             default => false,
         };
     }
 
-    /** "everyone", "the Sales department", "Contract staff" or a person's name. Falls back to a plain word if the thing has since been removed. */
+    /** "everyone", "the Sales department", "grade G2", "Contract staff" or a person's name. Falls back to a plain word if the thing has since been removed. */
     public function label(int $tenant, string $scopeType, string $scopeId): string
     {
         return match ($scopeType) {
@@ -34,6 +37,7 @@ final class ScopeLabels
             Scope::DEPARTMENT => 'the ' . (DB::table('hrms_departments')->where('sub_institute_id', $tenant)->where('id', (int) $scopeId)->value('department') ?? 'removed') . ' department',
             Scope::EMPLOYEE => $this->personName($tenant, (int) $scopeId) ?? 'a person who has left',
             Scope::CATEGORY => ($this->categoryLabel($tenant, $scopeId) ?? $scopeId) . ' staff',
+            Scope::GRADE => 'grade ' . ($this->gradeLabel($tenant, $scopeId) ?? $scopeId),
             default => 'them',
         };
     }
@@ -57,6 +61,12 @@ final class ScopeLabels
     private function personName(int $tenant, int $userId): ?string
     {
         return $this->names($tenant, [$userId])[$userId] ?? null;
+    }
+
+    /** The grade words ("G2") of a grade code, or null if this organisation's grade list has no such step today. */
+    private function gradeLabel(int $tenant, string $code): ?string
+    {
+        return $code === '' ? null : app(DesignationGrades::class)->gradeOfCode($tenant, $code);
     }
 
     /** The display text of a category value, or null if this organisation has no such category. */

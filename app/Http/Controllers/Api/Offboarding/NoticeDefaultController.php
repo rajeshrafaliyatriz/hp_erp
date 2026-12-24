@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  * GET /api/offboarding/notice-default?user_id=<id>&notice_date=<Y-m-d>
  *
  * What an organisation's own Master Setup > Probation and notice says about the notice period of ONE person who gives notice on ONE day: how many days, the last working day that
- * follows, and which level of the organisation it came from (`organisation`, `department`, `category`, `employee`, or `default` when nothing has been saved, 30 days). The Offboarding
+ * follows, and which level of the organisation it came from (`organisation`, `department`, `grade`, `category`, `employee`, or `default` when nothing has been saved, 30 days). The Offboarding
  * centre offers this as the last working day of a new exit case; HR may still type any other day.
  *
  * It lives in `routes/master_setup.php` (not in the shared `routes/api.php`) with the same gate as the other offboarding READS (`subject:hr_elevated`), and it asks the same questions:

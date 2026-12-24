@@ -67,7 +67,7 @@ class ProbationNoticeAreaTest extends TestCase
         $this->assertSame('talent', $this->area->module());
         $this->assertSame('Probation and notice', $this->area->title());
         $this->assertSame('How long a new joiner\'s probation lasts and how much notice someone gives when they leave.', $this->area->purpose());
-        $this->assertSame([Scope::ORGANISATION, Scope::DEPARTMENT, Scope::CATEGORY, Scope::EMPLOYEE], $this->area->scopes());
+        $this->assertSame([Scope::ORGANISATION, Scope::DEPARTMENT, Scope::GRADE, Scope::CATEGORY, Scope::EMPLOYEE], $this->area->scopes(), 'the grade level was added on 24 Dec 2026 (the owner\'s answer): before it the list was organisation, department, category, employee');
         $this->assertNull($this->area->liveState(self::T, '2027-01-01'), 'a saved version applies from its day: nothing is turned on');
         $this->assertNull($this->area->turnOnPreview(self::T, '2027-01-01'));
         $this->assertSame([], $this->area->presets(), 'no default and no example: an organisation writes its own');
