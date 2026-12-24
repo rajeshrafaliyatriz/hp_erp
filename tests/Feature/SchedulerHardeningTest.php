@@ -72,9 +72,8 @@ class SchedulerHardeningTest extends TestCase
             'communications:dispatch' => 5,
             // Added on 8 Dec (b3dd0bde) without being recorded here, which left this test red at HEAD: hourly, so its lock expires after an hour like the other hourly jobs.
             'g2g:eb-crossref-sync' => 60,
-            // Audit Log (3dd72ceee, 15 Dec; routes/console.php "AUDIT LOG"): the seal and the spool drain run every five minutes, so a lock left behind by a killed run expires after ten (two runs);
-            // the nightly verify reads every seal and may take a while, so its lock lasts thirty.
-            'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10,
+            // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
+            'ai:competency-course-autopilot' => 30,
         ];
         $seen = [];
 

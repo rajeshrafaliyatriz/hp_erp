@@ -209,6 +209,10 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             // a tab on Template Management. Literal `/design-templates` never collides with `/templates/{id}`.
             Route::get('/design-templates', [AiDesignTemplateController::class, 'index']);
             Route::post('/design-templates', [AiDesignTemplateController::class, 'store']);
+            Route::get('/design-templates/merge-fields', [AiDesignTemplateController::class, 'mergeFields']);
+            Route::get('/design-templates/merge-data', [AiDesignTemplateController::class, 'mergeData']);
+            Route::get('/design-templates/people', [AiDesignTemplateController::class, 'people']);
+            Route::post('/design-templates/ai-edit', [AiDesignTemplateController::class, 'aiEdit'])->middleware('throttle:20,1');
             Route::get('/design-templates/{id}', [AiDesignTemplateController::class, 'show'])->whereNumber('id');
             Route::get('/design-templates/{id}/versions', [AiDesignTemplateController::class, 'versions'])->whereNumber('id');
             Route::post('/design-templates/{id}/duplicate', [AiDesignTemplateController::class, 'duplicate'])->whereNumber('id');
@@ -506,6 +510,9 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',edit')->group(function () {
                 Route::post('/content/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentRun']);
                 Route::post('/agent/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'runAgent']);
+                Route::get('/competency-autopilot', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotStatus']);
+                Route::post('/competency-autopilot', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotConfigure']);
+                Route::post('/competency-autopilot/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotRun']);
                 Route::post('/engine/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRun']);
                 Route::post('/engine/{id}/approve', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineApprove'])->where('id', '[A-Za-z0-9_\-]+');
                 Route::post('/automation/ask', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'ask']);

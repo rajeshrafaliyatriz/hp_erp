@@ -73,6 +73,37 @@ class ModuleAutomationController extends AiController
         return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->run($v['requirement'], $v['module'] ?? null, $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
     }
 
+    /** Competency course autopilot: what it is set to, which competencies still have no course, and which courses it made. */
+    public function autopilotStatus(Request $request)
+    {
+        return $this->guarded($request, fn ($scope) => ['Loaded.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->status($scope)]);
+    }
+
+    /** Switch the autopilot on/off and set its department and size (administrators only). */
+    public function autopilotConfigure(Request $request)
+    {
+        $v = $request->validate([
+            'enabled' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'modules' => ['nullable', 'integer', 'min:1', 'max:3'], 'lessons' => ['nullable', 'integer', 'min:1', 'max:3'], 'questions' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'language' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        return $this->guarded($request, fn ($scope) => ['Saved.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->configure($v, $scope)]);
+    }
+
+    /** One cycle now (administrators only), for the organisation's own competencies. */
+    public function autopilotRun(Request $request)
+    {
+        return $this->guarded($request, function ($scope) {
+            if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+                throw new \InvalidArgumentException('Only an administrator can run the course autopilot.');
+            }
+            @set_time_limit(300);
+
+            return ['Done.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->start($scope->selectedInstituteId, $scope)];
+        });
+    }
+
     /** The person's permission: approve the tried automation, switch it on, run it. */
     public function engineApprove(Request $request, string $id)
     {
