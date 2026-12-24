@@ -10,6 +10,7 @@ use App\Models\DocumentTemplate;
 use App\Models\DocumentTemplateVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -71,6 +72,138 @@ class AiDesignTemplateController extends AiController
         } catch (\RuntimeException $e) {
             // The model's answer could not be used. Say so plainly; the document is untouched.
             return $this->failure($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Merge data — filling a template for one person
+    // -----------------------------------------------------------------------
+
+    /** The {{tokens}} a design can use. The preview and the print read the same list. */
+    public function mergeFields(Request $request)
+    {
+        return $this->success('Merge fields resolved.', ['groups' => [
+            ['key' => 'organisation', 'label' => 'Organisation', 'fields' => [
+                ['token' => 'organisation_name', 'label' => 'Organisation name'],
+                ['token' => 'organisation_address', 'label' => 'Address'],
+                ['token' => 'organisation_email', 'label' => 'Email'],
+                ['token' => 'organisation_phone', 'label' => 'Phone'],
+                ['token' => 'organisation_website', 'label' => 'Website'],
+                ['token' => 'organisation_logo', 'label' => 'Logo (image)'],
+            ]],
+            ['key' => 'employee', 'label' => 'Employee', 'fields' => [
+                ['token' => 'employee_name', 'label' => 'Full name'],
+                ['token' => 'employee_first_name', 'label' => 'First name'],
+                ['token' => 'employee_last_name', 'label' => 'Last name'],
+                ['token' => 'employee_no', 'label' => 'Employee number'],
+                ['token' => 'designation', 'label' => 'Designation'],
+                ['token' => 'department', 'label' => 'Department'],
+                ['token' => 'employee_email', 'label' => 'Email'],
+                ['token' => 'employee_mobile', 'label' => 'Mobile'],
+                ['token' => 'employee_address', 'label' => 'Address'],
+                ['token' => 'employee_photo', 'label' => 'Photo (image)'],
+                ['token' => 'gender', 'label' => 'Gender'],
+                ['token' => 'date_of_birth', 'label' => 'Date of birth'],
+                ['token' => 'date_of_joining', 'label' => 'Date of joining'],
+            ]],
+            ['key' => 'document', 'label' => 'Document', 'fields' => [
+                ['token' => 'document_date', 'label' => 'Issue date'],
+                ['token' => 'reference_no', 'label' => 'Reference number'],
+                ['token' => 'issued_by', 'label' => 'Issued by (name)'],
+            ]],
+        ], 'categories' => self::CATEGORIES]);
+    }
+
+    /** Employees to fill a template for. Organisation comes from the scope, never from input. */
+    public function people(Request $request)
+    {
+        try {
+            $q = trim((string) $request->query('q'));
+            $query = DB::table('tbluser')
+                ->where('sub_institute_id', $this->scope($request)->selectedInstituteId)
+                ->where(fn ($w) => $w->whereNull('status')->orWhere('status', 1)->orWhere('status', '1'));
+            if ($q !== '') {
+                $query->where(fn ($w) => $w
+                    ->where('first_name', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%")
+                    ->orWhere('employee_no', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"));
+            }
+
+            $rows = $query->orderBy('first_name')->limit(30)
+                ->get(['id', 'first_name', 'last_name', 'employee_no', 'jobtitle_id', 'department_id']);
+            $jobs = DB::table('s_user_jobrole')->whereIn('id', $rows->pluck('jobtitle_id')->filter())->pluck('jobrole', 'id');
+            $depts = DB::table('hrms_departments')->whereIn('id', $rows->pluck('department_id')->filter())->pluck('department', 'id');
+
+            return $this->success('People resolved.', ['people' => $rows->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? '')),
+                'employee_no' => (string) ($u->employee_no ?? ''),
+                'designation' => (string) ($jobs[$u->jobtitle_id] ?? ''),
+                'department' => (string) ($depts[$u->department_id] ?? ''),
+            ])->all()]);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    /** Values for every token, for one employee (optional) of the caller's organisation. */
+    public function mergeData(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            $institute = $scope->selectedInstituteId;
+
+            $org = DB::table('institute_detail')->where('sub_institute_id', $institute)->first();
+            $setup = DB::table('school_setup')->where('id', $institute)->first(['SchoolName', 'Logo', 'Email', 'Mobile', 'ReceiptAddress']);
+            $logo = trim((string) ($setup->Logo ?? '')) !== ''
+                ? Storage::disk('digitalocean')->url('public/hp_logo/' . trim((string) $setup->Logo)) : '';
+
+            $values = [
+                'organisation_name' => (string) ($org->organization_name ?? $setup->SchoolName ?? ''),
+                'organisation_address' => (string) ($org->address ?? $setup->ReceiptAddress ?? ''),
+                'organisation_email' => (string) ($org->organization_email ?? $setup->Email ?? ''),
+                'organisation_phone' => (string) ($org->organization_ph_no ?? $setup->Mobile ?? ''),
+                'organisation_website' => (string) ($org->organization_website ?? ''),
+                'organisation_logo' => $logo,
+                'document_date' => now()->format('d M Y'),
+                'reference_no' => (string) $request->query('reference_no', ''),
+            ];
+            foreach (['employee_name', 'employee_first_name', 'employee_last_name', 'employee_no', 'designation', 'department',
+                'employee_email', 'employee_mobile', 'employee_address', 'gender', 'date_of_birth', 'date_of_joining', 'issued_by', 'employee_photo'] as $k) {
+                $values[$k] = '';
+            }
+
+            $issuer = $scope->userId ? DB::table('tbluser')->where('id', $scope->userId)->first(['first_name', 'last_name']) : null;
+            $values['issued_by'] = $issuer ? trim(($issuer->first_name ?? '') . ' ' . ($issuer->last_name ?? '')) : '';
+
+            if ($personId = (int) $request->query('person_id')) {
+                // Scoped to the caller's organisation: an id from another one resolves to nothing.
+                $u = DB::table('tbluser')->where('id', $personId)->where('sub_institute_id', $institute)->first();
+                if ($u) {
+                    $job = $u->jobtitle_id ? DB::table('s_user_jobrole')->where('id', $u->jobtitle_id)->value('jobrole') : null;
+                    $dept = $u->department_id ? DB::table('hrms_departments')->where('id', $u->department_id)->value('department') : null;
+                    $fmt = fn ($d) => $d && $d !== '0000-00-00' ? date('d M Y', strtotime((string) $d)) : '';
+                    $values = array_merge($values, [
+                        'employee_name' => trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? '')),
+                        'employee_first_name' => (string) ($u->first_name ?? ''),
+                        'employee_last_name' => (string) ($u->last_name ?? ''),
+                        'employee_no' => (string) ($u->employee_no ?? ''),
+                        'designation' => (string) ($job ?? ''),
+                        'department' => (string) ($dept ?? ''),
+                        'employee_email' => (string) ($u->email ?? ''),
+                        'employee_mobile' => (string) ($u->mobile ?? ''),
+                        'employee_address' => trim(implode(', ', array_filter([$u->address ?? '', $u->city ?? '', $u->state ?? '']))),
+                        'employee_photo' => trim((string) ($u->image ?? '')) !== ''
+                            ? Storage::disk('digitalocean')->url('public/hp_user/' . trim((string) $u->image)) : '',
+                        'gender' => (string) ($u->gender ?? ''),
+                        'date_of_birth' => $fmt($u->birthdate ?? null),
+                        'date_of_joining' => $fmt($u->joined_date ?? null),
+                    ]);
+                }
+            }
+
+            return $this->success('Merge data resolved.', ['values' => $values]);
         } catch (Throwable $e) {
             return $this->handle($e);
         }
