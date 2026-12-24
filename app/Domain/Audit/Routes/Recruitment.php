@@ -16,6 +16,12 @@ $feedback = ['table' => 'talent_evaluation_form', 'tenant' => 'sub_institute_id'
 // The offer letter templates of Administration > Templates (22 Dec 2026). The organisation column is what keeps another organisation's template out of this one's log.
 $template = ['table' => 'talent_offer_templates', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 
+// Closure run, 24 Dec 2026 (I1). A screening result and a CV screening hold no name of their own (the candidate is behind `candidate_id` / `application_id`), so the sentence says "a candidate" and
+// "a CV"; the organisation column is what keeps another organisation's record out of this one's log.
+$panel = ['table' => 'talent_interview_panel', 'tenant' => 'sub_institute_id', 'label' => ['panel_name']];
+$aiScreening = ['table' => 'talent_screening_results', 'tenant' => 'sub_institute_id', 'label' => []];
+$cvScreening = ['table' => 'talent_resume_screenings', 'tenant' => 'sub_institute_id', 'label' => []];
+
 return [
     'POST api/job-postings' => $posting + ['type' => 'recruitment.job_posting_created', 'create' => true],
     'PUT api/job-postings/{job_posting}' => $posting + ['type' => 'recruitment.job_posting_updated'],
@@ -54,6 +60,22 @@ return [
     'POST api/talent/applications/bulk/recruiter' => ['type' => 'recruitment.applications_recruiter_assigned'],
     'POST api/talent/applications/bulk/tags' => ['type' => 'recruitment.applications_tags_changed'],
     'POST api/talent/applications/bulk/email' => ['type' => 'recruitment.applications_bulk_emailed'],
+
+    // Closure run, 24 Dec 2026 (I1): the staff routes that still wrote only the generic floor line. NOT declared on purpose: every GET of the same controllers (the panel list and its people,
+    // a candidate's screening result, the CV screenings of an application) reads and saves nothing.
+    //
+    // The candidate's link: re-issuing it kills the old one. The floor reads the offer (named by its position) and nothing of the answer, so the new LINK and the candidate's address never reach the log.
+    'POST api/talent-offers/{id}/candidate-link' => $offer + ['type' => 'recruitment.offer_link_issued'],
+    // The interview update that names its record in the BODY (`id`), not in the path: the floor reads no record for it (no route parameter), so the event says who changed an interview and when, with
+    // the same type as the sibling route `PUT api/interview-schedules/{interview_schedule}`. Nothing of the request is kept (the notes and the feedback are free text).
+    'PUT api/interview-schedules' => ['type' => 'recruitment.interview_updated'],
+    'POST api/interview-panel/store' => $panel + ['type' => 'recruitment.interview_panel_created', 'create' => true],
+    'PUT api/interview-panel/update/{id}' => $panel + ['type' => 'recruitment.interview_panel_updated'],
+    'DELETE api/interview-panel/delete/{id}' => $panel + ['type' => 'recruitment.interview_panel_removed'],
+    'POST api/talent-screening-results' => $aiScreening + ['type' => 'recruitment.screening_result_saved', 'create' => true],
+    'POST api/talent/resume-screenings' => $cvScreening + ['type' => 'recruitment.resume_screening_created', 'create' => true],
+    'PUT api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_updated'],
+    'DELETE api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_removed'],
 
     // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
     'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],

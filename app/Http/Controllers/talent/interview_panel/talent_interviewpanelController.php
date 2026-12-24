@@ -109,6 +109,7 @@ public function getInterviewPanel(Request $request)
                     's_users_skills.title as skill'
                 )
                 ->where('tbluser.status', 1)
+                ->whereNull('tbluser.deleted_at')
                 ->where('tbluser.sub_institute_id', $this->apiTenantId($request))
                 ->get()
                 ->groupBy('id')
@@ -199,7 +200,9 @@ public function getInterviewPanel(Request $request)
         $sub_institute_id = $this->panelTenantId($request);
     }
 
-    $panel = TalentInterviewPanel::find($id);
+    // The caller's own organisation only: another organisation's panel is "not found", to change or to delete (it used to be looked up by its id alone).
+    $callerTenant = $this->panelTenantId($request);
+    $panel = $callerTenant === null ? null : TalentInterviewPanel::where('sub_institute_id', $callerTenant)->find($id);
     if (!$panel) {
         return response()->json(['message' => 'Interview Panel Not Found'], 404);
     }
@@ -264,7 +267,9 @@ public function destroy(Request $request, $id)
     } else {
         $user_id = auth()->id();
     }
-    $panel = TalentInterviewPanel::find($id);
+    // The caller's own organisation only: another organisation's panel is "not found", to change or to delete (it used to be looked up by its id alone).
+    $callerTenant = $this->panelTenantId($request);
+    $panel = $callerTenant === null ? null : TalentInterviewPanel::where('sub_institute_id', $callerTenant)->find($id);
 
     if (!$panel) {
         return response()->json(['message' => 'Interview Panel Not Found'], 404);

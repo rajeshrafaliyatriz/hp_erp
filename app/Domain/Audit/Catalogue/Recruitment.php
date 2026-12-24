@@ -15,6 +15,10 @@ $offer = ['module' => 'recruitment', 'sub_module' => 'Offers', 'tier' => 'busine
 $team = ['module' => 'recruitment', 'sub_module' => 'Hiring team', 'tier' => 'business', 'subject' => 'hiring_team_member'];
 $blueprint = ['module' => 'recruitment', 'sub_module' => 'Assessments', 'tier' => 'business', 'subject' => 'assessment_blueprint'];
 $feedback = ['module' => 'recruitment', 'sub_module' => 'Interview feedback', 'tier' => 'business', 'subject' => 'interview_feedback'];
+// Closure run, 24 Dec 2026 (I1): the staff writes that still left only the generic floor line.
+$panel = ['module' => 'recruitment', 'sub_module' => 'Interview panels', 'tier' => 'business', 'subject' => 'interview_panel'];
+$aiScreening = ['module' => 'recruitment', 'sub_module' => 'Screening', 'tier' => 'business', 'subject' => 'screening_result'];
+$cvScreening = ['module' => 'recruitment', 'sub_module' => 'Screening', 'tier' => 'business', 'subject' => 'resume_screening'];
 
 $postingFields = [
     'title' => ['label' => 'Job title'],
@@ -67,6 +71,24 @@ $template = ['module' => 'recruitment', 'sub_module' => 'Offer templates', 'tier
 $templateStatus = ['label' => 'Status', 'type' => 'status', 'map' => [1 => 'Active', 0 => 'Archived']];
 $templateLetter = ['label' => 'Letter text', 'class' => 'changed_only'];
 
+// Interview panels (`talent_interview_panel`). The description is free text and the list of interviewers is a list of people (stored as ids): the log says THAT they changed, never what they
+// said and never an id on a screen. `status` is a word of the controller's own list.
+$panelFields = [
+    'panel_name' => ['label' => 'Panel name'],
+    'target_positions' => ['label' => 'Positions it interviews for'],
+    'status' => ['label' => 'Status', 'type' => 'status', 'map' => ['available' => 'Available', 'assigned' => 'Assigned', 'inactive' => 'Inactive', 'active' => 'Active']],
+    'description' => ['label' => 'Description', 'class' => 'changed_only'],
+    'available_interviewers' => ['label' => 'Interviewers', 'class' => 'changed_only'],
+];
+
+// A recruiter's own review of one CV (`talent_resume_screenings`): the score is a decision an auditor follows; the keywords found and the comments are a hiring judgement about a person, so the
+// log says THAT they changed and never the words.
+$cvScreeningFields = [
+    'ai_score' => ['label' => 'Score', 'type' => 'number'],
+    'keywords_matched' => ['label' => 'Keywords found', 'class' => 'changed_only'],
+    'comments' => ['label' => 'Comments', 'class' => 'changed_only'],
+];
+
 return [
     // ---- job postings (requisitions) -------------------------------------------------------------------------------------------------------------------------------------
     'recruitment.job_posting_created' => $posting + ['label' => 'Job posting created', 'summary' => '{actor} created the job posting {subject}', 'fields' => $postingFields],
@@ -91,6 +113,10 @@ return [
     'recruitment.offer_decided' => $offer + ['label' => 'Offer approved or rejected', 'summary' => '{actor} decided the offer for {subject}', 'fields' => ['status' => $offerFields['status']]],
     'recruitment.offer_accepted' => $offer + ['label' => 'Offer accepted', 'summary' => '{actor} recorded that the offer for {subject} was accepted', 'fields' => ['status' => $offerFields['status']]],
     'recruitment.offer_rejected' => $offer + ['label' => 'Offer declined', 'summary' => '{actor} recorded that the offer for {subject} was declined', 'fields' => ['status' => $offerFields['status']]],
+    // The candidate's OWN answer on the link they were sent (closure run, 24 Dec 2026): a public route with no staff token, so the coverage floor cannot see it and the controller writes the line
+    // itself (OfferResponseController::auditAnswer). The sentence starts with the candidate's NAME (the actor of the row is "a person who is not signed in"); nothing else about them is stored.
+    'recruitment.offer_accepted_by_candidate' => $offer + ['label' => 'Offer accepted by the candidate', 'changes' => false, 'summary' => '{with:candidate|A candidate} accepted the offer for {subject|a position} using the link they were sent'],
+    'recruitment.offer_declined_by_candidate' => $offer + ['label' => 'Offer declined by the candidate', 'changes' => false, 'summary' => '{with:candidate|A candidate} declined the offer for {subject|a position} using the link they were sent'],
 
     // ---- hiring team, interview feedback, assessment blueprints ---------------------------------------------------------------------------------------------------------
     'recruitment.hiring_team_added' => $team + ['label' => 'Hiring team member added', 'summary' => '{actor} added a member to the hiring team', 'fields' => [
@@ -132,6 +158,30 @@ return [
     'recruitment.applications_recruiter_assigned' => $application + ['label' => 'Recruiter changed in bulk', 'changes' => false, 'summary' => '{actor} changed the recruiter of several candidates at once {with:detail}'],
     'recruitment.applications_tags_changed' => $application + ['label' => 'Tags changed in bulk', 'changes' => false, 'summary' => '{actor} changed the tags of several candidates at once {with:detail}'],
     'recruitment.applications_bulk_emailed' => $application + ['label' => 'Bulk e-mail to candidates', 'changes' => false, 'summary' => '{actor} asked for an e-mail to be sent to several candidates at once {with:detail}'],
+
+    // ---- closure run, 24 Dec 2026 (I1): routes that wrote only the generic line ----------------------------------------------------------------------------------------------
+    // Re-issuing a candidate's link kills the old one (the stored hash is overwritten), which is why it is worth a line. The LINK is a secret that only the answer carries: the floor reads
+    // neither the answer's link nor the candidate's address, so neither can reach the log. The sentence says "issued", not "e-mailed": whether a mail goes out depends on the organisation's
+    // mail gate and on the mail server, and the floor cannot see that (the same rule as `talent.assessment_invited`).
+    'recruitment.offer_link_issued' => $offer + ['label' => 'Offer link issued', 'changes' => false, 'summary' => '{actor} issued a new link for the candidate to answer the offer for {subject} (an earlier link, if there was one, no longer works)'],
+
+    'recruitment.interview_panel_created' => $panel + ['label' => 'Interview panel created', 'summary' => '{actor} created the interview panel {subject}', 'fields' => $panelFields],
+    'recruitment.interview_panel_updated' => $panel + ['label' => 'Interview panel changed', 'summary' => '{actor} changed the interview panel {subject}', 'fields' => $panelFields],
+    'recruitment.interview_panel_removed' => $panel + ['label' => 'Interview panel removed', 'changes' => false, 'summary' => '{actor} removed the interview panel {subject}'],
+
+    // The AI verdict on a candidate: its NUMBERS and its three-step ratings are tracked; its words (skill gaps, strengths, the recommendation and the model's own analysis) never are. The record
+    // holds no name, so the sentence says "a candidate" (the candidate is the record's `candidate_id`, which the log does not turn into an id on a screen).
+    'recruitment.screening_result_saved' => $aiScreening + ['label' => 'AI screening result saved', 'summary' => '{actor} saved an AI screening result for a candidate', 'fields' => [
+        'competency_match' => ['label' => 'Competency match', 'type' => 'number'],
+        'cultural_fit' => ['label' => 'Cultural fit'],
+        'predicted_success' => ['label' => 'Predicted success'],
+        'overall_fit_score' => ['label' => 'Overall fit score', 'type' => 'number'],
+        'ranking_score' => ['label' => 'Ranking score', 'type' => 'number'],
+    ]],
+
+    'recruitment.resume_screening_created' => $cvScreening + ['label' => 'CV screening recorded', 'summary' => '{actor} recorded a screening of a CV', 'fields' => $cvScreeningFields],
+    'recruitment.resume_screening_updated' => $cvScreening + ['label' => 'CV screening changed', 'summary' => '{actor} changed a screening of a CV', 'fields' => $cvScreeningFields],
+    'recruitment.resume_screening_removed' => $cvScreening + ['label' => 'CV screening removed', 'changes' => false, 'summary' => '{actor} removed a screening of a CV'],
 
     // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
     // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is

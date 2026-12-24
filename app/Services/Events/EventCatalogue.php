@@ -69,8 +69,29 @@ class EventCatalogue
     public const SHIPPED = [
         // Consumed by OnboardingLauncher, which creates the onboarding journey
         // from the hire's offer_id. Was in NOT_SHIPPED until that reactor existed.
+        //
+        // T-C16 (closure run, 24 Dec 2026): ALSO consumed by NotificationDispatcher, which tells the new employee's reporting manager and the recruiter of the application, in the app,
+        // "<name> accepted the offer and joins on <date>" (RecipientResolver::hireTeam). It was never in NOT_NOTIFIED (that list is for notices a consumer has deferred; this event simply
+        // had no notifier), so there was nothing to move out of it: the rule that applies is the other one, "a notified event must be declared here with the dispatcher as its consumer".
+        //
+        // WHAT IS DELIBERATELY NOT ANNOUNCED, with the trigger that would change it:
+        //   - a person added by hand through Add Employee (also `employee.hired`): they accepted no offer and have no application, so there is no recruiter and "accepted the offer" would be
+        //     false. The dispatcher tells nobody for a hire whose payload does not say `source = offer_acceptance`. TRIGGER: the owner asks for "a new joiner" notice to the manager of every
+        //     hire, whichever way it was made (then it needs its own wording, not this one).
+        //   - an offer accepted by a person who ALREADY has an account (OfferAcceptanceService adopts it and records no `employee.hired`). TRIGGER: OfferAcceptanceService records an
+        //     event for an adoption (then the same recipients can be read from it).
         'employee.hired' => [
-            'OnboardingLauncher' => self::REACTOR,
+            'OnboardingLauncher'     => self::REACTOR,
+            'NotificationDispatcher' => self::REACTOR,
+        ],
+        // Closure run, 24 Dec 2026. A self-review reached the manager's stage: sent by the person ('sent') or moved on by somebody else ('passed_on'). Both are ALSO the typed audit line of
+        // the click (Audit/Catalogue/Performance.php): the controller records them with Audit::event, which marks the request as recorded, so the coverage floor stays silent and the log
+        // holds one complete line. The dispatcher tells the manager named on the review, else the person's reporting manager (RecipientResolver::reviewManager).
+        'performance.self_review_sent' => [
+            'NotificationDispatcher' => self::REACTOR,
+        ],
+        'performance.self_review_passed_on' => [
+            'NotificationDispatcher' => self::REACTOR,
         ],
         'task.rejected' => [
             'CapabilityEvidenceProjector' => self::PROJECTOR,

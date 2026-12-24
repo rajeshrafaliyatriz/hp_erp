@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-24T07:45:07.274Z",
-  "commit": "hp_erp@613bcf42f g2gv0@3376a0d3",
+  "generated": "2026-12-24T09:54:38.463Z",
+  "commit": "hp_erp@33f5bd43d g2gv0@3376a0d3",
   "guides": [
     {
       "slug": "general-dashboard",
@@ -113,6 +113,34 @@
       "sort_order": 0,
       "status": "published",
       "verified_commit": "hp_erp@f46073244 g2gv0@8f82fcec"
+    },
+    {
+      "slug": "support-start-here",
+      "title": "Start here: Support",
+      "file": "pdf/support-start-here.pdf",
+      "sha256": "3e38f80421f6f6591dd65a06b56d128247aa405bb8630ee1976d7ad44d20c620",
+      "module_link": "/module/crm/support",
+      "place_link": null,
+      "content_type": "start_here",
+      "required_link": "/module/crm/support",
+      "summary": "Where each part of Support lives: tickets, FAQ articles, service contracts, assets, the organizations you support and e-mail templates.",
+      "sort_order": 0,
+      "status": "published",
+      "verified_commit": "hp_erp@33f5bd43d g2gv0@3376a0d3"
+    },
+    {
+      "slug": "support-tickets",
+      "title": "Raise a support ticket and close it",
+      "file": "pdf/support-tickets.pdf",
+      "sha256": "6fead1dc8366127a399650b4d96ba253c99d639a4d9ef54dedcf966f9a1ee5cf",
+      "module_link": "/module/crm/support",
+      "place_link": "/module/crm/support/tickets",
+      "content_type": "task",
+      "required_link": "/module/crm/support/tickets",
+      "summary": "Record a support case, set its priority, close it when it is done and write down the solution.",
+      "sort_order": 10,
+      "status": "published",
+      "verified_commit": "hp_erp@33f5bd43d g2gv0@3376a0d3"
     },
     {
       "slug": "hrms-attendance",

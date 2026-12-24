@@ -161,6 +161,12 @@ class InterviewController extends Controller
 
         // A candidate whose offer was accepted is an employee: a decision can no longer change their application.
         $decided = talent_jobapplication::where('id', $candidateId)->where('sub_institute_id', $subInstituteId)->first();
+
+        // A rejecting decision moves the application by the same rule as rejecting it on the board (a hire whose offer was accepted is frozen, and says why).
+        if ($decision === 'Rejected' && $decided && ($refusal = $decided->statusChangeRefusal('Rejected'))) {
+            return response()->json(['status' => false, 'message' => $refusal], 422);
+        }
+
         if ($decided && $decided->hasAcceptedOffer()) {
             return response()->json([
                 'status' => false,
@@ -168,7 +174,7 @@ class InterviewController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($evaluation, $candidateId, $decision, $request, $subInstituteId) {
+        DB::transaction(function () use ($evaluation, $decided, $candidateId, $decision, $request, $subInstituteId) {
             if ($evaluation) {
                 $updateData = ['status' => $decision];
                 if ($request->has('notes')) {
@@ -177,16 +183,20 @@ class InterviewController extends Controller
                 $evaluation->update($updateData);
             }
 
-            // Tenant-scoped. This update carried no tenant predicate, so a decision
-            // recorded against a foreign candidate id would have written to it.
+            // The decision is always recorded on the evaluation above; what it does to the APPLICATION is a separate question.
             //
-            // A decision to HIRE is a decision, recorded on the evaluation above; it is not the hire. The application becomes Hired when the offer is accepted (which is also what
-            // creates the employee), so 'Hired' is never written to it from here: it used to be, which is how applications became Hired with nobody behind them. Every
-            // other decision still moves the application as before.
-            if ($decision !== 'Hired') {
+            // A decision to HIRE is not the hire. The application becomes Hired when the offer is accepted (which is also what creates the employee), so 'Hired' is never
+            // written to it from here: it used to be, which is how applications became Hired with nobody behind them.
+            //
+            // Rejected rejects, at any point (the refusal above has already said no to a frozen hire). Under Review and Completed only ever move the candidate FORWARD
+            // (talent_jobapplication::advanceTo): they used to be written straight in, so "Under Review" pulled an Offered candidate back and brought a Rejected one back to life.
+            // Tenant-scoped: the update carried no tenant predicate once, so a decision recorded against a foreign candidate id would have written to it.
+            if ($decided && $decision === 'Rejected') {
                 talent_jobapplication::where('id', $candidateId)
                     ->where('sub_institute_id', $subInstituteId)
-                    ->update(['status' => $decision, 'updated_at' => now()]);
+                    ->update(['status' => 'Rejected', 'updated_at' => now()]);
+            } elseif ($decided && $decision !== 'Hired') {
+                $decided->advanceTo($decision);
             }
         });
 

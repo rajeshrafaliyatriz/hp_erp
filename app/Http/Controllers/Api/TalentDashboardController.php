@@ -84,9 +84,12 @@ class TalentDashboardController extends Controller
             ->where('priority_level', 'High')
             ->count();
 
+        // a candidate is an application that was not deleted, under a requisition that was not deleted (a requisition's delete takes its applications with it)
         $applications = fn () => DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
             ->when($location, fn ($q) => $q->where('jp.location', $location));
 
@@ -183,6 +186,27 @@ class TalentDashboardController extends Controller
         ];
     }
 
+    /**
+     * Offers of a requisition that is still there. An offer keeps its row when its requisition is deleted (`talent_offers` has no deleted_at), and the application it was made to is
+     * deleted with it, so an offer is hidden when its application is deleted or its requisition is.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $offers  a query on talent_offers, known by `$alias`
+     */
+    private function offersOfLiveRequisitions($offers, string $alias)
+    {
+        return $offers
+            ->whereNotExists(function ($query) use ($alias) {
+                $query->select(DB::raw(1))->from('talent_job_applications as deleted_application')
+                    ->whereColumn('deleted_application.id', $alias . '.application_id')
+                    ->whereNotNull('deleted_application.deleted_at');
+            })
+            ->whereNotExists(function ($query) use ($alias) {
+                $query->select(DB::raw(1))->from('talent_job_postings as deleted_posting')
+                    ->whereColumn('deleted_posting.id', $alias . '.job_id')
+                    ->whereNotNull('deleted_posting.deleted_at');
+            });
+    }
+
     /* --- Hiring pipeline ---------------------------------------------------- */
 
     /**
@@ -220,10 +244,12 @@ class TalentDashboardController extends Controller
         $applications = fn () => DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
             ->when($location, fn ($q) => $q->where('jp.location', $location));
 
-        $offers = fn () => DB::table('talent_offers as o')
+        $offers = fn () => $this->offersOfLiveRequisitions(DB::table('talent_offers as o'), 'o')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'o.job_id')
             ->where('o.sub_institute_id', $sid)
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
@@ -399,6 +425,7 @@ class TalentDashboardController extends Controller
          */
         $interviewFeedback = DB::table('talent_interview_schedules as i')
             ->where('i.sub_institute_id', $sid)
+            ->whereNull('i.deleted_at')
             ->whereDate('i.interview_date', '<=', $today)
             ->whereNotIn('i.status', ['Rejected'])
             ->whereNotExists(function ($query) {
@@ -532,6 +559,8 @@ class TalentDashboardController extends Controller
         $applications = DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->orderByDesc('a.updated_at')
             ->limit($limit)
             ->get([
@@ -556,7 +585,7 @@ class TalentDashboardController extends Controller
             ];
         }
 
-        $offers = DB::table('talent_offers')
+        $offers = $this->offersOfLiveRequisitions(DB::table('talent_offers'), 'talent_offers')
             ->where('sub_institute_id', $sid)
             ->orderByDesc('updated_at')
             ->limit($limit)

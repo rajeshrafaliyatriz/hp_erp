@@ -8,6 +8,7 @@ use App\Services\Lms\CourseAssessmentGate;
 use App\Support\Competency\CredentialExpired;
 use App\Support\Competency\PlanOverdue;
 use App\Support\Competency\RatingRequested;
+use App\Support\ColumnExists;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
 
@@ -111,6 +112,11 @@ class RecipientResolver
             // EV-B (Scenario B). Both are read again at delivery: an alert that was resolved, or a learner who already passed, is told nothing.
             'lms.assessment_missing'        => $this->missingAssessmentAdmins($event, $payload, $tenant),
             'lms.assessment_ready'          => $this->assessmentReadyLearner($event, $payload, $tenant),
+
+            // Talent Management (closure run, 24 Dec 2026). Both read the records again at delivery, inside the event's own organisation.
+            'employee.hired'                    => $this->hireTeam($event, $payload, $tenant),
+            'performance.self_review_sent',
+            'performance.self_review_passed_on' => $this->reviewManager($event, $tenant),
 
             default                     => [],
         };
@@ -536,6 +542,123 @@ class RecipientResolver
         }
 
         return [['user_id' => (int) $row->user_id, 'reason' => CourseAlerts::REASON_LEARNER]];
+    }
+
+    // ── Talent Management (closure run, 24 Dec 2026): a hire from an accepted offer, a self-review that reached the manager ──────────────────────────────────────
+
+    /**
+     * The two people a hire made by ACCEPTING AN OFFER is for: the reporting manager the new employee record names, and the recruiter of the application the offer was made on
+     * (`talent_job_applications.recruiter_id`, a person of the same organisation chosen from the hiring team). Either may be missing; nobody is a result, not an error.
+     *
+     * ONLY AN ACCEPTED OFFER. EmployeeFactory records `employee.hired` for every person it creates, including one added by hand through Add Employee, who accepted nothing and has no
+     * application (so no recruiter): "<name> accepted the offer" would be false. OfferAcceptanceService writes `source = offer_acceptance` and the `offer_id` into that event's payload, and
+     * that is what is asked here; any other hire tells nobody.
+     *
+     * Both people are read NOW, from the records, not from the event: a manager or recruiter who was changed, disabled or deleted between the hire and the delivery is not told.
+     */
+    private function hireTeam(object $event, array $payload, int $tenant): array
+    {
+        $offerId = (int) ($payload['offer_id'] ?? 0);
+        $employeeId = (int) ($event->entity_id ?? 0);
+
+        if (($payload['source'] ?? null) !== 'offer_acceptance' || $offerId <= 0 || $employeeId <= 0) {
+            return [];
+        }
+
+        $candidates = [];
+
+        $managerId = (int) DB::table('tbluser')->where('id', $employeeId)->where('sub_institute_id', $tenant)->value('reporting_manager_id');
+        if ($managerId > 0) {
+            $candidates[] = ['user_id' => $managerId, 'reason' => 'hire_reporting_manager'];
+        }
+
+        // The column came with the bulk-recruiting migration (22 Dec 2026): a host that has not run it has no recruiter to name, which is not a reason to fail the delivery.
+        if (ColumnExists::has('talent_job_applications', 'recruiter_id')) {
+            $recruiterId = (int) DB::table('talent_offers as o')
+                ->join('talent_job_applications as a', function ($join) {
+                    $join->on('a.id', '=', 'o.application_id')->whereColumn('a.sub_institute_id', 'o.sub_institute_id');
+                })
+                ->where('o.id', $offerId)
+                ->where('o.sub_institute_id', $tenant)
+                ->value('a.recruiter_id');
+
+            if ($recruiterId > 0) {
+                $candidates[] = ['user_id' => $recruiterId, 'reason' => 'hire_recruiter'];
+            }
+        }
+
+        return $this->liveOnce($candidates, $tenant);
+    }
+
+    /**
+     * The manager a self-review has reached: the one NAMED ON THE REVIEW, else the person's REPORTING MANAGER (`tbluser.reporting_manager_id`) - the first of the two who is a live,
+     * enabled person of this organisation. Never the person themselves (a review whose manager is its own subject has nobody to tell), and never the one who has just moved the review
+     * (nobody is told about their own click: a manager who presses "move to the next stage" is the manager the review has reached). A named manager who is not the actor is told; the
+     * reporting manager is the fallback for a manager who is MISSING or has left, not for one who simply pressed the button.
+     */
+    private function reviewManager(object $event, int $tenant): array
+    {
+        $reviewId = (int) ($event->entity_id ?? 0);
+        $review = $reviewId > 0
+            ? DB::table('s_performance_reviews')->where('id', $reviewId)->where('sub_institute_id', $tenant)->first(['user_id', 'manager_id'])
+            : null;
+
+        if (! $review) {
+            return [];
+        }
+
+        $personId = (int) $review->user_id;
+        $actorId = (int) ($event->actor_id ?? 0);
+        $reportingId = $personId > 0 ? (int) DB::table('tbluser')->where('id', $personId)->where('sub_institute_id', $tenant)->value('reporting_manager_id') : 0;
+
+        $candidates = [];
+        if ((int) $review->manager_id > 0) {
+            $candidates[] = ['user_id' => (int) $review->manager_id, 'reason' => 'review_manager'];
+        }
+        if ($reportingId > 0) {
+            $candidates[] = ['user_id' => $reportingId, 'reason' => 'reporting_manager'];
+        }
+
+        foreach ($this->liveOnce($candidates, $tenant) as $candidate) {
+            if ($candidate['user_id'] === $personId) {
+                continue;
+            }
+
+            return $candidate['user_id'] === $actorId ? [] : [$candidate];
+        }
+
+        return [];
+    }
+
+    /**
+     * Of these people, the ones who are live (not deleted) and enabled (`status` 1) members of this organisation, once each, in the order given (the first reason for a person wins).
+     *
+     * @param  list<array{user_id:int, reason:string}>  $candidates
+     * @return list<array{user_id:int, reason:string}>
+     */
+    private function liveOnce(array $candidates, int $tenant): array
+    {
+        if ($candidates === []) {
+            return [];
+        }
+
+        $live = DB::table('tbluser')
+            ->whereIn('id', array_column($candidates, 'user_id'))
+            ->where('sub_institute_id', $tenant)
+            ->where('status', 1)
+            ->whereNull('deleted_at')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $out = [];
+        foreach ($candidates as $candidate) {
+            if (in_array($candidate['user_id'], $live, true) && ! isset($out[$candidate['user_id']])) {
+                $out[$candidate['user_id']] = $candidate;
+            }
+        }
+
+        return array_values($out);
     }
 
     // ── plumbing ────────────────────────────────────────────────────────────

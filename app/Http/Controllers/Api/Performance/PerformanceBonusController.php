@@ -79,7 +79,7 @@ class PerformanceBonusController extends Controller
                     'paid'             => (clone $query)->where('b.status', 'paid')->count('b.id'),
                     'total_amount'     => round((float) (clone $query)->sum('b.amount'), 2),
                 ],
-                'payout_months' => $this->payoutMonths($tenant),
+                'payout_months' => $this->payoutMonths($tenant, $context),
             ]
         );
     }
@@ -469,15 +469,24 @@ class PerformanceBonusController extends Controller
     }
 
     /** Distinct payout months on record - the tab's month filter options. */
-    private function payoutMonths(int $tenant): array
+    /**
+     * The months of the "Payout Month" filter: the months of the rows the caller can read in this list, and no others (24 Dec 2026). They were the organisation's months for anybody who opened the
+     * Bonus tab, which says when the organisation pays bonuses. The rows are narrowed exactly as index() narrows the list (HR_ELEVATED: the organisation; anybody else: their own rows, and only the
+     * decided ones), but not by the filters the person has chosen, so choosing a month does not shrink the months to choose from.
+     */
+    private function payoutMonths(int $tenant, array $context): array
     {
-        return DB::table('s_performance_bonus_awards')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->whereNotNull('payout_month')
+        $rows = DB::table('s_performance_bonus_awards as b')
+            ->where('b.sub_institute_id', $tenant)
+            ->whereNull('b.deleted_at')
+            ->whereNotNull('b.payout_month');
+        $this->scopePerformanceToSelf($rows, $context, 'b.user_id');
+        $this->leaveOutOwnUndecidedRows($rows, $context, 'b.user_id', 'b.status', self::DECIDED_STATUSES['bonus']);
+
+        return $rows
             ->distinct()
-            ->orderByDesc('payout_month')
-            ->pluck('payout_month')
+            ->orderByDesc('b.payout_month')
+            ->pluck('b.payout_month')
             ->map(function ($month) {
                 try {
                     return ['value' => $month, 'label' => \Carbon\Carbon::parse($month . '-01')->format('M Y')];

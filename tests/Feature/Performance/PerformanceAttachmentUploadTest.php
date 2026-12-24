@@ -158,7 +158,8 @@ class PerformanceAttachmentUploadTest extends OwnReviewWorldTestCase
 
     public function test_a_reference_to_a_document_that_is_already_hosted_still_works_without_a_file(): void
     {
-        [$status, $body] = $this->asPerson($this->asha, PerformanceActivityController::class, 'storeAttachment', 'POST', ['file_name' => 'offer.pdf', 'file_path' => 'documents/offer.pdf'], ['reviewId' => $this->reviewId]);
+        // a reference into the organisation's own folder (what the server itself writes uploads to); any other path is refused since 24 Dec 2026 (ClosureBe3AttachmentReferenceTest)
+        [$status, $body] = $this->asPerson($this->asha, PerformanceActivityController::class, 'storeAttachment', 'POST', ['file_name' => 'offer.pdf', 'file_path' => 'performance_attachments/6/offer.pdf'], ['reviewId' => $this->reviewId]);
 
         $this->assertSame(201, $status);
         $this->assertSame('offer.pdf', $body['data']['file_name']);

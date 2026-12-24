@@ -89,17 +89,20 @@ class NineBoxController extends Controller
 
         $userIds = array_keys($latest);
 
-        // Each employee's job role, then that role's required competencies.
+        // Each employee's job role, then that role's required competencies. The same read gives each person's name (T-B22, 24 Dec 2026): tbluser is read for THIS organisation only,
+        // because a review row can name a person of another organisation, and that person's name is not this organisation's to be told.
         $roleRows = DB::table('tbluser')
             ->whereIn('id', $userIds)
             ->where('sub_institute_id', $tenant)
-            ->get(['id', 'jobtitle_id', 'allocated_standards']);
+            ->get(['id', 'jobtitle_id', 'allocated_standards', 'first_name', 'last_name']);
 
         // jobRoleFromUserRow's sibling: resolve per already-loaded row rather
         // than re-querying tbluser once per employee.
         $roles = [];
+        $names = [];
         foreach ($roleRows as $row) {
             $roles[(int) $row->id] = $this->resolveJobRoleId($row);
+            $names[(int) $row->id] = $this->displayNameOf($row->first_name ?? null, $row->last_name ?? null);
         }
 
         $employees = [];
@@ -177,6 +180,7 @@ class NineBoxController extends Controller
 
             $employees[] = [
                 'user_id'     => $uid,
+                'name'        => $names[$uid] ?? null,   // NULL means no usable name (or not this organisation's person), never '' and never the id
                 'performance' => $performance,
                 'capability'  => $capability,        // NULL means unmeasured, never 0
                 'box'         => $box,               // NULL means unplaceable, not bottom-left
@@ -198,6 +202,18 @@ class NineBoxController extends Controller
             'placed'    => count($employees) - $unplaced,
             'bands'     => ['performance' => self::PERF_BANDS, 'capability' => self::CAP_BANDS],
         ] + ($switches === null ? [] : ['engine' => $switches])]);
+    }
+
+    /**
+     * A person's first and last name as one line: trimmed and single-spaced. Null when there is nothing usable, so the screen falls back to its own words; never an empty string, never an id and
+     * never the login name (which can be an e-mail address).
+     */
+    private function displayNameOf(mixed $first, mixed $last): ?string
+    {
+        $joined = (is_scalar($first) ? (string) $first : '') . ' ' . (is_scalar($last) ? (string) $last : '');
+        $name = trim((string) (preg_replace('/\s+/u', ' ', $joined) ?? preg_replace('/\s+/', ' ', $joined)));
+
+        return $name === '' ? null : $name;
     }
 
     private function band(float $value, array $bands): string

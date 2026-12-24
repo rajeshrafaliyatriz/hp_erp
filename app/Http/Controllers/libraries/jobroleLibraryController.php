@@ -147,7 +147,9 @@ class jobroleLibraryController extends Controller
         $type = $request->type;
         // If API, validate token and required fields
         if ($type == 'API') {
-            $token = $request->input('token');  // get token from input field 'token'
+            // The token comes in the request input (the way every caller has sent it) or in the Authorization header (what authMiddleware, in front of this, accepts as well): an
+            // address is written into server logs, so the front end can move it to the header once this is deployed.
+            $token = $request->input('token') ?: $request->bearerToken();
 
             // Check if token is provided
             if (!$token) {

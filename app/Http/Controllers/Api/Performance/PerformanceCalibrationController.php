@@ -9,6 +9,7 @@ use App\Models\Performance\PerformanceReview;
 use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The Calibration tab: sessions, the per-session rating grid (proposed vs
@@ -118,6 +119,8 @@ class PerformanceCalibrationController extends Controller
             'attach_reviews'      => 'nullable|boolean',
         ]);
 
+        $this->refuseSharesThatDoNotAddUp($validated['distribution_target'] ?? null);
+
         $cycleExists = DB::table('s_performance_cycles')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
@@ -212,7 +215,11 @@ class PerformanceCalibrationController extends Controller
             'notes'               => 'nullable|string',
         ]);
 
-        $changes = $this->diffPerformanceChanges($session->getOriginal(), $validated, self::AUDIT_LABELS);
+        $this->refuseSharesThatDoNotAddUp($validated['distribution_target'] ?? null);
+
+        // The audit diff compares text, and the target is an array on both sides (the model casts it): handed over as arrays the diff answered "Array to string conversion" and a save that
+        // carried a target was a 500 (found 24 Dec 2026, while the shares were being checked). Both sides are compared, and recorded, as the JSON the column holds.
+        $changes = $this->diffPerformanceChanges($this->withTargetAsText($session->getOriginal()), $this->withTargetAsText($validated), self::AUDIT_LABELS);
 
         $session->fill($validated);
         $session->updated_by = $context['user_id'];
@@ -670,6 +677,56 @@ class PerformanceCalibrationController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+
+    /**
+     * The shares of a session's target distribution (T-B25, 24 Dec 2026): a target that is given is one number for each share, each from 0 to 100, and the shares add up to 100. A target
+     * that is not given (null, or none sent) is no target and is not checked. The keys are the screen's own (the five rating words, '5' down to '1'): none is invented or renamed here.
+     *
+     * "Add up to 100" allows a difference of less than 0.01, for shares typed with decimals (33.33 + 33.33 + 33.34). The sum is rounded to 6 decimals before it is compared, so that 99.99
+     * and 100.01 are exactly 0.01 away and refused, whatever the floating-point error of adding them.
+     *
+     * @param  array<array-key, mixed>|null  $target
+     *
+     * @throws ValidationException  422, `message` is the sentence (the same shape as any refused validation, see refuseRatingOutsideScale())
+     */
+    private function refuseSharesThatDoNotAddUp(?array $target): void
+    {
+        if ($target === null) {
+            return;
+        }
+
+        $sum = 0.0;
+
+        foreach ($target as $share) {
+            if (!is_numeric($share) || (float) $share < 0 || (float) $share > 100) {
+                throw ValidationException::withMessages(['distribution_target' => ['Each share must be a number between 0 and 100.']]);
+            }
+
+            $sum += (float) $share;
+        }
+
+        if (round(abs($sum - 100), 6) >= 0.01) {
+            // at most two decimals, and no trailing zeros: 99 -> "99", 150.5 -> "150.5", 99.99 -> "99.99"
+            $shown = rtrim(rtrim(number_format($sum, 2, '.', ''), '0'), '.');
+
+            throw ValidationException::withMessages(['distribution_target' => ['The shares must add up to 100. They add up to ' . $shown . '.']]);
+        }
+    }
+
+    /**
+     * The values of a session for the audit diff, which compares text: the target (an array, because the model casts it) as the JSON the column holds.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function withTargetAsText(array $values): array
+    {
+        if (is_array($values['distribution_target'] ?? null)) {
+            $values['distribution_target'] = json_encode($values['distribution_target']);
+        }
+
+        return $values;
+    }
 
     private function baseQuery(int $tenant, array $filters)
     {

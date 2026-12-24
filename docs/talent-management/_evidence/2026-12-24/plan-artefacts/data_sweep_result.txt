@@ -1,0 +1,94 @@
+################ mysql
+host 202.47.117.220:3306, database hp_erp, server 10.11.9-MariaDB-log
+
+1. HIRES
+  applications with status Hired (not deleted)                                                                   71
+    ... with an ACCEPTED offer behind them                                                                       3
+    ... with an employee that exists (accepted_employee_id in tbluser)                                           3
+    ... with an onboarding journey                                                                               1
+    ... with NO accepted offer (the legacy hires the owner kept as they are, D6)                                 68
+
+2. ACCEPTED OFFERS
+  accepted acceptances (not deleted)                                                                             6
+    ... whose employee id is empty or missing from tbluser                                                       0
+    ... whose application is deleted or missing                                                                  3
+    ... without any onboarding journey                                                                           3
+
+3. ONBOARDING JOURNEYS
+  journeys (not deleted)                                                                                         4
+    ... with no employee (employee_id empty)                                                                     1
+    ... whose employee is missing from tbluser                                                                   0
+    ... naming an offer that does not exist                                                                      0
+    ... naming an application that does not exist                                                                0
+    employees with MORE THAN ONE journey (T-C23: no unique key)                                                  0
+    offers used by MORE THAN ONE journey                                                                         0
+    ids that are TEXT in a journey (department, manager, buddy, employee)                                        0
+
+4. OFFERS
+  offers                                                                                                         77
+    ... whose application is missing or deleted                                                                  3
+    ... for an application that is already Rejected or Hired (T-C7)                                              71
+    ... whose job posting is missing                                                                             0
+
+5. APPLICATIONS AND CANDIDATES
+  applications (not deleted)                                                                                     284
+    ... without a candidate id (legacy rows)                                                                     3
+    ... (applications) whose job posting is missing                                                              0
+    ... a duplicate of another (same candidate, same job)                                                        56
+    ... with a PLACEHOLDER e-mail (example, invalid, test)                                                       0
+    ... a status that is NOT in the vocabulary                                                                   0
+  candidates (not deleted)                                                                                       216
+    ... with a PLACEHOLDER e-mail                                                                                0
+    ... without the consent to retain                                                                            216
+
+6. OFFBOARDING
+  cases (not deleted)                                                                                            3
+    ... (cases) whose employee is missing from tbluser                                                           0
+    ... open, for an employee who is already disabled (status 0)                                                 0
+################ live
+host 128.199.17.97:3306, database hp_erp, server 10.1.48-MariaDB
+
+1. HIRES
+  applications with status Hired (not deleted)                                                                   68
+    ... with an ACCEPTED offer behind them                                                                       0
+    ... with an employee that exists (accepted_employee_id in tbluser)                                           0
+    ... with an onboarding journey                                                                               0
+    ... with NO accepted offer (the legacy hires the owner kept as they are, D6)                                 68
+
+2. ACCEPTED OFFERS
+  accepted acceptances (not deleted)                                                                             0
+    ... whose employee id is empty or missing from tbluser                                                       0
+    ... whose application is deleted or missing                                                                  0
+    ... without any onboarding journey                                                                           0
+
+3. ONBOARDING JOURNEYS
+  journeys (not deleted)                                                                                         1
+    ... with no employee (employee_id empty)                                                                     1
+    ... whose employee is missing from tbluser                                                                   0
+    ... naming an offer that does not exist                                                                      0
+    ... naming an application that does not exist                                                                0
+    employees with MORE THAN ONE journey (T-C23: no unique key)                                                  0
+    offers used by MORE THAN ONE journey                                                                         0
+    ids that are TEXT in a journey (department, manager, buddy, employee)                                        0
+
+4. OFFERS
+  offers                                                                                                         71
+    ... whose application is missing or deleted                                                                  0
+    ... for an application that is already Rejected or Hired (T-C7)                                              68
+    ... whose job posting is missing                                                                             0
+
+5. APPLICATIONS AND CANDIDATES
+  applications (not deleted)                                                                                     283
+    ... without a candidate id (legacy rows)                                                                     0
+    ... (applications) whose job posting is missing                                                              0
+    ... a duplicate of another (same candidate, same job)                                                        56
+    ... with a PLACEHOLDER e-mail (example, invalid, test)                                                       0
+    ... a status that is NOT in the vocabulary                                                                   0
+  candidates (not deleted)                                                                                       218
+    ... with a PLACEHOLDER e-mail                                                                                0
+    ... without the consent to retain                                                                            216
+
+6. OFFBOARDING
+  cases (not deleted)                                                                                            3
+    ... (cases) whose employee is missing from tbluser                                                           0
+    ... open, for an employee who is already disabled (status 0)                                                 0

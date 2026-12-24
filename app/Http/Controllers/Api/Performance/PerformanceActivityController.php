@@ -505,6 +505,13 @@ class PerformanceActivityController extends Controller
 
             $personId = (int) ($row->user_id ?? 0) > 0 ? (int) $row->user_id : (int) ($review->user_id ?? 0);
 
+            // On the review that is ABOUT the caller, a person who is not HR changes only what they wrote themselves, whatever their role (24 Dec 2026). A reporting manager or a department head
+            // reaches themself, so the line below let them edit and delete what HR wrote on their own review, which an Employee cannot: as the subject of a review they have exactly an
+            // Employee's rights here (SELF-REVIEW-AND-AUDIT-CONTRACT C5). HR, the administrator, an executive and an auditor keep every key of their own records.
+            if ($this->performanceIsOwnRecordOfNonHr($context, $personId)) {
+                return $this->performanceError('You may only change your own ' . $noun . '.', 403);
+            }
+
             if ($this->performanceReaches($context, $personId)) {
                 return null;
             }
@@ -748,7 +755,8 @@ class PerformanceActivityController extends Controller
             'file'          => 'nullable|file|max:20480',
             'title'         => 'nullable|string|max:191',
             'file_name'     => 'nullable|string|max:191',
-            'file_path'     => 'nullable|string|max:500',
+            // the length is asked by attachmentReferenceIsAcceptable(), so that every refused reference is answered in the same sentence
+            'file_path'     => 'nullable|string',
             'document_type' => 'nullable|in:goal_evidence,review_document,appraisal_letter,other',
         ]);
 
@@ -772,12 +780,22 @@ class PerformanceActivityController extends Controller
             $mimeType = $file->getMimeType();
             $fileSize = $file->getSize();
 
-            $stored = 'performance_attachments/' . $tenant . '/' . uniqid('perf_', true) . '.' . $extension;
+            $stored = $this->attachmentFolder((int) $tenant) . uniqid('perf_', true) . '.' . $extension;
 
             // 'public' is the disk every other upload in this app writes to.
             Storage::disk('public')->putFileAs(dirname($stored), $file, basename($stored));
 
             $filePath = $stored;
+        } else {
+            // No file came with the request: a REFERENCE to one. A reference is a name AND a path (a name alone is a record with no file behind it), and the path may only be one the server itself
+            // could have written for THIS organisation (24 Dec 2026; it was stored as it came, and the list hands it back as the public address of that path).
+            if (!$fileName || !$filePath) {
+                return $this->performanceError('Provide a file upload, or file_name + file_path', 422);
+            }
+
+            if (!$this->attachmentReferenceIsAcceptable((string) $filePath, (int) $tenant)) {
+                return $this->performanceError('That file reference is not accepted. Upload the file itself, or point at a file already stored for your organisation.', 422);
+            }
         }
 
         if (!$fileName) {
@@ -866,6 +884,35 @@ class PerformanceActivityController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+
+    /** The folder the server writes this organisation's uploads to (storeAttachment()), and so the only folder a reference may point into. */
+    private function attachmentFolder(int $tenant): string
+    {
+        return 'performance_attachments/' . $tenant . '/';
+    }
+
+    /**
+     * May this text be stored as the path of an attachment that came without a file? Only when it can be a file the server wrote for THIS organisation: the organisation's own folder, then
+     * ONE file name of letters, digits, dot, dash and underscore (what storeAttachment() writes: `perf_` and a unique id, then the extension), at most 150 characters, with no `..` in it and
+     * ending in one of the kinds of file people attach. So no web address (it does not start with the folder), no other organisation's folder, no climb out of the folder (no `..`, no slash after
+     * the folder, no backslash, no `%`), no script and no hidden file. The file is not looked up on the disk: this asks what the text could be, not whether it is there.
+     */
+    private function attachmentReferenceIsAcceptable(string $path, int $tenant): bool
+    {
+        $folder = $this->attachmentFolder($tenant);
+
+        if (!str_starts_with($path, $folder)) {
+            return false;
+        }
+
+        $name = substr($path, strlen($folder));
+
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/', $name) !== 1 || str_contains($name, '..')) {
+            return false;
+        }
+
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::ATTACHMENT_EXTENSIONS, true);
+    }
 
     /**
      * The extension a file is stored under, or null when it is not one of the kinds a performance attachment may be.
