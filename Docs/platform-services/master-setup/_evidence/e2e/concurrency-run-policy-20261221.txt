@@ -1,0 +1,17 @@
+Master Setup concurrency proof, organisations whose policy is ON (A: extra days unpaid, B: block), 21 Dec 2026, dev MariaDB 10.11, two PHP processes (127.0.0.1:8080 and :8081) with opcache,
+requests released together by a barrier. `python ms_concurrency_policy.py [5|5b|6]`. Output as observed (each part run once; parts 5 and 5b in one run, part 6 in two runs on two people):
+
+5.  B (block). set-up: both ranges accepted (the later-dated one arrived first)                                   PASS
+5.  two simultaneous approvals that together overdraw: exactly one takes effect (200), the other is refused (422)   PASS
+5.  the refusal says why in words: "This request cannot be approved: it is for 12 days but the balance is now 9 days. This leave cannot go below zero. Reject it, or ask for it to be applied for again."   PASS
+5.  final state: the earlier-dated one approved, the later-dated one still pending                                 PASS
+5b. d_karan, d_ravi (legacy path): two ranges that do not both fit, applied at once: exactly one accepted, each    PASS PASS
+6.  A (extra days unpaid). two pending requests approved at the same instant, against 21 days:
+      run 1, Ravi:  approved (paid) 21.0 = 11 + 10, approved as unpaid 2.0 (Jan 29-30)                              PASS
+      run 2, Karan: approved (paid) 21.0 = 12 + 9,  approved as unpaid 3.0 (Mar 4-6)                               PASS
+
+What the first version of part 5 taught me (it FAILED, and the failure was my expectation, not the code): the engine judges a request as of its own first day and counts the person's
+EARLIER-dated leave, approved or pending, but not later-dated leave. So two requests, one early and one late, can both be ACCEPTED when the late one arrives first (two accepted, 201 and 201),
+and applied one after the other in the other order the late one is refused ("You have 9 days left"). That is the design (see LeaveRequestEngine); the guarantee that nothing overdraws is
+given at APPROVAL, which is what part 5 now proves. Sequential check made at the time: Karan (B) applied 11 days (Jan 4-16), then 12 days (Jan 18-30): 201 then 422 "You have 9 days left.
+This leave cannot go below zero."

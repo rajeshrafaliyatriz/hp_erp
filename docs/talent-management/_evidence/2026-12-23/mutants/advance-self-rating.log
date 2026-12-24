@@ -1,0 +1,4 @@
+KILLED    0 everybody who advances writes the employee's rating (the old behaviour)
+KILLED    1 nobody writes it, HR included
+KILLED    2 the rule is inverted: only non-HR writes it
+survivors: 0 | file restored byte for byte

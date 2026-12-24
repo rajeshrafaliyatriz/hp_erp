@@ -1,0 +1,33 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * RequireProfile (the gate of `advance`) gives an account with NO resolvable role but is_admin = 1 (or user_name 'adminuser') the role 'administrator'. SubjectAuthority/RoleKey (used by
+ * the team class) do not. Before BE-T advance() asked nothing about the person, so such an account moved reviews along; now PerformanceTeam::includes() answers "themself only" for it.
+ */
+class CR_IsAdminFlagAdvanceTest extends TeamScopeWorldTestCase
+{
+    public function test_an_is_admin_flag_account_with_an_unresolved_profile_moves_a_review_along(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+
+        DB::table('tbluserprofilemaster')->insert(['id' => 40, 'name' => 'Deparment Administrator', 'role_key' => null]);
+        $flagAdmin = $this->person('Flagadmin', 40, self::ORG, self::LEGAL);
+        DB::table('tbluser')->where('id', $flagAdmin)->update(['is_admin' => 1]);
+
+        $review = $this->reviewOf[$this->asha];
+        DB::table('s_performance_reviews')->where('id', $review)->update(['stage' => 'manager_review', 'status' => 'in_progress']);
+
+        $response = $this->api($flagAdmin, 'POST', '/performance/reviews/' . $review . '/advance');
+        fwrite(STDERR, "\n[CR-4] is_admin-flag account, unresolved profile, POST advance on Asha's review: HTTP " . $response->getStatusCode() . ' ' . json_encode($response->json('message')) . "\n");
+
+        $hr = $this->api($this->hema, 'POST', '/performance/reviews/' . $this->reviewOf[$this->ravi] . '/advance');
+        fwrite(STDERR, '[CR-4] control, HR manager advancing Ravi: HTTP ' . $hr->getStatusCode() . "\n");
+
+        $this->assertSame(200, $response->getStatusCode(), 'the gate (profile:admin,hr,manager) lets an is_admin account through as an administrator; the team class then refuses it');
+    }
+}

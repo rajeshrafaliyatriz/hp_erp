@@ -33,8 +33,9 @@ return new class extends Migration
             $table->string('status', 32)->default('pending_approval')->index();
             $table->string('category', 64);
             $table->string('action', 64);
-            $table->json('target_ids');
-            $table->json('proposed_patch');
+            // The four JSON columns of this file are JSON text in a LONGTEXT: live is MariaDB 10.1, which has no JSON type (10.2.7+). The repository encodes and decodes them itself.
+            $table->longText('target_ids');
+            $table->longText('proposed_patch');
             $table->text('rationale')->nullable();
             $table->string('proposed_by', 128);
             $table->timestamp('proposed_at');
@@ -49,11 +50,12 @@ return new class extends Migration
         Schema::create('graph_entity_versions', function (Blueprint $table): void {
             $table->id();
             $table->string('sub_institute_id', 64)->index();
-            $table->string('entity_key', 255)->index();
+            // 191, not 255: the column is indexed, and on MariaDB 10.1 (live) a utf8mb4 index column over 191 characters (767 bytes) is refused.
+            $table->string('entity_key', 191)->index();
             $table->unsignedInteger('version');
             $table->string('proposal_id', 64)->index();
-            $table->json('before_state');
-            $table->json('after_state');
+            $table->longText('before_state');
+            $table->longText('after_state');
             $table->string('changed_by', 128);
             $table->timestamp('changed_at');
         });
@@ -64,7 +66,7 @@ return new class extends Migration
             $table->string('event', 64)->index();
             $table->string('proposal_id', 64)->index();
             $table->string('actor', 128);
-            $table->json('metadata')->nullable();
+            $table->longText('metadata')->nullable();
             $table->timestamp('occurred_at');
         });
     }

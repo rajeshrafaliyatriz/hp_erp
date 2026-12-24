@@ -35,3 +35,25 @@ Audit pheraphar sachcha browser + dev database ma; PHP no puro combined run audi
 2. Push + deploy tame j karo: **pehla back end, pachhi front end**.
 3. 5 outsiders + 1 platform-owner login (test mate).
 4. Codex ne `CODEX-PROMPT.md` no prompt aapo.
+
+## 6. 21 Dec: antim sthiti (Codex na kaam pachhi)
+
+- Codex e **S0 thi S11** pura karya ane Stage B ni **31 rows DONE** kari (hata 15). **61 rows haju NOT REACHED** chhe (Talent 20, Task 10, Capability 8, Sales & Marketing 6, LMS 3, HRIT 3, Support 1, biji 9): `CHECKLIST.md`.
+- Codex e puro PHP batch chalavyo nahoto, etle **4 juna test** hata je "15 records" par atkela hata. Mein sudharya (test ne config sathe sarkhavyo; behaviour no koi test halko nathi karyo). Have **PHP 637 tests / 7,739 assertions OK**; front end **877 / 877 OK**.
+- **Haju baki:** 61 rows (darek ek form + ek save route), S13 import (tamaro nirnay), mutation no final record, chhelli cold review, 5 outsiders no kit, antim documents, clean-up. Aa badhu **Codex na steps (S12 thi S20)** ma chhe; Codex ne pacho chalu rakho athva tame kaho te 61 mathi pahela konu karvu.
+- Push: hp_erp 38 ane g2gv0 14 commits origin thi aagal chhe (merge/deploy nathi thayu). Push/PR tame ke Codex (tamari mandi pachhi).
+
+## 7. 21 Dec sanje: antim sthiti (Claude e Codex nu kaam puru karyu)
+
+**Shu thayu:**
+- Stage B ma **11 navi records** (holiday, expense category, training session, email template, backlog item, hiring team, renewal, competency framework, review cycle, performance goal, appraisal) custom field le chhe. **18 rows "NOT APPLICABLE"** (version snapshot, child rows, link tables, setting) karan sathe. `CHECKLIST.md` ma have: **42 DONE, 138 NOT APPLICABLE, 32 NOT REACHED**.
+- **Mutation (jaanbujhine tode):** 5 harness, 108 mutations, **107 pakdaya**; 1 equivalent (pahonchi na shakay tevo bijo guard).
+- **Chhelli cold review** (bahar no reviewer, fakt prompt + code): 10 gap. **3 sacha ane sudharya:** (1) **Gujarati naam** vala field: bijo field "already exist" kahi ne refuse thato (Gujarati ne English akshar ma badalatu nathi) - have chale chhe; (2) **navi organisation** ka Administrator ne Field settings no right nahoto (403) - have male chhe; (3) juna delete thi nikaleli field nu naam fari vapri shakatu nahotu - sudharyu. Baki gap `00-PROGRESS.md` section 43 ma lakhya chhe.
+- Test: PHP field batch **700 tests / 8,421 assertions OK**; front end **1,946 / 1,946 OK**.
+
+**Haju baki (spasht):**
+- **32 rows:** 6 ma biji session (Talent) ni adhuri file/controller aadi chhe (offboarding, mobility jobs, succession plans, job applications, performance cycles, interview schedules); 2 mate registry ma "organisation via parent" joiye (workstreams, KPIs); 8 saral (data connectors, signal contacts, report schedules, compensation, bonus, mobility applications, dependencies, deadline extensions); 7 medium; 7 moti (wizard/nested save); 2 tamara nirnay (product offers, document master). Yadi: `00-PROGRESS.md` section 42.
+- **Sachcha browser** ma aaje na tapasyu: navi 11 screens (fakt jsdom + PHP test). **db3** par kai test nathi. **Guide (`03`)** hu browser ma follow nathi kari shakyo. **5 outsiders nu test** nathi thayu (kit taiyar: `_evidence/usertest/USERTEST-KIT.md`). **Clean-up (S19)** nathi karyu: sentinel data dev par chhe, test pachhi.
+- **Biji session ni bhool (mari nathi):** `talent_interviewschedulescontroller::update` ma tenant check nathi (HEAD par biji organisation ni row badli shakay); `hiring-team.ts add()` employee no `user_id` signed-in user no kari de chhe. Banne `00-PROGRESS.md` ma noondhya.
+
+**Tamare shu karvanu:** 1) push + PR (hp_erp ~50, g2gv0 ~17 commits origin thi aagal): pehla back end, pachhi front end, deploy tame; 2) `02-DECISIONS` na 6 nirnay ane aa 32 mathi konu pehla; 3) 5 outsiders; 4) Talent session ne kaho ke tenant check commit kare, pachhi `_evidence/s12-batch/parked/` na interview schedule ne pacho lavish.

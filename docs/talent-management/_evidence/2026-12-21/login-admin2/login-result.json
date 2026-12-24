@@ -1,0 +1,28 @@
+{
+  "label": "login-admin2",
+  "signedIn": true,
+  "screens": {
+    "dashboard": {
+      "loaded": true,
+      "path": "/module/talent-management/talent-dashboard",
+      "text": "Home > Talent Management > Talent Dashboard Talent Dashboard Hiring, onboarding, performance, mobility and exits in one place. Department All Location All 1 Dec - 31 Dec 2026 Open positions 3 1 Critical Candidate pipelin"
+    },
+    "onboarding": {
+      "loaded": true,
+      "path": "/module/talent-management/onboarding",
+      "text": "Home > Talent Management > Onboarding Home Onboarding & Lifecycle New Hire Journey OHB-2026-0003 Onboarding & Employee Lifecycle Center Manage end-to-end employee onboarding and lifecycle milestones. More Actions Add Tas"
+    },
+    "administration": {
+      "loaded": true,
+      "path": "/module/talent-management/administration",
+      "text": "Home > Talent Management > Administration Administration & Governance Configure workflows, the hiring team and governance for the Talent Management module. Audit Logs — Active workflows — User roles — Audit events, last "
+    }
+  },
+  "landedOn": "/dashboard",
+  "profile": {
+    "profile": "Admin",
+    "role_key": "administrator",
+    "tenant": 6,
+    "hasToken": true
+  }
+}

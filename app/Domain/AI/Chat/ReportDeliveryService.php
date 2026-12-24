@@ -301,7 +301,7 @@ class ReportDeliveryService
         if ($channel === 'sms') {
             $gateway = app(\App\Services\Sms\TenantSmsGateway::class)->resolve($tenant);
             if ($gateway === null) {
-                throw new RuntimeException('No SMS gateway is configured for this organisation. Set one up under Platform Services → Integrations (SMS gateway).');
+                throw new RuntimeException('No SMS gateway is configured for this organisation. Set one up under Platform Services → Communication → Accounts (SMS gateway).');
             }
             if (! Schema::hasTable('ai_report_deliveries')) {
                 throw new RuntimeException('Report delivery is not set up on this estate (ai_report_deliveries is missing).');

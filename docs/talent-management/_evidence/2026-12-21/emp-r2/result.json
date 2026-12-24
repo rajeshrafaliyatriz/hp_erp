@@ -1,0 +1,46 @@
+{
+  "label": "emp-r2",
+  "profile": {
+    "profile": "Employee",
+    "role_key": "employee"
+  },
+  "screens": {
+    "onboarding": {
+      "loaded": true,
+      "path": "/module/talent-management/onboarding",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\n>\nOnboarding\nMy onboarding\nE2E Position, Development, Ahmedabad\nOrientation\n13% done\nKey dates and people\nJoining date\n12 Dec 2026\nProbation\n12 Dec 2026 to 11 Mar 2027\nProbation outcome\nNot decided yet\nYour manager\nNot assigned yet\nYour buddy\nNot assigned yet\nStages\nOffer Accepted\nDone on 21 Dec 2026\nPreboarding\nDone on 21 Dec 2026\nFirst Day\nIn progress, due 15 Jan 2027\nOrientation & Training\nNot started\nTeam Integration\nNot started\nProbation Period\nNot started\nConfirmation\nNot started\nYour tasks\n3 still to do.\nCollect bank account, IFSC and cancelled cheque\nPayroll, Due 19 Dec 2026. Overdue\nMark complete\nCapture PAN and Aadhaar for TDS and UAN linking\nPayroll, Due 25 Dec 2026\nMark complete\nRegister or link UAN, and ESIC number if applicable\nPayroll, Due 26 Dec 2026\nMark complete\nWith other people\nThese belong to HR, IT or your manager. They are listed so you can see what is still open.\nIssue laptop and peripherals\nIt, Due 28 Dec 2026\nNot started\nCreate email account and directory identity\nIt, Due 29 Dec 2026\nNot started\nGrant system and application access for the role\nIt, Due 30 Dec 2026\nNot started\nIssue access card and desk phone or SIM\nIt, Due 31 Dec 2026\nNot started\nAssign salary structure and confirm tax regime\nPayroll\nDone\nDocuments\nOffer Letter\nOptional\nVerified, 21 Dec 2026"
+    },
+    "offboarding": {
+      "loaded": true,
+      "path": "/module/talent-management/offboarding",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\n>\nOffboarding\nMy exit\nResigning here records it with HR. You can withdraw it from this page until HR starts the exit process.\nLast working day\nChoose a date\nCheck your contract for your notice period before you choose.\nReason for leaving\nChoose a reason\nAnything you want HR to know (optional)\nReview and submit"
+    },
+    "mobility": {
+      "loaded": true,
+      "path": "/module/talent-management/mobility-and-succession",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\n>\nMobility & Succession\nInternal jobs\nJobs open to people who already work here. Apply in one click, and follow your applications and moves from this page.\nOpen jobs\n(0)\nMy applications\n(0)\nMy career moves\n(1)\nNo internal jobs are open right now\nWhen HR opens a job to people who already work here, it appears on this page."
+    },
+    "recruitment": {
+      "loaded": true,
+      "path": "/module/talent-management/recruitment",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\nYou don't have access to this screen\nYour role does not include this screen. Ask an administrator to give your role View on it in Role & Permissions.\nBack to my screens"
+    },
+    "performance": {
+      "loaded": true,
+      "path": "/module/talent-management/performance-reviews-and-appraisals",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\nMy performance\nYour reviews, your goals and your appraisals, as they stand today.\nMy performance\nMy compensation\nReviews\nOne review for each cycle: where it stands and your rating.\nFY2026 Mid-Year Review\nDue 9 Sep 2026 (overdue)\nWith your manager\nYour manager\nScholar Clone\nYour rating\n3.4\nYour comments: Strong on build and test work; security review is where I need support. [SFw-FSD]\nGoals\nWhat you are working towards, and how far along each goal is.\nYou have no goals yet\nWhen a goal is set for you, it appears here with its progress.\nAppraisals\nThe outcome of a review cycle. The result shows once it is approved.\nYou have no appraisal yet\nWhen HR prepares one for you, where it stands appears here."
+    },
+    "compensation": {
+      "loaded": true,
+      "path": "/module/talent-management/compensation",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\nMy compensation\nYour current pay, the revisions behind it and your bonuses. These are your own figures.\nMy performance\nMy compensation\nPay\nCost to company (CTC), from the pay revisions that have been approved.\nNo approved pay revision on your record yet\nWhen a revision is approved, your pay and the history behind it appear here.\nBonuses\nBonuses that have been approved or paid.\nNo approved bonus on your record yet\nA bonus appears here once it is approved."
+    }
+  },
+  "steps": {}
+}

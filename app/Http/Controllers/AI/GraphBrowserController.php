@@ -81,10 +81,39 @@ class GraphBrowserController extends AiController
         return $this->failure('Your role does not have access to Enterprise Brain cross-reference data.', 403);
     }
 
+    /**
+     * A graph outage is a service error, not an empty result.
+     *
+     * `GraphModuleBrowser`'s catch sites (search()/findPath()/findPathSameNode()/
+     * nodeDetail()/runGraphQuery()) used to return `$exception->getMessage()` —
+     * the driver's raw message, which can name the Bolt URI and the credential
+     * that failed — straight into the array this method wraps as a 200 success.
+     * They now log it (`GraphModuleBrowser::graphFailure()`) and mark the array
+     * `'unavailable' => true` instead. Overriding `success()` here, rather than
+     * patching every call site individually, is the same fix K-12's own copy of
+     * this controller already ships (confirmed by reading it) — it catches every
+     * browser method uniformly, including nodeDetail()/graph()/graphForLabels(),
+     * not just search()/path().
+     */
+    protected function success(string $message, mixed $data = null, int $status = 200): JsonResponse
+    {
+        if (is_array($data) && ! empty($data['unavailable'])) {
+            return $this->failure('The knowledge graph is temporarily unavailable. Please try again shortly.', 502);
+        }
+
+        return parent::success($message, $data, $status);
+    }
+
     public function health(Request $request): JsonResponse
     {
         try {
-            $inventory = $this->browser->liveLabelInventory($this->tenantId($request));
+            $inventoryResult = $this->browser->liveLabelInventory($this->tenantId($request));
+
+            if (! empty($inventoryResult['unavailable'])) {
+                return $this->success('Knowledge graph health.', $inventoryResult);
+            }
+
+            $inventory = $inventoryResult['inventory'];
 
             if (! $this->isAuthorizedForEnterpriseBrain($request)) {
                 $inventory = array_values(array_filter($inventory, fn (array $row) => ! GraphSchema::isCrossReferenceLabel($row['label'])));
@@ -124,13 +153,19 @@ class GraphBrowserController extends AiController
     public function inventory(Request $request): JsonResponse
     {
         try {
-            $inventory = $this->browser->liveLabelInventory($this->tenantId($request));
+            $inventoryResult = $this->browser->liveLabelInventory($this->tenantId($request));
+
+            if (! empty($inventoryResult['unavailable'])) {
+                return $this->success('Live label inventory.', $inventoryResult);
+            }
+
+            $inventory = $inventoryResult['inventory'];
 
             if (! $this->isAuthorizedForEnterpriseBrain($request)) {
                 $inventory = array_values(array_filter($inventory, fn (array $row) => ! GraphSchema::isCrossReferenceLabel($row['label'])));
             }
 
-            return $this->success('Live label inventory.', ['inventory' => $inventory]);
+            return $this->success('Live label inventory.', ['inventory' => $inventory, 'unavailable' => false]);
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }
@@ -154,9 +189,16 @@ class GraphBrowserController extends AiController
                 return $this->denyEnterpriseBrain();
             }
 
+            $result = $this->browser->submodules($family, $this->tenantId($request));
+
+            if (! empty($result['unavailable'])) {
+                return $this->success('Knowledge graph submodules.', $result);
+            }
+
             return $this->success('Knowledge graph submodules.', [
                 'family' => $family,
-                'submodules' => $this->browser->submodules($family, $this->tenantId($request)),
+                'submodules' => $result['submodules'],
+                'unavailable' => false,
             ]);
         } catch (Throwable $exception) {
             return $this->handle($exception);

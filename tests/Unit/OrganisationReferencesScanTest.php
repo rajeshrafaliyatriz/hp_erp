@@ -41,6 +41,13 @@ class OrganisationReferencesScanTest extends TestCase
         'ai_audit_logs.related_type' => 'AI audit trail; holds AI table names (ai_conversations, ai_generated_reports), never a CRM record',
         'ai_usage_events.related_type' => 'AI usage meter; holds the AI/LMS subject of a call (quiz_marking, ai_conversations), never a CRM record',
         'g2g_agent_proposals.entity_type' => 'with entity_id, an informational copy of the CRM record an agent proposal was made for; applying a proposal re-derives its target from the subject identity (g2g_org_accounts) and never finds a record by this pair, and a proposal is history of what the agent proposed, which a merge does not rewrite',
+        'g2g_audit_legacy.entity_type' => 'staging copy of the three old Talent trails (s_competency_activity_log, s_performance_activity_log, talent_onboarding_activity_log); it holds their subject_type, which names a Talent record (certification, development_plan, competency, journey, review, goal ...), never a CRM record, and the copy is history of what the old trail said, which a merge does not rewrite',
+        'g2g_data_connectors.external_account_id' => 'the id of the connected account on the outside platform (Facebook page, Instagram account, LinkedIn organisation page, X user, YouTube channel, Reddit subreddit, Telegram chat, WhatsApp phone-number id, newsletter sender), read by the connectors in app/Domain/Signals/Connectors; never a CRM organisation',
+        // Named only inside the SQL text of the Knowledge Graph triggers (OLD.`x` <=> NEW.`x` change detection) and never defined as a column by that file: the real columns come from their own create migrations and are registered in OrganisationReferences.
+        '(2026_12_04_000000_codify_g2g_graph_outbox_schema.php).organization_id' => 'named only inside the update triggers of crm_contacts, crm_opportunities, crm_quotes, crm_sales_orders and crm_invoices (OLD.organization_id <=> NEW.organization_id); each of those columns is registered in OrganisationReferences',
+        '(2026_12_04_000000_codify_g2g_graph_outbox_schema.php).converted_organization_id' => 'named only inside the crm_leads update trigger (OLD.converted_organization_id <=> NEW.converted_organization_id); crm_leads.converted_organization_id is registered in OrganisationReferences',
+        '(2026_12_04_000000_codify_g2g_graph_outbox_schema.php).crm_organization_id' => 'named only inside the gtm_accounts update trigger (OLD.crm_organization_id <=> NEW.crm_organization_id); gtm_accounts.crm_organization_id is registered in OrganisationReferences',
+        '(2027_01_20_090000_add_support_project_columns_to_task_management_projects.php).crm_organization_id' => 'named only in the migration\'s doc comment ("the customer is the existing crm_organization_id"); the file adds project_kind and parent_project_id, and task_management_projects.crm_organization_id is registered in OrganisationReferences',
     ];
 
     private const DIRECT = '/^(?:[a-z0-9_]*organi[sz]ation_id|linked_account_id|account_id|[a-z0-9_]+_account_id)$/';
@@ -71,6 +78,14 @@ class OrganisationReferencesScanTest extends TestCase
             preg_match_all('/Schema::(?:create|table)\(\s*[\'"]([a-z0-9_]+)[\'"]/', $source, $m, PREG_OFFSET_CAPTURE);
             foreach ($m[1] as [$name, $offset]) {
                 $tables[] = [$offset, $name];
+            }
+            // a table named through a class constant (Schema::create(self::TABLE, ...) with `private const TABLE = 'g2g_audit_legacy';` in the same file): read the constant, so the
+            // columns that follow belong to that table instead of "(no table found)"
+            preg_match_all('/Schema::(?:create|table)\(\s*(?:self|static)::([A-Z0-9_]+)/', $source, $m, PREG_OFFSET_CAPTURE);
+            foreach ($m[1] as [$constant, $offset]) {
+                if (preg_match('/\bconst\s+' . preg_quote($constant, '/') . '\s*=\s*[\'"]([a-z0-9_]+)[\'"]/', $source, $c)) {
+                    $tables[] = [$offset, $c[1]];
+                }
             }
             preg_match_all('/(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE)\s+`?([a-z0-9_]+)`?/i', $source, $m, PREG_OFFSET_CAPTURE);
             foreach ($m[1] as [$name, $offset]) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Documents;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\Documents\DocumentAccess;
+use App\Services\Documents\DocumentRetention;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -107,12 +108,15 @@ class DocumentStarController extends Controller
             'processing_status',
         ]);
 
-        $data = $rows->map(function ($row) {
+        $retention = app(DocumentRetention::class);
+
+        $data = $rows->map(function ($row) use ($retention, $tenantId) {
             $out = (array) $row;
             $out['snippet'] = null;
             $out['starred'] = true;
 
-            return $out;
+            // the keeping time's two extra keys, only for an organisation that has one
+            return $retention->marked($tenantId, $out);
         })->sortByDesc(fn ($row) => $starredAt[$row['id']])->values()->all();
 
         return response()->json(['status' => 1, 'data' => $data]);

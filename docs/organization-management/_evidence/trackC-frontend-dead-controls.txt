@@ -1,0 +1,31 @@
+# node scripts/dead-controls.mjs  (2026-12-23T14:01Z)
+# 1. the script's own default scan (talent and competency screens only; baseline before the build: 2 findings in 139 files: cm-assessment-workspace.tsx:622 and cm-candidate-assessments.tsx:512). Same two findings, none new:
+
+components/domain/competency/cm-assessment-workspace.tsx  (1)
+    622  no-handler        
+
+components/domain/competency/cm-candidate-assessments.tsx  (1)
+    512  no-handler        
+
+2 dead control(s) across 2 file(s), 139 scanned.
+## exit code: 1
+
+# 2. the script's own proof that its rules still fire:
+  caught  unwired-input        2 hit(s)
+  caught  inert-handler        2 hit(s)
+  caught  derived-tab-id       1 hit(s)
+  caught  literal-in-map       2 hit(s)
+  caught  coming-soon          2 hit(s)
+  caught  silent-status-check  1 hit(s)
+  clean   known-negatives     0 false positive(s)
+
+Self-test passed: all 6 rules still catch a known positive, and none flags the known negatives.
+## exit code: 0
+
+# 3. Track C's own files named one by one (the default scan does not look in components/domain/organization):
+
+components/domain/organization/organization-information-edit-panel.tsx  (1)
+    293  no-handler        
+
+1 dead control(s) across 1 file(s), 7 scanned.
+## exit code: 1

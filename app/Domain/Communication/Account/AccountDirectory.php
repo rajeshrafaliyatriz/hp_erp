@@ -111,8 +111,9 @@ final class AccountDirectory
     }
 
     /**
-     * Connections the Integrations console also showed that are not communication (Gemini, n8n, calendar, partners, outbound webhook). They stay visible as one small line:
-     * moving or deleting them is the owner's call (progress log, open item 2).
+     * The declared connections that are not communication (Gemini, n8n, calendar, partners), as one small read-only line. They used to sit on the Platform Services Integrations
+     * console, which the owner removed on 21 Dec 2026 (the outbound webhook went with it); this line is the one place they are listed now, so nothing here may promise a page that
+     * opens them. Moving or deleting them is the owner's call (progress log, open item 2).
      *
      * @return list<array{key: string, label: string, status: string}>
      */

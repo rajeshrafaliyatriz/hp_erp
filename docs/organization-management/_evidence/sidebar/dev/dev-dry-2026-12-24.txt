@@ -1,0 +1,57 @@
+host=202.47.117.220:3306 database=hp_erp server=10.11.9-MariaDB-log mode=dry (read-only session)
+menu rows: 298 (not deleted: 298) | rights rows: 14073 | roles holding a right: 163
+
+Module row: id 1 'Organizational Management' level 1  /module/organizational-management
+Served to role 4 of organisation 2
+
+PLAN: 11 row(s) change, 0 already in place, 0 link(s) not on this host
+  page   id 12    Organization Profile         sort_order 2 -> 10   parent_id 7 -> 1   level 3 -> 2   icon "mdi mdi-domain" -> none
+  page   id 13    Department Management        sort_order 2 -> 20   parent_id 7 -> 1   level 3 -> 2   icon "mdi mdi-domain-plus" -> none
+  page   id 502   Centers                      sort_order 4 -> 30   parent_id 7 -> 1   level 3 -> 2   icon "mdi mdi-map-marker-outline" -> none
+  page   id 419   My Department Documents      sort_order 5 -> 40   parent_id 7 -> 1   level 3 -> 2   icon "mdi mdi-folder-account" -> none
+  page   id 22    Employee Directory           sort_order 2 -> 50   parent_id 8 -> 1   level 3 -> 2   icon "" -> none
+  page   id 23    Role & Permissions           sort_order 3 -> 60   parent_id 8 -> 1   level 3 -> 2   icon "" -> none
+  page   id 206   Compliance Library           sort_order 2 -> 70   parent_id 205 -> 1   level 3 -> 2   icon "mdi mdi-book-check-outline" -> none
+  page   id 207   Disciplinary Library         sort_order 2 -> 80   parent_id 205 -> 1   level 3 -> 2   icon "mdi mdi-account-alert-outline" -> none
+  folder id 7     Organization Setup           sort_order 2 -> 900   icon "mdi mdi-domain" -> none
+                                              (stays under the module row; status and rights untouched)
+  folder id 8     User Management              sort_order 2 -> 910   icon "mdi mdi-account-group" -> none
+                                              (stays under the module row; status and rights untouched)
+  folder id 205   Compliance & Discipline      sort_order 2 -> 920   icon "mdi mdi-shield-check-outline" -> none
+                                              (stays under the module row; status and rights untouched)
+
+BEFORE (as served today to that role)
+1    Organizational Management          [icon mdi mdi-domain]              /module/organizational-management
+   2    Organization Setup                 [icon mdi mdi-domain]              /module/organizational-management/organization-setup
+      2    Organization Profile               [icon mdi mdi-domain]              /module/organizational-management/organization-setup/organization-profile
+      2    Department Management              [icon mdi mdi-domain-plus]         /module/organizational-management/organization-setup/department-management
+      4    Centers                            [icon mdi mdi-map-marker-outline]  /module/organizational-management/organization-setup/centers
+      5    My Department Documents            [icon mdi mdi-folder-account]      /module/organizational-management/organization-setup/my-department-documents
+   2    User Management                    [icon mdi mdi-account-group]       /module/organizational-management/user-management
+      2    Employee Directory                                                    /module/organizational-management/user-management/employee-directory
+      3    Role & Permissions                                                    /module/organizational-management/user-management/role-and-permissions
+   2    Compliance & Discipline            [icon mdi mdi-shield-check-outline] /module/organizational-management/compliance-and-discipline
+      2    Compliance Library                 [icon mdi mdi-book-check-outline]  /module/organizational-management/compliance-and-discipline/compliance-library
+      2    Disciplinary Library               [icon mdi mdi-account-alert-outline] /module/organizational-management/compliance-and-discipline/disciplinary-library
+   34   Knowledge Graph — Enterprise Brain                                    /ai/knowledge-graph/enterprise-brain
+
+AFTER (the same role, once the migration has run)
+1    Organizational Management          [icon mdi mdi-domain]              /module/organizational-management
+   10   Organization Profile                                                  /module/organizational-management/organization-setup/organization-profile
+   20   Department Management                                                 /module/organizational-management/organization-setup/department-management
+   30   Centers                                                               /module/organizational-management/organization-setup/centers
+   34   Knowledge Graph — Enterprise Brain                                    /ai/knowledge-graph/enterprise-brain
+   40   My Department Documents                                               /module/organizational-management/organization-setup/my-department-documents
+   50   Employee Directory                                                    /module/organizational-management/user-management/employee-directory
+   60   Role & Permissions                                                    /module/organizational-management/user-management/role-and-permissions
+   70   Compliance Library                                                    /module/organizational-management/compliance-and-discipline/compliance-library
+   80   Disciplinary Library                                                  /module/organizational-management/compliance-and-discipline/disciplinary-library
+   900  Organization Setup                                                    /module/organizational-management/organization-setup
+   910  User Management                                                       /module/organizational-management/user-management
+   920  Compliance & Discipline                                               /module/organizational-management/compliance-and-discipline
+
+WHO WOULD LOSE OR NEWLY SEE AN ENTRY (the served menu replayed for 344 role and organisation pair(s), every module)
+  would lose an entry: nobody
+  would newly see an entry: nobody
+
+DRY RUN ONLY: nothing was written.

@@ -90,12 +90,11 @@ class OffboardingCaseFactory
             return ['ok' => false, 'case_id' => null, 'created' => false, 'message' => 'Selected employee not found'];
         }
 
-        // One open case per person. 'Closed' is the only terminal status.
-        $existing = DB::table('talent_offboarding_cases')
+        // One open case per person. 'Closed' and a withdrawn resignation ('cancelled') are terminal; a missing status reads as an open "Resignation Submitted".
+        $existing = \App\Models\talent\OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenantId)
             ->where('employee_id', $employeeId)
-            ->whereNull('deleted_at')
-            ->where('status', '!=', 'Closed')
+            ->whereNull('deleted_at'))
             ->first(['id']);
 
         if ($existing) {

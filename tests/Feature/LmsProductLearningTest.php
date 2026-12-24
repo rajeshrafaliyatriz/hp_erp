@@ -154,9 +154,23 @@ class LmsProductLearningTest extends TestCase
         return (int) DB::table('sub_std_map')->where('display_name', $name)->where('sub_institute_id', $tenant)->value('id');
     }
 
+    /**
+     * The two product pages are files of the FRONT-END repository, which sits next to this one on a developer's machine (../g2gf). A checkout of this repository alone (the Backend CI job
+     * checks out hp_erp only) does not have it, and the two tests that read it cannot say anything there. Only the ABSENCE OF THAT REPOSITORY skips them: where it is present, a missing
+     * or changed page fails exactly as before.
+     */
+    private function productLearningFolder(): string
+    {
+        if (! is_dir(base_path('../g2gf'))) {
+            $this->markTestSkipped('The sibling front-end repository ../g2gf is not checked out next to this one, so the two product pages (public/learning/product-learning) are not here to read.');
+        }
+
+        return base_path('../g2gf/public/learning/product-learning');
+    }
+
     private function page(string $file): string
     {
-        return file_get_contents(base_path("../g2gf/public/learning/product-learning/{$file}"));
+        return file_get_contents($this->productLearningFolder() . "/{$file}");
     }
 
     // ── safety ───────────────────────────────────────────────────────────────
@@ -299,7 +313,7 @@ class LmsProductLearningTest extends TestCase
 
     public function test_no_lesson_wrapper_files_are_left_behind(): void
     {
-        $files = array_map('basename', glob(base_path('../g2gf/public/learning/product-learning/*')));
+        $files = array_map('basename', glob($this->productLearningFolder() . '/*'));
         sort($files);
 
         $this->assertSame(['g2g.html', 'scholarclone.html'], $files);

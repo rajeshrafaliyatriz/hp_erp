@@ -414,11 +414,32 @@ class CareersController extends Controller
             ->first(['status', 'token_expires_at', 'submitted_at']);
 
         // Whether an offer is out. The letter itself stays behind its own link.
+        // Only an offer that was actually SENT is out: a draft (still awaiting sign-off, or not yet mailed) and a rejected or expired one are not something
+        // the candidate has been given, so the tracking page must not announce them.
         $offer = DB::table('talent_offers')
             ->where('application_id', $application->id)
             ->where('sub_institute_id', $link->sub_institute_id)
+            ->where(function ($q) use ($link) {
+                // out = sent AND not past its last day (an offer is valid for 14 days): one that ran out is not something the candidate can still answer, so it is not announced
+                $q->where(fn ($out) => \App\Services\Talent\OfferStatus::whereStillValid($out->where('status', 'sent'), 'talent_offers.expires_at'))->orWhereExists(function ($sub) use ($link) {
+                    $sub->select(DB::raw(1))->from('talent_offer_acceptances as x')
+                        ->whereColumn('x.offer_id', 'talent_offers.id')
+                        ->where('x.sub_institute_id', $link->sub_institute_id)
+                        ->whereIn('x.decision', ['accepted', 'declined'])
+                        ->whereNull('x.deleted_at');
+                });
+            })
             ->orderByDesc('id')
             ->first(['id', 'position', 'start_date', 'status']);
+
+        // "Responded" comes from talent_offer_acceptances. talent_offers.status is an ENUM that can never hold 'accepted' or 'declined', so reading it for
+        // those values (as this did) made `responded` permanently false.
+        $offerResponded = $offer && DB::table('talent_offer_acceptances')
+            ->where('offer_id', $offer->id)
+            ->where('sub_institute_id', $link->sub_institute_id)
+            ->whereIn('decision', ['accepted', 'declined'])
+            ->whereNull('deleted_at')
+            ->exists();
 
         return response()->json([
             'status' => 1,
@@ -441,7 +462,7 @@ class CareersController extends Controller
                     'employment_type' => $application->employment_type,
                     'applied_date' => $application->applied_date,
                 ],
-                'timeline' => $tracking->timeline($application->status),
+                'timeline' => $tracking->timeline($application->status, (int) $link->sub_institute_id),
                 'assessment' => $assessment ? [
                     // 'waiting' is the only state that asks anything of them.
                     'waiting'    => in_array($assessment->status, ['invited', 'started'], true),
@@ -451,7 +472,7 @@ class CareersController extends Controller
                 'offer' => $offer ? [
                     'position'   => $offer->position,
                     'start_date' => $offer->start_date,
-                    'responded'  => in_array((string) $offer->status, ['accepted', 'declined'], true),
+                    'responded'  => (bool) $offerResponded,
                 ] : null,
                 'expires_at' => $link->expires_at,
             ],

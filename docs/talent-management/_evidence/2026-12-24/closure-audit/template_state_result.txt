@@ -1,0 +1,44 @@
+=== mysql
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB-log
+columns of g2g_notification_template:
+  id | bigint(20) unsigned | null=NO | key=PRI | default=NULL
+  event_type | varchar(96) | null=NO | key=MUL | default=NULL
+  channel | varchar(16) | null=NO | key= | default=NULL
+  locale | varchar(10) | null=NO | key= | default=en
+  subject | varchar(255) | null=NO | key= | default=NULL
+  body | text | null=NO | key= | default=NULL
+  action_path | varchar(255) | null=YES | key= | default=NULL
+  is_active | tinyint(1) | null=NO | key= | default=1
+  created_at | timestamp | null=YES | key= | default=NULL
+  updated_at | timestamp | null=YES | key= | default=NULL
+columns the migration writes that are MISSING: none
+indexes:
+  PRIMARY | column id | non_unique=0
+  g2g_tpl_unique | column event_type | non_unique=0
+  g2g_tpl_unique | column channel | non_unique=0
+  g2g_tpl_unique | column locale | non_unique=0
+rows for the three events already there: 0
+rows in the table: 37
+=== live
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+columns of g2g_notification_template:
+  id | bigint(20) unsigned | null=NO | key=PRI | default=NULL
+  event_type | varchar(96) | null=NO | key=MUL | default=NULL
+  channel | varchar(16) | null=NO | key= | default=NULL
+  locale | varchar(10) | null=NO | key= | default=en
+  subject | varchar(255) | null=NO | key= | default=NULL
+  body | text | null=NO | key= | default=NULL
+  action_path | varchar(255) | null=YES | key= | default=NULL
+  is_active | tinyint(1) | null=NO | key= | default=1
+  created_at | timestamp | null=YES | key= | default=NULL
+  updated_at | timestamp | null=YES | key= | default=NULL
+columns the migration writes that are MISSING: none
+indexes:
+  PRIMARY | column id | non_unique=0
+  g2g_tpl_unique | column event_type | non_unique=0
+  g2g_tpl_unique | column channel | non_unique=0
+  g2g_tpl_unique | column locale | non_unique=0
+rows for the three events already there: 0
+rows in the table: 37

@@ -1,0 +1,13 @@
+Test runs of 22 Dec 2026, night: B2 (Task priorities and deadlines) and B3 (Capability scale and scoring). I ran each one; the agents' own reports were read, not trusted.
+
+PHP (in-memory sqlite, bash /d/g2g-wpa1-work/phpunit-lock.sh tests/Unit/MasterSetup tests/Feature/MasterSetup tests/Feature/Leave tests/Unit/Payroll tests/Feature/Payroll
+  + the Task / Evidence / Assessment / Gantt / Support Projects / Security files that mention the touched classes + the onboarding probation default):
+  OK (2513 tests, 333253 assertions), 11 min 21 s. This includes LeaveEnginePatchesTest::test_p6 (it had failed for another session's uncommitted attendance edit; that session has committed, MS-069 closed).
+  After the last small change (Urgent colour = the product's purple #7E22CE): TaskSlaRoutesTest + TaskSlaReaderTest, 63 tests, 264 assertions OK.
+  Track reports (read, partly re-run by me): Track 7B 192 new tests + 379 + 772 + 33 existing; Track 8B 71 + 36 + 16 new tests (ledger 412 assertions), 103 existing; mutations caught by the right tests.
+
+g2gv0 (node --import tsx --test components/domain/master-setup/copy.test.ts lib/master-setup/*.test.* lib/leave-door/*.test.* lib/leave-encashment/*.test.* lib/talent/offboarding-notice*.test.tsx lib/task/*.test.* lib/platform/*.test.*):
+  tests 1222, pass 1222, fail 0. eslint (node node_modules/eslint/bin/eslint.js on every file touched): clean (two errors at create-task-modal.tsx and backlog-board.tsx exist at HEAD and are not on lines touched).
+
+Real HTTP on dev: _evidence/e2e/ms_task_sla_check-20261222.txt (12 checks ALL PASS against an independent walk), _evidence/e2e/ms_capability_check-20261222.txt (46 checks ALL PASS, with organisation D as the control).
+Real browser on dev (sentinel organisation C): ms_ui_area.cjs (task, capability), ms_ui_createtask.cjs, ms_ui_axe_areas.cjs (axe-areas-20261222.txt: only the shell's two landmark notes, 0 px overflow at 1440 / 1024 / 390). Screenshots in browser/shots/.

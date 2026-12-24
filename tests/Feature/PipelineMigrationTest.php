@@ -120,7 +120,12 @@ class PipelineMigrationTest extends TestCase
 
         // Later than the newest file there was when it was written (the Ask tables, 2026_12_11_12*); other tracks add files after it, so "the very newest" is not asserted.
         $this->assertGreaterThan('2026_12_11_120100_create_g2g_agent_messages_table.php', $mine);
-        $this->assertCount(1, array_filter($names, fn ($n) => str_starts_with($n, '2026_12_11_1300')), 'nobody else uses its timestamp');
+        // Another file with the same timestamp that touches another table is harmless (create_capability_score_snapshots, added on 11 Dec 2026 by the Capability work, has it too;
+        // Laravel keys a migration by its whole file name, and an applied file cannot be renamed). What must not happen is a second file at the same second on the SAME table.
+        $sameStamp = array_values(array_filter($names, fn ($n) => $n !== $mine && substr($n, 0, 17) === substr($mine, 0, 17)));
+        foreach ($sameStamp as $other) {
+            $this->assertStringNotContainsString('crm_opportunities', file_get_contents(base_path('database/migrations/' . $other)), "{$other} has the timestamp of this file and touches the same table");
+        }
         $this->assertSame(1, substr_count(file_get_contents(base_path(self::FILE)), 'class extends Migration'));
     }
 

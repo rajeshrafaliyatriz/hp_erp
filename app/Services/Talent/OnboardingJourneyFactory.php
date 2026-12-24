@@ -2,10 +2,14 @@
 
 namespace App\Services\Talent;
 
+use App\Domain\MasterSetup\TenantClock;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Services\Events\EventRecorder;
+use App\Services\People\ProbationNoticePolicy;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -57,6 +61,9 @@ class OnboardingJourneyFactory
     {
         $seedStages = $attributes['seed_stages'] ?? true;
         unset($attributes['seed_stages']);
+
+        // Master Setup > Probation and notice: a journey with a joining date and no typed probation end is given the organisation's probation length (nothing when none is set).
+        $attributes = $this->withProbationDefault($tenant, $attributes);
 
         return DB::transaction(function () use ($tenant, $actorId, $attributes, $seedStages) {
             $journey = OnboardingJourney::create(array_merge($attributes, [
@@ -126,6 +133,67 @@ class OnboardingJourneyFactory
     }
 
     /**
+     * Master Setup > Probation and notice: the probation of a journey that has a joining date and NO probation end typed.
+     *
+     * The probation START is the joining date (unless one was typed) and the END comes from `ProbationNoticePolicy`, for the journey's person: `employee_id` (a tbluser id of this
+     * organisation) when the journey has one, otherwise the organisation's own version. The policy is read for TODAY (the organisation's day), the day the journey is made: a change
+     * that starts next month does not alter a journey made this month.
+     *
+     * Nothing is filled when the organisation has set no probation length (the default), when the joining date is missing or unreadable, or when HR typed an end: a typed date always
+     * wins, and this is then exactly what the journey did before. A start that HR typed without an end is kept, and the end counts from it.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function withProbationDefault(int $tenant, array $attributes): array
+    {
+        if (!empty($attributes['probation_end']) || empty($attributes['joining_date'])) {
+            return $attributes;
+        }
+
+        $joining = self::dayOf($attributes['joining_date']);
+        $start = empty($attributes['probation_start']) ? $joining : self::dayOf($attributes['probation_start']);
+        if ($joining === null || $start === null) {
+            return $attributes;
+        }
+
+        try {
+            $policy = app(ProbationNoticePolicy::class)->forPerson(
+                $tenant,
+                !empty($attributes['employee_id']) ? (int) $attributes['employee_id'] : null,
+                TenantClock::today($tenant)
+            );
+        } catch (QueryException $e) {
+            // A host whose Master Setup tables are not as expected must not stop a hire from being onboarded: the journey is made as it always was, and the problem is reported.
+            report($e);
+
+            return $attributes;
+        }
+
+        $end = ProbationNoticePolicy::probationEnd($start, $policy['probation_months']);
+        if ($end === null) {
+            return $attributes;
+        }
+
+        if (empty($attributes['probation_start'])) {
+            $attributes['probation_start'] = $start;
+        }
+        $attributes['probation_end'] = $end;
+
+        return $attributes;
+    }
+
+    /** A date a caller passed (text or a date object) as `Y-m-d`, or null when it is not a date. */
+    private static function dayOf(mixed $value): ?string
+    {
+        try {
+            return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : CarbonImmutable::parse((string) $value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Start a journey from an accepted offer, or return the one that exists.
      *
      * ── IDEMPOTENT ON PURPOSE ───────────────────────────────────────────────
@@ -162,7 +230,7 @@ class OnboardingJourneyFactory
         try {
             return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));
         } catch (LockTimeoutException) {
-            throw new \RuntimeException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
+            throw new OnboardingBusyException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
         }
     }
 
@@ -223,6 +291,11 @@ class OnboardingJourneyFactory
 
         $name = trim(($offer->first_name ?? '') . ' ' . ($offer->last_name ?? ''));
 
+        // What the journey says about WHERE and UNDER WHOM comes from the requisition and the employee record, not from the candidate's own details (21 Dec 2026).
+        $posting = !empty($offer->job_id)
+            ? DB::table('talent_job_postings')->where('id', (int) $offer->job_id)->where('sub_institute_id', $tenant)->first()
+            : null;
+
         $journey = $this->create($tenant, $actorId, [
             'employee_id'     => $acceptedEmployeeId ? (int) $acceptedEmployeeId : null,
             'offer_id'        => (int) $offer->id,
@@ -231,13 +304,42 @@ class OnboardingJourneyFactory
             'candidate_email' => $offer->email ?? null,
             'candidate_phone' => $offer->mobile ?? null,
             'position'        => $offer->position ?? null,
-            'location'        => $offer->current_location ?? null,
+            // The place the person will WORK (the requisition's location), not where they live today: a candidate's current city is not an office, and on the profile card
+            // it used to override the employee's real centre.
+            'location'        => !empty($posting->location) ? $posting->location : null,
             'department_id'   => !empty($offer->department_id) ? (int) $offer->department_id : null,
             'joining_date'    => $offer->start_date ?? null,
-            'manager_id'      => !empty($offer->reportmanager) ? (int) $offer->reportmanager : null,
+            'manager_id'      => $this->managerFor($offer, $tenant, $acceptedEmployeeId ? (int) $acceptedEmployeeId : null, $posting),
         ]);
 
         return ['journey' => $journey, 'created' => true, 'reason' => null];
+    }
+
+    /**
+     * Who the new person reports to: the person the offer named; else whoever the Employee Directory (the master) already says, once the employee exists; else the hiring
+     * manager chosen on the requisition. Only a live person of THIS organisation, and none otherwise - an empty manager is visibly missing and can be set by hand.
+     */
+    public function managerFor(object $offer, int $tenant, ?int $employeeId, ?object $posting): ?int
+    {
+        // The offer's own choice is used as it always was: the offer form validated it when HR picked it, and nothing here second-guesses a person HR named.
+        if (!empty($offer->reportmanager)) {
+            return (int) $offer->reportmanager;
+        }
+
+        // The fall-backs are re-checked: they come from a record that may have been edited since, and another organisation's person must never become a reporting line.
+        $fallbacks = [];
+        if ($employeeId) {
+            $fallbacks[] = (int) DB::table('tbluser')->where('id', $employeeId)->where('sub_institute_id', $tenant)->value('reporting_manager_id');
+        }
+        $fallbacks[] = (int) ($posting->hiring_manager_id ?? 0);
+
+        foreach ($fallbacks as $id) {
+            if ($id > 0 && DB::table('tbluser')->where('id', $id)->where('sub_institute_id', $tenant)->exists()) {
+                return $id;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -259,7 +361,7 @@ class OnboardingJourneyFactory
             ->where('o.id', $offerId)
             ->where('o.sub_institute_id', $tenant)
             ->first([
-                'o.id', 'o.application_id', 'o.position', 'o.start_date', 'o.reportmanager',
+                'o.id', 'o.application_id', 'o.job_id', 'o.position', 'o.start_date', 'o.reportmanager',
                 'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
             ]);
 

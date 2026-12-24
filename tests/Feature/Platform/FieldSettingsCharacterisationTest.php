@@ -112,7 +112,7 @@ class FieldSettingsCharacterisationTest extends TestCase
         $this->assertFalse($rows['Platform']['editable']);
     }
 
-    public function test_the_fifteen_allowlisted_records_are_offered_and_a_module_narrows_them(): void
+    public function test_the_allowlisted_records_are_offered_and_a_module_narrows_them(): void
     {
         $everything = $this->person('administrator', array_fill_keys(self::MODULES, ['view']));
         $count = fn (string $query) => count($this->api('GET', '/fields' . $query, $everything)->assertOk()->json('data.tables'));
@@ -120,11 +120,13 @@ class FieldSettingsCharacterisationTest extends TestCase
         // A request that names a module needs the right on THAT module's row: the person who holds only "organization" is refused "crm".
         $this->api('GET', '/fields?module=crm', $this->admin)->assertStatus(403);
 
-        $this->assertSame(15, $count(''));
-        $this->assertSame(13, $count('?module=crm'));
-        $this->assertSame(1, $count('?module=hrms'));
-        $this->assertSame(1, $count('?module=organization'));
-        $this->assertSame(0, $count('?module=talent'));
+        // The list grows with every record a Stage B step adopts, so it is compared with the allowlist itself (which FieldRegistryTest keeps equal to the registry), module by module.
+        $perModule = collect(config('platform_services.custom_field_tables'))->countBy(fn ($table) => $table['module']);
+        $this->assertSame((int) $perModule->only(self::MODULES)->sum(), $count(''));
+
+        foreach (['crm', 'hrms', 'organization', 'talent'] as $module) {
+            $this->assertSame((int) ($perModule[$module] ?? 0), $count("?module={$module}"), "module {$module}");
+        }
     }
 
     // ------------------------------------------------------------------ definitions: create

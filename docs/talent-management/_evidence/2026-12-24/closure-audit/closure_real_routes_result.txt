@@ -1,0 +1,40 @@
+clock of the clone (UTC): 2026-12-24 08:10:13
+postings 382 383
+PASS T-C4 an application cannot be created as Hired | HTTP 422, saved=False
+PASS T-C4 an early stage is accepted | HTTP 200
+PASS an offer can be made for the first application | HTTP 200, status=draft
+PASS T-C19 DELETE of a requisition without hires answers 200 (it used to answer 500) | HTTP 200 {"message":"Job posting and related data deleted successfully"}
+PASS   the posting is deleted
+PASS   its applications are deleted
+PASS   its offer keeps its row and is expired | expired
+PASS   a second delete answers 404 | HTTP 404
+PASS an offer with a reporting manager can be made for the hire | HTTP 200
+PASS the one-time link was issued (locally, no e-mail path) | token for offer 200 written to the file (not printed); expires 2027-01-07 08:10:
+PASS the candidate accepts on the public link | HTTP 200 Thank you. Your acceptance has been recorded and the team has been notified.
+PASS   an employee was created | id 1325
+PASS   the event employee.hired was recorded | event 13732
+PASS   the candidate's answer is a typed Audit line | recruitment.offer_created	Scholar Clone created the offer for E2E Closure Position || recruitment.offer_created	Scholar Clone created the offer for E2E Closure Position || recruitment.offer_accepted_b
+PASS   that line carries no e-mail address and no typed note
+PASS   nor does its stored payload
+PASS T-C19 DELETE of a requisition that hired somebody is refused with 422 | HTTP 422 {"status":0,"message":"This requisition has hired people. Close it instead of deleting it."}
+PASS   nothing was deleted
+PASS events:react ran for the hire event only | [32mReacted to 1 event(s).[39m
+PASS   the reporting manager (63) and the recruiter (28) were told, in the app only | ['28\tinapp\thire_recruiter\tE2E Closureb1 accepted the offer and joins on 1 Feb 2027.', '63\tinapp\thire_reporting_manager\tE2E Closureb1 accepted the offer and joins on 1 Feb 2027.']
+PASS   the words are "<name> accepted the offer and joins on <date>" | 28	inapp	hire_recruiter	E2E Closureb1 accepted the offer and joins on 1 Feb 2027.
+PASS   no e-mail address in any notice
+PASS a journey can be made for a person who has none | HTTP 201 {"status":1,"message":"Onboarding journey created","data":{"id":89,"journey_code":"OHB-2026-0008","n
+PASS   a second journey for the same person is refused and names the first | HTTP 422 {"status":0,"message":"This person already has an onboarding journey (OHB-2026-0008)","journey_id":89}
+PASS   a person who is not in the organisation is refused | HTTP 422 {"status":0,"message":"That person is not in your organisation."}
+PASS the Employee sends their self-review to the manager | HTTP 200 {"status":1,"message":"Your self-review has been sent to your manager.","data":{"id":257,"employee":
+PASS   the event performance.self_review_sent was recorded (it is also the typed Audit line) | event 13736
+PASS   the manager is told (the one named on the review, else the reporting manager) | recipients=['28'] review manager=28 reporting manager=42
+PASS   the words are "<name> sent their self-review to you", no rating, no e-mail address
+PASS   a second press is harmless and records no second event | HTTP 200
+PASS T-A21 the job-role skills call with the token in the address only (what the front end sends today) is served | HTTP 200, 20 bytes
+PASS T-A21 the job-role skills call with the bearer header only (what the next release will send) is served | HTTP 200, 20 bytes
+PASS T-A21 the call without any token (negative control) is refused | HTTP 401
+PASS T-A21 the browser preflight is answered and allows the Authorization header | HTTP 204, allow-headers=authorization
+PASS another organisation's interview panel cannot be changed (404) | HTTP 404
+PASS   nor deleted (404) | HTTP 404
+
+36 of 36 checks passed

@@ -554,6 +554,9 @@ class CrmFullLifecycleGoldenPathTest extends TestCase
         // =====================================================================
         // Stage 7 & 8 (Outreach & Mailbox): Verify Tenant 6 Outreach Readiness
         // =====================================================================
+        // The readiness also asks that the unsubscribe link every email carries can be reached, i.e. that APP_URL is a public address (OutreachMailer::unsubscribeProblem). That is a fact of the
+        // machine's .env, which differs (a developer's .env allows a local link; the CI one is .env.example, APP_URL=https://localhost), so this test says what it assumes instead of inheriting it.
+        config(['app.url' => 'https://api.scholarclone.edu.in', 'gtm.outreach.allow_local_unsubscribe' => false]);
         config(['gtm.outreach.sending_enabled' => false]);
         DB::table('school_setup')->updateOrInsert(['id' => self::TENANT_ID], ['outbound_email_enabled' => 1]);
 

@@ -10,11 +10,17 @@ use Illuminate\Support\Facades\DB;
  *
  * ── WHY THIS IS A SERVICE AND NOT A CONTROLLER METHOD ───────────────────────
  *
- * Two callers need it and they arrive from opposite directions:
+ * Two callers needed it and they arrived from opposite directions:
  *
  *   OrganizationSetupController::createRoles()  an existing organisation
  *                                               repairing itself from the setup
- *                                               checklist
+ *                                               checklist. REMOVED 22 Dec 2026 with
+ *                                               the Guided Setup screen (owner
+ *                                               decision): an existing organisation
+ *                                               now has no screen that creates the
+ *                                               missing roles; `ensureFor()` is
+ *                                               idempotent and can be run for one
+ *                                               tenant from a command or migration.
  *   TenantProvisioner::provision()              a new organisation, inside the
  *                                               transaction that creates it
  *

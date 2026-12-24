@@ -99,11 +99,35 @@ class SchedulerHardeningTest extends TestCase
             $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch'], true)) {
+            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));
         }
+    }
+
+    public function test_the_audit_seal_and_verify_are_inert_until_the_key_and_the_seal_table_exist(): void
+    {
+        $seal = $this->eventFor('audit:seal');
+        $verify = $this->eventFor('audit:verify');
+
+        config(['audit.seal.hmac_key' => null]);
+        $this->assertFalse(Schema::hasTable('g2g_audit_seal'));
+        $this->assertFalse($seal->filtersPass(app()), 'no key and no table: skipped, not failed every five minutes');
+        $this->assertFalse($verify->filtersPass(app()));
+
+        config(['audit.seal.hmac_key' => 'a-test-key-that-exists-only-in-this-test']);
+        $this->assertFalse($seal->filtersPass(app()), 'a key without the seal table is still skipped');
+        $this->assertFalse($verify->filtersPass(app()));
+
+        Schema::create('g2g_audit_seal', function ($t) {
+            $t->bigIncrements('id');
+        });
+        $this->assertTrue($seal->filtersPass(app()), 'key and table: it may start');
+        $this->assertTrue($verify->filtersPass(app()));
+
+        config(['audit.seal.hmac_key' => null]);
+        $this->assertFalse($seal->filtersPass(app()), 'a table without the key is skipped too');
     }
 
     public function test_the_hold_is_a_setting_naming_any_task_or_none(): void

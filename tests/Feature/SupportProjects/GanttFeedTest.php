@@ -4,15 +4,14 @@ namespace Tests\Feature\SupportProjects;
 
 use App\Services\TaskManagement\GanttFeedService;
 use App\Services\TaskManagement\LinkedTaskService;
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
  * WP-A8 / CONTRACT D7: `GET /api/task-management/gantt`, the one read behind the reusable Gantt.
  *
- * The fixtures are the shapes of the REAL data (SP-13..SP-23): tasks with only a due date, a one-day span, a task filed in two projects, a project with no dates at all, a ticket with a task
- * and one without, dependencies that point at a deleted task, dependencies between two tasks that share no project, and the real edge census of tenant 6 (19 of 22 finish-to-start edges
+ * The fixtures are the shapes of the REAL data (SP-13..SP-23): tasks with only a due date, a one-day span, a task filed in two projects, a project with no dates at all,
+ * dependencies that point at a deleted task, dependencies between two tasks that share no project, and the real edge census of tenant 6 (19 of 22 finish-to-start edges
  * join tasks with the SAME due date and no start dates). Every test reads the answer's rows and, where it matters, the stored data behind them.
  */
 class GanttFeedTest extends TestCase
@@ -34,7 +33,7 @@ class GanttFeedTest extends TestCase
         $this->staff = $this->pm;
         $this->main = $this->project(['name' => 'Main project', 'start_date' => '2026-07-13', 'due_date' => '2026-09-05']);
         $this->support = $this->project([
-            'name' => 'HRMS implementation', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'parent_project_id' => $this->main,
+            'name' => 'HRMS implementation', 'crm_organization_id' => $this->org,
             'created_by' => $this->staff, 'manager_id' => $this->staff, 'start_date' => '2026-12-14', 'due_date' => '2027-03-31',
         ]);
         $this->addMember($this->support, $this->member);
@@ -192,7 +191,7 @@ class GanttFeedTest extends TestCase
         $this->fileTask($this->main, $legacy);
         $this->fileTask($this->support, $legacy);
 
-        $feed = $this->feed($this->admin, ['project_id' => $this->main, 'include_children' => 1]);
+        $feed = $this->feed($this->admin, ['project_id' => $this->main]);
 
         $rows = array_values(array_filter($feed['rows'], fn ($r) => $r['key'] === "task:{$legacy}"));
         $this->assertCount(1, $rows, 'one task, one row');
@@ -204,6 +203,20 @@ class GanttFeedTest extends TestCase
         $single = $this->rowsByKey($this->feed($this->admin));
         $this->assertSame([(string) $this->main, (string) $this->support], $single["task:{$legacy}"]['project_ids'], 'seen from the Support Project alone it is still said to be in both');
         $this->assertSame([['id' => (string) $this->main, 'name' => 'Main project']], $single["task:{$legacy}"]['also_in']);
+    }
+
+    public function test_the_old_parameters_of_the_retired_child_projects_and_ticket_rows_are_accepted_and_ignored(): void
+    {
+        // An already open page may still send them: the answer is the one it would be without them, row for row.
+        $this->filed(['task_title' => 'Plain task']);
+        $plain = $this->feed($this->admin);
+
+        $old = $this->feed($this->admin, ['include_children' => 1, 'include_archived' => 1, 'include' => 'tickets,milestones,dependencies']);
+
+        $this->assertSame($plain['rows'], $old['rows']);
+        $this->assertSame($plain['dependencies'], $old['dependencies']);
+        $this->assertSame(array_column($plain['rows'], 'key'), array_column($old['rows'], 'key'));
+        $this->assertSame(['project', 'task'], array_column($old['rows'], 'order'), 'no ticket rows and no child projects exist any more');
     }
 
     public function test_a_project_with_no_dates_is_drawn_and_an_empty_scope_has_no_range(): void
@@ -245,16 +258,16 @@ class GanttFeedTest extends TestCase
         }
     }
 
-    public function test_the_feed_of_a_project_the_viewer_may_not_see_or_that_is_not_there_is_not_found(): void
+    public function test_the_feed_of_a_project_that_is_not_there_or_belongs_to_another_organisation_or_year_is_not_found(): void
     {
         $theirs = $this->project(['sub_institute_id' => $this->OTHER_T]);
-        $hiddenSupport = $this->project(['project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'created_by' => $this->staff, 'manager_id' => $this->staff]);
+        $lastYears = $this->project(['syear' => '2024']);
 
-        foreach ([987654, $theirs] as $id) {
+        foreach ([987654, $theirs, $lastYears] as $id) {
             $this->api('GET', 'task-management/gantt', $this->admin, ['project_id' => $id])->assertStatus(404)->assertJsonPath('message', 'Project not found.');
         }
-        $this->api('GET', 'task-management/gantt', $this->bob, ['project_id' => $hiddenSupport])->assertStatus(404);
-        $this->api('GET', 'task-management/gantt', $this->bob, ['project_id' => $this->support])->assertStatus(404);
+        // A project is visible as in the generic project list: to everybody of its organisation and school year, whatever their part in it.
+        $this->api('GET', 'task-management/gantt', $this->bob, ['project_id' => $this->support])->assertOk();
         // One missing id among several is a refusal, not a quietly shorter answer.
         $this->api('GET', 'task-management/gantt', $this->admin, ['project_ids' => [$this->support, 987654]])->assertStatus(404);
         $this->api('GET', 'task-management/gantt', $this->olive, ['project_id' => $this->support])->assertStatus(404);

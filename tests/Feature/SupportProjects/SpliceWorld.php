@@ -2,23 +2,21 @@
 
 namespace Tests\Feature\SupportProjects;
 
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The world of the splice tests (Docs/support-projects, Track A2). Not a test itself.
+ * The world of the Gantt feed tests of Project Management (the folder keeps the name of the effort that built it). Not a test itself.
  *
- * SupportProjectsWorld is the base (the same eleven kinds of person, the real routes, real Sanctum tokens, the three migrations of this effort). The eight splices of 16 Dec 2026 touch
- * readers and writers that the base world has no table for, so this trait adds only what those controllers read, in the shape the dev database has it (the verified schema file
+ * SupportProjectsWorld is the base (the same eleven kinds of person, the real routes, real Sanctum tokens, the migrations of the episode). The readers and writers of the project and task
+ * screens that the base world has no table for are served by this trait, which adds only what those controllers read, in the shape the dev database has it (the verified schema file
  * `Docs/support-projects/_evidence/db/schema-mysql-20261215.sql`) or, where a real migration file builds the table, from that file:
  *
  *   - the calendar's share table (CalendarVisibilityService reads it for every viewer who is not privileged) and the status and priority sets (real migration files);
  *   - the columns of `task` that the bulk importer inserts, and of `tbluser` and `s_user_jobrole` that it reads to find the person a row names;
  *   - `recurrence_id` and `ical_uid` on the calendar events (the event resource reads them);
- *   - the two CRM menu rows the CRM routes hang their rights on, with the VIEW right for every profile of the world: the people under test are all CRM users, so what keeps them out
- *     of a Support Project is the project's own visibility and nothing else.
+ *   - the two CRM menu rows the CRM routes hang their rights on, with the VIEW right for every profile of the world: the people under test are all CRM users.
  *
  * Nothing in the base world is changed; its tables are dropped by its own tear down, and the four tables added here are dropped by this trait's.
  */
@@ -26,10 +24,10 @@ trait SpliceWorld
 {
     use SupportProjectsWorld;
 
-    /** Cora: the person who created the Support Project (a plain profile, no menu right on the Support Projects row). */
+    /** Cora: the person who created the project (a plain profile). */
     protected int $creator;
 
-    /** Hana: in the privileged tier through a role that is NOT the Administrator's, so the Support Projects migration granted her profile nothing: she holds no right on the screen at all. */
+    /** Hana: in the privileged tier through a role that is NOT the Administrator's, so no menu right was ever granted to her profile. */
     protected int $hana;
 
     protected int $P_PRIVILEGED_ELSE = 97150;
@@ -101,12 +99,11 @@ trait SpliceWorld
             $this->grantMenu($profile, '/module/crm/sales/opportunities', ['view']);
         }
 
-        // The one holder of the Support Projects VIEW right (Rita), and the person who created the project (Cora).
-        $this->grantMenu($this->P_SUPPORT_VIEW, SupportProjects::MENU_LINK, ['view']);
+        // The person who created the project (Cora).
         $this->creator = $this->person('Cora', 'Creator', $this->P_PLAIN, $this->T);
 
-        // The privileged tier is six roles (SubjectAuthority::TASK_PRIVILEGED); the menu migration grants the Administrator's profile only. A second role of the tier, read from the tier and not
-        // written here, gives a person who is privileged and holds NO right on the Support Projects screen: what tells the "privileged" branch from the "view right" branch.
+        // The privileged tier is six roles (SubjectAuthority::TASK_PRIVILEGED). A second role of the tier, read from the tier and not written here, gives a privileged person whose profile holds
+        // no menu right at all: what tells the "privileged" branch from a branch that reads a right.
         DB::table('tbluserprofilemaster')->insert(['id' => $this->P_PRIVILEGED_ELSE, 'name' => 'Privileged, not the Administrator', 'role_key' => \App\Support\SubjectAuthority::TASK_PRIVILEGED[1], 'sub_institute_id' => $this->T]);
         $this->hana = $this->person('Hana', 'Head', $this->P_PRIVILEGED_ELSE, $this->T);
     }

@@ -1,0 +1,43 @@
+{
+    "summary": {
+        "spec": "proof-binlog-down",
+        "run_id": "5b0bca",
+        "at": "2026-12-21T06:52:45+00:00",
+        "server": {
+            "tag_enabled": true,
+            "tag": 2099701000,
+            "session_server_id": 2099701000,
+            "connection_id": 8816,
+            "binlog_format": "ROW",
+            "row_image": "FULL",
+            "annotate_rows": true,
+            "server_version": "10.11.9-MariaDB-log"
+        },
+        "actions": 1,
+        "gaps": 0,
+        "oracle_errors": 1,
+        "verdicts": {
+            "ORACLE-ERROR": 1
+        }
+    },
+    "results": [
+        {
+            "id": "PF-2 binlog unreadable",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_employee",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/leave/leave-types",
+            "expect": {
+                "audit_module": "leave",
+                "verdict": "NO-WRITE"
+            },
+            "debug": null,
+            "verdict": "ORACLE-ERROR",
+            "reason": "the oracle could not read the binary log: mysqlbinlog was not found at C:/nonexistent/mysqlbinlog.exe (set AU_MYSQLBINLOG)",
+            "http_status": 403,
+            "ok": false
+        }
+    ]
+}

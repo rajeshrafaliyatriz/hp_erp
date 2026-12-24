@@ -1,0 +1,3 @@
+host,t,users_with_shift,status1,mon_in_eq_shift_start,mon_out_eq_shift_end,mon_in_null,mon_in_differs_from_shift_start,soft_deleted
+dev,6,11,11,0,1,5,6,0
+db3,6,11,11,0,1,5,6,0

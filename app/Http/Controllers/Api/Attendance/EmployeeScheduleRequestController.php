@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\Attendance\Concerns\ResolvesAttendanceContext;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Controller;
 use App\Services\Attendance\RosterProvenance;
+use App\Services\Attendance\RosterWriter;
+use App\Services\Attendance\ShiftSchema;
 use App\Services\Events\EventRecorder;
 use App\Support\RoleKey;
 use Carbon\Carbon;
@@ -118,10 +120,18 @@ class EmployeeScheduleRequestController extends Controller
         $current      = $this->weekFromEmployee($employee);
         $departmentId = $employee->department_id ? (int) $employee->department_id : null;
 
+        // Shift / Attendance / Schedule merge (additive): the shift the person is on and their week as the one writer reads it.
+        $schedule = ShiftSchema::ready() ? app(RosterWriter::class)->current($tenantId, $userId) : null;
+
         return response()->json([
             'status' => 1,
             'data'   => [
                 'current' => $current,
+                'shift'   => $schedule !== null && $schedule['shift_id'] !== null
+                    ? ['id' => $schedule['shift_id'], 'name' => $schedule['shift_name'], 'color' => $schedule['color'], 'category' => $schedule['category']]
+                    : null,
+                'kind'    => $schedule['kind'] ?? null,
+                'week'    => $schedule['week'] ?? null,
                 /*
                  * False when no weekday has ever been set - which is the state
                  * 2,008 of 2,283 active employees are in, and a different thing
@@ -129,7 +139,7 @@ class EmployeeScheduleRequestController extends Controller
                  * words rather than showing an empty week as though it were a
                  * choice somebody made.
                  */
-                'has_schedule'    => collect($current)->contains(fn ($d) => $d['is_working'] !== null),
+                'has_schedule'    => collect($current)->contains(fn ($d) => $d['is_working'] === true),
                 'department_id'   => $departmentId,
                 'department_name' => $departmentId
                     ? DB::table('hrms_departments')->where('id', $departmentId)->value('department')
@@ -541,13 +551,33 @@ class EmployeeScheduleRequestController extends Controller
             }
         }
 
-        DB::transaction(function () use ($row, $columns, $weekdays, $actorId, $tenantId, $request) {
-            DB::table('tbluser')
-                ->where('id', $row->user_id)
-                // Scoped on the tenant as well as the id. The id alone is enough
-                // today, but this is the write that touches somebody else's row.
-                ->where('sub_institute_id', $tenantId)
-                ->update($columns + ['updated_at' => now()]);
+        // Shift / Attendance / Schedule merge: once the schedule migrations are on this host the approval is written by RosterWriter (source `employee_request`:
+        // it records history, stamps provenance and keeps `shift_id` consistent). Before that, the original write below runs unchanged.
+        $viaWriter = ShiftSchema::ready();
+        $requested = [];
+        foreach ($days as $day) {
+            $requested[] = ['weekday' => $day->weekday, 'is_working' => (int) $day->is_working === 1, 'in_time' => $day->in_time, 'out_time' => $day->out_time];
+        }
+
+        DB::transaction(function () use ($row, $columns, $weekdays, $actorId, $tenantId, $request, $viaWriter, $requested) {
+            if ($viaWriter) {
+                // The employee's own request is the very thing the employee-set protection exists for, so it overrides any earlier employee-set weekday.
+                app(RosterWriter::class)->apply(
+                    $tenantId,
+                    [(int) $row->user_id],
+                    ['week' => $requested, 'weekdays' => $weekdays, 'override_employee_hours' => true, 'note' => 'Approved office-hours request #' . $row->id],
+                    RosterProvenance::EMPLOYEE_REQUEST,
+                    $actorId,
+                    (int) $row->id,
+                );
+            } else {
+                DB::table('tbluser')
+                    ->where('id', $row->user_id)
+                    // Scoped on the tenant as well as the id. The id alone is enough
+                    // today, but this is the write that touches somebody else's row.
+                    ->where('sub_institute_id', $tenantId)
+                    ->update($columns + ['updated_at' => now()]);
+            }
 
             DB::table('hrms_employee_schedule_requests')->where('id', $row->id)->update([
                 'status'           => 'approved',
@@ -568,14 +598,16 @@ class EmployeeScheduleRequestController extends Controller
              * protection would not exist - which is the silent half of the bug
              * that got the previous shift feature deleted.
              */
-            app(RosterProvenance::class)->record(
-                $tenantId,
-                (int) $row->user_id,
-                $weekdays,
-                RosterProvenance::EMPLOYEE_REQUEST,
-                (int) $row->id,
-                $actorId,
-            );
+            if (!$viaWriter) {
+                app(RosterProvenance::class)->record(
+                    $tenantId,
+                    (int) $row->user_id,
+                    $weekdays,
+                    RosterProvenance::EMPLOYEE_REQUEST,
+                    (int) $row->id,
+                    $actorId,
+                );
+            }
         });
 
         $this->recordEvent('attendance.office_hours.decided', $tenantId, (int) $row->id, $actorId, [

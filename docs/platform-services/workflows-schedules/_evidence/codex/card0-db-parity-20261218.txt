@@ -1,0 +1,21 @@
+Command: C:\xampp\php\php.exe docs/platform-services/workflows-schedules/_evidence/db/migration_parity_dev_vs_live.php
+Header read first: `// READ ONLY`; both connections execute `SET SESSION TRANSACTION READ ONLY`.
+
+mysql: 735 migrations recorded; 10.11.9-MariaDB-log
+live: 732 migrations recorded; 10.1.48-MariaDB
+
+files on this branch: 736
+
+recorded on DEV but NOT on db3 (3):
+  2026_12_09_000000_create_eb_crossref_sync_state
+  2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry
+  2026_12_28_110000_drop_g2g_partners_table
+
+recorded on db3 but NOT on dev (2):
+  2026_12_11_120000_add_automatic_capability_plan_links
+  2026_12_11_130000_create_capability_score_snapshots
+
+recorded on NEITHER (1):
+  2026_12_04_000000_codify_g2g_graph_outbox_schema
+
+Difference from the 16-Dec document: the shared branch now includes newer other-session migrations, so the old count of four db3-pending files is now three DEV-only files plus one NEITHER file. None is a Workflows/Schedules migration; the three DEV-only files and the NEITHER file belong to Enterprise Brain, Market Signals, or the knowledge graph. The two db3-only files belong to Capability Intelligence. This is read-only evidence.

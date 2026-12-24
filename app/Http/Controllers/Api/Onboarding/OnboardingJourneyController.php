@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Models\Onboarding\OnboardingJourneyStage;
+use App\Services\Talent\OfferStatus;
+use App\Services\Talent\OnboardingJourneyFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -43,6 +45,14 @@ class OnboardingJourneyController extends Controller
     ];
 
     private const SORTABLE = ['joining_date', 'created_at', 'stage', 'status', 'journey_code', 'position'];
+
+    /** What a person reads when a stage or status is not one of the module's own words (the lists are the `in:` rules of store() and update()). */
+    private const VOCABULARY_MESSAGES = [
+        'stage.in'        => 'Choose one of the onboarding stages.',
+        'stage.required'  => 'Choose one of the onboarding stages.',
+        'status.in'       => 'Choose one of the onboarding statuses.',
+        'status.required' => 'Choose one of the onboarding statuses.',
+    ];
 
     /**
      * GET /api/onboarding/journeys
@@ -146,7 +156,34 @@ class OnboardingJourneyController extends Controller
             'probation_end'   => 'nullable|date|after_or_equal:probation_start',
             'notes'           => 'nullable|string',
             'seed_stages'     => 'nullable|boolean',
-        ]);
+        ], self::VOCABULARY_MESSAGES);
+
+        // T-C23 (24 Dec 2026): a person who is not a live member of THIS organisation, or who already has a journey, is refused before anything else is looked at.
+        $refused = $this->refusedEmployee($tenant, $validated['employee_id'] ?? null);
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        $validated = $this->validateOnboardingReferences($tenant, $validated);
+        if ($validated instanceof \Illuminate\Http\JsonResponse) {
+            return $validated;
+        }
+
+        // One journey per offer, in the words the from-offer path uses (T-C23). A deleted journey does not count.
+        if (!empty($validated['offer_id'])) {
+            $existing = OnboardingJourney::where('sub_institute_id', $tenant)
+                ->where('offer_id', (int) $validated['offer_id'])
+                ->orderBy('id')
+                ->first();
+
+            if ($existing) {
+                return $this->onboardingError(
+                    'This offer already has an onboarding journey (' . $existing->journey_code . ')',
+                    422,
+                    ['journey_id' => (int) $existing->id]
+                );
+            }
+        }
 
         $journey = $this->createJourney($tenant, $context['user_id'], $validated);
 
@@ -178,12 +215,18 @@ class OnboardingJourneyController extends Controller
         $tenant = $context['sub_institute_id'];
 
         $offer = DB::table('talent_offers as o')
-            ->leftJoin('talent_job_applications as a', 'o.application_id', '=', 'a.id')
-            ->leftJoin('talent_job_postings as p', 'o.job_id', '=', 'p.id')
+            ->leftJoin('talent_job_applications as a', function ($join) {
+                $join->on('o.application_id', '=', 'a.id')
+                    ->whereColumn('a.sub_institute_id', 'o.sub_institute_id');
+            })
+            ->leftJoin('talent_job_postings as p', function ($join) {
+                $join->on('o.job_id', '=', 'p.id')
+                    ->whereColumn('p.sub_institute_id', 'o.sub_institute_id');
+            })
             ->where('o.sub_institute_id', $tenant)
             ->where('o.id', $offerId)
             ->first([
-                'o.id', 'o.position', 'o.start_date', 'o.reportmanager', 'o.application_id', 'o.status',
+                'o.id', 'o.job_id', 'o.position', 'o.start_date', 'o.reportmanager', 'o.application_id', 'o.status',
                 'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
                 'p.department_id',
             ]);
@@ -192,8 +235,12 @@ class OnboardingJourneyController extends Controller
             return $this->onboardingError('Offer not found', 404);
         }
 
-        if (in_array($offer->status, ['rejected', 'expired'], true)) {
-            return $this->onboardingError('This offer was ' . $offer->status . ' and cannot start onboarding', 422);
+        // "Accepted" is not a value of talent_offers.status (an ENUM without it); it is a row in talent_offer_acceptances. See OfferStatus.
+        if (!OfferStatus::isAccepted($tenant, (int) $offer->id)) {
+            return $this->onboardingError(
+                'Only an accepted offer can start onboarding; this offer is ' . ($offer->status ?: 'not accepted') . ' - accept it first.',
+                422
+            );
         }
 
         $existing = OnboardingJourney::where('sub_institute_id', $tenant)
@@ -225,14 +272,14 @@ class OnboardingJourneyController extends Controller
          * employee_id is null. A journey with no employee is a journey whose
          * outcome goes nowhere.
          */
-        $acceptedEmployeeId = DB::table('talent_offer_acceptances')
-            ->where('offer_id', $offer->id)
-            ->where('sub_institute_id', $tenant)
-            ->where('decision', 'accepted')
-            ->whereNull('deleted_at')
-            ->value('accepted_employee_id');
+        $acceptedEmployeeId = OfferStatus::employeeOf($tenant, (int) $offer->id);
 
-        $journey = $this->createJourney($tenant, $context['user_id'], [
+        // Same sources as the reactor's journey (OnboardingJourneyFactory): the work location of the requisition, and the manager the offer / employee record / requisition names.
+        $posting = !empty($offer->job_id)
+            ? DB::table('talent_job_postings')->where('id', (int) $offer->job_id)->where('sub_institute_id', $tenant)->first()
+            : null;
+
+        $journeyAttributes = [
             'employee_id'     => $acceptedEmployeeId ? (int) $acceptedEmployeeId : null,
             'offer_id'        => (int) $offer->id,
             'application_id'  => $offer->application_id ? (int) $offer->application_id : null,
@@ -240,11 +287,18 @@ class OnboardingJourneyController extends Controller
             'candidate_email' => $offer->email,
             'candidate_phone' => $offer->mobile,
             'position'        => $offer->position,
-            'location'        => $offer->current_location,
+            'location'        => !empty($posting->location) ? $posting->location : null,
             'department_id'   => $offer->department_id ? (int) $offer->department_id : null,
             'joining_date'    => $offer->start_date,
-            'manager_id'      => $offer->reportmanager ? (int) $offer->reportmanager : null,
-        ]);
+            'manager_id'      => app(OnboardingJourneyFactory::class)->managerFor($offer, (int) $tenant, $acceptedEmployeeId ? (int) $acceptedEmployeeId : null, $posting),
+        ];
+
+        $validatedReferences = $this->validateOnboardingReferences($tenant, $journeyAttributes);
+        if ($validatedReferences instanceof \Illuminate\Http\JsonResponse) {
+            return $validatedReferences;
+        }
+
+        $journey = $this->createJourney($tenant, $context['user_id'], $validatedReferences);
 
         $directory = $this->onboardingDirectory($tenant, [$journey->manager_id]);
 
@@ -278,14 +332,30 @@ class OnboardingJourneyController extends Controller
             'location'        => 'nullable|string|max:191',
             'position'        => 'nullable|string|max:191',
             'joining_date'    => 'nullable|date',
-            'stage'           => 'nullable|in:offer_accepted,preboarding,first_day,orientation,team_integration,probation,confirmed,exited',
-            'status'          => 'nullable|in:not-started,in-progress,completed,on-hold,cancelled',
+            // `sometimes|required`, not `nullable`: both columns are NOT NULL, so a stage or status sent as an explicit blank (null, or an empty string where nothing converts it to null)
+            // used to pass validation and then fail in the database (or, on a host that is not strict, store a blank word). Leave the key out to leave the word alone (24 Dec 2026, T-C23).
+            'stage'           => 'sometimes|required|in:offer_accepted,preboarding,first_day,orientation,team_integration,probation,confirmed,exited',
+            'status'          => 'sometimes|required|in:not-started,in-progress,completed,on-hold,cancelled',
             'buddy_id'        => 'nullable|integer',
             'manager_id'      => 'nullable|integer',
             'probation_start' => 'nullable|date',
             'probation_end'   => 'nullable|date|after_or_equal:probation_start',
             'notes'           => 'nullable|string',
-        ]);
+        ], self::VOCABULARY_MESSAGES);
+
+        // T-C23 (24 Dec 2026): a person who is not a live member of THIS organisation is refused in plain words, and so is one who already has ANOTHER journey (this journey may
+        // keep its own employee). Unlinking (a null) is not looked at.
+        if (array_key_exists('employee_id', $validated)) {
+            $refused = $this->refusedEmployee($tenant, $validated['employee_id'], (int) $journey->id);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
+        $validated = $this->validateOnboardingReferences($tenant, $validated);
+        if ($validated instanceof \Illuminate\Http\JsonResponse) {
+            return $validated;
+        }
 
         $changes = $this->diffOnboardingChanges($journey->getOriginal(), $validated, self::AUDIT_LABELS);
 
@@ -677,6 +747,46 @@ class OnboardingJourneyController extends Controller
     /* ------------------------------------------------------------------ *
      * Internals
      * ------------------------------------------------------------------ */
+
+    /**
+     * T-C23 (24 Dec 2026): may this person be linked to a journey? Null when they may; otherwise the refusal, a plain 422.
+     *
+     *   - they must be a live person (not deleted) of the CALLER'S organisation: "That person is not in your organisation.";
+     *   - they must not already have a non-deleted journey of their own, in the shape the from-offer path uses for an offer: the message names it by code and the body by id
+     *     (`journey_id`). `$exceptJourneyId` is the journey being edited, which may keep its own employee.
+     *
+     * Nothing stops two requests arriving at the same instant: there is no unique key behind this (a deleted journey must not block a new one, which a plain unique key could not say
+     * on the oldest host), so it is the same check-then-write the from-offer path makes.
+     *
+     * @param  mixed  $employeeId  what the request sent; null or an empty string means "nobody" and is not looked at
+     * @return \Illuminate\Http\JsonResponse|null
+     */
+    private function refusedEmployee(int $tenant, $employeeId, ?int $exceptJourneyId = null)
+    {
+        if ($employeeId === null || $employeeId === '') {
+            return null;
+        }
+
+        if (!$this->onboardingUserExists($tenant, (int) $employeeId)) {
+            return $this->onboardingError('That person is not in your organisation.', 422);
+        }
+
+        $existing = OnboardingJourney::where('sub_institute_id', $tenant)
+            ->where('employee_id', (int) $employeeId)
+            ->when($exceptJourneyId !== null, fn ($query) => $query->where('id', '!=', $exceptJourneyId))
+            ->orderBy('id')
+            ->first();
+
+        if ($existing) {
+            return $this->onboardingError(
+                'This person already has an onboarding journey (' . $existing->journey_code . ')',
+                422,
+                ['journey_id' => (int) $existing->id]
+            );
+        }
+
+        return null;
+    }
 
     /** Shared by store() and storeFromOffer(): insert + seed the seven stages. */
     /**

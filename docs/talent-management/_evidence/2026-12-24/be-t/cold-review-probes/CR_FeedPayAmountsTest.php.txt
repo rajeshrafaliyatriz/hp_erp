@@ -1,0 +1,44 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * F1 (known): the feed gives a line manager the pay-revision entries of TEAM members with amounts. New here: what does the NAMED manager (Meera, on Lena's review; Lena is outside her team) get?
+ */
+class CR_FeedPayAmountsTest extends TeamScopeWorldTestCase
+{
+    public function test_feed_pay_amounts_for_team_member_and_for_outsider_named_review(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        $changes = json_encode([
+            ['field' => 'current_ctc', 'label' => 'Current CTC', 'old' => 100000, 'new' => 100000],
+            ['field' => 'proposed_ctc', 'label' => 'Proposed CTC', 'old' => 110000, 'new' => 123456],
+            ['field' => 'increment_amount', 'label' => 'Increment', 'old' => 10000, 'new' => 23456],
+        ]);
+        $line = fn (array $over) => $over + ['sub_institute_id' => self::ORG, 'user_id' => $this->hema, 'actor_name' => 'Hema Test', 'created_at' => '2026-12-05 10:00:00', 'updated_at' => '2026-12-05 10:00:00', 'cycle_id' => null];
+
+        // (1) a pay revision of ASHA (Meera's team), logged WITHOUT a review (as many are): reached through the subject table
+        $revAsha = DB::table('s_performance_compensation_revisions')->insertGetId(['sub_institute_id' => self::ORG, 'user_id' => $this->asha, 'status' => 'draft', 'current_ctc' => 100000, 'proposed_ctc' => 123456, 'increment_amount' => 23456, 'increment_pct' => 23, 'created_at' => '2026-12-01', 'updated_at' => '2026-12-01']);
+        DB::table('s_performance_activity_log')->insert($line(['action' => 'updated_compensation', 'description' => 'updated the compensation revision for Asha', 'subject_type' => 'compensation', 'subject_id' => $revAsha, 'subject_name' => 'Asha Test', 'review_id' => null, 'changes' => $changes]));
+
+        // (2) a pay revision of LENA (outside Meera's team), logged WITH the review that names Meera as its manager
+        $revLena = DB::table('s_performance_compensation_revisions')->insertGetId(['sub_institute_id' => self::ORG, 'user_id' => $this->lena, 'status' => 'draft', 'review_id' => $this->reviewOf[$this->lena], 'current_ctc' => 100000, 'proposed_ctc' => 777777, 'increment_amount' => 677777, 'increment_pct' => 677, 'created_at' => '2026-12-01', 'updated_at' => '2026-12-01']);
+        DB::table('s_performance_activity_log')->insert($line(['action' => 'updated_compensation', 'description' => 'updated the compensation revision for Lena', 'subject_type' => 'compensation', 'subject_id' => $revLena, 'subject_name' => 'Lena Test', 'review_id' => $this->reviewOf[$this->lena], 'changes' => str_replace('123456', '777777', $changes)]));
+
+        $audit = $this->api($this->meera, 'GET', '/performance/activity?tab=audit&per_page=100')->json('data');
+        $names = array_column($audit, 'subject_name');
+        fwrite(STDERR, "\n[CR-3] Meera's audit trail subjects: " . json_encode($names) . "\n");
+        $amounts = json_encode($audit);
+        fwrite(STDERR, '[CR-3] team pay amount 123456 in her feed: ' . (str_contains($amounts, '123456') ? 'YES (F1, known)' : 'no') . "\n");
+        fwrite(STDERR, '[CR-3] OUTSIDER pay amount 777777 in her feed (Lena is not in her team): ' . (str_contains($amounts, '777777') ? 'YES' : 'no') . "\n");
+
+        // and her pay LIST still gives her only her own rows
+        $list = $this->api($this->meera, 'GET', '/performance/compensation?per_page=100')->json('data');
+        fwrite(STDERR, '[CR-3] her pay list rows: ' . count($list) . "\n");
+
+        $this->assertStringNotContainsString('777777', $amounts, 'the pay amounts of a person OUTSIDE the team reach the named manager through the review id of the entry');
+    }
+}

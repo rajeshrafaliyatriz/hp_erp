@@ -1,0 +1,8 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-18 11:01
+baseline (no mutation): OK (629 tests, 2857 assertions)
+
+QR-109 CAUGHT               a course that does not exist in this organisation can pass validation
+        by: test_preview_refuses_a_course_that_does_not_exist_in_this_organisation; test_switching_on_refuses_a_course_that_does_not_exist_in_this_organisation
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

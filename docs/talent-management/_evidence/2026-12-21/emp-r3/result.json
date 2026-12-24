@@ -1,0 +1,44 @@
+{
+  "label": "emp-r3",
+  "profile": {
+    "profile": "Employee",
+    "role_key": "employee"
+  },
+  "screens": {},
+  "steps": {
+    "complete-task": {
+      "buttonsBefore": 3,
+      "buttonsAfter": 2,
+      "changed": true,
+      "problems": [
+        "console: In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ProtectedLayout>\n      <GtgAppShell>\n        <div role=\"ap",
+        "console: <%s> cannot contain a nested %s.\nSee this log for the ancestor stack trace. p <div>",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ]
+    },
+    "resign": {
+      "emptyAlerts": [
+        "Choose your last working day.",
+        "Choose a reason for leaving.",
+        ""
+      ],
+      "dayCount": 35,
+      "dialogText": "Submit your resignation?\n\nYour last working day will be 2 Jan 2027 and the reason will be recorded as Relocation. HR will see your resignation in their exit list straight away. You can withdraw it from this page until HR starts the exit process.\n\nCancel\nSubmit resignation",
+      "requests": [
+        "POST http://127.0.0.1:8000/api/me/talent/exit/resign"
+      ],
+      "after": "Home\n>\nTalent Management\n>\nOffboarding\nMy exit\nYour resignation has been submitted.\nSubmitted. HR has your resignation and will confirm the next steps.\nYour exit\nLast working day\n2 Jan 2027\nNotice given on\n21 Dec 2026\nReason\nRelocation\nType\nResignation\nExit interview\nNot done yet\nClearance\nEach department confirms that you have handed back what you hold.\nIT\nWaiting\nHR\nWaiting\nFinance\nWaiting\nAdmin\nWaiting\nChanged your mind?\nWithdraw my resignation\nYou can do this until HR starts the exit process.",
+      "problems": [
+        "console: In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ProtectedLayout>\n      <GtgAppShell>\n        <div role=\"ap",
+        "console: <%s> cannot contain a nested %s.\nSee this log for the ancestor stack trace. p <div>",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ]
+    }
+  }
+}

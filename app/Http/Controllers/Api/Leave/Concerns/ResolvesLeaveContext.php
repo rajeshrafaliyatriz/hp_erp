@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\Leave\Concerns;
 
+use App\Domain\MasterSetup\TenantClock;
+use App\Services\Leave\Policy\LeaveCycle;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Support\SubjectAuthority;
@@ -110,23 +113,36 @@ trait ResolvesLeaveContext
             return $identity;
         }
 
-        $year = $this->normaliseLeaveYear($request->input('syear') ?? $request->input('year'));
+        $tenant = (int) $identity['sub_institute_id'];
+        $year   = $this->normaliseLeaveYear($request->input('syear') ?? $request->input('year'), $tenant);
+
+        // Master Setup, Track 1c. The leave year is April-March for everybody, unless the organisation's leave engine is on: then it starts in the month the leave policy says.
+        $startMonth = LeaveCycle::startMonthFor($tenant);
+        if ($startMonth !== LeaveCycle::DEFAULT_START_MONTH) {
+            $window = LeaveCycle::bounds($startMonth, sprintf('%04d-%02d-01', $year, $startMonth));
+            $from   = $window['start'];
+            $to     = $window['end'];
+        } else {
+            $from = $year . '-04-01';
+            $to   = ($year + 1) . '-03-31';
+        }
 
         return [
             'sub_institute_id' => $identity['sub_institute_id'],
             'user_id'          => $identity['user_id'],
             'year'             => $year,
-            'from'             => $year . '-04-01',
-            'to'               => ($year + 1) . '-03-31',
+            'from'             => $from,
+            'to'               => $to,
         ];
     }
 
     /**
      * The frontend stores syear in several shapes ("2024", "2024-25", "2024-2025").
      * Everything downstream builds date strings from it, so collapse to the
-     * 4 digit opening year of the April-March window.
+     * 4 digit opening year of the leave-year window (April-March, or the month the
+     * leave policy of an organisation with the leave engine on says).
      */
-    protected function normaliseLeaveYear($value): int
+    protected function normaliseLeaveYear($value, ?int $tenant = null): int
     {
         if (is_numeric($value) && (int) $value > 1900 && (int) $value < 2200) {
             return (int) $value;
@@ -134,6 +150,13 @@ trait ResolvesLeaveContext
 
         if (is_string($value) && preg_match('/(\d{4})/', $value, $matches)) {
             return (int) $matches[1];
+        }
+
+        // An organisation with the leave engine on: the leave year that contains today (the organisation's own day), whatever month it starts in.
+        if ($tenant !== null && LeaveEngineSwitch::isOn($tenant)) {
+            $current = LeaveCycle::bounds(LeaveCycle::startMonthFor($tenant), TenantClock::today($tenant));
+
+            return (int) substr($current['start'], 0, 4);
         }
 
         // Before April the current leave year is still the previous calendar year.

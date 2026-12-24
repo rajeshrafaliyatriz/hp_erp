@@ -1,0 +1,28 @@
+{
+  "label": "tpl-r2",
+  "steps": [
+    {
+      "name": "signed in",
+      "info": {
+        "at": "/dashboard"
+      }
+    },
+    {
+      "name": "templates tab",
+      "info": "Home\n>\nTalent Management\n>\nAdministration\nAdministration & Governance\nConfigure workflows, the hiring team and governance for the Talent Management module.\nAudit Logs\n0\nActive workflows\n9\nUser roles\n103\nAudit events, last 30 days\nWorkflows\nTemplates\nHiring team\nIntegrations\nConfiguration\nAudit & Compliance\nOffer letter templates\nThe letters your organisation sends with an offer. A template that is archived stays usable by the offers already using it.\nNew template\nTitle Status Used in Last changed\nStandard Offer Letter\nCreated by Scholar Clone\n Active No offers yet 22 Dec 2026"
+    },
+    {
+      "name": "new template sheet",
+      "info": "New template\nWrite the letter as you would write an email. A detail in curly brackets, like {candidate_name}, is filled in for each person.\nTitle\nLetter text\nBold\nItalic\nHeading\nBullet list\nNumbered list\nDivider\nStart a line with # for a heading, - for a bullet or 1. for a numbered line. Put ** around bold words and _ around italic words. A line with only --- draws a divider.\nInsert a detail\nLoading details…\nPreview of the whole letter\nShown with sample details. Nothing is sent from here.\nStart writing and the whole letter appears here, with sample details.\nCancel\nSave template\nClose"
+    }
+  ],
+  "requests": [
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear \"}"
+  ],
+  "problems": [
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ]
+}

@@ -64,7 +64,8 @@ class NotificationComposer
             return null;
         }
 
-        $payload = $this->payloadFor($event);
+        // The stored payload wins; the facts below only fill what it does not hold (see factsFor()).
+        $payload = $this->payloadFor($event) + $this->factsFor($event, $tenant);
         $terms   = $this->terminology->map($tenant, $locale);
 
         // PASS 1 — terminology, against the template and nothing else.
@@ -90,6 +91,91 @@ class NotificationComposer
     {
         try {
             return (new \App\Domain\Communication\Store\Templates())->override($tenant, $type, $channel, $locale);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** The facts a hire's notice reads: the new person's name and the day they join (closure run, 24 Dec 2026). */
+    public const HIRE_FACTS = ['person_name', 'joining_label'];
+
+    /** The facts a self-review's notice reads: the person the review is about, and (for the moved-on kind) the person who moved it. */
+    public const REVIEW_FACTS = ['person_name', 'moved_by_name'];
+
+    /**
+     * FACTS THE EVENT DOES NOT CARRY, LOOKED UP WHEN THE NOTICE IS COMPOSED (closure run, 24 Dec 2026).
+     *
+     * `employee.hired` is recorded by EmployeeFactory for every person it creates, and its payload holds an e-mail address, a department and an offer id, but neither the person's name nor
+     * the day they join: and a notice that says "a new hire accepted the offer" and not WHO is no notice. The two self-review events are written by the Audit module, whose payload is a
+     * fixed shape (`with`, `changes`) with nothing a template can read at the top. So the words are read here from the records, inside the event's own organisation, the way every
+     * recipient is read at delivery. Nothing that is private to the person reaches a notice: a name, a day, and the name of the person who moved a review on. NEVER an address, a rating
+     * or what anybody wrote.
+     *
+     * @return array<string, string>
+     */
+    private function factsFor(object $event, int $tenant): array
+    {
+        return match ((string) $event->type) {
+            'employee.hired' => $this->hireFacts($event, $tenant),
+            'performance.self_review_sent', 'performance.self_review_passed_on' => $this->reviewFacts($event, $tenant),
+            default => [],
+        };
+    }
+
+    /** @return array{person_name: string, joining_label: string} */
+    private function hireFacts(object $event, int $tenant): array
+    {
+        $row = DB::table('tbluser')
+            ->where('id', (int) ($event->entity_id ?? 0))
+            ->where('sub_institute_id', $tenant)
+            ->first(['first_name', 'last_name', 'user_name', 'joined_date']);
+
+        return [
+            'person_name'   => $this->nameOf($row, 'A new hire'),
+            'joining_label' => $this->dayOf($row->joined_date ?? null) ?? 'a date that is not set yet',
+        ];
+    }
+
+    /** @return array{person_name: string, moved_by_name: string} */
+    private function reviewFacts(object $event, int $tenant): array
+    {
+        $review = DB::table('s_performance_reviews')
+            ->where('id', (int) ($event->entity_id ?? 0))
+            ->where('sub_institute_id', $tenant)
+            ->first(['user_id']);
+
+        return [
+            'person_name'   => $this->nameOf($this->personRow((int) ($review->user_id ?? 0), $tenant), 'Someone'),
+            'moved_by_name' => $this->nameOf($this->personRow((int) ($event->actor_id ?? 0), $tenant), 'Someone'),
+        ];
+    }
+
+    private function personRow(int $userId, int $tenant): ?object
+    {
+        return $userId > 0
+            ? DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $tenant)->first(['first_name', 'last_name', 'user_name'])
+            : null;
+    }
+
+    /** A person's name as the inbox shows it: first and last name, else the user name, else the plain fallback. */
+    private function nameOf(?object $person, string $fallback): string
+    {
+        $name = trim(trim((string) ($person->first_name ?? '')) . ' ' . trim((string) ($person->last_name ?? '')));
+
+        return $name !== '' ? $name : (trim((string) ($person->user_name ?? '')) !== '' ? trim((string) $person->user_name) : $fallback);
+    }
+
+    /** "5 Jan 2027" for a stored date, or null when there is none (or it is not a date). */
+    private function dayOf(mixed $value): ?string
+    {
+        $text = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}/', $text) !== 1) {
+            return null;
+        }
+
+        try {
+            return (new \DateTimeImmutable(substr($text, 0, 10)))->format('j M Y');
         } catch (\Throwable) {
             return null;
         }

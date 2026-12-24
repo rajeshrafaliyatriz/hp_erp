@@ -1,0 +1,6 @@
+result: {"ok":true,"created":true} user 1657 dept 2544 shift_id=NULL
+week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat - | Sun -
+the General shift of 99904: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+assignment: [{"kind":"custom","shift_id":null,"source":"hire","note":"Offer hours 09:00-18:00"}]
+=> an offer for 09:00-18:00 does NOT land on General (its Saturday is 09:00-14:00): the person gets a CUSTOM Mon-Fri 09:00-18:00 week with no shift label. Per the contract wording ("every working weekday has exactly these times"); recorded as a design limitation, not asserted as a defect.
+PASS g: custom week on the usual days, no shift label (documents the behaviour)

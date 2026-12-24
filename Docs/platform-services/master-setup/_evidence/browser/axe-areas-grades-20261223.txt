@@ -1,0 +1,15 @@
+== grades at 1440 px
+  2 rule(s) fail
+    - landmark-banner-is-top-level [moderate] x1: Banner landmark should not be contained in another landmark | .md\:px-6
+    - landmark-main-is-top-level [moderate] x1: Main landmark should not be contained in another landmark | main
+  horizontal overflow: 0 px
+== grades at 1024 px
+  2 rule(s) fail
+    - landmark-banner-is-top-level [moderate] x1: Banner landmark should not be contained in another landmark | .md\:px-6
+    - landmark-main-is-top-level [moderate] x1: Main landmark should not be contained in another landmark | main
+  horizontal overflow: 0 px
+== grades at 390 px
+  2 rule(s) fail
+    - landmark-banner-is-top-level [moderate] x1: Banner landmark should not be contained in another landmark | .md\:px-6
+    - landmark-main-is-top-level [moderate] x1: Main landmark should not be contained in another landmark | main
+  horizontal overflow: 0 px

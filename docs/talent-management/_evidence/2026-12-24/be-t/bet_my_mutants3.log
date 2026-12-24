@@ -1,0 +1,4 @@
+N21 | only the people who keep the record (and the person) write a person's self-review | KILLED | 12 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N22 | an executive and an auditor still READ a review they may not write | KILLED | 12 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N23 | advance is on the tier of the reminder: a department head advances their team's reviews | KILLED | 12 tests, 0 errors, 1 failures | restored byte for byte: yes | 4 s
+N24 | only the people who keep the record move a due date or name a manager | KILLED | 12 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s

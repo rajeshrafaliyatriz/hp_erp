@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Scope;
+use App\Domain\MasterSetup\Version;
 use App\Domain\Reports\ReportModuleRegistry;
 use App\Domain\Reports\ReportQueryExecutionService;
 use App\Domain\Reports\SystemReportSeeds;
 use App\Domain\Reports\TaskManagement\TaskManagementReportModules;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -91,6 +97,41 @@ class OngoingReportFieldsTest extends TestCase
         foreach ($this->report(['columns' => [$this->col('source_label'), $this->col('source_kind')]]) as $row) {
             $this->assertEmpty($this->cell($row, 'source_label'));
             $this->assertSame('action', $this->cell($row, 'source_kind'));
+        }
+    }
+
+    public function test_a_summary_and_a_chart_by_priority_print_the_organisations_word_group_on_the_stored_word_and_are_not_served_from_before_a_rename(): void
+    {
+        // Master Setup, Task priority words (the owner's D34): Urgent is "P1"; the stored word, the grouping and the drill-down filter stay "Urgent"
+        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
+        try {
+            $this->task(['task_type' => 'Urgent']);
+            $this->task(['task_type' => 'Urgent']);
+            $this->task(['task_type' => 'High']);
+            $service = app(ReportQueryExecutionService::class);
+            $summary = fn () => collect($service->execute('summary', self::MODULE, ['group_by' => [['module' => self::MODULE, 'field' => 'task_type']]], $this->T, true)['groups'])->pluck('count', 'label')->sortKeys()->all();
+            $chart = fn () => $service->execute('chart', self::MODULE, ['chart' => ['type' => 'bar', 'group_by' => ['module' => self::MODULE, 'field' => 'task_type'], 'data_fields' => [['module' => self::MODULE, 'field' => 'task_type', 'aggregate' => 'count']]]], $this->T, true);
+
+            app(TaskSla::class)->forget();
+            $this->assertSame(['High' => 1, 'Urgent' => 2], $summary(), 'nothing saved: the standard words');
+            $this->assertEqualsCanonicalizing(['High', 'Urgent'], $chart()['labels']);
+
+            (new PolicyStore())->append($this->T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, (new TaskPrioritySlaArea())->normalise($this->T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['label' => 'P1']]]), '2026-12-01', '2026-12-01', null, $this->admin);
+            app(TaskSla::class)->forget();
+
+            $this->assertSame(['High' => 1, 'P1' => 2], $summary(), 'the same report, asked again right after the rename, says the new word (it is not served from before)');
+            $this->assertEqualsCanonicalizing(['High', 'P1'], $chart()['labels']);
+            $this->assertSame(['Urgent'], DB::table('task')->where('task_type', 'Urgent')->distinct()->pluck('task_type')->all(), 'nothing stored was changed');
+
+            // a filter typed with the word or with the key means the same stored word
+            foreach (['P1', 'Urgent', 'urgent'] as $typed) {
+                $rows = $this->report(['columns' => [$this->col('task_type')], 'advanced_filter' => ['op' => 'AND', 'conditions' => [['module' => self::MODULE, 'field' => 'task_type', 'operator' => 'equals', 'value' => $typed]]]]);
+                $this->assertCount(2, $rows, $typed);
+                $this->assertSame('P1', $this->cell($rows[0], 'task_type'));
+            }
+        } finally {
+            Schema::dropIfExists(PolicyStore::TABLE);
+            app(TaskSla::class)->forget();
         }
     }
 

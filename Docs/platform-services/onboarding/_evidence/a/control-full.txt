@@ -1,0 +1,154 @@
+host: 202.47.117.220 db: hp_erp  (read-only)
+old class: git HEAD 6ef581478:app/Services/Onboarding/NextStepsService.php   new class: working copy App\Services\Onboarding\NextStepsService
+viewers: 45   sentinel orgs found: [99703]
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+t1   u1     p1    administrator      [t1-first,open-enrolment,has-rating,dismissed-something]
+    old: centers   dismissed=3
+    new: centers   dismissed=3
+t1   u2     p3    employee           [t1-first,open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: my_learning   dismissed=0
+t1   u3     p3    employee           [open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: my_learning   dismissed=0
+t3   u6     p7    administrator      [t3-first,open-enrolment,completed-enrolment,lesson-opened,has-rating]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, reporting_line, readiness   dismissed=0
+t3   u7     p9    employee           [t3-first,open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: my_learning   dismissed=0
+t3   u10    p7    administrator      [open-enrolment]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, reporting_line, readiness   dismissed=0
+t6   u28    p16   administrator      [t6-first,completed-enrolment,lesson-opened,dismissed-something]
+    old: centers   dismissed=2
+    new: centers   dismissed=2
+t6   u29    p17   employee           [t6-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t6   u42    p17   employee           [dismissed-something]
+    old: (none)   dismissed=1
+    new: (none)   dismissed=1
+t7   u44    p19   administrator      [t7-first,lesson-opened]
+    old: centers   dismissed=0
+    new: centers   dismissed=0
+t6   u63    p17   employee           [t6-last,dismissed-something]
+    old: (none)   dismissed=1
+    new: (none)   dismissed=1
+t3   u67    p8    hr_manager         [t3-first]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: centers, reporting_line, readiness   dismissed=0
+t3   u123   p8    hr_manager         [t3-last]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: centers, reporting_line, readiness   dismissed=0
+t3   u164   p7    administrator      [t3-last]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, reporting_line, readiness   dismissed=0
+t3   u166   p9    employee           [t3-last]
+    old: my_capability, my_learning   dismissed=0
+    new: my_capability, my_learning   dismissed=0
+t14  u377   p40   administrator      [t14-first]
+    old: standard_roles, centers, readiness   dismissed=0
+    new: standard_roles, centers, readiness   dismissed=0
+t1   u382   p2    hr_manager         [t1-first]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: centers, reporting_line, readiness   dismissed=0
+t1   u383   p3    employee           [t1-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t6   u384   p16   administrator      [t6-last]
+    old: centers, readiness   dismissed=0
+    new: centers, readiness   dismissed=0
+t7   u386   p53   department_head    [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u387   p20   employee           [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u447   p56   auditor            [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u451   p21   hr_manager         [t7-first]
+    old: centers   dismissed=0
+    new: centers   dismissed=0
+t7   u453   p54   hr_executive       [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u454   p57   recruiter          [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u462   p52   reporting_manager  [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u469   p20   employee           [t7-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u475   p53   department_head    [t7-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u476   p55   executive          [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u478   p55   executive          [t7-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u479   p63   administrator      [t15-first]
+    old: org_profile, centers, reporting_line, capability_framework   dismissed=0
+    new: org_profile, centers, reporting_line, capability_framework   dismissed=0
+t15  u564   p63   administrator      [t15-last]
+    old: org_profile, centers, reporting_line, capability_framework   dismissed=0
+    new: org_profile, centers, reporting_line, capability_framework   dismissed=0
+t15  u565   p58   employee           [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u567   p64   executive          [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u572   p64   executive          [t15-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u573   p60   department_head    [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u581   p58   employee           [t15-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t19  u584   p93   administrator      [completed-enrolment]
+    old: org_profile, reporting_line, capability_framework   dismissed=0
+    new: org_profile, reporting_line, capability_framework   dismissed=0
+t19  u585   p88   employee           [completed-enrolment]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t20  u591   p102  administrator      [completed-enrolment]
+    old: org_profile, reporting_line, capability_framework   dismissed=0
+    new: org_profile, reporting_line, capability_framework   dismissed=0
+t21  u598   p111  administrator      [completed-enrolment]
+    old: org_profile, reporting_line, capability_framework   dismissed=0
+    new: org_profile, reporting_line, capability_framework   dismissed=0
+t22  u608   p118  NO-ROLE            [no-role]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t99703 u1362  p559  administrator      [t99703-first]
+    old: org_profile, departments, reporting_line, capability_framework   dismissed=0
+    new: org_profile, departments, reporting_line, capability_framework   dismissed=0
+t99703 u1363  p558  hr_manager         [t99703-first]
+    old: departments, reporting_line, capability_framework   dismissed=0
+    new: departments, reporting_line, capability_framework   dismissed=0
+t99703 u1364  p554  employee           [t99703-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SUMMARY  viewers=45   old total 9.93s   new total 7.74s   (per call: old 221 ms, new 172 ms)
+per role (viewers / identical lists):
+  NO-ROLE                1 /   1 identical
+  administrator         14 /  14 identical
+  auditor                1 /   1 identical
+  department_head        3 /   3 identical
+  employee              14 /  14 identical
+  executive              4 /   4 identical
+  hr_executive           1 /   1 identical
+  hr_manager             5 /   5 identical
+  recruiter              1 /   1 identical
+  reporting_manager      1 /   1 identical
+differences by old key, side and cause (count of viewers):
+UNEXPLAINED or structural differences: 0

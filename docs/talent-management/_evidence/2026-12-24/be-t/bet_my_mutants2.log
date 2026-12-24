@@ -1,0 +1,20 @@
+N01 | feed: no appraisal, pay or bonus entry for a line manager | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N02 | feed: the appraisal entries are kept from a line manager | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N03 | feed: the pay-revision entries are kept from a line manager | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N04 | feed: the bonus entries are kept from a line manager | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N05 | feed: a goal entry that carries a review that names the manager is not in the feed | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N06 | named manager: the sidebar lists this review only | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N07 | named manager: no count of the person's pay revisions | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N08 | named manager: no count of the person's bonuses | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N09 | named manager: no count of the person's goals | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+N10 | named manager: the narrative carries no goal of the person | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N11 | named manager: no competency gap of the person (explain) | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N12 | a note or a file with no person is about the review's person | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N13 | a row that names nobody is reached by those who reach everybody | KILLED | 27 tests, 0 errors, 1 failures | restored byte for byte: yes | 5 s
+N14 | a goal is not attached to a review of another organisation | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N15 | only the people who keep the record name a review's manager or move its due date | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 4 s
+N16 | the team is worked out once for a call | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N17 | the Mobility job list asks who the caller is once for a call | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N18 | only the manager who does NOT reach the person is "only named" | KILLED | focused test: all 10 tests passed; whole Performance folder: 341 tests, 1 errors, 2 failures | restored byte for byte: yes | 78 s
+N19 | cycle detail: the completed count is the team's | KILLED | 10 tests, 0 errors, 1 failures | restored byte for byte: yes | 3 s
+N20 | a line manager's own actions stay in their feed | KILLED | focused test: all 10 tests passed; whole Performance folder: 341 tests, 0 errors, 3 failures | restored byte for byte: yes | 69 s

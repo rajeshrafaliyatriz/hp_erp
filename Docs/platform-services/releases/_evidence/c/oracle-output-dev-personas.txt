@@ -1,0 +1,174 @@
+# Track C oracle: which level-1 modules may a person open? (read-only)
+# connection: mysql | database version: 10.11.9-MariaDB-log
+# run at: 2026-12-23 08:49:47 (clock of this machine)
+#
+# SQL 1 (person):
+#   SELECT u.id, u.user_profile_id, u.sub_institute_id, u.status, u.deleted_at, u.email, p.name AS profile_name, p.role_key, s.SchoolName AS organisation_name, s.deleted_at AS organisation_deleted_at FROM tbluser u LEFT JOIN tbluserprofilemaster p ON p.id = u.user_profile_id LEFT JOIN school_setup s ON s.id = u.sub_institute_id WHERE u.id = ?
+# SQL 2 (platform owner):
+#   SELECT id, user_id, revoked_at FROM platform_owners WHERE user_id = ? ORDER BY id
+# SQL 3 (modules the person may open; bindings: organisation id as text, profile id, organisation id as text):
+#   SELECT m.id AS menu_id, m.menu_name, m.access_link, m.sort_order FROM tblmenumaster_g2g m WHERE m.parent_id = 0 AND m.status = 1 AND m.deleted_at IS NULL AND m.access_link IS NOT NULL AND m.access_link <> '' AND (m.sub_institute_id IS NULL OR m.sub_institute_id = '' OR FIND_IN_SET(?, m.sub_institute_id)) AND EXISTS ( SELECT 1 FROM tblgroupwise_rights_g2g r WHERE r.id = ( SELECT r2.id FROM tblgroupwise_rights_g2g r2 WHERE r2.menu_id = m.id AND r2.profile_id = ? ORDER BY (CAST(r2.sub_institute_id AS CHAR) = ?) DESC, r2.id ASC LIMIT 1) AND r.can_view = 1 AND (r.right_view IS NULL OR r.right_view <> 'deny')) ORDER BY m.sort_order, m.id
+# SQL 4 (why a module is not open; bindings: org, profile, profile, org, profile, org):
+#   SELECT m.id AS menu_id, m.menu_name, m.access_link, m.status, m.sub_institute_id AS menu_org, (m.sub_institute_id IS NULL OR m.sub_institute_id = '' OR FIND_IN_SET(?, m.sub_institute_id)) AS org_visible, (SELECT COUNT(*) FROM tblgroupwise_rights_g2g r WHERE r.menu_id = m.id AND r.profile_id = ?) AS right_rows, (SELECT r2.can_view FROM tblgroupwise_rights_g2g r2 WHERE r2.menu_id = m.id AND r2.profile_id = ? ORDER BY (CAST(r2.sub_institute_id AS CHAR) = ?) DESC, r2.id ASC LIMIT 1) AS can_view, (SELECT r3.right_view FROM tblgroupwise_rights_g2g r3 WHERE r3.menu_id = m.id AND r3.profile_id = ? ORDER BY (CAST(r3.sub_institute_id AS CHAR) = ?) DESC, r3.id ASC LIMIT 1) AS right_view FROM tblmenumaster_g2g m WHERE m.parent_id = 0 AND m.deleted_at IS NULL ORDER BY m.sort_order, m.id
+#
+
+=== user 28 ===
+user id       : 28
+email (masked): sch***@gmail.com
+profile id    : 16 (Admin, role_key 'administrator')
+organisation  : 6 (Scholar Clone)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: YES (sees every release, line and doc)
+level-1 modules this person may open (10):
+  /dashboard                             Main Dashboard                             (menu 300)
+  /module/organizational-management      Organizational Management                  (menu 1)
+  /module/crm                            Sales & Marketing Intelligence             (menu 199)
+  /module/capability-intelligence        Capability Intelligence                    (menu 2)
+  /module/talent-management              Talent Management                          (menu 3)
+  /module/lms                            LMS                                        (menu 4)
+  /module/hrit-solutions                 HRIT Management                            (menu 5)
+  /module/task-management                Task Management                            (menu 204)
+  /module/agentic-ai                     Agentic AI                                 (menu 186)
+  /module/crm/support                    Support                                    (menu 456)
+level-1 modules this person may NOT open:
+  /module/reports                        Reports                                    menu is switched off (status 0)
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=28 : /dashboard,/module/organizational-management,/module/crm,/module/capability-intelligence,/module/talent-management,/module/lms,/module/hrit-solutions,/module/task-management,/module/agentic-ai,/module/crm/support
+
+=== user 451 ===
+user id       : 451
+email (masked): jag***@eduschooldemo.test
+profile id    : 21 (HR, role_key 'hr_manager')
+organisation  : 7 (Muljibhai Mehta International School)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: no
+level-1 modules this person may open (8):
+  /dashboard                             Main Dashboard                             (menu 300)
+  /module/crm                            Sales & Marketing Intelligence             (menu 199)
+  /module/capability-intelligence        Capability Intelligence                    (menu 2)
+  /module/talent-management              Talent Management                          (menu 3)
+  /module/lms                            LMS                                        (menu 4)
+  /module/hrit-solutions                 HRIT Management                            (menu 5)
+  /module/task-management                Task Management                            (menu 204)
+  /module/agentic-ai                     Agentic AI                                 (menu 186)
+level-1 modules this person may NOT open:
+  /module/organizational-management      Organizational Management                  can_view = 0
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/crm/support                    Support                                    menu is restricted to organisation(s) '6'
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=451 : /dashboard,/module/crm,/module/capability-intelligence,/module/talent-management,/module/lms,/module/hrit-solutions,/module/task-management,/module/agentic-ai
+
+=== user 585 ===
+user id       : 585
+email (masked): dem***@g2g-demo.example
+profile id    : 88 (Employee, role_key 'employee')
+organisation  : 19 (G2G Demo Branch 1 (Main))
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: no
+level-1 modules this person may open (1):
+  /dashboard                             Main Dashboard                             (menu 300)
+level-1 modules this person may NOT open:
+  /module/organizational-management      Organizational Management                  no rights row for this profile
+  /module/crm                            Sales & Marketing Intelligence             no rights row for this profile
+  /module/capability-intelligence        Capability Intelligence                    no rights row for this profile
+  /module/talent-management              Talent Management                          no rights row for this profile
+  /module/lms                            LMS                                        no rights row for this profile
+  /module/hrit-solutions                 HRIT Management                            no rights row for this profile
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/task-management                Task Management                            no rights row for this profile
+  /module/agentic-ai                     Agentic AI                                 no rights row for this profile
+  /module/crm/support                    Support                                    menu is restricted to organisation(s) '6'
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=585 : /dashboard
+
+=== user 49 ===
+user id       : 49
+email (masked): kal***@scholarclone.com
+profile id    : 17 (Employee, role_key 'employee')
+organisation  : 6 (Scholar Clone)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: YES (sees every release, line and doc)
+level-1 modules this person may open (9):
+  /dashboard                             Main Dashboard                             (menu 300)
+  /module/organizational-management      Organizational Management                  (menu 1)
+  /module/crm                            Sales & Marketing Intelligence             (menu 199)
+  /module/capability-intelligence        Capability Intelligence                    (menu 2)
+  /module/talent-management              Talent Management                          (menu 3)
+  /module/lms                            LMS                                        (menu 4)
+  /module/hrit-solutions                 HRIT Management                            (menu 5)
+  /module/task-management                Task Management                            (menu 204)
+  /module/agentic-ai                     Agentic AI                                 (menu 186)
+level-1 modules this person may NOT open:
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/crm/support                    Support                                    no rights row for this profile
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=49 : /dashboard,/module/organizational-management,/module/crm,/module/capability-intelligence,/module/talent-management,/module/lms,/module/hrit-solutions,/module/task-management,/module/agentic-ai
+
+=== user 386 ===
+user id       : 386
+email (masked): zee***@eduschooldemo.test
+profile id    : 53 (Department Head, role_key 'department_head')
+organisation  : 7 (Muljibhai Mehta International School)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: no
+level-1 modules this person may open (3):
+  /module/organizational-management      Organizational Management                  (menu 1)
+  /module/capability-intelligence        Capability Intelligence                    (menu 2)
+  /module/talent-management              Talent Management                          (menu 3)
+level-1 modules this person may NOT open:
+  /dashboard                             Main Dashboard                             no rights row for this profile
+  /module/crm                            Sales & Marketing Intelligence             no rights row for this profile
+  /module/lms                            LMS                                        no rights row for this profile
+  /module/hrit-solutions                 HRIT Management                            no rights row for this profile
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/task-management                Task Management                            no rights row for this profile
+  /module/agentic-ai                     Agentic AI                                 no rights row for this profile
+  /module/crm/support                    Support                                    menu is restricted to organisation(s) '6'
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=386 : /module/organizational-management,/module/capability-intelligence,/module/talent-management
+
+=== user 565 ===
+user id       : 565
+email (masked): ank***@naemd.edu.in
+profile id    : 58 (Employee, role_key 'employee')
+organisation  : 15 (Future Varsity)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: no
+level-1 modules this person may open (1):
+  /dashboard                             Main Dashboard                             (menu 300)
+level-1 modules this person may NOT open:
+  /module/organizational-management      Organizational Management                  no rights row for this profile
+  /module/crm                            Sales & Marketing Intelligence             no rights row for this profile
+  /module/capability-intelligence        Capability Intelligence                    no rights row for this profile
+  /module/talent-management              Talent Management                          no rights row for this profile
+  /module/lms                            LMS                                        no rights row for this profile
+  /module/hrit-solutions                 HRIT Management                            no rights row for this profile
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/task-management                Task Management                            no rights row for this profile
+  /module/agentic-ai                     Agentic AI                                 no rights row for this profile
+  /module/crm/support                    Support                                    menu is restricted to organisation(s) '6'
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=565 : /dashboard
+
+=== user 387 ===
+user id       : 387
+email (masked): yog***@eduschooldemo.test
+profile id    : 20 (Employee, role_key 'employee')
+organisation  : 7 (Muljibhai Mehta International School)
+status        : 1 (1 = active); deleted_at: NULL
+platform owner: no
+level-1 modules this person may open (7):
+  /dashboard                             Main Dashboard                             (menu 300)
+  /module/capability-intelligence        Capability Intelligence                    (menu 2)
+  /module/talent-management              Talent Management                          (menu 3)
+  /module/lms                            LMS                                        (menu 4)
+  /module/hrit-solutions                 HRIT Management                            (menu 5)
+  /module/task-management                Task Management                            (menu 204)
+  /module/agentic-ai                     Agentic AI                                 (menu 186)
+level-1 modules this person may NOT open:
+  /module/organizational-management      Organizational Management                  can_view = 0
+  /module/crm                            Sales & Marketing Intelligence             no rights row for this profile
+  /module/reports                        Reports                                    menu is switched off (status 0)
+  /module/crm/support                    Support                                    menu is restricted to organisation(s) '6'
+cross-check with App\Support\MenuRight::allowed(): AGREES
+LINKS user=387 : /dashboard,/module/capability-intelligence,/module/talent-management,/module/lms,/module/hrit-solutions,/module/task-management,/module/agentic-ai

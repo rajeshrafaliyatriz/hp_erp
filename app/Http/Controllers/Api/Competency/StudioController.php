@@ -53,6 +53,13 @@ class StudioController extends Controller
     private const UNMAPPED_MODES = ['zero', 'exclude'];
     private const APPLY_TARGETS = ['assessments', 'gap_analysis', 'role_readiness', 'development_plans'];
 
+    /**
+     * What the API says to an attempt to add a level to the organisation's scale, or to remove one of its five. The scale is FIXED at 1 to 5 (the owner's answer D18, 22 Dec 2026):
+     * every rating and every requirement runs from 1 to 5 and a level is a number, so the organisation names the levels and never adds or removes one. The Levels screen has only
+     * ever offered rewording; this keeps the API as strict as the screen.
+     */
+    private const SCALE_IS_FIXED = 'The scale is fixed at 1 to 5. A level can be reworded, not added or removed.';
+
     /* ----------------------------------------------------------------- *
      * Weighting Configuration (scoring rules behind the category weights)
      * ----------------------------------------------------------------- */
@@ -845,12 +852,14 @@ class StudioController extends Controller
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at');
 
+        // `id` after the level: when a level has more than one row the screens take the FIRST (lowest id), and ProficiencyWords (the words every other screen and sentence use) takes the same one
         $levels = (clone $levelQuery)->whereNull('skill_id')
             ->orderByRaw('CAST(proficiency_type AS UNSIGNED)')
+            ->orderBy('id')
             ->get();
 
         if ($levels->isEmpty()) {
-            $levels = $levelQuery->orderByRaw('CAST(proficiency_type AS UNSIGNED)')->get();
+            $levels = $levelQuery->orderByRaw('CAST(proficiency_type AS UNSIGNED)')->orderBy('id')->get();
         }
 
         $scale = $levels->map(fn ($row) => [
@@ -891,58 +900,18 @@ class StudioController extends Controller
         ]);
     }
 
-    /** Add a level to the tenant-global proficiency scale. */
+    /**
+     * Add a level to the tenant-global proficiency scale: refused. This route only ever made a level of the organisation's own scale (no skill), and that scale is fixed at five levels,
+     * so there is nothing it may add (a sixth would be a level nothing can rate or require). A level is reworded with `updateLevel`.
+     */
     public function storeLevel(Request $request)
     {
         $context = $this->competencyContext($request);
         if (!is_array($context)) {
             return $context;
         }
-        $sid = $context['sub_institute_id'];
 
-        $validator = Validator::make($request->all(), [
-            'name'        => 'required|string|max:191',
-            'description' => 'nullable|string',
-            'level'       => 'nullable|integer|min:1|max:20',
-        ]);
-        if ($validator->fails()) {
-            return response()->json(['status' => 0, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
-        }
-
-        $next = $request->input('level');
-        if (!$next) {
-            $max = DB::table('s_proficiency_levels')
-                ->where('sub_institute_id', $sid)
-                ->whereNull('skill_id')
-                ->whereNull('deleted_at')
-                ->max(DB::raw('CAST(proficiency_type AS UNSIGNED)'));
-            $next = (int) $max + 1;
-        }
-
-        $id = DB::table('s_proficiency_levels')->insertGetId([
-            'skill_id'          => null,
-            'proficiency_level' => 'Level ' . $next,
-            'proficiency_type'  => (string) $next,
-            'type_description'  => $request->input('name'),
-            'description'       => $request->input('description'),
-            'sub_institute_id'  => $sid,
-            'created_by'        => $context['user_id'],
-            'updated_by'        => $context['user_id'],
-            'created_at'        => now(),
-            'updated_at'        => now(),
-        ]);
-
-        $this->logCompetencyActivity(
-            $sid,
-            $context['user_id'],
-            'created_proficiency_level',
-            'Added proficiency level ' . $next . ' "' . $request->input('name') . '"',
-            'proficiency_level',
-            $id,
-            $request->input('name')
-        );
-
-        return response()->json(['status' => 1, 'message' => 'Level added successfully', 'data' => ['id' => $id]], 201);
+        return response()->json(['status' => 0, 'message' => self::SCALE_IS_FIXED], 422);
     }
 
     /** Edit a proficiency level's name / description / label. */
@@ -1000,7 +969,10 @@ class StudioController extends Controller
         return response()->json(['status' => 1, 'message' => 'Level updated successfully']);
     }
 
-    /** Soft-delete a proficiency level. */
+    /**
+     * Soft-delete a proficiency level. A level of the organisation's own scale (no skill) is never removed: the scale is fixed at five levels (see SCALE_IS_FIXED), and the hidden sixth
+     * is kept in the data on purpose. A row that belongs to a skill is not a level of the scale and is removed as before.
+     */
     public function deleteLevel(Request $request, $id)
     {
         $context = $this->competencyContext($request);
@@ -1013,6 +985,9 @@ class StudioController extends Controller
             ->where('id', $id)->where('sub_institute_id', $sid)->whereNull('deleted_at')->first();
         if (!$existing) {
             return response()->json(['status' => 0, 'message' => 'Level not found'], 404);
+        }
+        if ($existing->skill_id === null) {
+            return response()->json(['status' => 0, 'message' => self::SCALE_IS_FIXED], 422);
         }
 
         DB::table('s_proficiency_levels')->where('id', $id)->update([

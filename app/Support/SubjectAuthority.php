@@ -120,6 +120,15 @@ final class SubjectAuthority
      * nothing-at-all that was enforced before. It narrows to real team scope the
      * day the owner decides reporting lines are reliable enough to enforce, with
      * no call-site changes.
+     *
+     * UPDATE 23 Dec 2026: the owner decided ("team nu"): a reporting manager or a
+     * department head reaches only the people of their own team. The tier itself is
+     * unchanged, and the "no call-site changes" above turned out to be wrong: a tier
+     * is a list of ROLES and cannot say whose records, so every place that acts on
+     * ONE PERSON now also asks App\Support\Performance\PerformanceTeam (the
+     * Performance centre and the people lists of Internal Mobility do). Still
+     * tenant-wide by this tier, until their own slices: Competency, Documents, the
+     * Audit viewer and Task Management.
      */
     public const PEOPLE_MANAGERS = [
         // SPREAD, not restated: the tier cannot fall out of step with the one

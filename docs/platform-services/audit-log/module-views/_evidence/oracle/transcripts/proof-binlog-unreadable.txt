@@ -1,0 +1,12 @@
+!! PF-2 binlog unreadable: ORACLE-ERROR (binlog): mysqlbinlog was not found at C:/nonexistent/mysqlbinlog.exe (set AU_MYSQLBINLOG)
+
+ORACLE  spec=proof-binlog-down  run=5b0bca  server_id_tag=2099701000  binlog=ROW/FULL
+action                      http verdict      ok  business tables changed (engine)                        audit rows (module / type / quality)  |  timing
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+PF-2 binlog unreadable      403  ORACLE-ERROR GAP -                                                       -  |  
+
+REASONS
+  PF-2 binlog unreadable => ORACLE-ERROR: the oracle could not read the binary log: mysqlbinlog was not found at C:/nonexistent/mysqlbinlog.exe (set AU_MYSQLBINLOG)
+
+SUMMARY {"ORACLE-ERROR":1}  actions=1  gaps(verdict not the expected one)=0  oracle_errors=1
+results file: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/6acb1800-e766-4a7f-a9d8-40a0f608710d/scratchpad/O_final_binlog_down.json

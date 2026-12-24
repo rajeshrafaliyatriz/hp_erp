@@ -1,0 +1,54 @@
+{
+    "6": {
+        "called_as_user_id": 28,
+        "http": 200,
+        "role_count": 3,
+        "roles": [
+            {
+                "id": 16,
+                "name": "Admin",
+                "user_count": 2,
+                "granted_screens": 182
+            },
+            {
+                "id": 17,
+                "name": "Employee",
+                "user_count": 9,
+                "granted_screens": 93
+            },
+            {
+                "id": 18,
+                "name": "HR",
+                "user_count": 0,
+                "granted_screens": 115
+            }
+        ],
+        "message": null
+    },
+    "7": {
+        "called_as_user_id": 44,
+        "http": 200,
+        "role_count": 3,
+        "roles": [
+            {
+                "id": 19,
+                "name": "Admin",
+                "user_count": 1,
+                "granted_screens": 158
+            },
+            {
+                "id": 20,
+                "name": "Employee",
+                "user_count": 72,
+                "granted_screens": 82
+            },
+            {
+                "id": 21,
+                "name": "HR",
+                "user_count": 1,
+                "granted_screens": 111
+            }
+        ],
+        "message": null
+    }
+}

@@ -1,0 +1,103 @@
+service class App\Services\Talent\OfferAcceptanceService; employee factory class App\Services\HRMS\EmployeeFactory (not a mock: yes); mailer log; queue sync; today 2026-12-22
+PASS real EmployeeFactory, no test double
+
+=== (a) offer hours 06:00-14:00
+offer #187 punchintime='06:00:00' punchouttime='14:00:00' start_date=2027-01-05
+PASS a accept ok, created, status 200  [{"ok":true,"created":true,"message":"Offer accepted. The candidate is now an employee.","invite_delivered":"link"}]
+PASS a invite NOT emailed (delivered != email)  [delivered=link]
+tbluser 1651: dept=2543 shift_id=27 joined=2027-01-05 status=1
+  21 columns raw: {"monday":1,"tuesday":1,"wednesday":1,"thursday":1,"friday":1,"saturday":0,"sunday":0,"monday_in_date":"06:00:00","monday_out_date":"14:00:00","tuesday_in_date":"06:00:00","tuesday_out_date":"14:00:00","wednesday_in_date":"06:00:00","wednesday_out_date":"14:00:00","thursday_in_date":"06:00:00","thursday_out_date":"14:00:00","friday_in_date":"06:00:00","friday_out_date":"14:00:00","saturday_in_date":null,"saturday_out_date":null,"sunday_in_date":null,"sunday_out_date":null}
+  week as read: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -
+PASS a tbluser week equals the brief  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -]
+PASS a non-working days are flag 0/NULL with no times
+PASS a shift_id is 27  [got 27]
+PASS a tbluser belongs to 99904 and is active
+  assignments: [{"kind":"shift","shift_id":27,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Offer hours 06:00-14:00","week":"Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -"}]
+  provenance:  [["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642]]
+  employee.hired: [{"type":"employee.hired","entity_type":"employee","actor_id":1642,"payload":{"email":"ss_99904_hire_a@example.test","department_id":2543,"jobrole_id":null,"offer_id":187,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}}]
+PASS a exactly one employee.hired event, payload offer_id=187  [{"email":"ss_99904_hire_a@example.test","department_id":2543,"jobrole_id":null,"offer_id":187,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}]
+PASS a provenance weekdays ["friday","monday","thursday","tuesday","wednesday"] all source=hire  [[["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642]]]
+PASS a ONE assignment row: kind shift, valid_from today, open (valid_to NULL), source hire, set_by admin (joined in the future => no baseline row)  [[{"kind":"shift","shift_id":27,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Offer hours 06:00-14:00","week":"Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -"}]]
+PASS a acceptance row = accepted -> employee 1651; application status Hired  [decision=accepted app=Hired]
+PASS a exactly one new person (tbluser +1)  [{"before":7,"after":8}]
+
+=== (b) offer hours 10:00-19:00, matches no shift
+offer #188 punchintime='10:00:00' punchouttime='19:00:00' start_date=2026-12-01
+PASS b accept ok, created, status 200  [{"ok":true,"created":true,"message":"Offer accepted. The candidate is now an employee.","invite_delivered":"link"}]
+PASS b invite NOT emailed (delivered != email)  [delivered=link]
+tbluser 1652: dept=2543 shift_id=NULL joined=2026-12-01 status=1
+  21 columns raw: {"monday":1,"tuesday":1,"wednesday":1,"thursday":1,"friday":1,"saturday":0,"sunday":0,"monday_in_date":"10:00:00","monday_out_date":"19:00:00","tuesday_in_date":"10:00:00","tuesday_out_date":"19:00:00","wednesday_in_date":"10:00:00","wednesday_out_date":"19:00:00","thursday_in_date":"10:00:00","thursday_out_date":"19:00:00","friday_in_date":"10:00:00","friday_out_date":"19:00:00","saturday_in_date":null,"saturday_out_date":null,"sunday_in_date":null,"sunday_out_date":null}
+  week as read: Mon 10:00-19:00 | Tue 10:00-19:00 | Wed 10:00-19:00 | Thu 10:00-19:00 | Fri 10:00-19:00 | Sat - | Sun -
+PASS b tbluser week equals the brief  [Mon 10:00-19:00 | Tue 10:00-19:00 | Wed 10:00-19:00 | Thu 10:00-19:00 | Fri 10:00-19:00 | Sat - | Sun -]
+PASS b non-working days are flag 0/NULL with no times
+PASS b shift_id is NULL  [got NULL]
+PASS b tbluser belongs to 99904 and is active
+  assignments: [{"kind":"baseline","shift_id":null,"valid_from":"2026-12-01","valid_to":"2026-12-21","source":"baseline","set_by":null,"note":null,"week":"Mon - | Tue - | Wed - | Thu - | Fri - | Sat - | Sun -"},{"kind":"custom","shift_id":null,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Offer hours 10:00-19:00","week":"Mon 10:00-19:00 | Tue 10:00-19:00 | Wed 10:00-19:00 | Thu 10:00-19:00 | Fri 10:00-19:00 | Sat - | Sun -"}]
+  provenance:  [["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642]]
+  employee.hired: [{"type":"employee.hired","entity_type":"employee","actor_id":1642,"payload":{"email":"ss_99904_hire_b@example.test","department_id":2543,"jobrole_id":null,"offer_id":188,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}}]
+PASS b exactly one employee.hired event, payload offer_id=188  [{"email":"ss_99904_hire_b@example.test","department_id":2543,"jobrole_id":null,"offer_id":188,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}]
+PASS b provenance weekdays ["friday","monday","thursday","tuesday","wednesday"] all source=hire  [[["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642]]]
+PASS b TWO assignment rows: baseline (all off, joined 2026-12-01 .. yesterday) then the custom week from today  [[{"kind":"baseline","shift_id":null,"valid_from":"2026-12-01","valid_to":"2026-12-21","source":"baseline","set_by":null,"note":null,"week":"Mon - | Tue - | Wed - | Thu - | Fri - | Sat - | Sun -"},{"kind":"custom","shift_id":null,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Offer hours 10:00-19:00","week":"Mon 10:00-19:00 | Tue 10:00-19:00 | Wed 10:00-19:00 | Thu 10:00-19:00 | Fri 10:00-19:00 | Sat - | Sun -"}]]
+PASS b acceptance row = accepted -> employee 1652; application status Hired  [decision=accepted app=Hired]
+PASS b exactly one new person (tbluser +1)  [{"before":8,"after":9}]
+
+=== (c) no offer hours, department D1 (default General)
+offer #189 punchintime=NULL punchouttime=NULL start_date=2027-01-05
+PASS c accept ok, created, status 200  [{"ok":true,"created":true,"message":"Offer accepted. The candidate is now an employee.","invite_delivered":"link"}]
+PASS c invite NOT emailed (delivered != email)  [delivered=link]
+tbluser 1653: dept=2543 shift_id=28 joined=2027-01-05 status=1
+  21 columns raw: {"monday":1,"tuesday":1,"wednesday":1,"thursday":1,"friday":1,"saturday":1,"sunday":0,"monday_in_date":"09:00:00","monday_out_date":"18:00:00","tuesday_in_date":"09:00:00","tuesday_out_date":"18:00:00","wednesday_in_date":"09:00:00","wednesday_out_date":"18:00:00","thursday_in_date":"09:00:00","thursday_out_date":"18:00:00","friday_in_date":"09:00:00","friday_out_date":"18:00:00","saturday_in_date":"09:00:00","saturday_out_date":"14:00:00","sunday_in_date":null,"sunday_out_date":null}
+  week as read: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+PASS c tbluser week equals the brief  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+PASS c non-working days are flag 0/NULL with no times
+PASS c shift_id is 28  [got 28]
+PASS c tbluser belongs to 99904 and is active
+  assignments: [{"kind":"shift","shift_id":28,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Department default shift","week":"Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -"}]
+  provenance:  [["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642],["saturday","hire",1642]]
+  employee.hired: [{"type":"employee.hired","entity_type":"employee","actor_id":1642,"payload":{"email":"ss_99904_hire_c@example.test","department_id":2543,"jobrole_id":null,"offer_id":189,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}}]
+PASS c exactly one employee.hired event, payload offer_id=189  [{"email":"ss_99904_hire_c@example.test","department_id":2543,"jobrole_id":null,"offer_id":189,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}]
+PASS c provenance weekdays ["friday","monday","saturday","thursday","tuesday","wednesday"] all source=hire  [[["monday","hire",1642],["tuesday","hire",1642],["wednesday","hire",1642],["thursday","hire",1642],["friday","hire",1642],["saturday","hire",1642]]]
+PASS c ONE assignment row: kind shift, valid_from today, open (valid_to NULL), source hire, set_by admin (joined in the future => no baseline row)  [[{"kind":"shift","shift_id":28,"valid_from":"2026-12-22","valid_to":null,"source":"hire","set_by":1642,"note":"Department default shift","week":"Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -"}]]
+PASS c acceptance row = accepted -> employee 1653; application status Hired  [decision=accepted app=Hired]
+PASS c exactly one new person (tbluser +1)  [{"before":9,"after":10}]
+
+=== (d) no offer hours, department D2 (no default)
+offer #190 punchintime=NULL punchouttime=NULL start_date=2027-01-05
+PASS d accept ok, created, status 200  [{"ok":true,"created":true,"message":"Offer accepted. The candidate is now an employee.","invite_delivered":"link"}]
+PASS d invite NOT emailed (delivered != email)  [delivered=link]
+tbluser 1654: dept=2544 shift_id=NULL joined=2027-01-05 status=1
+  21 columns raw: {"monday":0,"tuesday":0,"wednesday":0,"thursday":0,"friday":0,"saturday":0,"sunday":0,"monday_in_date":null,"monday_out_date":null,"tuesday_in_date":null,"tuesday_out_date":null,"wednesday_in_date":null,"wednesday_out_date":null,"thursday_in_date":null,"thursday_out_date":null,"friday_in_date":null,"friday_out_date":null,"saturday_in_date":null,"saturday_out_date":null,"sunday_in_date":null,"sunday_out_date":null}
+  week as read: Mon - | Tue - | Wed - | Thu - | Fri - | Sat - | Sun -
+PASS d tbluser week equals the brief  [Mon - | Tue - | Wed - | Thu - | Fri - | Sat - | Sun -]
+PASS d non-working days are flag 0/NULL with no times
+PASS d shift_id is NULL  [got NULL]
+PASS d tbluser belongs to 99904 and is active
+  assignments: []
+  provenance:  []
+  employee.hired: [{"type":"employee.hired","entity_type":"employee","actor_id":1642,"payload":{"email":"ss_99904_hire_d@example.test","department_id":2544,"jobrole_id":null,"offer_id":190,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}}]
+PASS d exactly one employee.hired event, payload offer_id=190  [{"email":"ss_99904_hire_d@example.test","department_id":2544,"jobrole_id":null,"offer_id":190,"source":"offer_acceptance","via":"hr","jobrole_resolved":false,"location_resolved":false}]
+PASS d provenance weekdays [] all source=hire  [[]]
+PASS d no assignment row, no provenance (stays unset)
+PASS d acceptance row = accepted -> employee 1654; application status Hired  [decision=accepted app=Hired]
+PASS d exactly one new person (tbluser +1)  [{"before":10,"after":11}]
+
+=== (e) existing employee with the same email is adopted (offer hours 06:00-14:00 offered, which must NOT be applied)
+result: {"ok":true,"created":false,"employee_id":1648,"message":"Offer accepted. An employee already existed for this address and was linked."}
+PASS e adopted: ok, created=false, employee_id is the existing person
+PASS e all tbluser columns of the adopted person unchanged (incl. the 21 roster columns and shift_id)  [week Mon 10:00-19:00 | Tue 10:00-19:00 | Wed 10:00-19:00 | Thu 10:00-19:00 | Fri 10:00-19:00 | Sat - | Sun -]
+PASS e no new person, no assignment row, no provenance row, no employee.hired event, no invite token  [{"before":{"tbluser":11,"assignments":4,"provenance":16,"hired_events":4,"acceptances":4,"mobility":4,"reset_tokens":4},"after":{"tbluser":11,"assignments":4,"provenance":16,"hired_events":4,"acceptances":5,"mobility":4,"reset_tokens":4}}]
+PASS e acceptance row recorded and linked to the adopted person
+
+=== (f) re-accepting the already accepted offer of (a) creates nothing
+result: {"ok":true,"created":false,"employee_id":1651,"message":"This offer was already accepted."}
+PASS f ok, created=false, same employee id, message "already accepted"
+PASS f every counter unchanged (people, assignments, provenance, hired events, acceptances, mobility, invite tokens)  [{"before":{"tbluser":11,"assignments":4,"provenance":16,"hired_events":4,"acceptances":5,"mobility":4,"reset_tokens":4},"after":{"tbluser":11,"assignments":4,"provenance":16,"hired_events":4,"acceptances":5,"mobility":4,"reset_tokens":4}}]
+PASS f the hired person row and rows unchanged
+
+=== payroll-read column saturday_in_date (whatever the writer wrote)
+hire a (user 1651): saturday=0 saturday_in_date=NULL saturday_out_date=NULL monday_in_date='06:00:00'
+hire b (user 1652): saturday=0 saturday_in_date=NULL saturday_out_date=NULL monday_in_date='10:00:00'
+hire c (user 1653): saturday=1 saturday_in_date='09:00:00' saturday_out_date='14:00:00' monday_in_date='09:00:00'
+hire d (user 1654): saturday=0 saturday_in_date=NULL saturday_out_date=NULL monday_in_date=NULL
+
+T2 hire cases: pass 52 fail 0; hired ids {"a":1651,"b":1652,"c":1653,"d":1654}

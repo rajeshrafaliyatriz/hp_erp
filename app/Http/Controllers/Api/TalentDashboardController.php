@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Models\talent\OffboardingCase;
+use App\Services\Talent\HiringStages;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,18 +33,6 @@ use Illuminate\Support\Facades\DB;
 class TalentDashboardController extends Controller
 {
     use ResolvesTalentContext;
-
-    /*
-     * Application statuses grouped into the funnel stages the card shows.
-     *
-     * These are the exact values talent_jobapplicationcontroller validates
-     * against (Pending Review, Under Review, Shortlisted, Interview Scheduled,
-     * Rejected, Hired). 'Completed' is deliberately absent: it is an
-     * interview-schedule status, never an application one, so including it
-     * would match nothing.
-     */
-    private const SCREENING_STATUSES = ['Pending Review', 'Under Review', 'Shortlisted'];
-    private const INTERVIEW_STATUSES = ['Interview Scheduled'];
 
     /**
      * The active filter window.
@@ -95,9 +84,12 @@ class TalentDashboardController extends Controller
             ->where('priority_level', 'High')
             ->count();
 
+        // a candidate is an application that was not deleted, under a requisition that was not deleted (a requisition's delete takes its applications with it)
         $applications = fn () => DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
             ->when($location, fn ($q) => $q->where('jp.location', $location));
 
@@ -188,9 +180,31 @@ class TalentDashboardController extends Controller
                                      + $promotions()->whereIn('status', $activeMove)->count(),
             'mobility_applications' => $mobilityApplications()->count(),
 
-            'offboarding'           => $offboarding()->whereIn('status', OffboardingCase::ACTIVE_STATUSES)->count(),
+            // open in either spelling: the HR centre's own words ('Notice Period' ...) and the model's / an Employee's resignation ('initiated' ...)
+            'offboarding'           => OffboardingCase::whereOpen($offboarding())->count(),
             'clearances_pending'    => $this->pendingClearances($sid),
         ];
+    }
+
+    /**
+     * Offers of a requisition that is still there. An offer keeps its row when its requisition is deleted (`talent_offers` has no deleted_at), and the application it was made to is
+     * deleted with it, so an offer is hidden when its application is deleted or its requisition is.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $offers  a query on talent_offers, known by `$alias`
+     */
+    private function offersOfLiveRequisitions($offers, string $alias)
+    {
+        return $offers
+            ->whereNotExists(function ($query) use ($alias) {
+                $query->select(DB::raw(1))->from('talent_job_applications as deleted_application')
+                    ->whereColumn('deleted_application.id', $alias . '.application_id')
+                    ->whereNotNull('deleted_application.deleted_at');
+            })
+            ->whereNotExists(function ($query) use ($alias) {
+                $query->select(DB::raw(1))->from('talent_job_postings as deleted_posting')
+                    ->whereColumn('deleted_posting.id', $alias . '.job_id')
+                    ->whereNotNull('deleted_posting.deleted_at');
+            });
     }
 
     /* --- Hiring pipeline ---------------------------------------------------- */
@@ -202,11 +216,22 @@ class TalentDashboardController extends Controller
      * Requisition counts postings, the middle stages count applications by
      * status, Offer counts talent_offers rows, and Hired counts applications
      * that reached the Hired status.
+     *
+     * THE WORDS ARE THE ORGANISATION'S (Master Setup > Hiring stages). The
+     * keys stay `screening`, `interview`, `offer` and `hired`; each label is the
+     * word the organisation gives the stage it counts (Screened, Interview,
+     * Offer, Hired until it says otherwise). The statuses come from the same map
+     * the board and the reports use, and the counts are as they were: the
+     * Screening step is the applications that are Applied or Screened, and the
+     * Hired step still counts `Hired` only.
      */
     private function pipeline(Request $request, int $sid): array
     {
         $departmentId = $this->activeTalentFilter($request->input('department_id'));
         $location = $this->activeTalentFilter($request->input('location'));
+        $words = app(HiringStages::class)->labels($sid);
+        $screening = array_merge(HiringStages::statusesOf('applied'), HiringStages::statusesOf('screened'));
+        $interview = HiringStages::statusesOf('interview');
 
         $requisitions = DB::table('talent_job_postings')
             ->where('sub_institute_id', $sid)
@@ -219,10 +244,12 @@ class TalentDashboardController extends Controller
         $applications = fn () => DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
             ->when($location, fn ($q) => $q->where('jp.location', $location));
 
-        $offers = fn () => DB::table('talent_offers as o')
+        $offers = fn () => $this->offersOfLiveRequisitions(DB::table('talent_offers as o'), 'o')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'o.job_id')
             ->where('o.sub_institute_id', $sid)
             ->when($departmentId, fn ($q) => $q->where('jp.department_id', $departmentId))
@@ -243,13 +270,21 @@ class TalentDashboardController extends Controller
          * has been extended, rather than 0%, which would read as "every offer
          * was refused".
          */
-        $extendedOffers = $offers()->whereIn('o.status', ['sent', 'rejected', 'expired'])->count();
+        // An offer was ACCEPTED when talent_offer_acceptances says so (the application's Hired label is not proof: on 21 Dec 2026, 30 of 32 Hired applications in tenants
+        // 3 and 6 had no accepted offer behind them). An accepted offer on a tenant whose mail is gated is still 'draft', so it counts as extended too.
+        $acceptedAnswer = fn ($q) => $q->select(DB::raw(1))->from('talent_offer_acceptances as x')
+            ->whereColumn('x.offer_id', 'o.id')
+            ->where('x.sub_institute_id', $sid)
+            ->where('x.decision', 'accepted')
+            ->whereNull('x.deleted_at');
 
-        $acceptedOffers = $offers()
-            ->join('talent_job_applications as a', 'a.id', '=', 'o.application_id')
-            ->whereIn('o.status', ['sent', 'rejected', 'expired'])
-            ->where('a.status', 'Hired')
+        $extendedOffers = $offers()
+            ->where(function ($q) use ($acceptedAnswer) {
+                $q->whereIn('o.status', ['sent', 'rejected', 'expired'])->orWhereExists($acceptedAnswer);
+            })
             ->count();
+
+        $acceptedOffers = $offers()->whereExists($acceptedAnswer)->count();
 
         $acceptanceRate = $extendedOffers > 0
             ? round(($acceptedOffers / $extendedOffers) * 100, 1)
@@ -271,11 +306,11 @@ class TalentDashboardController extends Controller
 
         return [
             'stages' => [
-                ['key' => 'requisition', 'label' => 'Requisition', 'value' => $requisitions],
-                ['key' => 'screening',   'label' => 'Screening',   'value' => $applications()->whereIn('a.status', self::SCREENING_STATUSES)->count()],
-                ['key' => 'interview',   'label' => 'Interview',   'value' => $applications()->whereIn('a.status', self::INTERVIEW_STATUSES)->count()],
-                ['key' => 'offer',       'label' => 'Offer',       'value' => $totalOffers],
-                ['key' => 'hired',       'label' => 'Hired',       'value' => $hired],
+                ['key' => 'requisition', 'label' => 'Requisition',       'value' => $requisitions],
+                ['key' => 'screening',   'label' => $words['screened'],  'value' => $applications()->whereIn('a.status', $screening)->count()],
+                ['key' => 'interview',   'label' => $words['interview'], 'value' => $applications()->whereIn('a.status', $interview)->count()],
+                ['key' => 'offer',       'label' => $words['offer'],     'value' => $totalOffers],
+                ['key' => 'hired',       'label' => $words['hired'],     'value' => $hired],
             ],
             'avg_time_to_hire_days'   => $avgTimeToHire !== null ? (int) round((float) $avgTimeToHire) : null,
             'offer_acceptance_rate'   => $acceptanceRate,
@@ -390,6 +425,7 @@ class TalentDashboardController extends Controller
          */
         $interviewFeedback = DB::table('talent_interview_schedules as i')
             ->where('i.sub_institute_id', $sid)
+            ->whereNull('i.deleted_at')
             ->whereDate('i.interview_date', '<=', $today)
             ->whereNotIn('i.status', ['Rejected'])
             ->whereNotExists(function ($query) {
@@ -400,10 +436,18 @@ class TalentDashboardController extends Controller
             })
             ->count();
 
-        // 'sent' is the only pre-terminal offer state: extended, not yet answered.
-        $offerApprovals = DB::table('talent_offers')
-            ->where('sub_institute_id', $sid)
-            ->where('status', 'sent')
+        // Extended and not yet ANSWERED: 'sent', and no accepted/declined row in talent_offer_acceptances (accepting never changes talent_offers.status, so
+        // counting every 'sent' offer kept accepted ones in this number forever).
+        $offerApprovals = DB::table('talent_offers as o')
+            ->where('o.sub_institute_id', $sid)
+            ->where('o.status', 'sent')
+            ->whereNotExists(function ($q) use ($sid) {
+                $q->select(DB::raw(1))->from('talent_offer_acceptances as x')
+                    ->whereColumn('x.offer_id', 'o.id')
+                    ->where('x.sub_institute_id', $sid)
+                    ->whereIn('x.decision', ['accepted', 'declined'])
+                    ->whereNull('x.deleted_at');
+            })
             ->count();
 
         $reviewsPending = DB::table('s_performance_reviews')
@@ -442,15 +486,20 @@ class TalentDashboardController extends Controller
      *
      * Decoded in PHP rather than with JSON_EXTRACT: the live host is MariaDB
      * 10.1, which has no JSON functions, and the row count here is small.
+     *
+     * ONLY EXITS STILL OPEN. An Employee's withdrawn resignation ('cancelled') and a
+     * closed exit keep their checklist on the row, with every task still 'Pending';
+     * counting those added eight to the tile for each resignation ever withdrawn.
+     * The Offboarding centre already treats both as over (OffboardingCase::whereOpen).
      */
     private function pendingClearances(int $sid): int
     {
         $open = 0;
 
-        DB::table('talent_offboarding_cases')
+        OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->whereNotNull('clearance_tasks')
+            ->whereNotNull('clearance_tasks'))
             ->orderBy('id')
             ->chunk(200, function ($cases) use (&$open) {
                 foreach ($cases as $case) {
@@ -510,6 +559,8 @@ class TalentDashboardController extends Controller
         $applications = DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
+            ->whereNull('a.deleted_at')
+            ->whereNull('jp.deleted_at')
             ->orderByDesc('a.updated_at')
             ->limit($limit)
             ->get([
@@ -534,7 +585,7 @@ class TalentDashboardController extends Controller
             ];
         }
 
-        $offers = DB::table('talent_offers')
+        $offers = $this->offersOfLiveRequisitions(DB::table('talent_offers'), 'talent_offers')
             ->where('sub_institute_id', $sid)
             ->orderByDesc('updated_at')
             ->limit($limit)
@@ -678,10 +729,11 @@ class TalentDashboardController extends Controller
             $feed[] = $move;
         }
 
-        $exits = DB::table('talent_offboarding_cases as c')
+        // Only exits still open: a withdrawn resignation or a closed exit is not news, and must not take one of the places of the feed from a live one.
+        $exits = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases as c')
             ->leftJoin('tbluser as u', 'u.id', '=', 'c.employee_id')
             ->where('c.sub_institute_id', $sid)
-            ->whereNull('c.deleted_at')
+            ->whereNull('c.deleted_at'), 'c.status')
             ->orderByDesc('c.created_at')
             ->limit($limit)
             ->get([

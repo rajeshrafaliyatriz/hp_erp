@@ -1,0 +1,18 @@
+### 6. cleanup of the LOCAL scratch database (127.0.0.1:3399 hp_erp_om)
+--- before
+server=10.11.19-MariaDB sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+tblmenumaster_g2g: 16 rows
+tblgroupwise_rights_g2g: 41 rows
+--- drop the two stand-in menu tables (guarded: only when they are the stand-ins this folder made)
+server=10.11.19-MariaDB sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+dropped tblgroupwise_rights_g2g and tblmenumaster_g2g
+--- drop my org_details stand-in (made for the registered-address migration rehearsal) and remove only my own rows from migrations
+stub org_details dropped
+removed 1 row(s) of my two migrations from the migrations table
+  table left: employee_emergency_contacts
+  table left: employee_responsibilities
+  table left: migrations
+  table left: tbluser
+  migration row left (not mine): 2027_01_27_100000_create_employee_emergency_contacts_table batch 1
+  migration row left (not mine): 2027_01_27_100100_create_employee_responsibilities_table batch 2
+  migration row left (not mine): 2027_01_27_100200_add_country_code_to_tbluser batch 3

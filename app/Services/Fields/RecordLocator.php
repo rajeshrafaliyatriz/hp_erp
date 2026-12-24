@@ -24,6 +24,21 @@ final class RecordLocator
         return $org === null || (int) $org <= 0 ? null : (int) $org;
     }
 
+    /** The first live record owned by this organisation, for a singleton upsert host route. */
+    public function firstIdInOrg(Entity $entity, int $orgId): ?int
+    {
+        if ($orgId <= 0) {
+            return null;
+        }
+
+        $id = $this->query($entity)
+            ->where($entity->orgColumn, $orgId)
+            ->orderBy($entity->idColumn)
+            ->value($entity->idColumn);
+
+        return $id === null ? null : (int) $id;
+    }
+
     /**
      * Of these ids, the ones that are real records of THIS organisation (in the order given, without duplicates).
      *

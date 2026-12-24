@@ -1,0 +1,42 @@
+{
+    "removed": [
+        {
+            "id": 8489,
+            "menu_id": 47,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-09-30 07:14:24",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 8498,
+            "menu_id": 178,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-09-30 07:14:24",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        }
+    ],
+    "added_ids": [],
+    "updated": []
+}

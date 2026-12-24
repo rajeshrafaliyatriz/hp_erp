@@ -1,0 +1,44 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * (a) the shape of the SQL the feed sends for a line manager (parentheses around the ORs, subqueries, no CTE/JSON/window);
+ * (b) a goal naming the review of ANOTHER organisation (the claim: "a goal cannot be attached to a review the caller does not reach");
+ * (c) the filters' departments for a line manager with no review at all (fallback to the organisation's departments).
+ */
+class CR_SqlShapeAndOddsTest extends TeamScopeWorldTestCase
+{
+    public function test_a_the_feed_sql_for_a_line_manager(): void
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->api($this->meera, 'GET', '/performance/activity?tab=audit&per_page=20');
+        DB::disableQueryLog();
+        $feed = array_values(array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'as "l"') && !str_contains($q['query'], 'count(*)') && str_contains($q['query'], 'limit')));
+        fwrite(STDERR, "\n[CR-8a] feed statement:\n" . ($feed[0]['query'] ?? 'none') . "\n");
+        fwrite(STDERR, '[CR-8a] bindings: ' . count($feed[0]['bindings'] ?? []) . "\n");
+        $this->assertNotEmpty($feed);
+    }
+
+    public function test_b_a_goal_into_the_review_of_another_organisation(): void
+    {
+        $before = DB::table('s_performance_goals')->count();
+        $response = $this->api($this->meera, 'POST', '/performance/goals', ['title' => 'Into a foreign review', 'user_id_target' => $this->asha, 'review_id' => $this->reviewOf[$this->olga]]);
+        fwrite(STDERR, "\n[CR-8b] Meera, goal for Asha naming Olga's review (organisation 7): HTTP " . $response->getStatusCode() . ' review_id=' . json_encode($response->json('data.review_id')) . "\n");
+        $this->assertNotSame(201, $response->getStatusCode(), 'a review of another organisation is neither found nor refused: the goal is stored with its id');
+        $this->assertSame($before, DB::table('s_performance_goals')->count());
+    }
+
+    public function test_c_departments_offered_to_a_line_manager_with_nothing_in_reach(): void
+    {
+        $zed = $this->person('Zed', 21, self::ORG, self::LEGAL);       // a reporting manager with no team and NO review of their own
+        $response = $this->api($zed, 'GET', '/performance/filters');
+        $labels = array_column($response->json('data.departments'), 'label');
+        fwrite(STDERR, "\n[CR-8c] a team-less manager with no review is offered " . count($labels) . ' departments: ' . json_encode($labels) . "\n");
+        $this->assertSame([], $labels, 'nothing in reach, nothing offered');
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Services\Documents\Search;
 
 use App\Services\Documents\DocumentAccess;
+use App\Services\Documents\DocumentRetention;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,12 +21,18 @@ use Illuminate\Support\Facades\DB;
 class DocumentSearchService
 {
     /**
+     * `retention=over` keeps only the documents whose keeping time is over (Master Setup > Keeping time of documents; any other value is ignored). When the organisation has a keeping time
+     * every row also carries `retention_due_on` and `retention_over`, and when it has none the rows are exactly as before.
+     *
      * @param  array{q?:string, category?:string, document_type?:string, department_id?:int,
-     *                source_system?:string, date_from?:string, date_to?:string, owner_id?:int, owner_name?:string, folder_id?:int|string}  $filters
+     *                source_system?:string, date_from?:string, date_to?:string, owner_id?:int, owner_name?:string, folder_id?:int|string, retention?:string}  $filters
      * @return array{data: array, total: int}
      */
     public function search(array $filters, int $tenantId, int $callerId, ?int $departmentId, int $page = 1, int $perPage = 24): array
     {
+        // one question about the keeping time for the whole answer
+        $retention = app(DocumentRetention::class);
+
         $query = DB::table('document_library')
             ->whereNull('deleted_at')
             ->where('processing_status', 'done');
@@ -48,6 +55,18 @@ class DocumentSearchService
         }
 
         $this->applyFilters($query, $filters);
+
+        // `retention=over`: only a document a person put in the library whose keeping time is over (the same day arithmetic every row's mark uses). An organisation with no keeping time
+        // marks nothing, so nothing is over. Any other value is ignored, as an unknown filter always was.
+        if (($filters['retention'] ?? null) === DocumentRetention::FILTER_OVER) {
+            $before = $retention->overBeforeFor($tenantId);
+
+            if ($before === null) {
+                return ['data' => [], 'total' => 0];
+            }
+
+            $query->where(fn ($q) => $q->whereNull('source_system')->orWhere('source_system', ''))->where('created_at', '<', $before);
+        }
 
         $term = trim((string) ($filters['q'] ?? ''));
 
@@ -96,7 +115,7 @@ class DocumentSearchService
         $starred = $this->starredIds($rows->pluck('id')->all(), $callerId);
         $ownerNames = $this->ownerNames($rows->pluck('owner_id')->filter()->unique()->all(), $tenantId);
 
-        $data = $rows->map(function ($row) use ($snippets, $starred, $ownerNames) {
+        $data = $rows->map(function ($row) use ($snippets, $starred, $ownerNames, $retention, $tenantId) {
             $data = (array) $row;
             $data['snippet'] = $snippets[$row->id] ?? null;
             $data['starred'] = in_array($row->id, $starred, true);
@@ -104,7 +123,8 @@ class DocumentSearchService
             $data['owner_name'] = $ownerNames[$row->owner_id] ?? null;
             $data['starred'] = in_array($row->id, $starred, true);
 
-            return $data;
+            // the keeping time's two extra keys, only for an organisation that has one
+            return $retention->marked($tenantId, $data);
         })->all();
 
         return ['data' => $data, 'total' => $total];

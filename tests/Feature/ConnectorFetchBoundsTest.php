@@ -277,7 +277,9 @@ class ConnectorFetchBoundsTest extends TestCase
         $this->assertTrue(QueueWorkerLauncher::start('signals'));
 
         $this->assertCount(1, $spawned, 'no pile of background workers');
-        $this->assertStringContainsString('queue:work --queue=signals,default', $spawned[0]);
+        // The queue list is one argument of the command: bare on Windows (cmd), one shell-quoted argument everywhere else (the next test pins both spellings for both platforms).
+        $queueArgument = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? 'signals,default' : escapeshellarg('signals,default');
+        $this->assertStringContainsString('queue:work --queue=' . $queueArgument, $spawned[0]);
         $this->assertStringContainsString('--stop-when-empty', $spawned[0]);
         Log::shouldHaveReceived('info')->withArgs(fn (string $m, array $c = []) => $m === 'signals.queue_worker_launch' && $c['outcome'] === 'requested')->once();
         Log::shouldHaveReceived('info')->withArgs(fn (string $m, array $c = []) => $m === 'signals.queue_worker_launch' && $c['outcome'] === 'skipped_recent')->twice();

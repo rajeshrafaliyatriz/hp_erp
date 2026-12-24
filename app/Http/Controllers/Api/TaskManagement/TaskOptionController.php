@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\TaskAuditService;
 use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -356,8 +357,16 @@ class TaskOptionController extends Controller
 
     private function priorityNameTaken(int $sid, string $name): bool
     {
-        foreach (['High', 'Medium', 'Low'] as $system) {
-            if (strcasecmp($name, $system) === 0) {
+        foreach (TaskOptionSetService::systemPriorityNames() as $system) {
+            if (strcasecmp(trim($name), $system) === 0) {   // the name is stored trimmed, so " Urgent" is "Urgent"
+                return true;
+            }
+        }
+
+        // The word the organisation calls one of the four levels ("P1" for Urgent, Master Setup > Task priorities and deadlines) is taken too: a priority with that name would read the same as
+        // the level on every screen and in every report, and a typed "P1" could mean either.
+        foreach (app(TaskSla::class)->labelsFor($sid) as $label) {
+            if (mb_strtolower($label) === mb_strtolower(trim($name))) {
                 return true;
             }
         }

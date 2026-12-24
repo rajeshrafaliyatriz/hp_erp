@@ -1,0 +1,234 @@
+connection=mysql host=202.47.117.220 database=hp_erp server=10.11.9-MariaDB-log taken=2026-12-21 06:13Z
+
+== table document_library (39 columns, rows=167)
+id:bigint(20) unsigned NOT NULL
+sub_institute_id:bigint(20) unsigned NOT NULL
+owner_id:bigint(20) unsigned
+folder_id:bigint(20) unsigned
+title:varchar(191) NOT NULL
+title_source:varchar(10)
+original_file_name:varchar(255)
+mime_type:varchar(128)
+size:bigint(20) unsigned
+checksum_sha256:char(64)
+storage_path:varchar(512)
+current_version:int(10) unsigned NOT NULL
+category:varchar(32) NOT NULL
+document_type:varchar(64)
+department_id:bigint(20) unsigned
+document_date:date
+period_label:varchar(20)
+subject:varchar(191)
+tags:longtext
+keywords:longtext
+extracted_text:longtext
+summary:text
+confidence:decimal(3,2)
+visibility:varchar(20) NOT NULL
+view_principals:longtext
+permissions:longtext
+processing_status:varchar(20) NOT NULL
+processing_step:varchar(30)
+processing_error:text
+warnings:longtext
+source_system:varchar(40)
+source_table:varchar(64)
+source_id:bigint(20) unsigned
+created_by:bigint(20) unsigned
+updated_by:bigint(20) unsigned
+deleted_by:bigint(20) unsigned
+created_at:timestamp
+updated_at:timestamp
+deleted_at:timestamp
+
+== table document_library_links (7 columns, rows=0)
+id:bigint(20) unsigned NOT NULL
+document_id:bigint(20) unsigned NOT NULL
+linked_type:varchar(40) NOT NULL
+linked_id:bigint(20) unsigned NOT NULL
+sub_institute_id:bigint(20) unsigned NOT NULL
+created_by:bigint(20) unsigned
+created_at:timestamp
+
+== table document_folders (14 columns, rows=14)
+id:bigint(20) unsigned NOT NULL
+sub_institute_id:bigint(20) unsigned NOT NULL
+owner_id:bigint(20) unsigned
+department_id:bigint(20) unsigned
+parent_id:bigint(20) unsigned
+name:varchar(191) NOT NULL
+visibility:varchar(20) NOT NULL
+sort_order:int(10) unsigned NOT NULL
+created_by:bigint(20) unsigned
+updated_by:bigint(20) unsigned
+deleted_by:bigint(20) unsigned
+created_at:timestamp
+updated_at:timestamp
+deleted_at:timestamp
+
+== table document_library_history (15 columns, rows=167)
+id:bigint(20) unsigned NOT NULL
+document_id:bigint(20) unsigned NOT NULL
+entry_type:varchar(10) NOT NULL
+version_number:int(10) unsigned
+storage_path:varchar(512)
+checksum_sha256:char(64)
+size:bigint(20) unsigned
+mime_type:varchar(191)
+original_file_name:varchar(255)
+change_note:varchar(255)
+action:varchar(40)
+details:longtext
+ip_address:varchar(45)
+created_by:bigint(20) unsigned
+created_at:timestamp
+
+== table help_guide_entries: MISSING
+
+school_setup columns: id,SchoolName,ShortCode,ContactPerson,Mobile,Email,ReceiptHeader,ReceiptAddress,FeeEmail,ReceiptContact,SortOrder,Logo,client_id,is_lms,cheque_return_charges,syear,expire_date,outbound_email_enabled,given_space_mb,institute_type,created_at,updated_at,deleted_at,parent_sub_institute_id
+organisations=31
+
+== organisations (id, name, status)
+{"Id":1,"name":"Triz High School"}
+{"Id":2,"name":"Finance"}
+{"Id":3,"name":"Healthcare"}
+{"Id":4,"name":"SIDS HealthCare"}
+{"Id":5,"name":"IT"}
+{"Id":6,"name":"Scholar Clone"}
+{"Id":7,"name":"Muljibhai Mehta International School"}
+{"Id":8,"name":"NPST"}
+{"Id":9,"name":"Altius fortius"}
+{"Id":10,"name":"IPE GLOBAL"}
+{"Id":13,"name":"Jainam Solutions"}
+{"Id":14,"name":"Aqua Solutions"}
+{"Id":15,"name":"Future Varsity"}
+{"Id":16,"name":"RK Fibergrid India Pvt Ltd"}
+{"Id":17,"name":"Lions"}
+{"Id":18,"name":"G2G Demo Institute (Group)"}
+{"Id":19,"name":"G2G Demo Branch 1 (Main)"}
+{"Id":20,"name":"G2G Demo Branch 2 (Mumbai)"}
+{"Id":21,"name":"G2G Demo Branch 3 (Pune)"}
+{"Id":22,"name":"V1 Academy"}
+{"Id":99501,"name":"FS TEST ORG A (delete me)"}
+{"Id":99502,"name":"FS TEST ORG B (delete me)"}
+{"Id":99503,"name":"FS TEST ORG C (delete me)"}
+{"Id":99504,"name":"FS TEST BRANCH OF A (delete me)"}
+{"Id":99601,"name":"SP TEST ORG A (delete me)"}
+{"Id":99602,"name":"SP TEST ORG B (delete me)"}
+{"Id":99603,"name":"SP TEST ORG C (delete me)"}
+{"Id":99604,"name":"SP TEST GROUP HQ (delete me)"}
+{"Id":99605,"name":"SP TEST BRANCH 1 (delete me)"}
+{"Id":99606,"name":"SP TEST BRANCH 2 (delete me)"}
+{"Id":99610,"name":"SP TEST PERFORMANCE FIXTURE (delete me)"}
+
+== document_library rows per organisation (not deleted)
+{"sub_institute_id":7,"docs":94,"help_guides":"0","org_visible":"0"}
+{"sub_institute_id":1,"docs":35,"help_guides":"0","org_visible":"0"}
+{"sub_institute_id":6,"docs":34,"help_guides":"0","org_visible":"0"}
+{"sub_institute_id":3,"docs":4,"help_guides":"0","org_visible":"0"}
+
+== document_type values (top 20)
+{"document_type":"offer_letter","n":95}
+{"document_type":null,"n":48}
+{"document_type":"payslip","n":10}
+{"document_type":"resume","n":4}
+{"document_type":"competency_certificate","n":3}
+{"document_type":"onboarding_document","n":2}
+{"document_type":"form16","n":1}
+{"document_type":"other","n":1}
+{"document_type":"policy","n":1}
+{"document_type":"report","n":1}
+{"document_type":"task_document","n":1}
+
+== document_library federation keys in use (source_system)
+{"source_system":"staff_document","source_table":"staff_document","n":104}
+{"source_system":"competency","source_table":"s_competency_evidence","n":3}
+{"source_system":"onboarding","source_table":"talent_onboarding_documents","n":2}
+{"source_system":"task_management","source_table":"task_documents","n":1}
+
+== menu: root and platform-services rows
+{"id":1,"parent_id":0,"level":1,"menu_name":"Organizational Management","access_link":"\/module\/organizational-management","status":1,"sub_institute_id":null}
+{"id":312,"parent_id":1,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=organization","status":0,"sub_institute_id":null}
+{"id":317,"parent_id":5,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=hrms","status":0,"sub_institute_id":null}
+{"id":322,"parent_id":3,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=talent","status":0,"sub_institute_id":null}
+{"id":327,"parent_id":4,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=lms","status":0,"sub_institute_id":null}
+{"id":332,"parent_id":2,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=competency","status":0,"sub_institute_id":null}
+{"id":337,"parent_id":204,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=task","status":0,"sub_institute_id":null}
+{"id":402,"parent_id":1,"level":2,"menu_name":"Event Bus","access_link":"\/platform-services\/event-bus","status":0,"sub_institute_id":null}
+{"id":403,"parent_id":1,"level":2,"menu_name":"Audit","access_link":"\/settings?s=audit","status":0,"sub_institute_id":null}
+{"id":406,"parent_id":1,"level":2,"menu_name":"What's Coming","access_link":"\/platform-services\/whats-coming","status":0,"sub_institute_id":null}
+{"id":418,"parent_id":1,"level":2,"menu_name":"Document Library","access_link":"\/documents","status":0,"sub_institute_id":null}
+{"id":441,"parent_id":199,"level":2,"menu_name":"Platform Services","access_link":"\/platform-services\/workflow?module=crm","status":0,"sub_institute_id":null}
+{"id":511,"parent_id":1,"level":2,"menu_name":"My workflows","access_link":"\/platform-services\/my-workflows","status":0,"sub_institute_id":null}
+{"id":513,"parent_id":1,"level":2,"menu_name":"Communication","access_link":"\/platform-services\/communication","status":0,"sub_institute_id":null}
+{"id":515,"parent_id":1,"level":2,"menu_name":"Process builder","access_link":"\/platform-services\/add-process","status":0,"sub_institute_id":null}
+{"id":516,"parent_id":1,"level":2,"menu_name":"Field settings","access_link":"\/platform-services\/fields-configuration","status":0,"sub_institute_id":null}
+{"id":518,"parent_id":1,"level":2,"menu_name":"My approvals","access_link":"\/platform-services\/my-approvals","status":0,"sub_institute_id":null}
+
+== menu: level-1 modules (status, tenant column shape)
+{"id":1,"parent_id":0,"level":1,"menu_name":"Organizational Management","access_link":"\/module\/organizational-management","status":1,"sub_institute_id":null}
+{"id":2,"parent_id":0,"level":1,"menu_name":"Capability Intelligence","access_link":"\/module\/capability-intelligence","status":1,"sub_institute_id":null}
+{"id":3,"parent_id":0,"level":1,"menu_name":"Talent Management","access_link":"\/module\/talent-management","status":1,"sub_institute_id":null}
+{"id":4,"parent_id":0,"level":1,"menu_name":"LMS","access_link":"\/module\/lms","status":1,"sub_institute_id":null}
+{"id":5,"parent_id":0,"level":1,"menu_name":"HRIT Management","access_link":"\/module\/hrit-solutions","status":1,"sub_institute_id":null}
+{"id":6,"parent_id":0,"level":1,"menu_name":"Reports","access_link":"\/module\/reports","status":0,"sub_institute_id":null}
+{"id":186,"parent_id":0,"level":1,"menu_name":"Agentic AI","access_link":"\/module\/agentic-ai","status":1,"sub_institute_id":null}
+{"id":199,"parent_id":0,"level":1,"menu_name":"Sales & Marketing Intelligence","access_link":"\/module\/crm","status":1,"sub_institute_id":null}
+{"id":204,"parent_id":0,"level":1,"menu_name":"Task Management","access_link":"\/module\/task-management","status":1,"sub_institute_id":null}
+{"id":300,"parent_id":0,"level":1,"menu_name":"Main Dashboard","access_link":"\/dashboard","status":1,"sub_institute_id":null}
+{"id":456,"parent_id":0,"level":1,"menu_name":"Support","access_link":"\/module\/crm\/support","status":1,"sub_institute_id":"6"}
+
+Document Library menu row id=418 status=0
+
+== rights on /documents grouped by view/add/edit/delete
+{"can_view":1,"can_add":0,"can_edit":0,"can_delete":0,"profiles":78}
+
+== rights columns
+"id"
+"menu_id"
+"profile_id"
+"can_view"
+"can_add"
+"can_edit"
+"can_delete"
+"dashboard_right"
+"is_mobile"
+"sub_institute_id"
+"created_at"
+"right_view"
+"right_add"
+"right_edit"
+"right_delete"
+"right_dashboard"
+
+== latest migrations
+{"migration":"2027_01_20_090200_add_support_projects_menu_row","batch":551}
+{"migration":"2027_01_20_090100_create_task_management_project_tickets_table","batch":550}
+{"migration":"2027_01_20_090000_add_support_project_columns_to_task_management_projects","batch":549}
+{"migration":"2027_01_16_120000_drop_dead_talent_workflow_tables","batch":548}
+{"migration":"2027_01_16_110000_add_my_approvals_menu_row","batch":547}
+{"migration":"2027_01_16_095000_add_preset_to_g2g_field_meta","batch":546}
+{"migration":"2027_01_16_094000_add_field_settings_menu_row","batch":545}
+{"migration":"2027_01_16_093000_add_active_flag_to_tblfields_data","batch":544}
+
+== menu-row / document migrations present
+{"migration":"2027_01_20_090200_add_support_projects_menu_row"}
+{"migration":"2027_01_16_110000_add_my_approvals_menu_row"}
+{"migration":"2027_01_16_094000_add_field_settings_menu_row"}
+{"migration":"2027_01_16_100300_add_process_builder_menu_row"}
+{"migration":"2027_01_14_110000_add_communication_menu_row"}
+{"migration":"2027_01_12_150000_add_my_workflows_menu_row"}
+{"migration":"2027_01_10_090400_add_centers_menu_row"}
+{"migration":"2026_12_30_090100_add_sales_kit_menu_row"}
+{"migration":"2026_12_06_110000_remove_signal_inbox_menu_row"}
+{"migration":"2026_12_10_120000_move_signal_review_menu_row_to_the_crm_root"}
+{"migration":"2026_12_08_090300_create_signal_review_menu_row"}
+{"migration":"2026_12_03_090100_create_simulation_learning_menu_row"}
+{"migration":"2026_10_21_120000_grant_document_library_menu_right_to_all_profiles"}
+{"migration":"2026_10_14_100400_create_capability_gap_inbox_menu_row"}
+{"migration":"2026_11_28_090000_create_agentic_workspace_menu_row"}
+{"migration":"2026_11_24_084100_create_document_library_links_table"}
+{"migration":"2026_10_12_111939_create_document_library_shares_table"}
+{"migration":"2026_11_23_080000_add_crm_platform_services_menu_row"}
+{"migration":"2026_10_09_100000_create_document_library_stars_table"}
+{"migration":"2026_10_07_100001_add_folder_id_to_document_library"}

@@ -1,0 +1,11 @@
+
+ORACLE  spec=floor-blind-documents  run=637707  server_id_tag=2099701000  binlog=ROW/FULL
+action                      http verdict      ok  business tables changed (engine)                        audit rows (module / type / quality)  |  timing
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+DF-1 folder resolve-path    200  UNEXPLAINED  GAP document_folders Ix2                                    -  |  no audit row written
+
+REASONS
+  DF-1 folder resolve-path => UNEXPLAINED: business tables changed (document_folders) and no g2g_event of organisation 99701 was written
+
+SUMMARY {"UNEXPLAINED":1}  actions=1  gaps(verdict not the expected one)=1  oracle_errors=0
+results file: C:/Users/MILAN/Downloads/hp_erp/Docs/platform-services/audit-log/module-views/_evidence/oracle/results-floor-blind-documents.json

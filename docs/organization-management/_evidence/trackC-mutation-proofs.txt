@@ -1,0 +1,59 @@
+# Mutation proofs of Track C's back end (2026-12-23T13:29Z): one thing broken at a time, the tests run, the file restored byte for byte
+CAUGHT     [sidebar A: the replay ignores "the row stamped with this organisation wins"]  Tests: 26, Assertions: 290, Failures: 1, Deprecations: 2.
+             failing: test_the_replay_equals_what_the_real_controller_serves_before_and_after
+CAUGHT     [sidebar B: a moved page keeps its icon]  Tests: 26, Assertions: 276, Failures: 1, Deprecations: 2.
+             failing: test_the_eight_pages_become_one_flat_list_under_the_module_in_the_owners_order
+CAUGHT     [sidebar C: down() forgets to put level back]  Tests: 26, Assertions: 303, Failures: 1, Deprecations: 2.
+             failing: test_down_puts_every_row_back_exactly_and_files_the_image_away
+CAUGHT     [sidebar D: the "newly sees an entry" refusal is switched off]  Tests: 26, Assertions: 302, Failures: 1, Deprecations: 2.
+             failing: test_a_role_that_would_newly_see_a_page_stops_the_run_unless_it_is_accepted
+CAUGHT     [sidebar E: the folders are hidden (status 0)]  Tests: 26, Assertions: 33, Errors: 18, Deprecations: 2.
+             failing: test_the_eight_pages_become_one_flat_list_under_the_module_in_the_owners_order
+             failing: test_it_writes_four_columns_and_nothing_else_and_never_an_id_or_a_status
+             failing: test_the_employee_directory_address_is_not_changed
+             failing: test_the_three_folders_stay_with_their_status_and_rights_and_trail_the_list
+             ... and 14 more
+CAUGHT     [sidebar F: the before-image is written after the change, not before]  Tests: 26, Assertions: 287, Failures: 5, Deprecations: 2.
+             failing: test_it_saves_a_before_image_of_every_row_it_touches_before_changing_any
+             failing: test_down_puts_every_row_back_exactly_and_files_the_image_away
+             failing: test_an_earlier_image_of_a_run_that_changed_nothing_does_not_block_a_retry
+             failing: test_an_image_of_an_applied_run_blocks_a_second_run_that_still_has_changes
+             ... and 1 more
+CAUGHT     [sidebar G: the "would lose an entry" refusal is switched off]  Tests: 26, Assertions: 305, Failures: 1, Deprecations: 2.
+             failing: test_a_role_that_would_lose_an_entry_stops_the_run_even_when_accepting_reveals
+CAUGHT     [sisters 1: the old whole-list path matches names case-sensitively]  Tests: 10, Assertions: 68, Errors: 1, Failures: 1, Deprecations: 2.
+             failing: test_two_entries_of_one_name_take_the_two_stored_rows_in_order_and_a_third_is_new
+             failing: test_matching_ignores_case_and_surrounding_space_and_takes_the_new_spelling
+CAUGHT     [sisters 2: a change/remove finds a row of ANY organisation]  Tests: 26, Assertions: 218, Failures: 2, Deprecations: 2.
+             failing: test_change_of_another_tenants_row_is_404_and_changes_nothing
+             failing: test_remove_of_another_tenants_row_is_404_and_deletes_nothing
+CAUGHT     [sisters 3: the 409 guard on removal is skipped]  Tests: 26, Assertions: 219, Failures: 1, Deprecations: 2.
+             failing: test_a_removal_is_refused_with_409_and_the_names_when_something_still_uses_the_row
+CAUGHT     [sisters 4: remove_logo is ignored]  Tests: 26, Assertions: 222, Failures: 1, Deprecations: 2.
+             failing: test_remove_logo_clears_the_column_and_leaves_the_file_on_the_disk
+CAUGHT     [address 1: the postal code rule for India accepts five digits]  Tests: 23, Assertions: 125, Failures: 1, Deprecations: 2.
+             failing: test_the_postal_code_is_six_digits_in_india_and_up_to_twelve_characters_elsewhere
+CAUGHT     [address 2: an old text-only save no longer empties stale parts]  Tests: 23, Assertions: 128, Failures: 1, Deprecations: 2.
+             failing: test_an_old_client_that_sends_a_different_text_empties_the_parts_so_they_never_disagree_with_it
+CAUGHT     [address 3: the joined text is not written from the parts]  Tests: 23, Assertions: 134, Failures: 5, Deprecations: 2.
+             failing: test_the_six_parts_are_stored_and_the_old_text_is_joined_from_them
+             failing: test_empty_parts_are_left_out_of_the_text_and_stored_as_null
+             failing: test_a_text_sent_beside_the_parts_is_ignored
+             failing: test_the_first_save_of_a_new_organisation_with_parts_inserts_the_row
+             ... and 1 more
+CAUGHT     [parser 1: a city the master knows is never recognised]  Tests: 24, Assertions: 94, Failures: 10.
+             failing: test_an_old_address_is_read_into_its_parts
+CAUGHT     [parser 2: the last leftover piece (line 2) is dropped]  Tests: 24, Assertions: 32, Failures: 6.
+             failing: test_an_old_address_is_read_into_its_parts
+             failing: test_the_parts_always_hold_every_word_of_the_text
+all files restored byte for byte
+
+## added (2026-12-23T14:00Z) after the address of each sister's logo (logo_url) was added to the profile read and to the three sister routes: three more mutants, same method
+CAUGHT     [logo address 1: the profile read leaves out the address of each sister logo]  Tests: 12, Assertions: 82, Failures: 1, Deprecations: 2.
+             failing: test_the_profile_read_gives_each_sister_the_address_of_its_logo_and_null_when_it_has_none
+CAUGHT     [logo address 2: the sister routes answer without the address of the logo]  Tests: 28, Assertions: 232, Failures: 2, Deprecations: 2.
+             failing: test_the_item_carries_the_address_the_logo_can_be_drawn_from_and_null_when_there_is_none
+             failing: test_a_change_answers_with_the_address_of_the_logo_it_now_has
+CAUGHT     [logo address 3: an empty logo name is given an address]  Tests: 12, Assertions: 84, Failures: 1, Deprecations: 2.
+             failing: test_the_profile_read_gives_each_sister_the_address_of_its_logo_and_null_when_it_has_none
+all files restored byte for byte

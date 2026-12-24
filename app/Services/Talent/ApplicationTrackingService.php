@@ -53,6 +53,22 @@ class ApplicationTrackingService
     ];
 
     /**
+     * @var array<string, string> candidate-facing stage -> the Hiring stages stage whose word replaces it
+     *
+     * Master Setup > Hiring stages: an organisation may rename the recruiter's seven stages. The
+     * candidate keeps these five coarser words until the organisation has SAVED a word for that
+     * stage, and only then sees the organisation's: Screening is the word of Screened, the other
+     * four have the same name. Hired and Rejected are not on the track a candidate sees.
+     */
+    public const STAGE_KEYS = [
+        'Applied'    => 'applied',
+        'Screening'  => 'screened',
+        'Assessment' => 'assessment',
+        'Interview'  => 'interview',
+        'Offer'      => 'offer',
+    ];
+
+    /**
      * Mint (or re-issue) the link for one application.
      *
      * Re-issuing overwrites the stored hash, so a link forwarded to somebody
@@ -129,19 +145,24 @@ class ApplicationTrackingService
     /**
      * The candidate-facing stage for an internal status, and the timeline.
      *
+     * `$tenant` is the organisation of the application: a stage it has saved a word for
+     * (Master Setup > Hiring stages) is shown by that word, in `stages` and in `current` alike,
+     * and every other stage keeps its own. Without one (0) the five words are exactly as before.
+     *
      * @return array{current:string, index:int, stages:array<int, array{name:string, state:string}>, closed:bool}
      */
-    public function timeline(?string $status): array
+    public function timeline(?string $status, int $tenant = 0): array
     {
         $closed = (string) $status === 'Rejected';
         $current = self::STAGE_MAP[(string) $status] ?? self::STAGES[0];
         $index = array_search($current, self::STAGES, true);
         $index = $index === false ? 0 : $index;
+        $words = $this->ownWords($tenant);
 
         $stages = [];
         foreach (self::STAGES as $i => $name) {
             $stages[] = [
-                'name'  => $name,
+                'name'  => $words[$name] ?? $name,
                 // 'done' is behind them, 'current' is where they are, 'upcoming'
                 // has not happened. A closed application has no current stage.
                 'state' => $closed
@@ -150,6 +171,31 @@ class ApplicationTrackingService
             ];
         }
 
-        return ['current' => $current, 'index' => $index, 'stages' => $stages, 'closed' => $closed];
+        return ['current' => $words[$current] ?? $current, 'index' => $index, 'stages' => $stages, 'closed' => $closed];
+    }
+
+    /**
+     * The words this organisation has chosen for the stages a candidate sees: candidate-facing stage
+     * -> its word, ONLY for the stages it saved one for (so an organisation that saved nothing gets
+     * an empty list and the five words above).
+     *
+     * @return array<string, string>
+     */
+    private function ownWords(int $tenant): array
+    {
+        if ($tenant <= 0) {
+            return [];
+        }
+
+        $saved = app(HiringStages::class)->saved($tenant);
+
+        $words = [];
+        foreach (self::STAGE_KEYS as $name => $key) {
+            if (isset($saved[$key])) {
+                $words[$name] = $saved[$key];
+            }
+        }
+
+        return $words;
     }
 }

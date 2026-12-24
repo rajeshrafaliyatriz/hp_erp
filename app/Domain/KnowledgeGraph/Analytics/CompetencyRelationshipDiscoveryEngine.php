@@ -132,7 +132,13 @@ class CompetencyRelationshipDiscoveryEngine
                     'shared_competency_uids' => $row->get('sharedCompetencyUids'),
                     'shared_competency_count' => $sharedCount,
                 ],
-                'discovery_method' => 'competency_overlap_no_talent_pool',
+                // NOT 'competency_overlap_no_talent_pool' (33 chars) — the
+                // discovery_method column is varchar(32); that literal would
+                // truncate (or fail outright under strict mode) on the very
+                // first insert. Shortened, not migrated: widening the column
+                // is a bigger, unrelated change for a bug this one string
+                // literal already fixes on its own.
+                'discovery_method' => 'competency_overlap_no_pool',
             ];
         }
 

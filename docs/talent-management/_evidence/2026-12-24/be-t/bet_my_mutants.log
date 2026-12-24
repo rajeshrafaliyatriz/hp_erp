@@ -1,0 +1,20 @@
+M01 | filters: the departments on the reviews are the team's | KILLED | 57 tests, 0 errors, 1 failures | restored byte for byte: yes | 15 s
+M02 | filters: the managers named on the reviews are the team's | KILLED | 57 tests, 0 errors, 1 failures | restored byte for byte: yes | 14 s
+M03 | filters: the job roles on the reviews are the team's | KILLED | 57 tests, 0 errors, 1 failures | restored byte for byte: yes | 13 s
+M04 | filters: the employee picker is the team | KILLED | 57 tests, 0 errors, 1 failures | restored byte for byte: yes | 13 s
+M05 | overview: the pending pay revisions are the team's | KILLED | 57 tests, 0 errors, 4 failures | restored byte for byte: yes | 13 s
+M06 | overview: the pending bonuses are the team's | KILLED | 57 tests, 0 errors, 3 failures | restored byte for byte: yes | 14 s
+M07 | feed: the goals of the team are in a line manager's feed | KILLED | 57 tests, 0 errors, 2 failures | restored byte for byte: yes | 14 s
+M08 | feed: the appraisals of the team are in a line manager's feed | SURVIVED | focused test: all 57 tests passed; whole Performance folder: all 330 tests passed | restored byte for byte: yes | 88 s
+M09 | feed: the pay revisions of the team are in a line manager's feed | SURVIVED | focused test: all 57 tests passed; whole Performance folder: all 330 tests passed | restored byte for byte: yes | 82 s
+M10 | feed: the bonuses of the team are in a line manager's feed | SURVIVED | focused test: all 57 tests passed; whole Performance folder: all 330 tests passed | restored byte for byte: yes | 74 s
+M11 | feed: a line manager keeps the entries of their own actions | KILLED | 57 tests, 0 errors, 3 failures | restored byte for byte: yes | 10 s
+M12 | depth cap of the reporting line is exactly 12 levels | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes | 4 s
+M13 | depth cap of the department tree is exactly 12 levels | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes | 4 s
+M14 | mobility: the hiring side of the job LIST is for the hiring manager only | KILLED | 4 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+M15 | mobility: the hiring side of ONE job is for the hiring manager only | KILLED | 4 tests, 0 errors, 1 failures | restored byte for byte: yes | 2 s
+M16 | cycle detail: the completed count is the team's | SURVIVED | focused test: all 57 tests passed; whole Performance folder: all 330 tests passed | restored byte for byte: yes | 75 s
+M17 | lists: everybody who is not a line manager is still narrowed to their own rows | KILLED | 330 tests, 0 errors, 6 failures | restored byte for byte: yes | 87 s
+M18 | the review detail tells a line manager "your team", not "your own review" | KILLED | 330 tests, 0 errors, 1 failures | restored byte for byte: yes | 84 s
+M19 | class: anybody who is not a line manager or HR reaches themself only | KILLED | 26 tests, 0 errors, 3 failures | restored byte for byte: yes | 7 s
+M20 | class: a caller who cannot be named reaches nobody | KILLED | 26 tests, 0 errors, 3 failures | restored byte for byte: yes | 5 s

@@ -170,6 +170,36 @@ class AuditLegacyTest extends TestCase
         $this->assertSame(0, DB::table('g2g_event')->count(), 'nothing is written to the event store: no consumer can react to an old row');
     }
 
+    public function test_an_old_row_whose_action_is_already_an_event_is_not_copied_a_second_time(): void
+    {
+        $this->seedOldTrails();
+        $before = DB::table('s_competency_activity_log')->count();
+
+        // One real action, made after the module joined the Audit Log: the controller wrote its old trail row AND the platform wrote a real event, seconds apart, same person.
+        DB::table('s_competency_activity_log')->insert(array_combine(self::COLUMNS, [1, 77, 'Asha Patel', 'updated_framework', 'Updated framework "F"', 'framework', 2, 'F', null, '2026-12-22 10:00:03']));
+        app(\App\Services\Events\EventRecorder::class)->record('competency.framework_updated', 1, 'framework', 2, 77, [], null, null, null, null, null, '2026-12-22 10:00:04.000');
+        // Another action of the same person in the same module, an hour later and with no event: a genuine old-trail-only row, which must still be copied.
+        DB::table('s_competency_activity_log')->insert(array_combine(self::COLUMNS, [1, 77, 'Asha Patel', 'deleted_framework', 'Deleted framework "G"', 'framework', 3, 'G', null, '2026-12-22 11:30:00']));
+        // The same person in the same minute in ANOTHER organisation or another module: not the same action.
+        DB::table('s_performance_activity_log')->insert(array_combine(self::COLUMNS, [1, 77, 'Asha Patel', 'advanced_stage', 'moved stage', 'review', 4, 'X', null, '2026-12-22 10:00:03']));
+
+        $report = $this->backfill(true, 'bf-20261222-100000');
+
+        $copied = DB::table('g2g_audit_legacy')->where('source_table', 's_competency_activity_log')->pluck('summary', 'source_id')->all();
+        $texts = implode(' | ', array_map('strval', $copied));
+
+        $this->assertStringNotContainsString('updated framework "F"', $texts, 'the action the event store already holds is not copied: the central list would show it twice');
+        $this->assertStringContainsString('deleted framework "G"', $texts, 'an old row with no event beside it is still copied');
+        $this->assertStringContainsString('created competency "Teamwork"', $texts, 'and so is every row from before the module joined');
+        $this->assertSame(1, $report['sources']['s_competency_activity_log']['skip_reasons']['superseded_by_event'] ?? 0);
+        $this->assertSame(2, DB::table('g2g_audit_legacy')->where('source_table', 's_performance_activity_log')->count(), 'both performance rows (the seeded one and the one beside the competency event) are copied: another MODULE\'s old row is not mistaken for the same action');
+        $this->assertSame($before + 2, DB::table('s_competency_activity_log')->count(), 'the old table was never touched');
+
+        // the central list shows the action once: the event, not the event plus a copy
+        $titles = array_map(fn (array $e) => $e['summary'], (new AuditQuery($this->admin()))->page(['module' => 'competency', 'limit' => 100])['entries']);
+        $this->assertSame(1, count(array_filter($titles, fn ($s) => str_contains((string) $s, 'framework') && ! str_contains((string) $s, 'deleted'))), implode(' || ', $titles));
+    }
+
     public function test_a_rollback_removes_exactly_one_batch(): void
     {
         $this->seedOldTrails();

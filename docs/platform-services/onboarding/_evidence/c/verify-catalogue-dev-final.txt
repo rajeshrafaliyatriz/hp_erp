@@ -1,0 +1,81 @@
+Connection: default (hp_erp on 202.47.117.220)
+
+ORGANIZATION (6 steps)
+  [ ok ] organization.profile             gate ok (menu 12); proof ok [org_details(4)]
+  [ ok ] organization.centers             gate ok (menu 502); proof ok [org_locations(2)]
+  [ ok ] organization.departments         gate ok (menu 13); proof ok [hrms_departments(2)]
+  [ ok ] organization.people              gate ok (menu 22); proof ok [tbluser(4)]
+  [ ok ] organization.reporting_line      gate ok (menu 22); proof ok [tbluser(5)]
+  [ ok ] organization.roles               gate ok (menu 23); proof ok [tbluserprofilemaster(4)]
+
+HRMS (9 steps)
+  [ ok ] hrms.leave_types                 gate ok (menu 165); proof ok [hrms_leave_types(3)]
+  [ ok ] hrms.holidays                    gate ok (menu 165); proof ok [hrms_holidays(2)]
+  [ ok ] hrms.entitlements                gate ok (menu 165); proof ok [hrms_leave_allocation(2)]
+  [ ok ] hrms.shifts                      gate ok (menu 489); proof ok [hrms_shifts(2)]
+  [ ok ] hrms.payroll_types               gate ok (menu 105); proof ok [payroll_types(2)]
+  [ ok ] hrms.salary_structure            gate ok (menu 106); proof ok [employee_salary_structures(2)]
+  [ ok ] hrms.apply_leave                 gate ok (menu 103); proof ok [hrms_emp_leaves(3)]
+  [ ok ] hrms.attendance                  gate ok (menu 100); proof ok [hrms_attendances(3)]
+  [ ok ] hrms.expense_claim               gate ok (menu 491); proof ok [hrms_expense_claims(4)]
+
+TALENT (9 steps)
+  [ ok ] talent.hiring_team               gate ok (menu 178); proof ok [talent_team_members(3)]
+  [ ok ] talent.interview_panel           gate ok (menu 47); proof ok [talent_interview_panel(2)]
+  [ ok ] talent.offer_template            gate ok (menu 178); proof ok [talent_offer_templates(1)]
+  [ ok ] talent.open_role                 gate ok (menu 47); proof ok [talent_job_postings(3)]
+  [ ok ] talent.first_application         gate ok (menu 47); proof ok [talent_job_applications(2)]
+  [ ok ] talent.interview                 gate ok (menu 47); proof ok [talent_interview_schedules(2)]
+  [ ok ] talent.offer                     gate ok (menu 47); proof ok [talent_offers(1)]
+  [ ok ] talent.joiner_onboarding         gate ok (menu 48); proof ok [talent_onboarding_journeys(2)]
+  [ ok ] talent.internal_job              gate ok (menu 52); proof ok [s_mobility_applications(3)]
+
+LMS (8 steps)
+  [ ok ] lms.course                       gate ok (menu 84); proof ok [sub_std_map(2)]
+  [ ok ] lms.publish                      gate ok (menu 84); proof ok [sub_std_map(3)]
+  [ ok ] lms.assign                       gate ok (menu 81); proof ok [lms_assignments(2)]
+  [ ok ] lms.session                      gate ok (menu 82); proof ok [lms_virtual_classroom(2)]
+  [ ok ] lms.start_learning               gate ok (menu 209); proof ok [lms_content_progress(3)]
+  [ ok ] lms.finish_course                gate ok (menu 209); proof ok [lms_course_enroll(4)]
+  [ ok ] lms.certificate                  gate ok (menu 83); proof ok [lms_certificates(3)]
+  [ ok ] lms.simulation                   gate ok (menu 481); proof ok [g2g_simulation_progress(2)]
+
+COMPETENCY (9 steps)
+  [ ok ] competency.competencies          gate ok (menu 34); proof ok [competency(2)]
+  [ ok ] competency.good_looks_like       gate ok (menu 34); proof ok [competency_kasba_item(1)]
+  [ ok ] competency.framework             gate ok (menu 154); proof ok [s_competency_frameworks(2)]
+  [ ok ] competency.assessment_round      gate ok (menu 155); proof ok [s_competency_assessment_cycles(2)]
+  [ ok ] competency.measure               gate ok (menu 303); proof ok [competency_kasba_rating(3)]
+  [ ok ] competency.development_plan      gate ok (menu 157); proof ok [s_competency_development_plans(2)]
+  [ ok ] competency.readiness             gate ok (menu 304); proof ok [tenant_readiness_gate(4)]
+  [ ok ] competency.my_ratings            gate ok (menu 404); proof ok [competency_kasba_rating(3)]
+  [ ok ] competency.my_certifications     gate ok (menu 401); proof ok [s_competency_certifications(3)]
+
+TASK (6 steps)
+  [ ok ] task.statuses                    gate ok (menu 217); proof ok [task_management_statuses(2)]
+  [ ok ] task.project                     gate ok (menu 212); proof ok [task_management_projects(2)]
+  [ ok ] task.dependency                  gate ok (menu 213); proof ok [task_management_dependencies(1)]
+  [ ok ] task.first_task                  gate ok (menu 211); proof ok [task(3)]
+  [ ok ] task.finish_task                 gate ok (menu 211); proof ok [task(4)]
+  [ ok ] task.calendar                    gate ok (menu 214); proof ok [task_management_calendar_events(3)]
+
+CRM (8 steps)
+  [ ok ] crm.products                     gate ok (menu 479); proof ok [g2g_product_master(2)]
+  [ ok ] crm.campaign                     gate ok (menu 437); proof ok [crm_campaigns(2)]
+  [ ok ] crm.organization                 gate ok (menu 436); proof ok [crm_organizations(3)]
+  [ ok ] crm.contact                      gate ok (menu 435); proof ok [crm_contacts(3)]
+  [ ok ] crm.lead                         gate ok (menu 201); proof ok [crm_leads(3)]
+  [ ok ] crm.deal                         gate ok (menu 447); proof ok [crm_opportunities(3)]
+  [ ok ] crm.quote                        gate ok (menu 448); proof ok [crm_quotes(3)]
+  [ ok ] crm.ticket                       gate ok (menu 457); proof ok [crm_tickets(3)]
+
+PLATFORM (6 steps)
+  [note] platform.email_account           gate is a hidden rights row (menu 513, status 0): the engine must accept it for the platform journey; proof ok [smtp_details(4)]
+  [note] platform.workflow                gate is a hidden rights row (menu 511, status 0): the engine must accept it for the platform journey; proof ok [g2g_automation(2)]
+  [note] platform.field                   gate is a hidden rights row (menu 516, status 0): the engine must accept it for the platform journey; proof ok [g2g_field_meta(1)]
+  [note] platform.process                 gate is a hidden rights row (menu 515, status 0): the engine must accept it for the platform journey; proof ok [g2g_process(1)]
+  [note] platform.document                gate is a hidden rights row (menu 418, status 0): the engine must accept it for the platform journey; proof ok [document_library(3)]
+  [note] platform.audit                   gate is a hidden rights row (menu 403, status 0): the engine must accept it for the platform journey; proof ok (nothing to read)
+
+Steps checked: 61. Problems: 0. Notes: 6.
+Every step fits this database (see the notes above).

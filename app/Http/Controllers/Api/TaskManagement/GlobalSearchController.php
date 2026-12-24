@@ -72,12 +72,9 @@ class GlobalSearchController extends Controller
             'source' => $sources[(int) $row->id] ?? null,
         ]);
 
-        $projectsQuery = DB::table('task_management_projects')
+        $projects = DB::table('task_management_projects')
             ->where('sub_institute_id', $sid)
-            ->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('code', 'like', $term));
-        // A Support Project is named only to the people who may see it (Docs/support-projects/CONTRACT.md D12).
-        \App\Services\TaskManagement\ProjectVisibility::for((int) $context['user_id'], (int) $sid)->whereVisible($projectsQuery, 'task_management_projects');
-        $projects = $projectsQuery
+            ->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('code', 'like', $term))
             ->orderBy('name')
             ->limit($limit)
             ->get(['id', 'code', 'name', 'status'])

@@ -1,0 +1,12 @@
+### rehearsal_stub.php create (the two stand-in tables on the LOCAL scratch database, 127.0.0.1:3399 hp_erp_om)
+server=10.11.19-MariaDB sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+created tblmenumaster_g2g (16 rows) and tblgroupwise_rights_g2g (45 rows)
+
+server=10.11.19-MariaDB sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+tblmenumaster_g2g: 16 rows
+tblgroupwise_rights_g2g: 45 rows
+
+### sidebar_plan.php dump (the original, before anything runs)
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+saved rehearsal-dump-1-original.json: 16 menu rows, 45 rights rows

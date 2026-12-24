@@ -64,7 +64,7 @@ class AttendanceDashboardApiController extends Controller
         }
 
         $attendance = $attendanceQuery
-            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.monday_in_date', 'tbluser.department_id')
+            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.department_id')
             ->orderBy('hrms_attendances.day', 'ASC')
             ->get();
 
@@ -141,6 +141,15 @@ class AttendanceDashboardApiController extends Controller
 
         $totalUsers = $userQuery->count();
 
+        // Lateness is scored per person per DAY against the week that person was on that day (Shift / Attendance / Schedule merge). It used to compare every
+        // punch of the week with `monday_in_date`, so a Saturday starting later than Monday read as late every time and a person with no Monday time was never late.
+        $timeline = \App\Services\Attendance\RosterTimeline::load(
+            (int) $subInstituteId,
+            $attendance->pluck('user_id')->unique()->all(),
+            $start->format('Y-m-d'),
+            $end->format('Y-m-d')
+        );
+
         foreach ($buckets as $bucket) {
             $dayName = $bucket['label'];
 
@@ -156,14 +165,12 @@ class AttendanceDashboardApiController extends Controller
                 ->unique()
                 ->count();
 
-            $lateCount = $dayRecords->filter(function ($rec) {
-                if ($rec->punchin_time && $rec->monday_in_date) {
-                    $punch = Carbon::parse($rec->punchin_time)->format('H:i:s');
-
-                    return $punch > $rec->monday_in_date;
+            $lateCount = $dayRecords->filter(function ($rec) use ($timeline) {
+                if (!$rec->punchin_time) {
+                    return false;
                 }
 
-                return false;
+                return $timeline->evaluate((int) $rec->user_id, substr((string) $rec->day, 0, 10), (string) $rec->punchin_time, $rec->punchout_time ? (string) $rec->punchout_time : null)['is_late'];
             })->pluck('user_id')->unique()->count();
 
             /*
@@ -308,15 +315,16 @@ class AttendanceDashboardApiController extends Controller
             ? round(($presentCount / $totalUsers) * 100, 1)
             : 0;
 
-        // LEAVE UTILIZATION over the April-March leave year.
-        $currentYear = Carbon::now()->year;
-        $startDate   = $currentYear . '-04-01';
-        $endDate     = ($currentYear + 1) . '-03-31';
+        // LEAVE UTILIZATION over the organisation's own leave year, the one that contains today (April to March unless its leave engine says another month; Master Setup B15a).
+        $leaveYear = \App\Services\Leave\Policy\LeaveCycle::currentYearFor((int) $subInstituteId);
+        $startDate = $leaveYear['start'];
+        $endDate   = $leaveYear['end'];
 
+        // Master Setup, Track 1c: an organisation whose leave engine is on also counts its unpaid leave (`approved_lwp`) as leave taken.
         $leaveQuery = DB::table('hrms_emp_leaves')
             ->join('tbluser', 'hrms_emp_leaves.user_id', '=', 'tbluser.id')
             ->where('hrms_emp_leaves.sub_institute_id', $subInstituteId)
-            ->where('hrms_emp_leaves.status', 'approved')
+            ->when(\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId), fn ($q) => $q->whereIn('hrms_emp_leaves.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hrms_emp_leaves.status', 'approved'))
             ->where('hrms_emp_leaves.from_date', '>=', $startDate)
             ->where('hrms_emp_leaves.to_date', '<=', $endDate);
 

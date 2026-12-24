@@ -324,7 +324,7 @@ class FieldConfigController extends PlatformController
                 'is_deleted' => 'Y',
                 'deleted_by' => $scope->userId,
                 'updated_at' => now(),
-            ]);
+            ] + (\App\Services\Fields\FieldSchema::editorReady() ? ['live_key' => null] : []));   // a removed field frees its name: the unique key covers live fields only
 
             return $this->success('Field removed.', ['deleted' => $id]);
         } catch (Throwable $exception) {

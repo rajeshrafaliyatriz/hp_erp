@@ -82,7 +82,7 @@ final class KnownContacts
         if (Schema::hasTable('crm_organizations')) {
             $orgIds = [];
             $q = DB::table('crm_organizations')->where('sub_institute_id', $tenantId)->where('website', 'like', '%' . self::like($domain) . '%');
-            if (Schema::hasColumn('crm_organizations', 'deleted_at')) {
+            if (\App\Support\ColumnExists::has('crm_organizations', 'deleted_at')) {
                 $q->whereNull('deleted_at');
             }
             foreach ($q->limit(10)->get(['id', 'website', 'email', 'phone']) as $o) {
@@ -102,7 +102,7 @@ final class KnownContacts
                         $w->orWhereIn('organization_id', $orgIds);
                     }
                 });
-                if (Schema::hasColumn('crm_contacts', 'deleted_at')) {
+                if (\App\Support\ColumnExists::has('crm_contacts', 'deleted_at')) {
                     $cq->whereNull('deleted_at');
                 }
                 foreach ($cq->limit(self::LIMIT)->get(['id', 'organization_id', 'first_name', 'last_name', 'title', 'email', 'phone', 'mobile']) as $c) {
@@ -121,7 +121,7 @@ final class KnownContacts
         $leadId = (int) ($company->lead_id ?? 0);
         if ($leadId > 0 && Schema::hasTable('crm_leads')) {
             $lq = DB::table('crm_leads')->where('sub_institute_id', $tenantId)->where('id', $leadId);
-            if (Schema::hasColumn('crm_leads', 'deleted_at')) {
+            if (\App\Support\ColumnExists::has('crm_leads', 'deleted_at')) {
                 $lq->whereNull('deleted_at');
             }
             if ($l = $lq->first()) {

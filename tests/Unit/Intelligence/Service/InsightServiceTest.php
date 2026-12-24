@@ -213,15 +213,19 @@ class InsightServiceTest extends IntelligenceTestCase
         $this->assertSame(['a'], array_map(fn ($i) => $i->key, $run['insights']));
     }
 
-    /** NEEDS agents B and C to have delivered their detector classes. Reported separately in the hand-back. */
-    public function test_registry_returns_the_twenty_one_detectors_with_unique_ids(): void
+    /** The fixed list: 21 detectors in the three first domains (9 HR, 6 commercial, 6 platform) and the 2 cross-functional ones (learning/capability gap, renewal/invoice overlap): 23. */
+    public function test_registry_returns_the_twenty_three_detectors_with_unique_ids(): void
     {
         DetectorRegistry::overrideForTests(null);
 
         $detectors = DetectorRegistry::forConnection($this->db(), Thresholds::defaults());
         $ids = array_map(fn ($d) => $d->id(), $detectors);
 
-        $this->assertCount(21, $detectors);
+        $this->assertCount(23, $detectors);
+        $perDomain = array_count_values(array_map(fn ($d) => $d->domain(), $detectors));
+        $this->assertSame(['hr' => 9, 'commercial' => 6, 'platform' => 6, 'cross' => 2], [
+            'hr' => $perDomain['hr'] ?? 0, 'commercial' => $perDomain['commercial'] ?? 0, 'platform' => $perDomain['platform'] ?? 0, 'cross' => $perDomain['cross'] ?? 0,
+        ]);
         $this->assertSame($ids, array_values(array_unique($ids)), 'detector ids must be unique');
         foreach ($detectors as $d) {
             $this->assertContains($d->domain(), Taxonomy::DOMAINS);

@@ -125,9 +125,16 @@ class ScholarCloneIcpProposalTest extends TestCase
             $this->assertStringContainsString('per_run.catalogue', implode('|', $left), "{$other} is still refused");
         }
 
-        // The total ceiling is untouched.
+        // The total ceiling (catalogue + accounts <= max_queries) still applies to every total except one: since 29 Oct 2026 (327625719) the built-in definition's OWN total
+        // (9 catalogue + 3 account searches) is kept as it is, exactly like its 9 catalogue searches, so it no longer trips a lowered ceiling.
         config(['signals.opportunities.max_queries' => 8]);
         $left = ProductIcpService::withoutBuiltInPerRunProblems($unchanged, $template, $validator->validate($unchanged));
+        $this->assertSame([], $left, 'the built-in total can be saved as it is');
+
+        // Any other total above the ceiling is refused (6 + 3 = 9 searches here, against a ceiling of 8).
+        $over = P::build();
+        $over['per_run']['catalogue'] = 6;
+        $left = ProductIcpService::withoutBuiltInPerRunProblems($over, $template, $validator->validate($over));
         $this->assertStringContainsString('must not exceed 8', implode('|', $left));
     }
 }

@@ -5,12 +5,15 @@ namespace Tests\Feature\Automation;
 use App\Domain\Automation\Definition\DefinitionValidator;
 use App\Domain\Automation\Engine\RunExecutor;
 use App\Domain\Automation\Engine\Tick;
+use App\Domain\Automation\Policy\Caller;
 use App\Domain\Automation\Registry\ProviderRegistry;
 use App\Domain\Automation\Registry\Providers\CompetencyProvider;
 use App\Domain\Automation\Registry\Providers\CoreProvider;
 use App\Domain\Automation\Registry\Providers\HrmsProvider;
 use App\Domain\Automation\Registry\Providers\LmsProvider;
 use App\Domain\Automation\Service\Templates;
+use App\Domain\Automation\Service\AutomationInvalid;
+use App\Domain\Automation\Service\AutomationService;
 use App\Domain\Automation\Support\Status;
 use App\Domain\Automation\Support\Tables;
 use App\Domain\Automation\Support\Utc;
@@ -270,6 +273,39 @@ class ModuleProvidersTest extends TestCase
 
         $this->assertSame('That course does not exist in this organisation, so nobody was put on it.', DB::table(Tables::RUN)->where('id', $run)->value('reason'));
         $this->assertSame(0, DB::table('lms_course_enroll')->count());
+    }
+
+    public function test_preview_refuses_a_course_that_does_not_exist_in_this_organisation(): void
+    {
+        $admin = $this->person('administrator', ['/platform-services/workflow?module=lms' => ['view', 'add', 'edit', 'delete']]);
+        $caller = new Caller($admin['id'], self::T, $admin['profile'], 'administrator');
+        $definition = ['trigger' => ['kind' => 'manual'], 'steps' => [$this->enrolStep(987654321)]];
+
+        $preview = (new AutomationService(ProviderRegistry::shared()))->preview($caller, ['scope_type' => 'tenant', 'definition' => $definition]);
+
+        $this->assertSame(
+            'That course does not exist in this organisation. Pick a course from the list.',
+            $preview['problems']['steps.0.params.course_id'] ?? null,
+        );
+    }
+
+    public function test_switching_on_refuses_a_course_that_does_not_exist_in_this_organisation(): void
+    {
+        $admin = $this->person('administrator', ['/platform-services/workflow?module=lms' => ['view', 'add', 'edit', 'delete']]);
+        $caller = new Caller($admin['id'], self::T, $admin['profile'], 'administrator');
+        $definition = ['trigger' => ['kind' => 'manual'], 'steps' => [$this->enrolStep(987654321)]];
+        $service = new AutomationService(ProviderRegistry::shared());
+        $draft = $service->create($caller, ['name' => 'Missing course', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $definition]);
+
+        try {
+            $service->activate($caller, $draft['id']);
+            $this->fail('A workflow with a course outside the organisation must not switch on.');
+        } catch (AutomationInvalid $e) {
+            $this->assertSame(
+                'That course does not exist in this organisation. Pick a course from the list.',
+                $e->errors()['steps.0.params.course_id'] ?? null,
+            );
+        }
     }
 
     public function test_who_may_use_the_step_and_on_whom_depends_on_the_scope(): void

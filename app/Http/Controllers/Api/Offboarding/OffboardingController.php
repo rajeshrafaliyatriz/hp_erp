@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Offboarding;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Offboarding\Concerns\ResolvesOffboardingContext;
+use App\Models\talent\OffboardingCase;
 use App\Models\talent\TalentOffboardingCase;
 use App\Services\Documents\Federation\OffboardingDocumentIndexer;
 use Illuminate\Http\Request;
@@ -57,17 +58,18 @@ class OffboardingController extends Controller
         $tenant = $context['sub_institute_id'];
         $departmentId = $this->activeOffbFilter($request->input('department_id'));
 
-        $scope = fn () => DB::table('talent_offboarding_cases')
+        // A withdrawn resignation is over: it is in nobody's totals. An Employee's own resignation is a voluntary exit and its status is in the model's spelling (OffboardingCase::HR_WORDS).
+        $scope = fn () => OffboardingCase::whereNotWithdrawn(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId));
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId)));
 
         $totalExits = (clone $scope())->count();
-        $resignations = (clone $scope())->where('exit_type', 'voluntary')->count();
-        $noticePeriod = (clone $scope())->where('status', 'Notice Period')->count();
-        $clearancePending = (clone $scope())->where('status', 'Clearance')->count();
-        $exitInterviews = (clone $scope())->where('status', 'Exit Interview')->count();
-        $closed = (clone $scope())->where('status', 'Closed')->count();
+        $resignations = (clone $scope())->whereIn('exit_type', ['voluntary', 'resignation'])->count();
+        $noticePeriod = (clone $scope())->whereIn('status', OffboardingCase::spellings('Notice Period'))->count();
+        $clearancePending = (clone $scope())->whereIn('status', OffboardingCase::spellings('Clearance'))->count();
+        $exitInterviews = (clone $scope())->whereIn('status', OffboardingCase::spellings('Exit Interview'))->count();
+        $closed = (clone $scope())->whereIn('status', OffboardingCase::spellings('Closed'))->count();
 
         $kpis = [
             [
@@ -148,10 +150,9 @@ class OffboardingController extends Controller
             ->all();
 
         // Get active offboarding cases to exclude them from the dropdown
-        $excludedUserIds = DB::table('talent_offboarding_cases')
+        $excludedUserIds = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->where('status', '!=', 'Closed')
+            ->whereNull('deleted_at'))
             ->pluck('employee_id')
             ->all();
 
@@ -162,7 +163,7 @@ class OffboardingController extends Controller
             ->when(!empty($excludedUserIds), fn ($q) => $q->whereNotIn('id', $excludedUserIds))
             ->orderBy('first_name')
             ->limit(500)
-            ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id', 'joined_date'])
+            ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id', 'joined_date', 'reporting_manager_id'])
             ->map(function ($user) {
                 $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
                 return [
@@ -170,6 +171,8 @@ class OffboardingController extends Controller
                     'label' => $name !== '' ? $name : ($user->user_name ?? 'Unknown'),
                     'employee_no' => $user->employee_no,
                     'department_id' => $user->department_id ? (string) $user->department_id : null,
+                    // the person's own reporting manager (the Employee Directory is the master): the exit form pre-selects them instead of guessing
+                    'manager_id' => $user->reporting_manager_id ? (string) $user->reporting_manager_id : null,
                     'joined_date' => $user->joined_date,
                 ];
             })
@@ -218,17 +221,21 @@ class OffboardingController extends Controller
             ->where('c.sub_institute_id', $tenant)
             ->whereNull('c.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('c.department_id', $departmentId))
-            ->when($status, fn ($q) => $q->where('c.status', $status))
-            ->when($exitType, fn ($q) => $q->where('c.exit_type', $exitType))
+            ->when($status, fn ($q) => $q->whereIn('c.status', OffboardingCase::spellings((string) $status)))
+            ->when($exitType, fn ($q) => $q->whereIn('c.exit_type', $exitType === 'voluntary' ? ['voluntary', 'resignation'] : [$exitType]))
             ->when($exitReason, fn ($q) => $q->where('c.exit_reason', $exitReason));
+        OffboardingCase::whereNotWithdrawn($query, 'c.status');
 
         if ($search) {
             $query->where(function ($q) use ($search, $tenant) {
                 $employeeIds = DB::table('tbluser')
                     ->where('sub_institute_id', $tenant)
-                    ->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', "%{$search}%")
-                    ->orWhere('user_name', 'like', "%{$search}%")
-                    ->orWhere('employee_no', 'like', "%{$search}%")
+                    ->where(function ($employeeSearch) use ($search) {
+                        $employeeSearch
+                            ->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', "%{$search}%")
+                            ->orWhere('user_name', 'like', "%{$search}%")
+                            ->orWhere('employee_no', 'like', "%{$search}%");
+                    })
                     ->pluck('id')
                     ->all();
                 
@@ -273,8 +280,8 @@ class OffboardingController extends Controller
                 'department' => $emp ? $emp['department'] : 'N/A',
                 'location' => $c->location,
                 'exitReason' => $c->exit_reason,
-                'exitType' => $c->exit_type,
-                'status' => $c->status ?: 'Resignation Submitted',
+                'exitType' => OffboardingCase::hrExitType($c->exit_type),
+                'status' => OffboardingCase::hrStatus($c->status),
                 'owner' => $owner ? $owner['name'] : 'HR Specialist',
                 'updatedOn' => date('d M Y', strtotime($c->updated_at)),
                 'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -366,6 +373,7 @@ class OffboardingController extends Controller
         // Seed if null to keep DB columns populated
         if (!$c->clearance_tasks || !$c->documents || !$c->activity_log) {
             DB::table('talent_offboarding_cases')
+                ->where('sub_institute_id', $tenant)
                 ->where('id', $id)
                 ->update([
                     'clearance_tasks' => json_encode($clearanceTasks),
@@ -392,8 +400,8 @@ class OffboardingController extends Controller
             'department_id' => $emp ? (string) $emp['department_id'] : null,
             'location' => $c->location,
             'exitReason' => $c->exit_reason,
-            'exitType' => $c->exit_type ?: 'voluntary',
-            'status' => $c->status ?: 'Resignation Submitted',
+            'exitType' => OffboardingCase::hrExitType($c->exit_type),
+            'status' => OffboardingCase::hrStatus($c->status),
             'owner' => $owner ? $owner['name'] : 'HR Specialist',
             'updatedOn' => date('d M Y', strtotime($c->updated_at)),
             'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -443,15 +451,14 @@ class OffboardingController extends Controller
             return $this->offboardingError('Selected employee not found', 404);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         // Check if an active case already exists
-        $existing = DB::table('talent_offboarding_cases')
+        $existing = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->where('employee_id', $validated['employee_id'])
-            ->whereNull('deleted_at')
-            ->where('status', '!=', 'Closed')
+            ->whereNull('deleted_at'))
             ->first();
 
         if ($existing) {
@@ -472,7 +479,8 @@ class OffboardingController extends Controller
             'sub_institute_id' => $tenant,
             'employee_id' => $validated['employee_id'],
             'department_id' => $employee->department_id,
-            'location' => $validated['location'] ?? $employee->city ?? 'Main Campus',
+            // The place the person WORKS: what HR typed, else their work centre. Never their home city (tbluser.city) and never an invented 'Main Campus'; empty when unknown.
+            'location' => !empty($validated['location']) ? $validated['location'] : $this->workCentreName($employee, (int) $tenant),
             'exit_type' => $validated['exit_type'],
             'exit_reason' => $validated['exit_reason'],
             'notice_date' => $validated['notice_date'],
@@ -530,7 +538,7 @@ class OffboardingController extends Controller
             'manager_id' => 'nullable|integer',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $changes = [];
@@ -584,10 +592,15 @@ class OffboardingController extends Controller
             'status' => 'required|string|in:Resignation Submitted,Notice Period,Clearance,Exit Interview,Awaiting F&F,Closed',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
-        if ($case->status !== $validated['status']) {
+        // A withdrawn resignation is over: HR cannot move it through the exit stages (a new exit is a new case).
+        if ($case->status === 'cancelled') {
+            return $this->offboardingError('This resignation was withdrawn by the employee, so it cannot be moved to another stage.', 422);
+        }
+
+        if (OffboardingCase::hrStatus($case->status) !== $validated['status']) {
             /*
              * ROUND 4. THE ONE TRANSITION THIS POINT GATES: INTO 'Closed'.
              *
@@ -704,7 +717,7 @@ class OffboardingController extends Controller
             ]);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
         $activityLog = $case->activity_log ? json_decode($case->activity_log, true) : [];
 
@@ -785,7 +798,7 @@ class OffboardingController extends Controller
             'tasks.*.status' => 'required|in:Pending,Cleared,N/A',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $existingTasks = $case->clearance_tasks ? json_decode($case->clearance_tasks, true) : self::DEFAULT_CLEARANCE_TASKS;
@@ -888,7 +901,7 @@ class OffboardingController extends Controller
             return $this->offboardingError('The file could not be uploaded. Please try again.', 503);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         // The name the person recognises, not the one on disk.
@@ -940,7 +953,7 @@ class OffboardingController extends Controller
             'documents.*.fileName' => 'nullable|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $existingDocs = $case->documents ? json_decode($case->documents, true) : self::DEFAULT_DOCUMENTS;
@@ -1034,7 +1047,7 @@ class OffboardingController extends Controller
             'comment' => 'required|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $comments = $case->comments ? json_decode($case->comments, true) : [];
@@ -1086,7 +1099,7 @@ class OffboardingController extends Controller
             'exit_interview_notes' => 'nullable|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $case->exit_interview_done = $validated['exit_interview_done'];
@@ -1128,5 +1141,17 @@ class OffboardingController extends Controller
         $case->delete();
 
         return $this->offboardingResponse(['id' => (int) $id], 'Exit Case deleted/withdrawn successfully');
+    }
+
+    /** The name of the employee's work centre, or null (no centre set, or this database has no centres yet). */
+    private function workCentreName(object $employee, int $tenant): ?string
+    {
+        if (empty($employee->location_id) || !\App\Support\OrgLocations::ready()) {
+            return null;
+        }
+
+        $name = DB::table('org_locations')->where('id', (int) $employee->location_id)->where('sub_institute_id', $tenant)->value('name');
+
+        return $name !== null && $name !== '' ? (string) $name : null;
     }
 }

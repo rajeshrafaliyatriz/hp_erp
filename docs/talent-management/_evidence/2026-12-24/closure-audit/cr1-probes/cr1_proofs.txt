@@ -1,0 +1,116 @@
+=================== Cr1JobroleTokenTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-1 controller, header only] HTTP 401 {"message":"Token not provided"}
+.
+[CR1-1 control, token in query] passed the token check, then failed on the missing skill tables: QueryException
+.
+[CR1-1 real route, header only] HTTP 401 {"message":"Token not provided"}
+.                                                                 3 / 3 (100%)
+Time: 00:00.703, Memory: 76.00 MB
+[30;42mOK (3 tests, 13 assertions)[0m
+=================== Cr1PostingDeleteTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-2] delete answered 200 {"message":"Job posting and related data deleted successfully"}
+[CR1-2] KPIs before: {"open_positions":2,"interview_to_offer_ratio":0,"drop_off_rate":50}
+[CR1-2] KPIs after : {"open_positions":2,"interview_to_offer_ratio":0,"drop_off_rate":50}
+[CR1-2] posting deleted_at='2026-12-22 10:00:00' application deleted_at='2026-12-22 10:00:00'
+[41;37mF[0m
+[CR1-2b] list before delete (HTTP 200): ["Accountant","Analyst"]
+[CR1-2b] delete answered 200
+[CR1-2b] list after delete (HTTP 200): ["Accountant","Analyst"]
+[CR1-2b] keys of the answer: ["success","page","limit","total","data"]
+[41;37mF[0m
+[CR1-3] delete answered 200 {"message":"Job posting and related data deleted successfully"}
+[CR1-3] posting deleted_at='2026-12-22 10:00:00' application status=Hired deleted_at='2026-12-22 10:00:00' offer status=expired accepted answers=1
+[41;37mF[0m                                                                 3 / 3 (100%)
+Time: 00:00.722, Memory: 76.00 MB
+There were 3 failures:
+1) Cr1Probes\Cr1PostingDeleteTest::test_cr1_2_the_talent_acquisition_kpis_still_count_a_requisition_that_was_deleted
+the deleted requisition is still counted as an open position
+Failed asserting that 2 is identical to 1.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1PostingDeleteTest.php:55
+2) Cr1Probes\Cr1PostingDeleteTest::test_cr1_2_the_requisitions_list_still_shows_a_requisition_that_was_deleted
+the deleted requisition is still listed
+Failed asserting that an array does not contain 'Accountant'.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1PostingDeleteTest.php:86
+3) Cr1Probes\Cr1PostingDeleteTest::test_cr1_3_a_candidate_who_accepts_between_the_hires_check_and_the_claim_is_hired_behind_a_deleted_requisition
+the delete should have been refused: somebody accepted before it wrote anything
+Failed asserting that 200 is identical to 422.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1PostingDeleteTest.php:118
+[37;41mFAILURES![0m
+[37;41mTests: 3[0m[37;41m, Assertions: 15[0m[37;41m, Failures: 3[0m[37;41m.[0m
+=================== Cr1PanelCrossOrgTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-4 update] HTTP 200 -> row now: {"sub_institute_id":7,"panel_name":"Renamed by a stranger","status":"inactive"}
+[41;37mF[0m
+[CR1-4 delete] HTTP 200 -> row now: {"sub_institute_id":7,"panel_name":"Their panel","deleted_at":"2026-12-22 10:00:00","deleted_by":null}
+[41;37mF[0m                                                                  2 / 2 (100%)
+Time: 00:00.510, Memory: 74.00 MB
+There were 2 failures:
+1) Cr1Probes\Cr1PanelCrossOrgTest::test_hr_of_organisation_six_changes_the_panel_of_organisation_seven
+a panel of another organisation must be not found
+Failed asserting that 200 is identical to 404.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1PanelCrossOrgTest.php:66
+2) Cr1Probes\Cr1PanelCrossOrgTest::test_hr_of_organisation_six_deletes_the_panel_of_organisation_seven
+a panel of another organisation must be not found
+Failed asserting that 200 is identical to 404.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1PanelCrossOrgTest.php:78
+[37;41mFAILURES![0m
+[37;41mTests: 2[0m[37;41m, Assertions: 8[0m[37;41m, Failures: 2[0m[37;41m.[0m
+=================== Cr1OfferAnswerAuditTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-5] HTTP 200
+[CR1-5] stored line: summary=Asha Patel accepted the offer for Full Stack Developer using the link they were sent
+[CR1-5] stored line: metadata={"ctx":{"ip":"203.0.113.9","ua":"CR1-Browser\/1.0 (candidate laptop)","method":"POST","request_id":"ba608179-e7d1-4d0e-a97c-e58da9f26396"}}
+[41;37mF[0m                                                                   1 / 1 (100%)
+Time: 00:00.433, Memory: 70.00 MB
+There was 1 failure:
+1) Cr1Probes\Cr1OfferAnswerAuditTest::test_cr1_the_candidates_ip_address_and_browser_are_stored_in_the_audit_line
+the candidate's IP address is not stored in the line
+Failed asserting that '{"id":2,"event_uuid":"6c562c74-a32d-4e04-9e8e-78abbf7c69c4","type":"recruitment.offer_accepted_by_candidate","sub_institute_id":6431,"entity_type":"job_offer","entity_id":1,"actor_id":null,"acting_for_id":null,"payload":"{\"v\":1,\"with\":{\"candidate\":\"Asha Patel\"}}","metadata":"{\"ctx\":{\"ip\":\"203.0.113.9\",\"ua\":\"CR1-Browser\\\/1.0 (candidate laptop)\",\"method\":\"POST\",\"request_id\":\"ba608179-e7d1-4d0e-a97c-e58da9f26396\"}}","correlation_id":"ba608179-e7d1-4d0e-a97c-e58da9f26396","causation_id":null,"idempotency_key":"recruitment.offer_answered:1:accepted","occurred_at":"2026-12-24 10:00:00.000","recorded_at":"2026-12-24 10:00:00.000","module":"recruitment","sub_module":"Offers","tier":"business","outcome":"success","actor_kind":"anonymous","actor_label":"Someone who was not signed in","acting_for_label":null,"subject_label":"Full Stack Developer","subject_user_id":null,"subject_department_id":null,"summary":"Asha Patel accepted the offer for Full Stack Developer using the link they were sent","data_quality":"full"}' [ASCII](length: 1047) does not contain "203.0.113.9" [ASCII](length: 11).
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1OfferAnswerAuditTest.php:49
+[37;41mFAILURES![0m
+[37;41mTests: 1[0m[37;41m, Assertions: 2[0m[37;41m, Failures: 1[0m[37;41m.[0m
+=================== Cr1CandidateLinkTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-6a] the candidate's page gets HTTP 422: {"status":0,"message":"An account with this e-mail address exists but is disabled. HR must enable it, or change the e-mail, before this offer can be accepted."}
+[41;37mF[0m
+[CR1-7] page shows (HTTP 200): {"status":1,"data":{"organisation":"Acme Learning","candidate_name":"Asha","position":"Full Stack Developer","salary":"88888-SENTINEL-PAY","start_date":"2026-12-28","location":null,"employment_type":null,"expires_at":"2027-01-07 10:00:00","already_decided":null}}
+[CR1-7] Accept then answers HTTP 422: {"status":0,"message":"This offer is expired and can no longer be accepted."}
+[41;37mF[0m                                                                  2 / 2 (100%)
+Time: 00:00.560, Memory: 72.00 MB
+There were 2 failures:
+1) Cr1Probes\Cr1CandidateLinkTest::test_cr1_a_disabled_account_sentence_is_shown_to_the_candidate
+the candidate is told to wait for HR, in words written for HR
+Failed asserting that 'An account with this e-mail address exists but is disabled. HR must enable it, or change the e-mail, before this offer can be accepted.' [ASCII](length: 135) does not contain "HR must" [ASCII](length: 7).
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1CandidateLinkTest.php:52
+2) Cr1Probes\Cr1CandidateLinkTest::test_cr1_an_offer_expired_by_the_requisition_delete_still_shows_its_facts_and_then_refuses
+the page for a closed offer should say so before the candidate decides
+Failed asserting that 200 is identical to 410.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1CandidateLinkTest.php:74
+[37;41mFAILURES![0m
+[37;41mTests: 2[0m[37;41m, Assertions: 3[0m[37;41m, Failures: 2[0m[37;41m.[0m
+=================== Cr1SelfReviewBulkTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\push-review-be\phpunit.xml
+[CR1-8] bulk advance answered HTTP 200; the review is now at stage 'manager_review'; self_review_passed_on events: 0; self_review_sent events: 0; notices in any inbox: 0
+[41;37mF[0m                                                                   1 / 1 (100%)
+Time: 00:00.533, Memory: 70.00 MB
+There was 1 failure:
+1) Cr1Probes\Cr1SelfReviewBulkTest::test_cr1_hr_moving_the_whole_cycle_with_the_bulk_action_tells_no_manager
+the manager must be told, as on the single advance
+Failed asserting that 0 is identical to 1.
+C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\cr1\Cr1SelfReviewBulkTest.php:41
+[37;41mFAILURES![0m
+[37;41mTests: 1[0m[37;41m, Assertions: 5[0m[37;41m, Failures: 1[0m[37;41m.[0m

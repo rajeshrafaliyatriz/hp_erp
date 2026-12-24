@@ -16,6 +16,7 @@ return [
         \App\Domain\Automation\Registry\Providers\CompetencyProvider::class,
         \App\Domain\Automation\Registry\Providers\LmsProvider::class,
         \App\Domain\Automation\Registry\Providers\TalentProvider::class,
+        \App\Domain\Automation\Registry\Providers\ProcessProvider::class,
         // A module joins by adding ONE class here, with its own tests: a class is listed only once it exists (CRM's catalogue is the next).
     ],
 

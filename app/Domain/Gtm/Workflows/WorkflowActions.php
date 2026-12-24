@@ -433,7 +433,7 @@ final class WorkflowActions
         if (! WorkflowCatalog::opportunityStages()->contains($stage)) {
             throw new \RuntimeException("'{$stage}' is no longer a Sales Stage picklist value.");
         }
-        if (! \App\Domain\Crm\Sales\OpportunityEvents::isOpen($o->sales_stage)) {
+        if (! \App\Domain\Crm\Sales\OpportunityEvents::isOpen($o->sales_stage, $tenant)) {
             throw new StepSkipped("The Opportunity is already '{$o->sales_stage}', so its stage was left alone.");
         }
         if (trim((string) ($p['only_from'] ?? '')) !== '') {
@@ -447,10 +447,11 @@ final class WorkflowActions
             throw new StepSkipped("The Opportunity is already '{$stage}'.");
         }
         $update = ['sales_stage' => $stage, 'updated_at' => now()];
-        if ($stage === 'Closed Lost') {
+        // the stage that means "lost" is the organisation's own choice (Master Setup > Won and lost stages), compared exactly as it always was; `Closed Lost` until it saves another
+        if ($stage === app(\App\Services\Crm\DealOutcomes::class)->lostStage($tenant)) {
             $reason = trim(WorkflowCatalog::render((string) ($p['reason'] ?? ''), $ctx['values']));
             if ($reason === '') {
-                throw new \RuntimeException('Closed Lost needs a reason and none was given.');
+                throw new \RuntimeException($stage . ' needs a reason and none was given.');
             }
             $update['close_reason'] = mb_substr($reason, 0, 1000);
         }
@@ -566,12 +567,14 @@ final class WorkflowActions
         if (DB::table('crm_invoices')->where('sub_institute_id', $tenant)->where('sales_order_id', $so->id)->whereNull('deleted_at')->exists()) {
             throw new StepSkipped('An Invoice already exists for this Sales Order.');
         }
+        // The conversion gives the invoice the organisation's due date when it has saved a number of days (Master Setup > Quote and invoice terms). A workflow that names its OWN number of days keeps
+        // it: it replaces that date, exactly as before. Without one the invoice keeps the organisation's date, or none when the organisation has saved no number.
         $id = \App\Domain\Crm\Sales\SalesDocuments::invoiceFromSalesOrder($so, $tenant, $this->actor($workflow, $so->assigned_to), $so->assigned_to !== null ? (int) $so->assigned_to : null);
         if (isset($p['due_in_days'])) {
             DB::table('crm_invoices')->where('id', $id)->update(['due_date' => now()->addDays((int) $p['due_in_days'])->toDateString()]);
         }
 
-        return ['invoice_id' => $id, 'sales_order_id' => (int) $so->id, 'due_date' => isset($p['due_in_days']) ? now()->addDays((int) $p['due_in_days'])->toDateString() : null];
+        return ['invoice_id' => $id, 'sales_order_id' => (int) $so->id, 'due_date' => isset($p['due_in_days']) ? now()->addDays((int) $p['due_in_days'])->toDateString() : DB::table('crm_invoices')->where('id', $id)->value('due_date')];
     }
 
     /** @param array<string, mixed> $p @param array<string, mixed> $ctx @return array<string, mixed> */

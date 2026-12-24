@@ -92,7 +92,7 @@ final class ModuleKeys
 
     /**
      * The key a menu row has as a SUB-MODULE: the path after `/module/` of its link when it has one (`organizational-management/organization-setup`), otherwise
-     * `<module key>/<kebab of its name>`. That second form covers the links that never lived under /module/: `/gtm`, `/signal-review`, `/organization/setup`, and an empty one.
+     * `<module key>/<kebab of its name>`. That second form covers the links that never lived under /module/: `/gtm`, the retired Signal Review row's old one, `/organization/setup`, and an empty one.
      */
     public static function subModuleKeyFromMenu(string $moduleKey, ?string $accessLink, string $menuName, int $menuId): string
     {

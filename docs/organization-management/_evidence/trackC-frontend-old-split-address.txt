@@ -1,0 +1,23 @@
+Track C, front end: the old positional `splitAddress` run for real on the text behind the screenshot
+Date: 2026-12-23   Repository: g2gv0 (branch milan1), file components/domain/organization/organization-information.tsx
+
+What was done (verified: I ran it and saw this output)
+  1. `export` was added in front of `function splitAddress` (line 38 of the file as it was), for the length of one run.
+  2. A scratch script (outside the repository's tracked files, copied into the repository root for the run and deleted straight after) imported it and called it
+     on three stored texts:
+        node --import tsx ./old-split.scratch.mjs
+  3. The function was then removed from the file together with its caller (the form no longer splits the stored address by position).
+     The same behaviour is kept, frozen and labelled "the old behaviour", in lib/organization/organization-profile-model.test.ts.
+
+Output (one JSON line per stored text; `shown` is what the Profile tab put into City, State, Postal code, Country):
+
+{"stored":"Shop 4, Sunrise Complex, Adajan Patiya, Surat, Gujarat","shown":{"line1":"Shop 4","line2":"Sunrise Complex","city":"Adajan Patiya","state":"Surat","postal":"Gujarat","country":""}}
+{"stored":"Shop 4, Sunrise Complex, Adajan Patiya, Surat, Gujarat, 395009, India","shown":{"line1":"Shop 4","line2":"Sunrise Complex","city":"Adajan Patiya","state":"Surat","postal":"Gujarat","country":"395009"}}
+{"stored":"","shown":{"line1":"","line2":"","city":"","state":"","postal":"","country":""}}
+
+Reading (verified from the output above)
+  - Line 1 of the output is the screenshot: City "Adajan Patiya", State "Surat", Postal code "Gujarat". The stored text has five comma-separated pieces and no second
+    line of its own; the function reads the pieces by position (line 1, line 2, city, state, postal code, country), so every piece after the first lands one box too far.
+  - Line 2 shows the same shift with a postal code and a country present: the PIN "395009" ends up in Country and "India" is dropped (there is no seventh box).
+  - The stored text the screenshot came from is a guess (I have no access to the real record); it is the text the back-end parser test uses too
+    (tests/Feature/OrgProfile/RegisteredAddressParserTest.php, "the screenshot: Adajan Patiya, Surat, Gujarat"). That the shift on the live record has this exact cause is INFERRED.

@@ -1,0 +1,11 @@
+
+ORACLE  spec=proof-mark-after  run=f9db8a  server_id_tag=2099701000  binlog=ROW/FULL
+action                      http verdict      ok  business tables changed (engine)                        audit rows (module / type / quality)  |  timing
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+PF-1 late mark              201  ORACLE-ERROR GAP -                                                       -  |  UNATTRIBUTED event(s) in g2g_event: the slice does not contain the writes of this action
+
+REASONS
+  PF-1 late mark => ORACLE-ERROR: 1 event(s) of organisation 99701 newer than the action appear in g2g_event (ids 13451) but the binlog slice does not attribute them to this process
+
+SUMMARY {"ORACLE-ERROR":1}  actions=1  gaps(verdict not the expected one)=1  oracle_errors=1
+results file: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/6acb1800-e766-4a7f-a9d8-40a0f608710d/scratchpad/O_final_mark_after.json

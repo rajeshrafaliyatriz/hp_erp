@@ -3,6 +3,7 @@
 namespace App\Domain\AI\Reports;
 
 use App\Services\Ai\AiRequestScope;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -611,7 +612,7 @@ final class ModuleDataSourceCatalog
                 'arguments' => [
                     self::arg('user_id', 'integer', 'Only tasks allocated to this person. Omit for every task in the organisation.'),
                     self::arg('status', 'string', 'PENDING, IN-PROGRESS or COMPLETED.'),
-                    self::arg('priority', 'string', 'High, Medium or Low.'),
+                    self::arg('priority', 'string', 'Urgent, High, Medium or Low (or the word the organisation calls one of them), or one of its own priorities.'),
                     self::arg('syear', 'string', 'Only this year (e.g. 2026).'),
                     $limitArg,
                 ],
@@ -625,7 +626,9 @@ final class ModuleDataSourceCatalog
                         ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')
                         ->where('t.sub_institute_id', $tenant)
                         ->whereNull('t.deleted_at')
-                        ->select(['t.id as task_id', 't.task_title as task', 't.task_date', 't.task_type as priority'])
+                        ->select(['t.id as task_id', 't.task_title as task', 't.task_date'])
+                        // the priority as the organisation calls it ("P1" for Urgent, Master Setup > Task priorities and deadlines); the filter below still compares the stored word
+                        ->selectRaw(app(TaskSla::class)->labelSql((int) $tenant, 't.task_type') . ' as priority')
                         // task.status is upper-case varchar with NULLs; NULL reads as pending.
                         ->selectRaw("UPPER(COALESCE(t.status, 'PENDING')) as status")
                         // Where the task came from, and whether it is an ongoing responsibility (CONTRACT C10.1). Linked tasks off: every task is an action with no source.
@@ -649,7 +652,8 @@ final class ModuleDataSourceCatalog
                         $q->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) = ?", [strtoupper($s)]);
                     }
                     if (($p = $this->text($a, 'priority')) !== null) {
-                        $q->where('t.task_type', $p);
+                        // asked by the word a person reads ("P1") or by the stored one ("Urgent"): the comparison is on the stored word
+                        $q->where('t.task_type', app(TaskSla::class)->keyForWord((int) $tenant, $p) ?? $p);
                     }
                     if (($y = $this->text($a, 'syear')) !== null) {
                         $q->where('t.SYEAR', $y);

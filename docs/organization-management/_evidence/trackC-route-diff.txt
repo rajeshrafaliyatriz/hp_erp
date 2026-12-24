@@ -1,0 +1,36 @@
+# route diff: php artisan route:list --json (throwaway sqlite :memory: env) now, against routes-before.json taken before the build  (2026-12-23T13:29Z)
+# command: python -I -X utf8 docs/organization-management/_evidence/route_diff.py <routes-before.json> <routes-after.json> docs/organization-management/_evidence/expected-new-routes.txt
+before 3151 routes, after 3166 routes
+
+ADDED (15)
+   GET          api/employee-record/options  []
+   GET          api/employee-record/{id}/certificates  []
+   POST         api/employee-record/{id}/emergency-contacts  []
+   GET          api/employee-record/{id}/emergency-contacts  []
+   DELETE       api/employee-record/{id}/emergency-contacts/{contactId}  []
+   PUT          api/employee-record/{id}/emergency-contacts/{contactId}  []
+   PUT          api/employee-record/{id}/level  []
+   GET          api/employee-record/{id}/reporting  []
+   POST         api/employee-record/{id}/responsibilities  []
+   PUT          api/employee-record/{id}/responsibilities/{rid}  []
+   DELETE       api/employee-record/{id}/responsibilities/{rid}  []
+   GET          api/employee-record/{id}/responsibility  []
+   POST         api/organization/sister-companies  []
+   POST         api/organization/sister-companies/{id}  []
+   DELETE       api/organization/sister-companies/{id}  []
+
+REMOVED (0)
+
+MIDDLEWARE CHANGED (0)
+
+EXPECTED NEW but not added (1)
+   GET api/employee-record/{id}/history
+UNEXPECTED NEW (0)
+
+# Track C's three routes, their middleware (from the same route list):
+POST    api/organization/sister-companies          SisterCompanyController@store    ['api', 'App\\Http\\Middleware\\RequireApiToken', 'App\\Http\\Middleware\\RequireProfile:admin,hr']
+POST    api/organization/sister-companies/{id}     SisterCompanyController@update   ['api', 'App\\Http\\Middleware\\RequireApiToken', 'App\\Http\\Middleware\\RequireProfile:admin,hr']
+DELETE  api/organization/sister-companies/{id}     SisterCompanyController@destroy  ['api', 'App\\Http\\Middleware\\RequireApiToken', 'App\\Http\\Middleware\\RequireProfile:admin,hr']
+
+# Reading: 15 routes are new: Track C's 3 (above) and 12 of Track A's. Nothing removed, no middleware changed, nothing unexpected.
+# The one expected route not yet added is Track A's GET api/employee-record/{id}/history (not Track C's).

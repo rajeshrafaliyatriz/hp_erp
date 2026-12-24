@@ -327,6 +327,9 @@ class IcpPackResearchTest extends TestCase
     public function test_a_pack_run_searches_buyer_queries_with_their_own_topic_and_domains_and_one_search_per_named_school(): void
     {
         config(['signals.icp.account_search_needs_website' => false]);   // these fixture schools have no website; this test is about name searches themselves
+        // How many schools one run searches by name is the built-in template's own setting (config/signals_icp.php, per_run), and the ceiling for a run is signals.opportunities.max_queries:
+        // since 23 Oct 2026 (bc19f6f9b) the template is 9 catalogue searches + 3 named schools (it was 6 + 2) and the ceiling 14 (it was 8). This test is written for three named schools.
+        $this->assertSame(3, config('signals_icp.scholar_k12.per_run.accounts'), 'named schools per run');
         $this->account('Podar World School', 'Vadodara', 1, crm: 'LEA59');
         $this->account('Ryan International School', 'Rajkot', 1);
         $this->account('Shree Auro English School', 'Rajkot', 2);
@@ -337,18 +340,18 @@ class IcpPackResearchTest extends TestCase
         $this->research();
 
         $payloads = $this->tavilyPayloads();
-        $this->assertLessThanOrEqual(8, count($payloads));
+        $this->assertLessThanOrEqual((int) config('signals.opportunities.max_queries'), count($payloads));
         $queries = array_column($payloads, 'query');
-        foreach (['Podar World School', 'Ryan International School'] as $school) {
+        foreach (['Podar World School', 'Ryan International School', 'Shree Auro English School'] as $school) {
             $this->assertNotEmpty(array_filter($queries, fn ($q) => str_contains($q, $school)), "{$school} is searched by name");
         }
-        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Shree Auro') || str_contains($q, 'Tapovan')), 'lower priority schools wait their turn (two named schools per run)');
+        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Tapovan')), 'lower priority schools wait their turn (three named schools per run)');
         $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Little Stars')), 'a disqualified school is never searched');
         $this->assertNotEmpty(array_filter($payloads, fn ($p) => $p['topic'] === 'general'), 'tender, job and school searches use the general topic');
         $this->assertEmpty(array_filter($queries, fn ($q) => preg_match('/AI solutions|enterprise AI|business intelligence/i', $q)), 'never our product words');
 
         $checked = TargetAccount::whereNotNull('last_checked_at')->pluck('name')->all();
-        $this->assertEqualsCanonicalizing(['Podar World School', 'Ryan International School'], $checked);
+        $this->assertEqualsCanonicalizing(['Podar World School', 'Ryan International School', 'Shree Auro English School'], $checked);
 
         // The next run moves on to the schools not yet checked.
         $this->fake([]);
@@ -356,7 +359,7 @@ class IcpPackResearchTest extends TestCase
         $this->travel(11 * 60)->minutes(); // clear the manual cooldown
         $this->research();
         $second = array_column($this->tavilyPayloads(), 'query');
-        $this->assertNotEmpty(array_filter($second, fn ($q) => str_contains($q, 'Shree Auro English School')));
+        $this->assertNotEmpty(array_filter($second, fn ($q) => str_contains($q, 'Tapovan U B Sanskar Tirth')));
     }
 
     public function test_the_lead_is_written_as_who_needs_what_belongs_to_the_scholar_line_decays_and_points_at_the_crm_school(): void

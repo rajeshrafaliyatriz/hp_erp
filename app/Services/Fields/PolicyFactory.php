@@ -5,6 +5,7 @@ namespace App\Services\Fields;
 use App\Domain\Fields\Policy\RecordPolicy;
 use App\Domain\Fields\Policy\RoleSetPolicy;
 use App\Services\Fields\Policies\DenyPolicy;
+use App\Services\Fields\Policies\DocumentFolderPolicy;
 use App\Services\Fields\Policies\LeavePolicy;
 use App\Services\Fields\Policies\MenuRightPolicy;
 
@@ -29,6 +30,7 @@ final class PolicyFactory
                 array_values(array_map('intval', (array) ($policy['menu_ids'] ?? []))),
             ),
             'leave' => new LeavePolicy(),
+            'document_folder' => new DocumentFolderPolicy(),
             default => new DenyPolicy(),
         };
     }

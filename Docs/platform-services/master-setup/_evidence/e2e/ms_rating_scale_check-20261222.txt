@@ -1,0 +1,9 @@
+PASS filters carry the organisation's default scale
+PASS a cycle made with no scale gets the default
+PASS a cycle that chooses 9 gets 9
+PASS a scale of 11 is refused
+PASS a cycle with no ratings may change its scale
+PASS and it reads back 4
+preview examples: [{"rating": 4, "label": "4 - Meets"}, {"rating": 7, "label": "7 - Outstanding"}]
+PASS the preview names the saved number of points
+ALL PASS

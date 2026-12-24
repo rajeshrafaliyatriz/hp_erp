@@ -3,7 +3,6 @@
 namespace Tests\Feature\SupportProjects;
 
 use App\Models\tblmenumaster_g2gModel;
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -25,6 +24,9 @@ class SupportProjectsMigrationsTest extends TestCase
     private const TICKETS_FILE = '2027_01_20_090100_create_task_management_project_tickets_table';
 
     private const MENU_FILE = '2027_01_20_090200_add_support_projects_menu_row';
+
+    /** The address of the menu row that migration 3 adds (and 2027_01_24 removes). */
+    private const MENU_LINK = '/module/crm/support/projects';
 
     protected function setUp(): void
     {
@@ -227,12 +229,12 @@ class SupportProjectsMigrationsTest extends TestCase
 
     private function menuRows(): array
     {
-        return DB::table('tblmenumaster_g2g')->where('access_link', SupportProjects::MENU_LINK)->get()->all();
+        return DB::table('tblmenumaster_g2g')->where('access_link', self::MENU_LINK)->get()->all();
     }
 
     private function leafId(): int
     {
-        return (int) DB::table('tblmenumaster_g2g')->where('access_link', SupportProjects::MENU_LINK)->value('id');
+        return (int) DB::table('tblmenumaster_g2g')->where('access_link', self::MENU_LINK)->value('id');
     }
 
     /** @return list<int> the profile ids that hold a rights row on the leaf */
@@ -282,7 +284,7 @@ class SupportProjectsMigrationsTest extends TestCase
         $this->assertSame((string) $this->T, (string) DB::table('tblmenumaster_g2g')->where('id', self::ROOT)->value('sub_institute_id'), 'the root is not rewritten');
 
         // The sidebar's own rule finds the leaf for the organisation that sees the root.
-        $this->assertTrue(tblmenumaster_g2gModel::where('access_link', SupportProjects::MENU_LINK)->visibleToTenant($this->T)->exists());
+        $this->assertTrue(tblmenumaster_g2gModel::where('access_link', self::MENU_LINK)->visibleToTenant($this->T)->exists());
     }
 
     public function test_a_root_listed_for_several_organisations_grants_exactly_those_and_16_is_not_6(): void
@@ -374,10 +376,14 @@ class SupportProjectsMigrationsTest extends TestCase
 
     public function test_the_whole_set_builds_the_world_the_other_tests_stand_on(): void
     {
+        // The three migrations of the episode and the one that took its objects out again (2027_01_24): the schema every host ends with.
         $this->runSupportMigrations();
 
-        $this->assertTrue(SupportProjects::ready());
-        $this->assertTrue(SupportProjects::ticketsReady());
-        $this->assertNotNull(DB::table('tblmenumaster_g2g')->where('access_link', SupportProjects::MENU_LINK)->value('id'));
+        $this->assertNotContains('project_kind', $this->columnNames('task_management_projects'));
+        $this->assertNotContains('parent_project_id', $this->columnNames('task_management_projects'));
+        $this->assertFalse(Schema::hasTable('task_management_project_tickets'));
+        $this->assertNull(DB::table('tblmenumaster_g2g')->where('access_link', self::MENU_LINK)->value('id'));
+        $this->assertSame(0, DB::table('tblgroupwise_rights_g2g')->count(), 'and so are the rights that hung on it');
+        $this->assertNotNull(DB::table('tblmenumaster_g2g')->where('access_link', '/module/crm/support/tickets')->value('id'), 'the Tickets row of the Support branch stays');
     }
 }

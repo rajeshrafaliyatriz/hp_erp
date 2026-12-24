@@ -419,7 +419,7 @@ final class TaskScheduleService
     }
 
     /**
-     * The edges of ONE task, with the state each is in NOW (after the move), for `include=dependencies`. An edge of a Support Project the person may not see is left out.
+     * The edges of ONE task, with the state each is in NOW (after the move), for `include=dependencies`.
      *
      * @return list<array<string,mixed>>
      */
@@ -432,7 +432,6 @@ final class TaskScheduleService
             ->whereNull('p.deleted_at')->whereNull('s.deleted_at')
             ->where(fn ($q) => $q->where('d.predecessor_task_id', $taskId)->orWhere('d.successor_task_id', $taskId))
             ->orderBy('d.id');
-        ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->whereNoneHidden($query, ['d.project_id']);
 
         return $query->get([
             'd.id', 'd.dependency_type', 'd.lag_days', 'd.predecessor_task_id', 'd.successor_task_id',

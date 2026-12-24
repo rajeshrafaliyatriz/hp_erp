@@ -11,6 +11,7 @@ use App\Services\TaskManagement\TaskAuditService;
 use App\Services\TaskManagement\TaskDependencyResolutionService;
 use App\Services\TaskManagement\TaskStatusTransitionService;
 use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -27,7 +28,6 @@ use App\Support\PersonalAccessTokenResolver;
 class MyTasksController extends Controller
 {
     private const STATUSES = ['PENDING', 'IN-PROGRESS', 'ON HOLD', 'COMPLETED'];
-    private const PRIORITIES = ['High', 'Medium', 'Low'];
 
     public function __construct(
         private readonly TaskAuditService $taskAudit,
@@ -130,7 +130,8 @@ class MyTasksController extends Controller
                 ],
                 'filters' => [
                     'statuses' => self::STATUSES,
-                    'priorities' => self::PRIORITIES,
+                    // The tenant's legal set (Urgent, High, Medium, Low and its own active priorities), not a literal list.
+                    'priorities' => $this->optionSets->priorityNames($context['sub_institute_id']),
                     // Same vocabularies the Dashboard ships, so the My Tasks
                     // pickers can offer the tenant's custom labels instead of
                     // only the four system categories.
@@ -342,16 +343,24 @@ class MyTasksController extends Controller
         $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
         $workstreamId = $projectId !== null && $request->filled('workstream_id') ? $request->integer('workstream_id') : null;
 
+        // Master Setup > Task priorities and deadlines: when no due date was typed and the priority has working hours, the due date (and its time, when none was typed) comes from them.
+        // A typed value is never changed, and with no hours (every organisation until it writes some) the values below are exactly what they were before.
+        $when = app(TaskSla::class)->applyDefault((int) $context['sub_institute_id'], (int) $context['user_id'], $priority, [
+            'task_date' => $request->input('due_date') ?: null,
+            'time_start' => $request->input('time_start') ?: null,
+            'time_end' => $request->input('time_end') ?: null,
+        ]);
+
         // The task and its project link are ONE write: a refused link creates nothing, and says so. (The Calendar used to
         // create the task, then ask for the link in a second request that an Employee could never win, and report success.)
         try {
-            $id = DB::transaction(function () use ($request, $context, $priority, $status, $statusLabel, $projectId, $workstreamId) {
+            $id = DB::transaction(function () use ($request, $context, $priority, $status, $statusLabel, $projectId, $workstreamId, $when) {
                 $id = DB::table('task')->insertGetId([
                     'task_title' => $request->input('title'),
                     'task_description' => $request->input('description') ?: null,
-                    'task_date' => $request->input('due_date') ?: Carbon::today()->toDateString(),
-                    'time_start' => $request->input('time_start') ?: null,
-                    'time_end' => $request->input('time_end') ?: null,
+                    'task_date' => $when['task_date'] ?: Carbon::today()->toDateString(),
+                    'time_start' => $when['time_start'] ?: null,
+                    'time_end' => $when['time_end'] ?: null,
                     'task_type' => $priority,
                     'status' => $status,
                     'status_label' => $statusLabel,

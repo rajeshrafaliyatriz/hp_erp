@@ -40,14 +40,35 @@ class AssessmentScoringService
      * thing. The top band is narrow for the same reason in reverse - 5 means
      * "can teach it", which almost everything short of a full score is not.
      *
+     * These are the DEFAULTS: the numbers are CapabilityScale's (one place, and an
+     * organisation may set its own in Master Setup), the word of a level is
+     * ProficiencyWords' (the default set here; an organisation's own where it
+     * reworded a level on the Levels screen), and BAND_MEANINGS is what a result
+     * in the band shows. publishedBands() is what a screen is given for a
+     * particular organisation.
+     *
      * @var array<int,array{min:float,label:string}>
      */
     public const RATING_BANDS = [
-        5 => ['min' => 90.0, 'label' => 'Expert - near-complete mastery'],
-        4 => ['min' => 75.0, 'label' => 'Advanced - solid working command'],
-        3 => ['min' => 60.0, 'label' => 'Intermediate - dependable on routine work'],
-        2 => ['min' => 40.0, 'label' => 'Basic - has the foundations'],
-        1 => ['min' => 0.0,  'label' => 'Awareness - aware of it, not yet able'],
+        5 => ['min' => CapabilityScale::DEFAULT_BANDS[5], 'label' => ProficiencyWords::DEFAULTS[5] . ' - ' . self::BAND_MEANINGS[5]],
+        4 => ['min' => CapabilityScale::DEFAULT_BANDS[4], 'label' => ProficiencyWords::DEFAULTS[4] . ' - ' . self::BAND_MEANINGS[4]],
+        3 => ['min' => CapabilityScale::DEFAULT_BANDS[3], 'label' => ProficiencyWords::DEFAULTS[3] . ' - ' . self::BAND_MEANINGS[3]],
+        2 => ['min' => CapabilityScale::DEFAULT_BANDS[2], 'label' => ProficiencyWords::DEFAULTS[2] . ' - ' . self::BAND_MEANINGS[2]],
+        1 => ['min' => 0.0,  'label' => ProficiencyWords::DEFAULTS[1] . ' - ' . self::BAND_MEANINGS[1]],
+    ];
+
+    /**
+     * What a result in each band shows, in plain words: the part of a band's label after the word of the level ("Word - meaning"). The meaning is the band's own and is not
+     * reworded; the word is. It never contains " - ", so the word of a label is everything before the LAST " - ".
+     *
+     * @var array<int,string>
+     */
+    public const BAND_MEANINGS = [
+        5 => 'near-complete mastery',
+        4 => 'solid working command',
+        3 => 'dependable on routine work',
+        2 => 'has the foundations',
+        1 => 'aware of it, not yet able',
     ];
 
     /**
@@ -56,8 +77,10 @@ class AssessmentScoringService
      *
      * One question is a coin toss, not a measurement. An item with a single
      * scored question is reported with its score and no proposed rating.
+     *
+     * The default: an organisation's own number is CapabilityScale::minQuestions().
      */
-    public const MIN_QUESTIONS_TO_PROPOSE = 2;
+    public const MIN_QUESTIONS_TO_PROPOSE = CapabilityScale::DEFAULT_MIN_QUESTIONS;
 
     /**
      * Formats a machine cannot mark by comparing strings, so a model marks them.
@@ -75,15 +98,18 @@ class AssessmentScoringService
     private readonly DeepSeekService $ai;
     private readonly RatingWriter $ratings;
     private readonly EvidenceRecorder $evidence;
+    private readonly CapabilityScale $scale;
 
     public function __construct(
         DeepSeekService $ai,
         RatingWriter $ratings,
         ?EvidenceRecorder $evidence = null,
+        ?CapabilityScale $scale = null,
     ) {
         $this->ai = $ai;
         $this->ratings = $ratings;
         $this->evidence = $evidence ?? new EvidenceRecorder();
+        $this->scale = $scale ?? new CapabilityScale();
     }
 
     /**
@@ -407,6 +433,8 @@ class AssessmentScoringService
             return $out;
         }
 
+        $minQuestions = $this->scale->minQuestions($tenantId);
+
         $proposals = DB::table('competency_assessment_rating_proposal')
             ->where('sub_institute_id', $tenantId)
             ->where('attempt_id', $attemptId)
@@ -417,7 +445,7 @@ class AssessmentScoringService
             ->whereIn('status', ['pending', 'auto_applied'])
             ->whereNotNull('proposed_rating')
             ->whereNotNull('kasba_item_id')
-            ->where('questions', '>=', self::MIN_QUESTIONS_TO_PROPOSE)
+            ->where('questions', '>=', $minQuestions)
             ->orderBy('id')
             ->get();
 
@@ -441,7 +469,7 @@ class AssessmentScoringService
                 'applied_note' => sprintf(
                     'Passed with %.1f%% and at least %d scored questions per item; automatic assessment evidence recorded.',
                     (float) $attempt->percent,
-                    self::MIN_QUESTIONS_TO_PROPOSE,
+                    $minQuestions,
                 ),
             ]);
         }
@@ -608,7 +636,8 @@ class AssessmentScoringService
     /**
      * One proposal per KASBA item the test actually measured.
      *
-     * Items with fewer than MIN_QUESTIONS_TO_PROPOSE scored questions are still
+     * Items with fewer than the organisation's minimum of scored questions
+     * (CapabilityScale; MIN_QUESTIONS_TO_PROPOSE is the default) are still
      * recorded - with their score and a NULL proposed_rating - so the reviewer
      * can see the item was touched and why no rating is offered. That is the
      * difference between "we did not measure this" and "we measured it as
@@ -637,13 +666,15 @@ class AssessmentScoringService
             ->whereIn('id', array_keys($byItem))->get()->keyBy('id');
 
         $written = 0;
+        // the organisation's own scale, asked once for the whole attempt
+        $scale = $this->scale->for($tenantId);
 
         foreach ($byItem as $itemId => $agg) {
             $item = $items->get($itemId);
             $percent = $agg['max'] > 0 ? round($agg['total'] / $agg['max'] * 100, 2) : null;
 
-            $proposed = ($percent !== null && $agg['scored'] >= self::MIN_QUESTIONS_TO_PROPOSE)
-                ? $this->ratingFor($percent)
+            $proposed = ($percent !== null && $agg['scored'] >= $scale['min_questions'])
+                ? CapabilityScale::ratingFor($percent, $scale['bands'])
                 : null;
 
             // What the person is rated at TODAY, so the reviewer is deciding a
@@ -703,16 +734,36 @@ class AssessmentScoringService
         return $written;
     }
 
-    /** The band a percentage falls in. See RATING_BANDS. */
-    public function ratingFor(float $percent): int
+    /**
+     * The band a percentage falls in. See RATING_BANDS.
+     *
+     * With no tenant (every call that existed before Master Setup) the answer is today's scale, 90 / 75 / 60 / 40. With a tenant it is THAT organisation's scale
+     * (CapabilityScale), which is the same until the organisation saves its own.
+     */
+    public function ratingFor(float $percent, ?int $tenant = null): int
     {
-        foreach (self::RATING_BANDS as $rating => $band) {
-            if ($percent >= $band['min']) {
-                return $rating;
-            }
+        return CapabilityScale::ratingFor($percent, $tenant === null ? CapabilityScale::DEFAULT_BANDS : $this->scale->bands($tenant));
+    }
+
+    /**
+     * The bands as a screen is shown them: level => {min, label}, the shape RATING_BANDS has, with the organisation's own starts and its own words.
+     *
+     * The label keeps the shape "Word - meaning" (a screen prints the part before the last " - "): the word is what the organisation calls the level on the Levels screen (the default set
+     * for a level it has not reworded, see ProficiencyWords), the meaning is the band's own (BAND_MEANINGS). Asked at the time, not kept: a reworded level shows at once.
+     *
+     * @return array<int,array{min:float,label:string}>
+     */
+    public function publishedBands(int $tenant): array
+    {
+        $bands = $this->scale->bands($tenant);
+        $words = app(ProficiencyWords::class)->words($tenant);
+
+        $out = [];
+        foreach (self::RATING_BANDS as $level => $band) {
+            $out[$level] = ['min' => $bands[$level] ?? $band['min'], 'label' => $words[$level] . ' - ' . self::BAND_MEANINGS[$level]];
         }
 
-        return 1;
+        return $out;
     }
 
     /**

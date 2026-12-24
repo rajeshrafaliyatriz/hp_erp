@@ -10,10 +10,16 @@ use App\Domain\Automation\Support\Status;
 use App\Domain\Automation\Support\Tables;
 use App\Domain\Automation\Support\TargetResolver;
 use App\Domain\Automation\Support\Utc;
+use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Scope;
+use App\Domain\MasterSetup\Version;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\BuildsAutomationWorld;
 use Tests\TestCase;
 
@@ -227,6 +233,43 @@ class CoreStepsTest extends TestCase
         $task = DB::table('task')->first();
         $this->assertSame(['Created by a workflow.', 'Medium', '2026-12-21'], [$task->task_description, $task->task_type, $task->task_date], 'a week from Monday 14 Dec');
         $this->assertSame('Created 1 task, due 21 Dec 2026.', $made['step']->result);
+    }
+
+    // ─── create_task: the four levels and the organisation's own words (Master Setup, Task priority words; the owner's D34) ─────────────
+
+    public function test_a_task_step_keeps_urgent_as_urgent_and_reads_the_organisations_own_word_for_a_level_as_its_key(): void
+    {
+        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
+        try {
+            $owner = $this->person('administrator');
+            $levels = ['urgent' => ['label' => 'P1'], 'low' => ['label' => 'Whenever']];
+            (new PolicyStore())->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, (new TaskPrioritySlaArea())->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), '2026-12-01', '2026-12-01', null, $owner['id']);
+            app(TaskSla::class)->forget();
+
+            // what each word is stored as: the key, always, whatever the person who built the workflow typed (Urgent used to become Medium here)
+            foreach (['Urgent' => 'Urgent', 'urgent' => 'Urgent', 'P1' => 'Urgent', 'Whenever' => 'Low', 'High' => 'High'] as $typed => $stored) {
+                DB::table('task')->delete();
+                $made = $this->runStep('create_task', ['to' => 'owner', 'title' => 'A level', 'priority' => $typed], ['owner_user_id' => $owner['id']]);
+                $this->assertSame('succeeded', $made['outcome'], $typed);
+                $this->assertSame($stored, DB::table('task')->value('task_type'), $typed);
+                $this->assertSame('Created 1 task, due 21 Dec 2026.', $made['step']->result, 'a known word says nothing more');
+            }
+            $this->assertSame([], DB::table('task')->whereIn('task_type', ['P1', 'Whenever'])->pluck('id')->all(), 'a label is never stored');
+        } finally {
+            Schema::dropIfExists(PolicyStore::TABLE);
+        }
+    }
+
+    public function test_a_task_step_with_a_priority_that_is_none_of_them_still_runs_as_medium_and_the_result_says_so(): void
+    {
+        $owner = $this->person('administrator');
+        app(TaskSla::class)->forget();
+
+        $made = $this->runStep('create_task', ['to' => 'owner', 'title' => 'Odd', 'priority' => 'Nope'], ['owner_user_id' => $owner['id']]);
+
+        $this->assertSame('succeeded', $made['outcome']);
+        $this->assertSame('Medium', DB::table('task')->value('task_type'));
+        $this->assertSame('Created 1 task, due 21 Dec 2026. "Nope" is not a priority of this organisation, so Medium was used.', $made['step']->result);
     }
 
     public function test_a_task_is_never_given_to_a_person_who_has_left_or_belongs_to_another_organisation(): void

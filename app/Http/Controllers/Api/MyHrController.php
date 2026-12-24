@@ -158,7 +158,7 @@ class MyHrController extends Controller
 
         $userId = (int) $identity['user_id'];
         $tenant = (int) $identity['sub_institute_id'];
-        $year   = $this->leaveYear($request);
+        $year   = $this->leaveYear($request, $tenant);
 
         $balances = app(\App\Services\Leave\LeaveAnalyticsService::class)
             ->balancesForEmployee($tenant, $year, $userId);
@@ -701,12 +701,19 @@ class MyHrController extends Controller
      * that trait also resolves a leave SUBJECT, which is precisely the concept
      * this controller exists to not have.
      */
-    private function leaveYear(Request $request): int
+    private function leaveYear(Request $request, ?int $tenant = null): int
     {
         $raw = (string) ($request->input('syear') ?? $request->input('year') ?? '');
 
         if (preg_match('/^(\d{4})/', $raw, $m)) {
             return (int) $m[1];
+        }
+
+        // An organisation with the leave engine on: the leave year that contains today, whatever month the leave policy starts it in (Master Setup, Track 1c).
+        if ($tenant !== null && \App\Services\Leave\Policy\LeaveEngineSwitch::isOn($tenant)) {
+            $current = \App\Services\Leave\Policy\LeaveCycle::bounds(\App\Services\Leave\Policy\LeaveCycle::startMonthFor($tenant), \App\Domain\MasterSetup\TenantClock::today($tenant));
+
+            return (int) substr($current['start'], 0, 4);
         }
 
         $now = now();

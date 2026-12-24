@@ -114,6 +114,8 @@ class tbluserController extends Controller
         'created_by', 'created_at', 'deleted_by', 'deleted_at', 'last_login',
         // The center is set only through EmployeeDirectoryController (EmployeeCenterRules): this controller copies ANY request key that is a tbluser column.
         'location_id',
+        // The country of an address is written only through EmployeeDirectoryController (it is checked against the list of countries); this controller copies ANY request key that is a tbluser column.
+        'country_code',
     ];
 
     /**
@@ -160,6 +162,23 @@ class tbluserController extends Controller
     private function writeRefusal(string $message, int $status = 403): \Illuminate\Http\JsonResponse
     {
         return response()->json(['status_code' => 0, 'message' => $message], $status);
+    }
+
+    /**
+     * For a `type=API` read of one person: the organisation the request names must be the caller's own, the rule update() already follows (a token caller works in the organisation of
+     * their token). Null = go on; a session that is working inside another organisation keeps the legacy behaviour (writeGate returns null for it).
+     */
+    private function foreignOrganisationRefusal(Request $request): ?\Illuminate\Http\JsonResponse
+    {
+        $gate = $this->writeGate($request);
+
+        if ($gate instanceof \Illuminate\Http\JsonResponse) {
+            return $gate;
+        }
+
+        return is_array($gate) && (int) $gate['tenant'] !== (int) $request->input('sub_institute_id')
+            ? $this->writeRefusal('You can open only the people of your own organisation.')
+            : null;
     }
 
     /** Remembers who is acting and for which organisation, so updateData()/saveData() never read either from the request. */
@@ -658,6 +677,8 @@ class tbluserController extends Controller
 
         $request->request->add(['image' => $file_name]); // add request
         $data = $this->saveData($request);
+        // Shift / Attendance / Schedule merge: record the new person's week as history and provenance. Writes no column; never throws.
+        \App\Services\Attendance\LegacyRosterReconciler::after($request, (int) $data, null);
 
         $data = tbluserModel::where(['sub_institute_id' => $sub_institute_id])->get();
 
@@ -897,6 +918,10 @@ class tbluserController extends Controller
                 $res['message'] = $validator->messages()->first();
 
                 return is_mobile($type, 'add_user.index', $res);
+            }
+
+            if ($refusal = $this->foreignOrganisationRefusal($request)) {
+                return $refusal;
             }
             $sub_institute_id = $request->input('sub_institute_id');
             $syear = $request->input('syear');
@@ -1341,7 +1366,10 @@ class tbluserController extends Controller
         $res['usersLevelData']['selectedLevel'] =
             $this->responsibilityLevelsFor($editData['subject_ids'] ?? null)[0] ?? null;
         $res['usersLevelData']['allData'] = $detailsLevel;
-        $res['usersJobroleComponent'] = DB::table('s_user_jobrole')->where('jobrole', $assignedJobrole->jobrole)->where('sub_institute_id', $sub_institute_id)->whereNull('deleted_at')->first();
+        // A person with no job role (or whose role was deleted) has no role component: null, as when no row matches, never an error.
+        $res['usersJobroleComponent'] = $assignedJobrole
+            ? DB::table('s_user_jobrole')->where('jobrole', $assignedJobrole->jobrole)->where('sub_institute_id', $sub_institute_id)->whereNull('deleted_at')->first()
+            : null;
         $res['levelOfResponsbility'] = SLevelResponsibility::groupBy('level')->get()->toArray();
 
         // echo "<pre>";print_r($res['skills']);exit;
@@ -1451,7 +1479,10 @@ class tbluserController extends Controller
         $request->request->add(['id' => $id]); // add request
         $user_id = $id;
 
+        // Shift / Attendance / Schedule merge: the roster before and after this write is recorded as history and provenance. Writes no column; never throws.
+        $rosterBefore = \App\Services\Attendance\LegacyRosterReconciler::snapshot($request, (int) $id);
         $data = $this->updateData($request, $id);
+        \App\Services\Attendance\LegacyRosterReconciler::after($request, (int) $id, $rosterBefore);
 
         $res['status_code'] = '1';
         $res['message'] = 'User updated successfully';
@@ -1736,6 +1767,10 @@ class tbluserController extends Controller
 
                 return is_mobile($type, 'add_user.index', $res);
             }
+
+            if ($refusal = $this->foreignOrganisationRefusal($request)) {
+                return $refusal;
+            }
             $sub_institute_id = $request->input('sub_institute_id');
             $syear = $request->input('syear');
         } else {
@@ -1851,8 +1886,11 @@ class tbluserController extends Controller
             });
         // echo "<pre>";print_r($res['skills']);exit;
         $res['completedCount'] = $completedCount = matrix::where('user_id', $user_id)->count();
-        $res['totalSkills'] = $totalSkills = skillJobroleMap::where('jobrole', $assignedJobrole->jobrole)->whereNull('deleted_at')->
-        where('sub_institute_id', $sub_institute_id)->count();
+        // The person's job role is read here, before its first use (it was read further down, after `totalSkills` had already used it); a person with no job role has no skills to count.
+        $assignedJobrole = userJobroleModel::where('sub_institute_id', $sub_institute_id)->where('id', $editData['allocated_standards'])->whereNull('deleted_at')->first();
+        $res['totalSkills'] = $totalSkills = $assignedJobrole
+            ? skillJobroleMap::where('jobrole', $assignedJobrole->jobrole)->whereNull('deleted_at')->where('sub_institute_id', $sub_institute_id)->count()
+            : 0;
         $progress = $totalSkills > 0 ? round(($completedCount / $totalSkills) * 100) : 0;
         $res['progress'] = $totalSkills > 0 ? round(($completedCount / $totalSkills) * 100) : 0;
         $res['userRatedSkills'] = matrix::join('s_users_skills', 's_users_skills.id', '=', 's_skill_matrix.skill_id')
@@ -1862,7 +1900,6 @@ class tbluserController extends Controller
         $res['jobroleSkills'] = $res['jobroleTasks'] = [];
         // if (!in_array($user_profile_name, ['Admin', 'Supervisor'])) {
 
-        $assignedJobrole = userJobroleModel::where('sub_institute_id', $sub_institute_id)->where('id', $editData['allocated_standards'])->whereNull('deleted_at')->first();
         // echo "<pre>";print_r($assignedJobrole);exit;
 
         if (isset($assignedJobrole)) {

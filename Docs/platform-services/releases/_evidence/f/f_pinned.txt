@@ -1,0 +1,209 @@
+TAP version 13
+# Subtest: the Onboarding registry entry
+    # Subtest: is the getting-started page: an own route, in Setup and configuration, with the seven module strips
+    ok 1 - is the getting-started page: an own route, in Setup and configuration, with the seven module strips
+      ---
+      duration_ms: 4.6622
+      ...
+    # Subtest: has an icon the launcher and the strip can draw, and a description a person can read
+    ok 2 - has an icon the launcher and the strip can draw, and a description a person can read
+      ---
+      duration_ms: 1.2825
+      ...
+    1..2
+ok 1 - the Onboarding registry entry
+  ---
+  duration_ms: 8.9059
+  type: 'suite'
+  ...
+# Subtest: the nine-grid
+    # Subtest: lists Onboarding once, and it is the new page: the Talent hiring tile is gone from the menu
+    ok 1 - lists Onboarding once, and it is the new page: the Talent hiring tile is gone from the menu
+      ---
+      duration_ms: 1.0005
+      ...
+    # Subtest: leaves the Talent hiring screen alone: its access link is still the Talent module's own, used by the Talent dashboard and Recruitment
+    ok 2 - leaves the Talent hiring screen alone: its access link is still the Talent module's own, used by the Talent dashboard and Recruitment
+      ---
+      duration_ms: 71.1651
+      ...
+    1..2
+ok 2 - the nine-grid
+  ---
+  duration_ms: 72.7422
+  type: 'suite'
+  ...
+# Subtest: the Platform Services strip
+    # Subtest: has no Integrations pill in the central strip or in any module's strip
+    ok 1 - has no Integrations pill in the central strip or in any module's strip
+      ---
+      duration_ms: 1.4217
+      ...
+    # Subtest: has an Onboarding pill in the central strip and in each of the seven module strips
+    ok 2 - has an Onboarding pill in the central strip and in each of the seven module strips
+      ---
+      duration_ms: 0.7282
+      ...
+    # Subtest: keeps every other pill the strip had, in the registry's order, with Onboarding among them (other tiles may join; none of these may go)
+    ok 3 - keeps every other pill the strip had, in the registry's order, with Onboarding among them (other tiles may join; none of these may go)
+      ---
+      duration_ms: 1.3986
+      ...
+    # Subtest: takes its pills from the registry with the rule restated above (read in the component's source)
+    ok 4 - takes its pills from the registry with the rule restated above (read in the component's source)
+      ---
+      duration_ms: 31.0592
+      ...
+    # Subtest: has no Integrations service at all: no registry entry, no strip item and no tile point at the removed page
+    ok 5 - has no Integrations service at all: no registry entry, no strip item and no tile point at the removed page
+      ---
+      duration_ms: 10.9045
+      ...
+    1..5
+ok 3 - the Platform Services strip
+  ---
+  duration_ms: 47.6323
+  type: 'suite'
+  ...
+# Subtest: the launcher
+    # Subtest: draws Onboarding and Releases for a person with no Platform Services right at all, and nothing else of the platform column
+    ok 1 - draws Onboarding and Releases for a person with no Platform Services right at all, and nothing else of the platform column
+      ---
+      duration_ms: 1912.6145
+      ...
+    # Subtest: still hides every right-gated tile from that person, and shows Onboarding to an administrator too
+    ok 2 - still hides every right-gated tile from that person, and shows Onboarding to an administrator too
+      ---
+      duration_ms: 15.4298
+      ...
+    # Subtest: does not decide Onboarding from where the screen is: the Talent hiring screen being in or out of the person's menu changes nothing
+    ok 3 - does not decide Onboarding from where the screen is: the Talent hiring screen being in or out of the person's menu changes nothing
+      ---
+      duration_ms: 4.7969
+      ...
+    1..3
+ok 4 - the launcher
+  ---
+  duration_ms: 1933.8268
+  type: 'suite'
+  ...
+# Subtest: splitIntoColumns
+    # Subtest: cuts a list into the fewest columns of at most seven, as even as it can, in reading order
+    ok 1 - cuts a list into the fewest columns of at most seven, as even as it can, in reading order
+      ---
+      duration_ms: 517.7935
+      ...
+    # Subtest: never makes a column taller than the limit and never loses or reorders a row
+    ok 2 - never makes a column taller than the limit and never loses or reorders a row
+      ---
+      duration_ms: 7.9165
+      ...
+    1..2
+ok 5 - splitIntoColumns
+  ---
+  duration_ms: 528.5129
+  type: 'suite'
+  ...
+# Subtest: the panel layout
+    # Subtest: draws Platform services, AI and insights and Signal engine side by side, in one wrapping row
+    ok 1 - draws Platform services, AI and insights and Signal engine side by side, in one wrapping row
+      ---
+      duration_ms: 3454.3328
+      ...
+    # Subtest: gives every section the columns its rows need, 228px each, and no section a scroll box of its own
+    ok 2 - gives every section the columns its rows need, 228px each, and no section a scroll box of its own
+      ---
+      duration_ms: 166.9624
+      ...
+    # Subtest: is no taller than Platform services: the AI list is cut into 7 + 6, not drawn as thirteen rows
+    ok 3 - is no taller than Platform services: the AI list is cut into 7 + 6, not drawn as thirteen rows
+      ---
+      duration_ms: 244.5467
+      ...
+    # Subtest: gives a person with no Platform Services right two tiles, Onboarding and Releases, and the panel draws them
+    ok 4 - gives a person with no Platform Services right two tiles, Onboarding and Releases, and the panel draws them
+      ---
+      duration_ms: 37.8691
+      ...
+    # Subtest: says so when there is nothing to show
+    ok 5 - says so when there is nothing to show
+      ---
+      duration_ms: 17.5038
+      ...
+    1..5
+ok 6 - the panel layout
+  ---
+  duration_ms: 3923.1934
+  type: 'suite'
+  ...
+# Subtest: the Agent Management dropdown
+    # Subtest: costs one row until it is opened: the first row of AI and insights, with the seven screens not in the page
+    ok 1 - costs one row until it is opened: the first row of AI and insights, with the seven screens not in the page
+      ---
+      duration_ms: 153.9914
+      ...
+    # Subtest: opens on a click with the seven screens in order, and closes on the next click
+    ok 2 - opens on a click with the seven screens in order, and closes on the next click
+      ---
+      duration_ms: 178.4268
+      ...
+    # Subtest: is placed from the button's rectangle, fixed to the screen so the panel's own scroll box cannot clip it
+    ok 3 - is placed from the button's rectangle, fixed to the screen so the panel's own scroll box cannot clip it
+      ---
+      duration_ms: 104.9144
+      ...
+    # Subtest: scrolls inside itself, rather than running off the screen, when the window is very short
+    ok 4 - scrolls inside itself, rather than running off the screen, when the window is very short
+      ---
+      duration_ms: 142.1008
+      ...
+    # Subtest: opens in the flow below `sm`, like an accordion under its button, and a scroll does not close it
+    ok 5 - opens in the flow below `sm`, like an accordion under its button, and a scroll does not close it
+      ---
+      duration_ms: 117.548
+      ...
+    # Subtest: goes to the chosen screen, and a plain row or a heading goes where it says
+    ok 6 - goes to the chosen screen, and a plain row or a heading goes where it says
+      ---
+      duration_ms: 133.0513
+      ...
+    # Subtest: closes on Esc and marks the key handled, so the launcher keeps the panel open; a second Esc is the launcher's
+    ok 7 - closes on Esc and marks the key handled, so the launcher keeps the panel open; a second Esc is the launcher's
+      ---
+      duration_ms: 226.7176
+      ...
+    # Subtest: closes when keyboard focus leaves its row (Tab past the last screen), not while focus moves inside it
+    ok 8 - closes when keyboard focus leaves its row (Tab past the last screen), not while focus moves inside it
+      ---
+      duration_ms: 247.5718
+      ...
+    # Subtest: closes on a click anywhere else, but not on a click inside the list
+    ok 9 - closes on a click anywhere else, but not on a click inside the list
+      ---
+      duration_ms: 258.8729
+      ...
+    # Subtest: closes when the window is resized or a scroll has moved the button, because its position would then be stale
+    ok 10 - closes when the window is resized or a scroll has moved the button, because its position would then be stale
+      ---
+      duration_ms: 172.3383
+      ...
+    # Subtest: draws no dropdown for a person who has none of the seven screens
+    ok 11 - draws no dropdown for a person who has none of the seven screens
+      ---
+      duration_ms: 58.2264
+      ...
+    1..11
+ok 7 - the Agent Management dropdown
+  ---
+  duration_ms: 1796.9513
+  type: 'suite'
+  ...
+1..7
+# tests 30
+# suites 7
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17651.5117

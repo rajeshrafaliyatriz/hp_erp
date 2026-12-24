@@ -1,0 +1,28 @@
+-- host: dev, table: hrms_attendance_regularisations, captured 2026-12-22 (read-only SHOW CREATE TABLE) [verified]
+CREATE TABLE `hrms_attendance_regularisations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `day` date NOT NULL,
+  `requested_in_time` time DEFAULT NULL,
+  `requested_out_time` time DEFAULT NULL,
+  `original_in_time` time DEFAULT NULL,
+  `original_out_time` time DEFAULT NULL,
+  `reason` varchar(255) NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'pending',
+  `reviewer_comment` varchar(255) DEFAULT NULL,
+  `reviewed_by` bigint(20) unsigned DEFAULT NULL,
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `har_tenant_user_day_idx` (`sub_institute_id`,`user_id`,`day`),
+  KEY `har_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `hrms_attendance_regularisations_sub_institute_id_index` (`sub_institute_id`),
+  KEY `hrms_attendance_regularisations_user_id_index` (`user_id`),
+  KEY `hrms_attendance_regularisations_status_index` (`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

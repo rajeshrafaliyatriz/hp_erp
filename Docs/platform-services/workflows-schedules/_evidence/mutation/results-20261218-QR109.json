@@ -1,0 +1,33 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (629 tests, 2857 assertions)",
+    "seconds": 33.9,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-109",
+      "what": "a course that does not exist in this organisation can pass validation",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_preview_refuses_a_course_that_does_not_exist_in_this_organisation",
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_switching_on_refuses_a_course_that_does_not_exist_in_this_organisation"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 1.9,
+      "restored_identical": true
+    }
+  ]
+}

@@ -16,6 +16,41 @@ use Illuminate\Support\Facades\DB;
  */
 final class TicketStatusLedger
 {
+    /** The word of the closed status, as the status list, the contract rule below and the escalation sweep all spell it. */
+    public const CLOSED = 'Closed';
+
+    /**
+     * When each of these tickets was LAST closed (Master Setup B9, the finish time of a ticket): the latest row of `crm_ticket_status_history` whose new status is Closed. ONE query for any number
+     * of tickets, so a page of the Tickets list is one read and never one per ticket. A ticket closed, reopened and closed again answers with its latest close. Only a ticket that is Closed NOW
+     * has a finish moment, so the caller asks about those alone (`TicketSlaCalculator::finishMomentsFor`); a ticket the history holds no closing row for (it was entered already Closed, or
+     * before the history existed) is simply not in the answer. The ids are tickets the caller has already read inside its own organisation (they are unique across organisations). This only reads:
+     * nothing here writes a row.
+     *
+     * @param  array<int, int|string>  $ticketIds
+     * @return array<int, string> ticket id => 'Y-m-d H:i:s' as the history holds it (the application's clock, the same as `crm_tickets.created_at`)
+     */
+    public static function closedAtFor(array $ticketIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ticketIds), static fn (int $id): bool => $id > 0)));
+        $moments = [];
+
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = DB::table('crm_ticket_status_history')
+                ->whereIn('ticket_id', $chunk)
+                ->where('to_status', self::CLOSED)
+                ->whereNotNull('created_at')
+                ->groupBy('ticket_id')
+                ->selectRaw('ticket_id, MAX(created_at) as closed_at')
+                ->get();
+
+            foreach ($rows as $row) {
+                $moments[(int) $row->ticket_id] = (string) $row->closed_at;
+            }
+        }
+
+        return $moments;
+    }
+
     /**
      * Change one ticket's status the way the status dropdown does.
      *

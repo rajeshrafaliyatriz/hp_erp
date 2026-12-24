@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Support\Competency\CompetencyNames;
+use App\Services\Competency\CredentialWindows;
 use App\Services\Documents\Federation\CompetencyEvidenceIndexer;
 use App\Support\Competency\CertificationCompliance;
 use App\Support\Competency\CredentialCertificate;
@@ -42,14 +43,6 @@ class CertificationController extends Controller
     private const TABLE = 's_competency_certifications';
     private const REQUIREMENTS = 's_competency_certification_requirements';
     private const EVIDENCE = 's_competency_evidence';
-
-    /**
-     * How near an expiry has to be before the credential counts as "Expiring
-     * Soon". 60 days is what this screen's KPI card states; the Command Center's
-     * work queue deliberately uses a tighter 30-day window, so the two figures
-     * are expected to differ.
-     */
-    private const EXPIRING_WINDOW_DAYS = CertificationCompliance::EXPIRING_WINDOW_DAYS;
 
     /** Raw DB status -> the label the screen renders. */
     private const STATUS_LABELS = CertificationCompliance::STATUS_LABELS;
@@ -176,7 +169,8 @@ class CertificationController extends Controller
             ->whereNull('deleted_at');
 
         $today = now()->toDateString();
-        $window = now()->addDays(self::EXPIRING_WINDOW_DAYS)->toDateString();
+        $windowDays = $this->windowDays($sid);
+        $window = now()->addDays($windowDays)->toDateString();
 
         $total = (clone $base())->count();
 
@@ -211,7 +205,7 @@ class CertificationController extends Controller
                 'employees_evaluated'    => $compliance['universe'],
                 'compliant_percent'      => $compliance['percent'],
                 'expiring_soon'          => $expiringSoon,
-                'expiring_window_days'   => self::EXPIRING_WINDOW_DAYS,
+                'expiring_window_days'   => $windowDays,
                 'expired'                => $expired,
                 'pending_verification'   => $pendingVerification,
                 'revoked'                => (clone $base())->where('status', 'revoked')->count(),
@@ -289,7 +283,7 @@ class CertificationController extends Controller
                     ['value' => 'non_compliant', 'label' => 'Non-Compliant'],
                 ],
                 'expiry_windows'      => [
-                    ['value' => 'soon', 'label' => 'Expiring soon (next ' . self::EXPIRING_WINDOW_DAYS . ' days)'],
+                    ['value' => 'soon', 'label' => 'Expiring soon (next ' . $this->windowDays($sid) . ' days)'],
                     ['value' => '30', 'label' => 'Next 30 days'],
                     ['value' => '60', 'label' => 'Next 60 days'],
                     ['value' => '90', 'label' => 'Next 90 days'],
@@ -337,7 +331,8 @@ class CertificationController extends Controller
 
         $perPage = min(max((int) $request->input('per_page', 15), 1), 200);
         $page = max((int) $request->input('page', 1), 1);
-        $warningDays = (int) config('lms.certificate_warning_days', env('LMS_CERT_EXPIRY_WARNING_DAYS', CertificationCompliance::EXPIRING_WINDOW_DAYS));
+        // the organisation's own "expiring soon" number when it saved one; else the installation's setting (config/lms.php), as before
+        $warningDays = app(CredentialWindows::class)->warningDays($sid);
 
         // An installation without the Learning tables is not an error: the register just has no second kind to show.
         if (!$this->tableExists('lms_certificates')) {
@@ -1006,7 +1001,7 @@ class CertificationController extends Controller
             return response()->json(['status' => 0, 'message' => 'Certification not found'], 404);
         }
 
-        $state = $this->complianceState($row);
+        $state = $this->complianceState($row, $sid);
         $requirements = $this->requirementsFor($sid, $row->jobrole, $row->department_id);
         $matched = $this->matchRequirement($requirements, $row->name, $row->requirement_id);
 
@@ -1029,7 +1024,7 @@ class CertificationController extends Controller
 
             $counts = ['compliant' => 0, 'expiring' => 0, 'non_compliant' => 0];
             foreach ($all as $cert) {
-                $counts[$this->complianceState($cert)['key']]++;
+                $counts[$this->complianceState($cert, $sid)['key']]++;
             }
 
             $employeeCompliance = $this->employeeCompliance($sid, (int) $row->user_id);
@@ -1061,7 +1056,7 @@ class CertificationController extends Controller
                     : null,
                 'requirement'         => $matched ? $this->requirementRow($matched) : null,
                 'is_required'         => (bool) $matched,
-                'window_days'         => self::EXPIRING_WINDOW_DAYS,
+                'window_days'         => $this->windowDays($sid),
                 'holder'              => $holder,
             ],
         ]);
@@ -1104,7 +1099,7 @@ class CertificationController extends Controller
             foreach ($held as $cert) {
                 $sameRequirement = $cert->requirement_id && (int) $cert->requirement_id === (int) $requirement->id;
                 if ($sameRequirement || $this->sameName($cert->name, $requirement->name)) {
-                    $state = $this->complianceState($cert);
+                    $state = $this->complianceState($cert, $sid);
                     // Prefer a genuinely compliant credential over a lapsed one.
                     if (!$match || $state['key'] === 'compliant') {
                         $match = ['cert' => $cert, 'state' => $state];
@@ -1468,7 +1463,7 @@ class CertificationController extends Controller
         // Derived compliance - mirrors complianceState() exactly so the badge,
         // the filter and the KPI cards can never disagree.
         if ($compliance = $this->activeFilter($request->input('compliance'))) {
-            $window = now()->addDays(self::EXPIRING_WINDOW_DAYS)->toDateString();
+            $window = now()->addDays($this->windowDays($sid))->toDateString();
 
             if ($compliance === 'non_compliant') {
                 $query->where(function ($q) use ($today) {
@@ -1499,9 +1494,9 @@ class CertificationController extends Controller
                         });
                 });
             } elseif ($window === 'soon' || is_numeric($window)) {
-                // `soon` is the ONE shared "expiring soon" window (QF14, owner decision: 90 days). The Expiring Soon tab and tile send it, so no screen types a number of its
-                // own; the explicit "Next 30 / 60 / 90 days" choices below it stay as ordinary filters.
-                $days  = $window === 'soon' ? self::EXPIRING_WINDOW_DAYS : (int) $window;
+                // `soon` is the ONE shared "expiring soon" window (QF14, owner decision: 90 days until the organisation sets its own). The Expiring Soon tab and tile send it, so no
+                // screen types a number of its own; the explicit "Next 30 / 60 / 90 days" choices below it stay as ordinary filters.
+                $days  = $window === 'soon' ? $this->windowDays($sid) : (int) $window;
                 $until = now()->addDays($days)->toDateString();
                 $query->whereNotIn('status', ['revoked', 'expired'])
                     ->whereNotNull('expiry_date')
@@ -1527,9 +1522,15 @@ class CertificationController extends Controller
      *
      * @return array{key:string, label:string, reason:string}
      */
-    private function complianceState($row): array
+    private function complianceState($row, int $sid): array
     {
-        return CertificationCompliance::state($row);
+        return CertificationCompliance::state($row, $sid);
+    }
+
+    /** How many days before it lapses a credential of this organisation reads as "Expiring Soon": the organisation's own number (Master Setup > Credential reminders), else 90. */
+    private function windowDays(int $sid): int
+    {
+        return CertificationCompliance::expiringDays($sid);
     }
 
     private function daysToExpiry($expiryDate): ?int
@@ -1557,9 +1558,9 @@ class CertificationController extends Controller
                 ->all();
         }
 
-        return $rows->map(function ($r) use ($users, $departments) {
+        return $rows->map(function ($r) use ($users, $departments, $sid) {
             $employee = $r->user_id ? ($users[(int) $r->user_id] ?? null) : null;
-            $state = $this->complianceState($r);
+            $state = $this->complianceState($r, $sid);
 
             return [
                 'id'                  => (int) $r->id,
@@ -1849,7 +1850,7 @@ class CertificationController extends Controller
                     }
                     $sameRequirement = $cert->requirement_id && (int) $cert->requirement_id === (int) $requirement->id;
                     if (($sameRequirement || $this->sameName($cert->name, $requirement->name))
-                        && $this->complianceState($cert)['key'] !== 'non_compliant') {
+                        && $this->complianceState($cert, $sid)['key'] !== 'non_compliant') {
                         $met = true;
                         break;
                     }

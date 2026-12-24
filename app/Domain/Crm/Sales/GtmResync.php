@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -56,7 +57,8 @@ final class GtmResync
         ];
 
         $forward = [];
-        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$forward, $tenantId) {
+        $outcomes = app(DealOutcomes::class);
+        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$forward, $tenantId, $outcomes) {
             $linked = $opportunities->pluck('converted_from_gtm_deal_id')->filter()->unique()->values()->all();
             $deals = $linked === [] ? collect() : DB::table('gtm_deals')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->whereIn('id', $linked)->get()->keyBy('id');
 
@@ -74,7 +76,7 @@ final class GtmResync
 
                     continue;
                 }
-                if (! self::differs($opp, $deal)) {
+                if (! self::differs($opp, $deal, $outcomes)) {
                     $r['in_step']++;
 
                     continue;
@@ -115,10 +117,11 @@ final class GtmResync
      *
      * @param  object  $opp  a crm_opportunities row
      * @param  object  $deal  a gtm_deals row
+     * @param  DealOutcomes|null  $outcomes  one reader for a whole pass, so the organisation's won and lost stages are asked once (the sync reads them for the opportunity's own organisation)
      */
-    public static function differs(object $opp, object $deal): bool
+    public static function differs(object $opp, object $deal, ?DealOutcomes $outcomes = null): bool
     {
-        $stage = OpportunityGtmSyncBridge::mapSalesStageToGtmStage($opp->sales_stage);
+        $stage = OpportunityGtmSyncBridge::mapSalesStageToGtmStage($opp->sales_stage, (int) ($opp->sub_institute_id ?? 0), $outcomes);
         $closing = in_array($stage, ['won', 'lost'], true);
         $amount = $opp->amount ?: $deal->amount;
         $currency = $opp->currency ?: ($deal->currency ?: 'INR');

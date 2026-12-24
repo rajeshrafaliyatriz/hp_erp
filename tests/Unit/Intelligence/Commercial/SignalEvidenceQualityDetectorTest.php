@@ -41,7 +41,8 @@ class SignalEvidenceQualityDetectorTest extends CommercialTestCase
         $this->assertSame(8, $ev['Page or document read']['value']);
         $this->assertSame(20, $result->coverage->observed);
         $this->assertTrue($result->coverage->sufficient);
-        $this->assertSame('/signal-review', $insight->deepLink);
+        // Signal Review was merged into Company Opportunities on 13 Nov 2026 (DECISIONS.md): an insight about signals opens on /signals, never the retired address.
+        $this->assertSame('/signals', $insight->deepLink);
     }
 
     public function test_insufficient_below_the_provisional_minimum(): void

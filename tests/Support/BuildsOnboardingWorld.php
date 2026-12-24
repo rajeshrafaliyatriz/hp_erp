@@ -106,6 +106,7 @@ trait BuildsOnboardingWorld
             $t->id();
             $t->unsignedBigInteger('sub_institute_id');
             $t->unsignedBigInteger('offer_id');
+            $t->unsignedBigInteger('application_id')->nullable();   // the real table has it (SHOW COLUMNS); statusChangeRefusal() asks by application
             $t->string('decision', 20)->default('pending');
             $t->unsignedBigInteger('accepted_employee_id')->nullable();
             $t->timestamp('deleted_at')->nullable();
@@ -119,12 +120,28 @@ trait BuildsOnboardingWorld
             $t->string('mobile')->nullable();
             $t->string('current_location')->nullable();
         });
+        // The requisition: the factory reads its work location and its hiring manager (21 Dec 2026). Only those columns, and department_id for the journey form.
+        Schema::create('talent_job_postings', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->string('title')->nullable();
+            $t->string('location')->nullable();
+            $t->unsignedBigInteger('hiring_manager_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        // Every offer of this world is made for job 1 (see onbOffer). That requisition is ORG's, and the PLACE the new person will work: the journey carries it (it used to carry
+        // the candidate's own current location, which is not an office).
+        DB::table('talent_job_postings')->insert(['id' => 1, 'sub_institute_id' => self::ORG, 'title' => 'Senior Accountant', 'location' => 'Ahmedabad']);
         if ($withUserTable) {
             Schema::create('tbluser', function ($t) {
                 $t->id();
                 $t->string('first_name')->nullable();
                 $t->string('last_name')->nullable();
                 $t->string('user_name')->nullable();
+                // The journey's manager falls back to the employee's reporting manager (the Directory is the master), checked inside the organisation.
+                $t->unsignedBigInteger('sub_institute_id')->nullable();
+                $t->unsignedBigInteger('reporting_manager_id')->nullable();
             });
         }
     }
@@ -262,7 +279,7 @@ trait BuildsOnboardingWorld
         $application = DB::table('talent_job_applications')->where('id', $offer->application_id)->where('sub_institute_id', $tenant)->first();
 
         return (object) ($over + [
-            'id' => (int) $offer->id, 'application_id' => $offer->application_id, 'position' => $offer->position, 'start_date' => $offer->start_date, 'reportmanager' => $offer->reportmanager,
+            'id' => (int) $offer->id, 'application_id' => $offer->application_id, 'job_id' => $offer->job_id, 'position' => $offer->position, 'start_date' => $offer->start_date, 'reportmanager' => $offer->reportmanager,
             'first_name' => $application?->first_name, 'last_name' => $application?->last_name, 'email' => $application?->email, 'mobile' => $application?->mobile,
             'current_location' => $application?->current_location, 'department_id' => 12,
         ]);

@@ -1,0 +1,151 @@
+{
+  "label": "keyboard",
+  "checks": [
+    {
+      "name": "templates: new-template sheet",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "button:Bold",
+        "button:Italic",
+        "button:Heading",
+        "button:Bullet list",
+        "button:Numbered list",
+        "button:Divider",
+        "textarea:Letter text",
+        "button[combobox]:Insert a detail",
+        "button:Cancel",
+        "button:Save template",
+        "button:Close",
+        "input:Title"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/save template/i": true,
+        "/cancel/i": true,
+        "/bold/i": true,
+        "/textarea|letter text/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": true,
+      "focusReturnedToTrigger": false
+    },
+    {
+      "name": "candidates: row checkbox ticked with Space",
+      "ticked": true
+    },
+    {
+      "name": "bulk: assign recruiter",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "button:Close",
+        "button:Cancel"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/assign recruiter/i": false,
+        "/cancel/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": true,
+      "focusReturnedToTrigger": false
+    },
+    {
+      "name": "bulk: add tag",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "button:Gujarati speaker (3 of 3)",
+        "button:Priority (3 of 3)",
+        "button:Java (2 of 3)",
+        "button:Cancel",
+        "button:Close",
+        "input:Add a tag"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/apply tags/i": false,
+        "/cancel/i": true,
+        "/add/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": true,
+      "focusReturnedToTrigger": false
+    },
+    {
+      "name": "bulk: send e-mail (compose)",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "textarea:Message",
+        "button[combobox]:Insert a detail",
+        "button:Cancel",
+        "button:Review and send",
+        "button:Close",
+        "input:Subject"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/review and send/i": true,
+        "/cancel/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": true,
+      "focusReturnedToTrigger": false
+    },
+    {
+      "name": "bulk: e-mail confirm",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "button:Send e-mail",
+        "button:Cancel"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/send e-mail/i": true,
+        "/cancel/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": false,
+      "focusReturnedToTrigger": false,
+      "escapeNeededTwice": true
+    },
+    {
+      "name": "my exit: form by keyboard",
+      "calendarOpens": true,
+      "dateChosen": true,
+      "reasonChosen": true
+    },
+    {
+      "name": "my exit: submit confirm",
+      "opened": true,
+      "focusMovesIntoDialog": true,
+      "sequence": [
+        "button:Submit resignation",
+        "button:Cancel"
+      ],
+      "staysInside": true,
+      "noIndicator": [],
+      "noName": 0,
+      "actionsReached": {
+        "/submit resignation/i": true,
+        "/cancel/i": true
+      },
+      "shiftTabStaysInside": true,
+      "escapeClosed": true,
+      "focusReturnedToTrigger": false
+    }
+  ]
+}

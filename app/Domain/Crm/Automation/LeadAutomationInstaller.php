@@ -4,6 +4,7 @@ namespace App\Domain\Crm\Automation;
 
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\Gtm\Workflows\WorkflowCatalog;
+use App\Services\Crm\DealOutcomes;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,7 @@ final class LeadAutomationInstaller
     {
         self::guard($tenant, $adminUserId, $options);
         $out = ['created' => [], 'existing' => [], 'invalid' => []];
-        foreach (LeadAutomationPresets::all($options) as $d) {
+        foreach (LeadAutomationPresets::all(self::withOutcomes($tenant, $options)) as $d) {
             $r = self::createFrom($tenant, $adminUserId, $d, $activate, 'lead-automation-install', true);
             match ($r['outcome']) {
                 'existing' => $out['existing'][] = $d['name'],
@@ -49,7 +50,7 @@ final class LeadAutomationInstaller
     public static function installOne(int $tenant, int $adminUserId, array $options, string $key, string $via = 'recipe'): array
     {
         self::guard($tenant, $adminUserId, $options);
-        foreach (LeadAutomationPresets::all($options) as $d) {
+        foreach (LeadAutomationPresets::all(self::withOutcomes($tenant, $options)) as $d) {
             if ($d['key'] === $key) {
                 return self::createFrom($tenant, $adminUserId, $d, false, $via, false);
             }
@@ -88,6 +89,18 @@ final class LeadAutomationInstaller
         }
 
         return $out;
+    }
+
+    /**
+     * The options with the organisation's own won stage in them (Master Setup > Won and lost stages), unless the caller already named one: a workflow added now waits for the stage this organisation
+     * calls won. `Closed Won` until it chooses.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public static function withOutcomes(int $tenant, array $options): array
+    {
+        return array_key_exists('won_stage', $options) ? $options : $options + ['won_stage' => app(DealOutcomes::class)->wonStage($tenant)];
     }
 
     /** @param array<string, mixed> $options */

@@ -5,12 +5,17 @@ namespace Tests\Feature;
 use App\Domain\AI\Conversation\OrganisationContext;
 use App\Domain\AI\Reports\ModuleDataSourceCatalog;
 use App\Domain\AI\Support\SchemaCache;
+use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Scope;
+use App\Domain\MasterSetup\Version;
 use App\Services\Ai\AiRequestScope;
 use App\Services\Dashboard\HrDashboardService;
 use App\Services\Dashboard\MeDashboardService;
 use App\Services\Dashboard\WorkforceMetricsService;
 use App\Services\Readiness\ReadinessGateRecomputer;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -260,6 +265,33 @@ class OngoingCountsTest extends TestCase
         $overdue = $this->source('dashboard.overdue_tasks');
         $this->assertCount(1, $overdue);
         $this->assertSame('Task', $overdue[0]['task_title']);
+    }
+
+    public function test_the_ai_priority_summary_says_the_word_the_organisation_gives_a_level_and_groups_by_it(): void
+    {
+        // Master Setup, Task priority words (the owner's D34): Urgent is "P1" from 1 Dec 2026; the answer says "P1", the stored word stays "Urgent"
+        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
+        try {
+            DB::connection()->getPdo()->sqliteCreateFunction('CURDATE', fn () => '2026-12-08', 0);
+            $this->task(['task_type' => 'Urgent']);
+            $this->task(['task_type' => 'Urgent']);
+            $this->task(['task_type' => 'High']);
+
+            // nothing saved: today's words, byte for byte
+            app(TaskSla::class)->forget();
+            $plain = collect($this->source('tasks.priority_summary'))->pluck('tasks', 'priority')->map(fn ($n) => (int) $n)->sortKeys()->all();
+            $this->assertSame(['High' => 1, 'Urgent' => 2], $plain);
+
+            (new PolicyStore())->append($this->T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, (new TaskPrioritySlaArea())->normalise($this->T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['label' => 'P1']]]), '2026-12-01', '2026-12-01', null, $this->admin);
+            app(TaskSla::class)->forget();
+
+            $named = collect($this->source('tasks.priority_summary'))->pluck('tasks', 'priority')->map(fn ($n) => (int) $n)->sortKeys()->all();
+            $this->assertSame(['High' => 1, 'P1' => 2], $named, 'grouped by the word, and the stored key is never what the answer says');
+            $this->assertSame(['Urgent'], DB::table('task')->where('task_type', 'Urgent')->distinct()->pluck('task_type')->all(), 'nothing stored was changed');
+        } finally {
+            Schema::dropIfExists(PolicyStore::TABLE);
+            app(TaskSla::class)->forget();
+        }
     }
 
     public function test_the_ai_task_sources_ask_the_application_for_today_not_the_database(): void

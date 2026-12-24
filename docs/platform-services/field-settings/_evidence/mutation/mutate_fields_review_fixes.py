@@ -142,11 +142,11 @@ MUTATIONS = [
 
     # ── Apply Leave: the question is asked, checked, sent and answered for ────────────────────────────────────────────────────────────────
     ('L1 the leave service drops the answers from the request', LEAVESERVICE,
-     "...(payload.customFields && Object.keys(payload.customFields).length > 0 ? { custom_fields: payload.customFields } : {}),", "...{},"),
+     "      ...optionalParam('employee_id', payload.employeeId),\n      ...optionalParam('department_id', payload.departmentId),\n      ...(payload.customFields && Object.keys(payload.customFields).length > 0 ? { custom_fields: payload.customFields } : {}),", "      ...optionalParam('employee_id', payload.employeeId),\n      ...optionalParam('department_id', payload.departmentId),\n      ...{},"),
     ('L2 the hook does not hand the server\\u2019s per-field sentences back', LEAVEHOOK,
      "return { ok: false as const, message, errors: fieldErrorsOf(submitError) }", "return { ok: false as const, message }"),
     ('L3 the hook reports a request whose answers were not stored as a plain success', LEAVEHOOK,
-     "const message = response.message + answersNotice(response)", "const message = response.message"),
+     "        const response = await leaveService.applyLeave(resolveContext(), payload)\n        // When the request was made but its answers to the organisation's own questions could not be stored, the server says so in the reply.\n        const message = response.message + answersNotice(response)", "        const response = await leaveService.applyLeave(resolveContext(), payload)\n        // When the request was made but its answers to the organisation's own questions could not be stored, the server says so in the reply.\n        const message = response.message"),
     ('L4 the drawer does not send the answers', LEAVEDRAWER,
      "customFields: Object.keys(custom.payload).length > 0 ? custom.payload : undefined,", "customFields: undefined,"),
     ('L5 the drawer does not show the server\\u2019s sentence beside the question', LEAVEDRAWER,

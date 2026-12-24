@@ -12,18 +12,21 @@ class TalentAcquisitionService
         $data = [];
 
         // Open Positions
-        $openPositions = DB::table('talent_job_postings')->where('status', 'active')->whereDate('deadline', '>=', Carbon::today())->where('sub_institute_id', $subInstituteId)->count();
+        $openPositions = DB::table('talent_job_postings')->where('status', 'active')->whereDate('deadline', '>=', Carbon::today())->where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')->count();
         $data['open_positions'] = $openPositions;
 
         // Interview-to-Offer Ratio
+        // a deleted application (one that went with its requisition, or the half-deleted ones an old failed delete left) is not a candidate
         $interviews = DB::table('talent_job_applications')
             ->whereNotNull('created_at')
             ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
             ->count();
 
         $offers = DB::table('talent_job_applications')
             ->where('status', 'Hired')
             ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
             ->count();
 
         $data['interview_to_offer_ratio'] = $interviews > 0
@@ -35,8 +38,8 @@ class TalentAcquisitionService
         // $data['offer_acceptance_rate'] = $totalOffers > 0 ? ($acceptedOffers / $totalOffers) * 100 : 0;
 
         // Drop-off Rate
-        $totalCandidates = DB::table('talent_job_applications')->where('sub_institute_id', $subInstituteId)->count();
-        $droppedCandidates = DB::table('talent_job_applications')->where('status', 'Rejected')->where('sub_institute_id', $subInstituteId)->count();
+        $totalCandidates = DB::table('talent_job_applications')->where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')->count();
+        $droppedCandidates = DB::table('talent_job_applications')->where('status', 'Rejected')->where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')->count();
         $data['drop_off_rate'] = $totalCandidates > 0 ? ($droppedCandidates / $totalCandidates) * 100 : 0;
 
         // Team Performance Trend

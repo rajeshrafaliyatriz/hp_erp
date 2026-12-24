@@ -1,0 +1,44 @@
+[
+  {
+    "step": "5 schedule an interview",
+    "ok": true,
+    "seconds": 34,
+    "detail": {
+      "interviews": "1",
+      "status": "Interview Scheduled"
+    }
+  },
+  {
+    "step": "6 create the offer - the reporting manager must arrive pre-selected from the requisition",
+    "ok": true,
+    "seconds": 36,
+    "detail": {
+      "offer": "190",
+      "offerStatus": "draft",
+      "application": "Offered",
+      "managerPreselected": true,
+      "combos": [
+        "E2E Uir1mo95",
+        "Associate Security Analy",
+        "Select template",
+        "Milan Baldaniya"
+      ]
+    }
+  },
+  {
+    "step": "7 accept the offer (Offers tab > Accept offer > confirm)",
+    "ok": true,
+    "seconds": 37,
+    "detail": {
+      "employee": "1321",
+      "emp": "117\t4282\t63\t17\t1",
+      "application": "Hired"
+    }
+  },
+  {
+    "step": "8 onboarding: reactor creates the journey, the screen shows it",
+    "ok": false,
+    "seconds": 256,
+    "error": "page.goto: Timeout 240000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/module/talent-management/onboarding\", waiting until \"domcontentloaded\"\u001b[22m\n"
+  }
+]

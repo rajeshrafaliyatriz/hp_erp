@@ -1,0 +1,4206 @@
+{
+ "schema": "ms_oracle_cases/1",
+ "units": "all amounts are integer hundredths of a day; dates are ISO YYYY-MM-DD; request_days is also hundredths",
+ "kinds": {
+  "cycle_summary": "ms_oracle.cycle_summary(policy, employee, usage, as_of, fy_start_month)",
+  "apply_request": "ms_oracle.apply_request(policy, state, request_days)"
+ },
+ "cases": [
+  {
+   "id": "YR-01",
+   "kind": "cycle_summary",
+   "description": "Yearly 21 days, expire at year end, mid-cycle reading",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-06-10",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 50
+     }
+    ],
+    "as_of": "2026-09-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 250,
+    "balance": 1850,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle 1 Apr 2026..31 Mar 2027. Expire mode, so nothing carried in (carried_in 0). Grant 21.00 = 2100 on 1 Apr 2026. Used 1.00+1.00+0.50 = 250. Balance 2100 - 250 = 1850. The previous cycle's year-end expiry is dated 31 Mar 2026, inside the previous cycle, so expired_so_far = 0."
+  },
+  {
+   "id": "YR-02",
+   "kind": "cycle_summary",
+   "description": "Yearly 21, day before the cycle ends: nothing has expired yet",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-06-10",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-19",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-03-30"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 500,
+    "balance": 1600,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "5 days used = 500 (15-19 Jun 2026). Balance 2100 - 500 = 1600. 30 Mar is not the last day (31 Mar), so no expiry yet."
+  },
+  {
+   "id": "YR-03",
+   "kind": "cycle_summary",
+   "description": "Yearly 21, as_of exactly on the last day of the cycle: end-of-day expiry is included",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-06-10",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-19",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-03-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 1600,
+    "used": 500,
+    "balance": 0,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2027-03-31",
+      "hundredths": 1600,
+      "reason": "cycle_end"
+     }
+    ]
+   },
+   "workings": "Same as YR-02 but 31 Mar 2027 is the last day, and events at end of day are included in 'as of'. Unused 1600 expires (expire mode, cap 0): carry = min(1600,0) = 0, expired = 1600. Balance 0. Identity: 0 + 2100 - 1600 - 500 = 0."
+  },
+  {
+   "id": "YR-04",
+   "kind": "cycle_summary",
+   "description": "Yearly 21, as_of exactly on the first day of the next cycle",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-06-10",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-19",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-04-01"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "1 Apr 2027 starts the new cycle (366 days). carried_in = 0 (everything expired at end of 31 Mar). New grant 2100 on 1 Apr. The 5 usage days (2026) and the 1600 expiry (dated 31 Mar 2027) belong to the previous cycle, so used 0, expired 0. Balance 2100."
+  },
+  {
+   "id": "MO-01",
+   "kind": "cycle_summary",
+   "description": "Monthly 2 days, straight, expire at year end",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-01-15",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-05-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-03",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2026-09-20"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1200,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 200,
+    "balance": 1000,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-08-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-09-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Grants on the 1st of Apr, May, Jun, Jul, Aug, Sep 2026 = 6 x 200 = 1200 (the 1 Oct grant is after 20 Sep). Expire mode: carried_in 0. Used 100+100 = 200. Balance 1200 - 200 = 1000."
+  },
+  {
+   "id": "MO-02",
+   "kind": "cycle_summary",
+   "description": "Monthly 2, keep_adding, max balance 24: a grant is clipped to what fits",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "keep_adding",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": 2400,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2027-04-10",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-05-20"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 100,
+    "carried_in": 2400,
+    "expired_so_far": 0,
+    "used": 100,
+    "balance": 2400,
+    "grant_events": [
+     {
+      "date": "2027-05-01",
+      "hundredths": 100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Joined 1 Apr 2026 (a 1st: full grant). Cycle 1: 12 grants of 200 reach exactly 2400 on 1 Mar 2027 (2200+200, not clipped). keep_adding: whole 2400 carried (carried_in 2400). 1 Apr 2027: balance 2400, ceiling 2400 -> room 0 -> nothing granted (no event). 10 Apr: use 100 (carried days first) -> balance 2300. 1 May: room = 2400-2300 = 100, grant min(200,100) = 100. As of 20 May: entitlement 100, used 100, balance 2400+100-100 = 2400."
+  },
+  {
+   "id": "CC-01",
+   "kind": "cycle_summary",
+   "description": "Yearly 21, carry cap 5: next cycle starts with 5 carried in",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-21",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-22",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-23",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-24",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-25",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-05",
+      "hundredths": 200
+     }
+    ],
+    "as_of": "2027-06-10"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 500,
+    "expired_so_far": 0,
+    "used": 200,
+    "balance": 2400,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle 1: grant 2100 on 1 Apr 2026 (joined on the cycle's first day: full). 10 days used = 1000 (3-7 Aug, 21-25 Dec). End of 31 Mar 2027: balance 1100, carry = min(1100, 500) = 500, expired 600. Cycle 2: carried_in 500; grant 2100 on 1 Apr 2027. 5 May: use 200 from the carried 500 (oldest first) -> carried 300, fresh 2100. Balance 2400. The 600 expiry is dated 31 Mar 2027 (previous cycle) so expired_so_far = 0 here."
+  },
+  {
+   "id": "CC-02",
+   "kind": "cycle_summary",
+   "description": "Carry cap 5, as_of on the last day of the cycle: the 600 over the cap has expired",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-21",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-22",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-23",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-24",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-25",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-05",
+      "hundredths": 200
+     }
+    ],
+    "as_of": "2027-03-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 600,
+    "used": 1000,
+    "balance": 500,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2027-03-31",
+      "hundredths": 600,
+      "reason": "cycle_end"
+     }
+    ]
+   },
+   "workings": "Same history, as of 31 Mar 2027 end of day: balance before the rule 2100-1000 = 1100; cap 500 -> expired 600, balance 500. The 5 May 2027 usage is after as_of, so used = 1000. Identity 0 + 2100 - 600 - 1000 = 500."
+  },
+  {
+   "id": "CC-03",
+   "kind": "cycle_summary",
+   "description": "Carry cap 5 but only 3 days unused: all 3 carried, nothing expires",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-12-19",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-04-01"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 300,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2400,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "18 days used = 1800 (3-14 Aug = 12 days, 14-19 Dec = 6 days). Balance 2100-1800 = 300 < cap 500, so carry = min(300,500) = 300 and expired = 0. As of 1 Apr 2027: carried_in 300 + grant 2100 = 2400."
+  },
+  {
+   "id": "CE-01",
+   "kind": "cycle_summary",
+   "description": "Carry cap 5 + carried days expire after 3 months; 150 left unused when they expire",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": 3,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-10",
+      "hundredths": 150
+     },
+     {
+      "date": "2027-06-30",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-07-15"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 400,
+    "expired_so_far": 150,
+    "used": 250,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2027-06-30",
+      "hundredths": 150,
+      "reason": "carry_expiry"
+     }
+    ]
+   },
+   "workings": "Cycle 1: 2100 - 17 days (1700) = 400 left at 31 Mar 2027; carry = min(400,500) = 400. Expiry date = 1 Apr 2027 + 3 months = 1 Jul 2027, minus 1 day = 30 Jun 2027 (Apr, May, Jun count as months 1-3). 10 May: use 150 from carried -> 250. 30 Jun: use 100 (still valid on the last day) -> 150; at end of 30 Jun the 150 expire. As of 15 Jul: used 250, expired 150, balance = 400+2100-150-250 = 2100 (the fresh 2100 untouched)."
+  },
+  {
+   "id": "CE-02",
+   "kind": "cycle_summary",
+   "description": "Carried-expiry as_of exactly on the expiry day: the usage of that day and the end-of-day expiry both count",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": 3,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-10",
+      "hundredths": 150
+     },
+     {
+      "date": "2027-06-30",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-06-30"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 400,
+    "expired_so_far": 150,
+    "used": 250,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2027-06-30",
+      "hundredths": 150,
+      "reason": "carry_expiry"
+     }
+    ]
+   },
+   "workings": "As CE-01 but as_of = 30 Jun 2027. End-of-day events dated 30 Jun are included: expired 150, used 150+100 = 250, balance 2100."
+  },
+  {
+   "id": "CE-03",
+   "kind": "cycle_summary",
+   "description": "Carried-expiry the day before the expiry day: nothing expired, the 30 Jun usage not yet taken",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": 3,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-10",
+      "hundredths": 150
+     },
+     {
+      "date": "2027-06-30",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-06-29"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 400,
+    "expired_so_far": 0,
+    "used": 150,
+    "balance": 2350,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "As of 29 Jun 2027: only the 10 May usage (150) is in. Balance 400 + 2100 - 150 = 2350 (carried 250 + fresh 2100). No expiry yet."
+  },
+  {
+   "id": "CE-04",
+   "kind": "cycle_summary",
+   "description": "Carried days are used before fresh days, so nothing is left to expire",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": 3,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2027-05-13",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-07-15"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 400,
+    "expired_so_far": 0,
+    "used": 400,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Carried 400 (as CE-01). 4 days used on 10-13 May 2027 = 400 consumed oldest first = the whole carried 400. On 30 Jun the carried bucket is empty, so nothing expires. Balance 400 + 2100 - 400 = 2100. (An implementation that burns fresh days first would wrongly expire 400 here.)"
+  },
+  {
+   "id": "JN-01",
+   "kind": "cycle_summary",
+   "description": "Joiner mid-cycle, by_month: 15 Jun 2026 -> Jun..Mar = 10 months",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-06-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1750,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1750,
+    "grant_events": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 1750
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Whole months remaining including the join month: Jun, Jul, Aug, Sep, Oct, Nov, Dec, Jan, Feb, Mar = 10. 2100 x 10 / 12 = 21000/12 = 1750 exactly. Grant dated the join date 15 Jun 2026."
+  },
+  {
+   "id": "JN-02",
+   "kind": "cycle_summary",
+   "description": "Joiner mid-cycle, by_day, non-leap cycle (365 days)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-06-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1668,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1668,
+    "grant_events": [
+     {
+      "date": "2026-06-15",
+      "hundredths": 1668
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 15 Jun 2026..31 Mar 2027 inclusive: Jun 16 + Jul 31 + Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 + Jan 31 + Feb 28 + Mar 31 = 290 (= 365 - 75 days before 15 Jun). 2100 x 290 / 365 = 609000/365 = 1668.49... (365 x 1668 = 608820, remainder 180 = .493). Below .5 -> rounds down to 1668."
+  },
+  {
+   "id": "JN-03",
+   "kind": "cycle_summary",
+   "description": "Joiner mid-cycle, by_day, LEAP cycle 2027-28 (366 days, contains 29 Feb 2028)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-06-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-02-29"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 1670,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1670,
+    "grant_events": [
+     {
+      "date": "2027-06-15",
+      "hundredths": 1670
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle 1 Apr 2027..31 Mar 2028 has 366 days (Feb 2028 has 29). Days 15 Jun 2027..31 Mar 2028: Jun 16 + Jul 31 + Aug 31 + Sep 30 + Oct 31 + Nov 30 + Dec 31 + Jan 31 + Feb 29 + Mar 31 = 291. 2100 x 291 / 366 = 611100/366 = 1669.67 (366 x 1669 = 610854, remainder 246 = .672) -> rounds UP to 1670. As of 29 Feb 2028 (the leap day) nothing else changes."
+  },
+  {
+   "id": "JN-04",
+   "kind": "cycle_summary",
+   "description": "Joiner by_month in the LEAP cycle: month count is unaffected by the extra day",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-06-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-02-29"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 1750,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1750,
+    "grant_events": [
+     {
+      "date": "2027-06-15",
+      "hundredths": 1750
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Same months as JN-01: Jun..Mar = 10. 2100 x 10/12 = 1750. The 366-day cycle length plays no part in by_month."
+  },
+  {
+   "id": "JN-05",
+   "kind": "cycle_summary",
+   "description": "Joiner on the first day of the cycle, by_month: full grant (12 of 12 months)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-05-10"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Joined on cycle start: not 'after the cycle start', so no proration. (Months Apr..Mar = 12; 2100 x 12/12 = 2100.)"
+  },
+  {
+   "id": "JN-06",
+   "kind": "cycle_summary",
+   "description": "Joiner on the first day of the cycle, by_day: full grant (365 of 365 days)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-05-10"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 1 Apr 2026..31 Mar 2027 = 365 of 365 -> 2100 x 365/365 = 2100."
+  },
+  {
+   "id": "JN-07",
+   "kind": "cycle_summary",
+   "description": "Monthly joiner on the 1st of a month (not cycle start), by_day: full month, no proration",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-10-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 600,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 600,
+    "grant_events": [
+     {
+      "date": "2026-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-12-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Joined 1 Oct: days 1..31 of 31 = full 200 x 31/31 = 200, dated 1 Oct. Then 1 Nov and 1 Dec = 200 each. Total 600."
+  },
+  {
+   "id": "JN-08",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 1 Oct (a 1st but not cycle start), by_day",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-10-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1047,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1047,
+    "grant_events": [
+     {
+      "date": "2026-10-01",
+      "hundredths": 1047
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 1 Oct 2026..31 Mar 2027: Oct 31 + Nov 30 + Dec 31 + Jan 31 + Feb 28 + Mar 31 = 182. 2100 x 182 / 365 = 382200/365 = 1047.12 (365 x 1047 = 382155, rem 45 = .123) -> 1047."
+  },
+  {
+   "id": "JN-09",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 1 Oct, by_month: Oct..Mar = 6 months = half",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-10-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1050,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1050,
+    "grant_events": [
+     {
+      "date": "2026-10-01",
+      "hundredths": 1050
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Oct, Nov, Dec, Jan, Feb, Mar = 6 months. 2100 x 6/12 = 1050."
+  },
+  {
+   "id": "JN-10",
+   "kind": "cycle_summary",
+   "description": "Monthly joiner on 31 Jan, by_day: 1 day of 31 = 200/31 rounds down to 6",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-01-31",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-03-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 406,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 406,
+    "grant_events": [
+     {
+      "date": "2027-01-31",
+      "hundredths": 6
+     },
+     {
+      "date": "2027-02-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-03-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 31 Jan..31 Jan inclusive = 1 of 31. 200 x 1/31 = 6.4516 -> 6 (round half-up: .4516 < .5). 1 Feb and 1 Mar full 200 each. Total 6+200+200 = 406."
+  },
+  {
+   "id": "JN-11",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 31 Jan, by_month: Jan, Feb, Mar = 3 months",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-01-31",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-02-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 525,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 525,
+    "grant_events": [
+     {
+      "date": "2027-01-31",
+      "hundredths": 525
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "The join month counts whole even when joining on the 31st: Jan, Feb, Mar = 3. 2100 x 3 / 12 = 525 exactly."
+  },
+  {
+   "id": "JN-12",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 31 Jan, by_day: 60 of 365 days",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-01-31",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-02-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 345,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 345,
+    "grant_events": [
+     {
+      "date": "2027-01-31",
+      "hundredths": 345
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 31 Jan..31 Mar 2027 = 1 + 28 + 31 = 60. 2100 x 60/365 = 126000/365 = 345.2 (365 x 345 = 125925, rem 75 = .205) -> 345."
+  },
+  {
+   "id": "JN-13",
+   "kind": "cycle_summary",
+   "description": "Monthly joiner mid-Feb in a leap year (Feb 2028 has 29 days), by_day",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2028-02-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-03-10"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 303,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 303,
+    "grant_events": [
+     {
+      "date": "2028-02-15",
+      "hundredths": 103
+     },
+     {
+      "date": "2028-03-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 15..29 Feb 2028 = 15 of 29. 200 x 15/29 = 3000/29 = 103.448 (29 x 103 = 2987, rem 13 = .448) -> 103. 1 Mar full 200. Total 303."
+  },
+  {
+   "id": "JN-14",
+   "kind": "cycle_summary",
+   "description": "Monthly joiner on 29 Feb 2028 (leap day), by_day: 1 of 29 days",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2028-02-29",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-03-30"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 207,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 207,
+    "grant_events": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 7
+     },
+     {
+      "date": "2028-03-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 29 Feb..29 Feb = 1 of 29. 200/29 = 6.897 (29 x 6 = 174, rem 26 = .897) -> rounds up to 7. 1 Mar full 200. Total 207. As of 30 Mar (not 31 Mar, which would run the year-end expiry)."
+  },
+  {
+   "id": "JN-15",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 29 Feb 2028, by_day in a 366-day cycle",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2028-02-29",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-03-01"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 184,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 184,
+    "grant_events": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 184
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 29 Feb..31 Mar 2028 = 1 + 31 = 32 of 366. 2100 x 32/366 = 67200/366 = 183.607 (366 x 183 = 66978, rem 222 = .607) -> 184."
+  },
+  {
+   "id": "JN-16",
+   "kind": "cycle_summary",
+   "description": "Yearly joiner on 29 Feb 2028, by_month: Feb, Mar = 2 months",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2028-02-29",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2028-03-01"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 350,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 350,
+    "grant_events": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 350
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "2100 x 2/12 = 350 exactly."
+  },
+  {
+   "id": "RH-01",
+   "kind": "cycle_summary",
+   "description": "Rehire, record A: employed 2024-05-01 to 2026-08-15; balance after exit",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2024-05-01",
+     "exit_date": "2026-08-15"
+    },
+    "usage": [
+     {
+      "date": "2026-06-01",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-02",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-06-03",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 300,
+    "balance": 1800,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Exit 15 Aug 2026 is after the 1 Apr 2026 grant date, so 2100 is granted. No later cycle start before exit. 3 days used = 300. Balance 1800 stays on THIS record (it is not rolled into the rehire)."
+  },
+  {
+   "id": "RH-02",
+   "kind": "cycle_summary",
+   "description": "Rehire, record B: same person rejoins 2 Nov 2026 as a NEW record; nothing carried from record A",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-11-02",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 875,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 875,
+    "grant_events": [
+     {
+      "date": "2026-11-02",
+      "hundredths": 875
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "New record: joined 2 Nov 2026, by_month: Nov, Dec, Jan, Feb, Mar = 5 months. 2100 x 5/12 = 10500/12 = 875 exactly. carried_in 0 - the 1800 on record A is NOT visible here. Balance 875."
+  },
+  {
+   "id": "EL-01",
+   "kind": "cycle_summary",
+   "description": "Monthly 2, eligibility 6 months, join on the 1st: grants Apr..Sep are lost, never back-filled",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 6,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 600,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 600,
+    "grant_events": [
+     {
+      "date": "2026-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-12-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Whole months of service completed: on 1 Sep 2026 = 5 (1 Apr + 5 months = 1 Sep, +6 = 1 Oct) -> not eligible; on 1 Oct = 6 -> eligible. Grants due 1 Apr..1 Sep (6 of them) are skipped, not back-filled. Grants 1 Oct, 1 Nov, 1 Dec = 3 x 200 = 600."
+  },
+  {
+   "id": "EL-02",
+   "kind": "cycle_summary",
+   "description": "Monthly 2, eligibility 6 months, join mid-month 15 Apr: first eligible grant is 1 Nov",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 6,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 400,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 400,
+    "grant_events": [
+     {
+      "date": "2026-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-12-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Six months from 15 Apr is 15 Oct. 1 Oct: 5 whole months (15 Sep <= 1 Oct < 15 Oct) -> not eligible. 1 Nov: 6 (15 Oct <= 1 Nov) -> eligible. The join-day grant (15 Apr, 0 months) and 1 May..1 Oct are all skipped. Grants 1 Nov + 1 Dec = 400."
+  },
+  {
+   "id": "EL-03",
+   "kind": "cycle_summary",
+   "description": "Yearly, eligibility 6, joiner 1 Oct 2026: the prorated first-cycle grant is lost (0 months served)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 6,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-10-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-03-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 0,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 0,
+    "grant_events": [],
+    "expire_events": []
+   },
+   "workings": "The first-cycle grant (by_month 6/12 = 1050) falls due on the join date 1 Oct 2026 when 0 whole months are served -> skipped, NOT back-filled when the 6 months complete on 1 Apr 2027. No other grant date in this cycle. At end of 31 Mar nothing is unused, so no expire event."
+  },
+  {
+   "id": "EL-04",
+   "kind": "cycle_summary",
+   "description": "Same joiner, next cycle: first full grant on 1 Apr 2027 once 6 months are complete",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 6,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-10-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-06-30"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "On 1 Apr 2027: 1 Oct 2026 + 6 months = 1 Apr 2027 <= 1 Apr 2027 -> 6 whole months -> eligible. It is no longer the joiner's first cycle, so the grant is the full 2100 (no proration). carried_in 0."
+  },
+  {
+   "id": "EL-05",
+   "kind": "cycle_summary",
+   "description": "Eligibility 1 month, joined 31 Jan 2027: month-end clamp makes 1 Mar the first eligible grant",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 1,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-01-31",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-03-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 200,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 200,
+    "grant_events": [
+     {
+      "date": "2027-03-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "31 Jan + 1 month, day clamped to the last day of Feb = 28 Feb 2027. Join-day grant 31 Jan (0 months) skipped; 1 Feb: 28 Feb > 1 Feb -> 0 months -> skipped; 1 Mar: 28 Feb <= 1 Mar -> 1 whole month -> eligible, full 200. (An implementation that overflows 31 Jan + 1 month to 3 Mar would wrongly skip it.)"
+  },
+  {
+   "id": "EX-01",
+   "kind": "cycle_summary",
+   "description": "Exit mid-cycle (20 Aug 2026): grants stop, nothing is pro-rated for the exit",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-04-01",
+     "exit_date": "2026-08-20"
+    },
+    "usage": [
+     {
+      "date": "2026-06-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-14",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2026-12-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1000,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 200,
+    "balance": 800,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-08-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Grant dates 1 Apr, 1 May, 1 Jun, 1 Jul, 1 Aug 2026 are all before exit 20 Aug -> 5 x 200 = 1000 (full month for August, no pro-rata). 1 Sep onwards are after exit: none. Used 200. Balance 800 (frozen until the next year-end rule). Expire mode so carried_in 0."
+  },
+  {
+   "id": "EX-02",
+   "kind": "cycle_summary",
+   "description": "Exit on a grant day: 'no grant on or after the exit date' - the 1 Aug grant is not issued",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-04-01",
+     "exit_date": "2026-08-01"
+    },
+    "usage": [],
+    "as_of": "2026-08-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 800,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 800,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-07-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Exit 1 Aug 2026: the 1 Aug grant is dated ON the exit date -> not issued. Grants Apr, May, Jun, Jul = 800."
+  },
+  {
+   "id": "EX-03",
+   "kind": "cycle_summary",
+   "description": "Exit on the first day of a cycle: no new-cycle grant, but the earlier year-end carry already happened",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-04-01",
+     "exit_date": "2027-04-01"
+    },
+    "usage": [
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-20",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-21",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-22",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-06-30"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 0,
+    "carried_in": 500,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 500,
+    "grant_events": [],
+    "expire_events": []
+   },
+   "workings": "FY2025-26: grant 2100 (joined on cycle start); end of 31 Mar 2026: carry min(2100,500) = 500, expired 1600. FY2026-27: carried 500 + grant 2100; 20 days used = 2000 (carried 500 first, then 1500 of fresh -> 600 left); end of 31 Mar 2027: carry min(600,500) = 500, expired 100. 1 Apr 2027 = exit date -> grant suppressed. As of 30 Jun 2027: entitlement 0, carried_in 500, balance 500. (Only grants stop at exit; the 31 Mar rule is dated before the exit.)"
+  },
+  {
+   "id": "EX-04",
+   "kind": "cycle_summary",
+   "description": "Exit mid-cycle, as_of at the end of the cycle: the year-end expiry still runs on the exited record",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-04-01",
+     "exit_date": "2026-08-20"
+    },
+    "usage": [
+     {
+      "date": "2026-06-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-14",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-03-31"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1000,
+    "carried_in": 0,
+    "expired_so_far": 800,
+    "used": 200,
+    "balance": 0,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-08-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2027-03-31",
+      "hundredths": 800,
+      "reason": "cycle_end"
+     }
+    ]
+   },
+   "workings": "As EX-01 (balance 800 on 20 Aug), carried forward to 31 Mar 2027 end of day: expire mode -> 800 expire. Pins the rule that exit suppresses grants ONLY; expiry/carry events keep running. Balance 0. Identity 0 + 1000 - 800 - 200 = 0."
+  },
+  {
+   "id": "RD-01",
+   "kind": "cycle_summary",
+   "description": "Half-up rounding by_month: 150 x 1/12 = 12.5 -> 13 (banker's rounding would give 12)",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 150,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2027-03-10",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2027-03-20"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 13,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 13,
+    "grant_events": [
+     {
+      "date": "2027-03-10",
+      "hundredths": 13
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Joined 10 Mar 2027: only Mar remains = 1 month. 150 x 1/12 = 12.5 exactly -> half-up = 13."
+  },
+  {
+   "id": "RD-02",
+   "kind": "cycle_summary",
+   "description": "Half-up rounding by_day: 25 x 3/30 = 2.5 -> 3",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 25,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-28",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-04-30"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 3,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 3,
+    "grant_events": [
+     {
+      "date": "2026-04-28",
+      "hundredths": 3
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 28, 29, 30 Apr = 3 of 30. 25 x 3 / 30 = 75/30 = 2.5 exactly -> half-up = 3."
+  },
+  {
+   "id": "MX-01",
+   "kind": "cycle_summary",
+   "description": "Yearly with carry cap 15 and max balance 30: the new grant is clipped to what fits under 30",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 1500,
+     "max_balance_hundredths": 3000,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-04-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-05-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 1500,
+    "carried_in": 1500,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 3000,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 1500
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "FY2025-26: grant 2100 (<= 3000). End of 31 Mar 2026: carry min(2100,1500) = 1500, expired 600. 1 Apr 2026: balance 1500, grant 2100 would make 3600 > 3000 -> only min(2100, 3000-1500) = 1500 is granted. Balance 3000."
+  },
+  {
+   "id": "MX-02",
+   "kind": "cycle_summary",
+   "description": "Monthly 2 with max balance 5 in expire mode: ceiling applies to any balance after a grant",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": 500,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-08-15"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 500,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 500,
+    "grant_events": [
+     {
+      "date": "2026-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-06-01",
+      "hundredths": 100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Apr: 0 -> 200. May: 200 -> 400. Jun: 400+200 = 600 > 500 so only 100 granted (balance 500). Jul and Aug: room 0 -> nothing granted, no event. Entitlement 500."
+  },
+  {
+   "id": "MX-03",
+   "kind": "cycle_summary",
+   "description": "Monthly 2 keep_adding, no max: balance carries over in full, keeps accumulating",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "keep_adding",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-09-01",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-02",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-09-10",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-04-15"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 200,
+    "carried_in": 1400,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1600,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "FY2026-27: 12 grants x 200 = 2400; 10 days used = 1000 -> 1400. keep_adding: all 1400 carried (carried_in 1400). 1 Apr 2027 grant 200. Balance 1600."
+  },
+  {
+   "id": "MX-04",
+   "kind": "cycle_summary",
+   "description": "Debt: taking 23 days from a 21-day grant leaves -2; the debt is carried into the next cycle and is offset by the next grant",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-04-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-07-01",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-02",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-03",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-04",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-05",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-06",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-07",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-08",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-09",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-10",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-11",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-12",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-13",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-14",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-15",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-16",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-17",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-18",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-19",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-20",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-21",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-22",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-07-23",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2027-04-10"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2100,
+    "carried_in": -200,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1900,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Used 23 days = 2300 against 2100: balance -200. Expire mode with a negative balance: carry = balance = -200 (a debt is never forgiven), nothing expires. New cycle: carried_in -200; 1 Apr 2027 grant 2100 offsets it -> 1900."
+  },
+  {
+   "id": "MX-05",
+   "kind": "cycle_summary",
+   "description": "As_of before the join date: all zeros, no events",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-06-15",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-05-01"
+   },
+   "expected": {
+    "cycle_start": "2026-04-01",
+    "cycle_end": "2027-03-31",
+    "entitlement_to_date": 0,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 0,
+    "grant_events": [],
+    "expire_events": []
+   },
+   "workings": "The employee has not joined yet on 1 May 2026. Cycle shown is 1 Apr 2026..31 Mar 2027; no ledger exists."
+  },
+  {
+   "id": "FB-01",
+   "kind": "cycle_summary",
+   "description": "Feb 29 boundary: the day before the leap day - leap-day usage not yet counted",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-01-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2028-02-28"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2200,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2200,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-08-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-09-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-12-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-01-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-02-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle 1 Apr 2027..31 Mar 2028. Grants 1st of Apr..Feb = 11 x 200 = 2200 (1 Mar not yet). Usage on 29 Feb is after as_of 28 Feb -> used 0. Balance 2200."
+  },
+  {
+   "id": "FB-02",
+   "kind": "cycle_summary",
+   "description": "Feb 29 boundary: as_of ON the leap day - that day's usage is included",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-01-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2028-02-29"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2200,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 100,
+    "balance": 2100,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-08-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-09-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-12-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-01-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-02-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "As FB-01 with as_of 29 Feb 2028: usage 100 on 29 Feb is included. Balance 2200 - 100 = 2100."
+  },
+  {
+   "id": "FB-03",
+   "kind": "cycle_summary",
+   "description": "Feb 29 boundary: the day after the leap day - 1 Mar grant arrives",
+   "inputs": {
+    "fy_start_month": 4,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-01-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2028-02-29",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2028-03-01"
+   },
+   "expected": {
+    "cycle_start": "2027-04-01",
+    "cycle_end": "2028-03-31",
+    "entitlement_to_date": 2400,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 100,
+    "balance": 2300,
+    "grant_events": [
+     {
+      "date": "2027-04-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-05-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-06-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-08-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-09-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2027-12-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-01-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-02-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2028-03-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "As FB-02 plus the 1 Mar 2028 grant (12th) -> 2400 entitled, 100 used, balance 2300."
+  },
+  {
+   "id": "FY-01",
+   "kind": "cycle_summary",
+   "description": "FY start month 1 (calendar year): cycle is 1 Jan..31 Dec",
+   "inputs": {
+    "fy_start_month": 1,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-01-01",
+     "exit_date": null
+    },
+    "usage": [
+     {
+      "date": "2026-03-02",
+      "hundredths": 100
+     },
+     {
+      "date": "2026-08-03",
+      "hundredths": 100
+     }
+    ],
+    "as_of": "2026-09-15"
+   },
+   "expected": {
+    "cycle_start": "2026-01-01",
+    "cycle_end": "2026-12-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 200,
+    "balance": 1900,
+    "grant_events": [
+     {
+      "date": "2026-01-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "With S=1 the cycle containing 15 Sep 2026 is 1 Jan..31 Dec 2026. Grant 2100 on 1 Jan 2026; used 200; balance 1900."
+  },
+  {
+   "id": "FY-02",
+   "kind": "cycle_summary",
+   "description": "S=1, joiner 1 Jul 2026 by_day: 184 of 365 days",
+   "inputs": {
+    "fy_start_month": 1,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-07-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-09-30"
+   },
+   "expected": {
+    "cycle_start": "2026-01-01",
+    "cycle_end": "2026-12-31",
+    "entitlement_to_date": 1059,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1059,
+    "grant_events": [
+     {
+      "date": "2026-07-01",
+      "hundredths": 1059
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Days 1 Jul..31 Dec 2026 = 31+31+30+31+30+31 = 184 of 365. 2100 x 184/365 = 386400/365 = 1058.63 (365 x 1058 = 386170, rem 230 = .630) -> 1059."
+  },
+  {
+   "id": "FY-03",
+   "kind": "cycle_summary",
+   "description": "S=1, joiner 1 Jul 2026 by_month: Jul..Dec = 6 months",
+   "inputs": {
+    "fy_start_month": 1,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_month",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-07-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-09-30"
+   },
+   "expected": {
+    "cycle_start": "2026-01-01",
+    "cycle_end": "2026-12-31",
+    "entitlement_to_date": 1050,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1050,
+    "grant_events": [
+     {
+      "date": "2026-07-01",
+      "hundredths": 1050
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Jul, Aug, Sep, Oct, Nov, Dec = 6 months; 2100 x 6/12 = 1050."
+  },
+  {
+   "id": "FY-04",
+   "kind": "cycle_summary",
+   "description": "S=1, carry cap 5, as_of 31 Dec (last day): year-end rule has run",
+   "inputs": {
+    "fy_start_month": 1,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-01-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2025-12-31"
+   },
+   "expected": {
+    "cycle_start": "2025-01-01",
+    "cycle_end": "2025-12-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 0,
+    "expired_so_far": 1600,
+    "used": 0,
+    "balance": 500,
+    "grant_events": [
+     {
+      "date": "2025-01-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": [
+     {
+      "date": "2025-12-31",
+      "hundredths": 1600,
+      "reason": "cycle_end"
+     }
+    ]
+   },
+   "workings": "Joined 1 Jan 2025 (cycle start): 2100. End of 31 Dec 2025: carry min(2100,500) = 500, expired 1600. Balance 500."
+  },
+  {
+   "id": "FY-05",
+   "kind": "cycle_summary",
+   "description": "S=1, same, as_of 1 Jan 2026 (first day of the next cycle)",
+   "inputs": {
+    "fy_start_month": 1,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "carry_cap",
+     "carry_cap_hundredths": 500,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2025-01-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-01-01"
+   },
+   "expected": {
+    "cycle_start": "2026-01-01",
+    "cycle_end": "2026-12-31",
+    "entitlement_to_date": 2100,
+    "carried_in": 500,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2600,
+    "grant_events": [
+     {
+      "date": "2026-01-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "carried_in 500 + new grant 2100 = 2600. The 1600 expiry (31 Dec 2025) belongs to the previous cycle."
+  },
+  {
+   "id": "FY-06",
+   "kind": "cycle_summary",
+   "description": "S=7 (July-June year), joiner 10 Feb 2026 by_day, as_of on the last day 30 Jun 2026",
+   "inputs": {
+    "fy_start_month": 7,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "keep_adding",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-02-10",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-06-30"
+   },
+   "expected": {
+    "cycle_start": "2025-07-01",
+    "cycle_end": "2026-06-30",
+    "entitlement_to_date": 811,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 811,
+    "grant_events": [
+     {
+      "date": "2026-02-10",
+      "hundredths": 811
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle 1 Jul 2025..30 Jun 2026 = 365 days. Days 10 Feb..30 Jun 2026 = Feb 19 + Mar 31 + Apr 30 + May 31 + Jun 30 = 141. 2100 x 141/365 = 296100/365 = 811.23 (365 x 811 = 296015, rem 85 = .233) -> 811. keep_adding: nothing expires at end of 30 Jun."
+  },
+  {
+   "id": "FY-07",
+   "kind": "cycle_summary",
+   "description": "S=7, same record, as_of 1 Jul 2026 (first day of the next cycle): 811 carried + new 2100",
+   "inputs": {
+    "fy_start_month": 7,
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "by_day",
+     "unused": "keep_adding",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2026-02-10",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-07-01"
+   },
+   "expected": {
+    "cycle_start": "2026-07-01",
+    "cycle_end": "2027-06-30",
+    "entitlement_to_date": 2100,
+    "carried_in": 811,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 2911,
+    "grant_events": [
+     {
+      "date": "2026-07-01",
+      "hundredths": 2100
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "keep_adding carries all 811. 1 Jul 2026 is a cycle start after the join -> full 2100. Balance 811 + 2100 = 2911."
+  },
+  {
+   "id": "FY-08",
+   "kind": "cycle_summary",
+   "description": "S=7, monthly 2: cycle is 1 Jul..30 Jun, grants on the 1st",
+   "inputs": {
+    "fy_start_month": 7,
+    "policy": {
+     "arrives": "monthly",
+     "amount_hundredths": 200,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "employee": {
+     "join_date": "2020-01-01",
+     "exit_date": null
+    },
+    "usage": [],
+    "as_of": "2026-12-15"
+   },
+   "expected": {
+    "cycle_start": "2026-07-01",
+    "cycle_end": "2027-06-30",
+    "entitlement_to_date": 1200,
+    "carried_in": 0,
+    "expired_so_far": 0,
+    "used": 0,
+    "balance": 1200,
+    "grant_events": [
+     {
+      "date": "2026-07-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-08-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-09-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-10-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-11-01",
+      "hundredths": 200
+     },
+     {
+      "date": "2026-12-01",
+      "hundredths": 200
+     }
+    ],
+    "expire_events": []
+   },
+   "workings": "Cycle containing 15 Dec 2026 is 1 Jul 2026..30 Jun 2027. Grants 1 Jul, Aug, Sep, Oct, Nov, Dec = 6 x 200 = 1200. carried_in 0 (expire mode)."
+  },
+  {
+   "id": "RQ-01",
+   "kind": "apply_request",
+   "description": "unpaid_extra: 25 days requested, 18 balance -> 18 paid + 7 loss-of-pay",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "unpaid_extra",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 1800
+    },
+    "request_days": 2500
+   },
+   "expected": {
+    "paid_days": 1800,
+    "lop_days": 700,
+    "blocked": false
+   },
+   "workings": "paid = min(2500, 1800) = 1800; LOP = 2500 - 1800 = 700; not blocked."
+  },
+  {
+   "id": "RQ-02",
+   "kind": "apply_request",
+   "description": "unpaid_extra: request within balance -> all paid",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "unpaid_extra",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 1800
+    },
+    "request_days": 500
+   },
+   "expected": {
+    "paid_days": 500,
+    "lop_days": 0,
+    "blocked": false
+   },
+   "workings": "500 <= 1800 so paid 500, LOP 0."
+  },
+  {
+   "id": "RQ-03",
+   "kind": "apply_request",
+   "description": "unpaid_extra: zero balance -> everything is LOP",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "unpaid_extra",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 0
+    },
+    "request_days": 300
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 300,
+    "blocked": false
+   },
+   "workings": "available 0 -> paid 0, LOP 300."
+  },
+  {
+   "id": "RQ-04",
+   "kind": "apply_request",
+   "description": "unpaid_extra: negative balance (debt) counts as nothing available",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "unpaid_extra",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": -200
+    },
+    "request_days": 100
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 100,
+    "blocked": false
+   },
+   "workings": "available = max(-200,0) = 0 -> paid 0, LOP 100."
+  },
+  {
+   "id": "RQ-05",
+   "kind": "apply_request",
+   "description": "block: request larger than balance is blocked (nothing paid, no LOP)",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 1800
+    },
+    "request_days": 2500
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 0,
+    "blocked": true
+   },
+   "workings": "2500 > 1800 -> blocked; the whole request is refused, no partial pay."
+  },
+  {
+   "id": "RQ-06",
+   "kind": "apply_request",
+   "description": "block: request exactly equal to the balance is allowed",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 1800
+    },
+    "request_days": 1800
+   },
+   "expected": {
+    "paid_days": 1800,
+    "lop_days": 0,
+    "blocked": false
+   },
+   "workings": "1800 <= 1800 -> all paid; balance becomes 0."
+  },
+  {
+   "id": "RQ-07",
+   "kind": "apply_request",
+   "description": "block: negative balance blocks any positive request",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": -200
+    },
+    "request_days": 100
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 0,
+    "blocked": true
+   },
+   "workings": "available = max(-200,0) = 0 < 100 -> blocked."
+  },
+  {
+   "id": "RQ-08",
+   "kind": "apply_request",
+   "description": "allow_negative limit 5: request 7 against balance 3 goes to -4 (inside the limit)",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 300
+    },
+    "request_days": 700
+   },
+   "expected": {
+    "paid_days": 700,
+    "lop_days": 0,
+    "blocked": false
+   },
+   "workings": "room = balance + limit = 300 + 500 = 800 >= 700 -> all 700 paid; balance would be -400."
+  },
+  {
+   "id": "RQ-09",
+   "kind": "apply_request",
+   "description": "allow_negative: request exactly at the limit (balance -> -5) is allowed",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 300
+    },
+    "request_days": 800
+   },
+   "expected": {
+    "paid_days": 800,
+    "lop_days": 0,
+    "blocked": false
+   },
+   "workings": "room 800 >= 800 -> paid 800; balance -500 = -limit."
+  },
+  {
+   "id": "RQ-10",
+   "kind": "apply_request",
+   "description": "allow_negative: request beyond the limit is blocked (all or nothing)",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": 300
+    },
+    "request_days": 900
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 0,
+    "blocked": true
+   },
+   "workings": "room 800 < 900 -> blocked, nothing paid, no LOP."
+  },
+  {
+   "id": "RQ-11",
+   "kind": "apply_request",
+   "description": "allow_negative: already in debt (-2), request 301 vs room 300 -> blocked",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": -200
+    },
+    "request_days": 301
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 0,
+    "blocked": true
+   },
+   "workings": "room = -200 + 500 = 300 < 301 -> blocked. (A request of 300 would be allowed.)"
+  },
+  {
+   "id": "RQ-12",
+   "kind": "apply_request",
+   "description": "allow_negative: already in debt (-2), request exactly the room 300 -> allowed",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "allow_negative",
+     "negative_limit_hundredths": 500,
+     "eligibility_after_months": 0,
+     "paid": true
+    },
+    "state": {
+     "balance": -200
+    },
+    "request_days": 300
+   },
+   "expected": {
+    "paid_days": 300,
+    "lop_days": 0,
+    "blocked": false
+   },
+   "workings": "room 300 >= 300 -> paid 300; balance becomes -500."
+  },
+  {
+   "id": "RQ-13",
+   "kind": "apply_request",
+   "description": "Unpaid leave type (paid=false): every day is loss-of-pay and never blocked, whatever runs_out says",
+   "inputs": {
+    "policy": {
+     "arrives": "yearly",
+     "amount_hundredths": 2100,
+     "yearly_grant_on": "cycle_start",
+     "monthly_grant_on": "first_of_month",
+     "joiner_proration": "none",
+     "unused": "expire",
+     "carry_cap_hundredths": 0,
+     "max_balance_hundredths": null,
+     "carry_expiry_months": null,
+     "runs_out": "block",
+     "negative_limit_hundredths": 0,
+     "eligibility_after_months": 0,
+     "paid": false
+    },
+    "state": {
+     "balance": 1800
+    },
+    "request_days": 300
+   },
+   "expected": {
+    "paid_days": 0,
+    "lop_days": 300,
+    "blocked": false
+   },
+   "workings": "paid=false -> paid 0, LOP 300, blocked false; runs_out is not consulted."
+  }
+ ]
+}

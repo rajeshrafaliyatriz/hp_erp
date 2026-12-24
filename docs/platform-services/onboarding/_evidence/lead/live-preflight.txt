@@ -1,0 +1,38 @@
+connection: live  host: 128.199.17.97  database: hp_erp
+  config live -> host 128.199.17.97 database hp_erp
+  config db3 -> host 128.199.17.97 database hp_erp
+live and db3 are the same database: YES
+version 10.1.48-MariaDB  database hp_erp
+  sql_mode NO_ENGINE_SUBSTITUTION
+  explicit_defaults_for_timestamp 0
+
+-- migrations table --
+recorded: 734; my two recorded? []
+newest 4 recorded: ["2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry","2026_12_09_000000_create_eb_crossref_sync_state","2027_01_20_090200_add_support_projects_menu_row","2027_01_20_090100_create_task_management_project_tickets_table"]
+
+-- objects --
+g2g_onboarding_state exists: no
+zz_probe_g2g_onboarding_state exists (a leftover probe): no
+menu row /platform-services/onboarding exists: no
+menu root id 1: {"id":1,"menu_name":"Organizational Management","parent_id":0,"status":1}
+sibling hidden rows on live: ["514 \/platform-services\/add-process parent=1 status=0","508 \/platform-services\/communication parent=1 status=0","402 \/platform-services\/event-bus parent=1 status=0","509 \/platform-services\/fields-configuration parent=1 status=0","513 \/platform-services\/my-approvals parent=1 status=0","511 \/platform-services\/my-workflows parent=1 status=0","406 \/platform-services\/whats-coming parent=1 status=0","332 \/platform-services\/workflow?module=competency parent=2 status=0","441 \/platform-services\/workflow?module=crm parent=199 status=0","317 \/platform-services\/workflow?module=hrms parent=5 status=0","327 \/platform-services\/workflow?module=lms parent=4 status=0","312 \/platform-services\/workflow?module=organization parent=1 status=0","322 \/platform-services\/workflow?module=talent parent=3 status=0","337 \/platform-services\/workflow?module=task parent=204 status=0"]
+
+-- columns the menu migration inserts into --
+tblmenumaster_g2g: 14 columns; missing for the migration: []
+tblgroupwise_rights_g2g: 16 columns; missing for the migration: []
+
+-- who would be granted --
+Administrator profiles: 25 (of 165 profiles); tenants: [1,2,3,4,5,6,7,8,9,10,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]
+tblmenumaster_g2g rows: 297; tblgroupwise_rights_g2g rows: 7545
+
+-- the catalogue's other dependencies on this host (read-only) --
+g2g_integration_credentials   exists
+org_locations                 exists
+g2g_automation                exists
+hrms_shifts                   exists
+g2g_product_master            exists
+g2g_simulation_progress       exists
+tenant_readiness_gate         exists
+user_onboarding_status        exists
+g2g_event                     exists
+org_details                   exists

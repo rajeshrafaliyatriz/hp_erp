@@ -1,0 +1,9 @@
+Command:
+node --import tsx --test lib/automation/builder/builder-parts.test.tsx
+
+Real result after the smallest fix:
+# tests 39
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0

@@ -1,0 +1,96 @@
+connection: mysql (driver mysql)
+server: 10.11.9-MariaDB-log
+
+=== SHOW CREATE TABLE g2g_releases ===
+CREATE TABLE `g2g_releases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `version` varchar(20) NOT NULL,
+  `ver_major` int(10) unsigned NOT NULL,
+  `ver_minor` int(10) unsigned NOT NULL,
+  `ver_patch` int(10) unsigned NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `summary` varchar(500) DEFAULT NULL,
+  `status` varchar(12) NOT NULL DEFAULT 'draft',
+  `release_date` date DEFAULT NULL,
+  `published_at` datetime DEFAULT NULL,
+  `published_by` bigint(20) unsigned DEFAULT NULL,
+  `revised_at` datetime DEFAULT NULL,
+  `revised_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdraw_reason` varchar(255) DEFAULT NULL,
+  `rev` int(10) unsigned NOT NULL DEFAULT 1,
+  `source` varchar(12) NOT NULL DEFAULT 'manual',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_rel_version_uq` (`version`),
+  KEY `g2g_rel_status_ver_idx` (`status`,`ver_major`,`ver_minor`,`ver_patch`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+=== SHOW CREATE TABLE g2g_release_items ===
+CREATE TABLE `g2g_release_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `release_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(12) NOT NULL,
+  `module_link` varchar(191) DEFAULT NULL,
+  `module_label` varchar(80) DEFAULT NULL,
+  `title` varchar(200) NOT NULL,
+  `detail` varchar(600) DEFAULT NULL,
+  `admin_action` varchar(255) DEFAULT NULL,
+  `refs` varchar(255) DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_relitem_rel_idx` (`release_id`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+=== SHOW CREATE TABLE g2g_release_docs ===
+CREATE TABLE `g2g_release_docs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `release_id` bigint(20) unsigned NOT NULL,
+  `slug` varchar(120) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `module_link` varchar(191) DEFAULT NULL,
+  `module_label` varchar(80) DEFAULT NULL,
+  `body` longtext NOT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_reldoc_slug_uq` (`release_id`,`slug`),
+  KEY `g2g_reldoc_rel_idx` (`release_id`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+=== information_schema.TABLES ===
+{"TABLE_NAME":"g2g_releases","ENGINE":"InnoDB","ROW_FORMAT":"Dynamic","TABLE_COLLATION":"utf8mb4_unicode_ci","TABLE_ROWS":0}
+{"TABLE_NAME":"g2g_release_docs","ENGINE":"InnoDB","ROW_FORMAT":"Dynamic","TABLE_COLLATION":"utf8mb4_unicode_ci","TABLE_ROWS":0}
+{"TABLE_NAME":"g2g_release_items","ENGINE":"InnoDB","ROW_FORMAT":"Dynamic","TABLE_COLLATION":"utf8mb4_unicode_ci","TABLE_ROWS":0}
+
+=== information_schema.STATISTICS (the keys, with the columns they cover) ===
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"g2g_rel_status_ver_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":1,"COLUMN_NAME":"status","SUB_PART":null}
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"g2g_rel_status_ver_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":2,"COLUMN_NAME":"ver_major","SUB_PART":null}
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"g2g_rel_status_ver_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":3,"COLUMN_NAME":"ver_minor","SUB_PART":null}
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"g2g_rel_status_ver_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":4,"COLUMN_NAME":"ver_patch","SUB_PART":null}
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"g2g_rel_version_uq","NON_UNIQUE":0,"SEQ_IN_INDEX":1,"COLUMN_NAME":"version","SUB_PART":null}
+{"TABLE_NAME":"g2g_releases","INDEX_NAME":"PRIMARY","NON_UNIQUE":0,"SEQ_IN_INDEX":1,"COLUMN_NAME":"id","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_docs","INDEX_NAME":"g2g_reldoc_rel_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":1,"COLUMN_NAME":"release_id","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_docs","INDEX_NAME":"g2g_reldoc_rel_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":2,"COLUMN_NAME":"sort_order","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_docs","INDEX_NAME":"g2g_reldoc_slug_uq","NON_UNIQUE":0,"SEQ_IN_INDEX":1,"COLUMN_NAME":"release_id","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_docs","INDEX_NAME":"g2g_reldoc_slug_uq","NON_UNIQUE":0,"SEQ_IN_INDEX":2,"COLUMN_NAME":"slug","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_docs","INDEX_NAME":"PRIMARY","NON_UNIQUE":0,"SEQ_IN_INDEX":1,"COLUMN_NAME":"id","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_items","INDEX_NAME":"g2g_relitem_rel_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":1,"COLUMN_NAME":"release_id","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_items","INDEX_NAME":"g2g_relitem_rel_idx","NON_UNIQUE":1,"SEQ_IN_INDEX":2,"COLUMN_NAME":"sort_order","SUB_PART":null}
+{"TABLE_NAME":"g2g_release_items","INDEX_NAME":"PRIMARY","NON_UNIQUE":0,"SEQ_IN_INDEX":1,"COLUMN_NAME":"id","SUB_PART":null}
+
+=== any TIMESTAMP, JSON or foreign-key column? (expect none) ===
+foreign keys: 0
+sub_institute_id columns: 0 (the recorded exception to DB-RULES rule 4)
+
+=== migrations row ===
+{"id":812,"migration":"2027_01_26_090000_create_release_tables","batch":577}

@@ -1,0 +1,28 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * The matrix sends only `manager_comments` on PUT /reviews/{id}, which an auditor / executive may not write. What about the fields HR_ELEVATED has (self_rating, self_comments, due_date, manager_id)?
+ * (Pre-existing behaviour, not BE-T: reported as Info.)
+ */
+class CR_AuditorWritesTest extends TeamScopeWorldTestCase
+{
+    public function test_auditor_and_executive_put_fields_of_hr_elevated(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        $review = $this->reviewOf[$this->asha];
+
+        $due = $this->api($this->arun, 'PUT', '/performance/reviews/' . $review, ['due_date' => '2027-03-03', 'manager_id' => $this->arun]);
+        fwrite(STDERR, "\n[CR-6] auditor PUT due_date+manager_id on Asha's review: HTTP " . $due->getStatusCode() . ' ' . json_encode($due->json('message')) . ' ignored=' . json_encode($due->json('ignored')) . "\n");
+        fwrite(STDERR, '[CR-6] row now: ' . json_encode(DB::table('s_performance_reviews')->where('id', $review)->first(['due_date', 'manager_id'])) . "\n");
+
+        $exec = $this->api($this->xavier, 'PUT', '/performance/reviews/' . $review, ['self_rating' => 1.0, 'self_comments' => 'typed by the executive']);
+        fwrite(STDERR, '[CR-6] executive PUT self_rating+self_comments on Asha\'s review: HTTP ' . $exec->getStatusCode() . "\n");
+
+        $this->assertSame(403, $due->getStatusCode());
+    }
+}

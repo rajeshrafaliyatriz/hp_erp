@@ -54,6 +54,10 @@ final class GtmEvents
         'gtm.outreach.cancelled' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach cancelled', 'triggerable' => false],
         'gtm.outreach.sent' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach email sent', 'triggerable' => true],
         'gtm.outreach.send_failed' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach send failed', 'triggerable' => false],
+        // direct send: a person sends the message from their own channel (OutreachController::directStart / directFinish); audit only, a workflow does not react to them
+        'gtm.outreach.direct_send_started' => ['entity' => 'gtm_outreach_messages', 'label' => 'Direct send started', 'triggerable' => false],
+        'gtm.outreach.direct_sent' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach sent directly', 'triggerable' => false],
+        'gtm.outreach.direct_send_failed' => ['entity' => 'gtm_outreach_messages', 'label' => 'Direct send failed', 'triggerable' => false],
         'gtm.inbound.received' => ['entity' => 'gtm_inbound_events', 'label' => 'Inbound reply/bounce event received', 'triggerable' => false],
         'gtm.suppression.added' => ['entity' => 'gtm_suppressions', 'label' => 'Address added to suppression list', 'triggerable' => false],
         'gtm.suppression.removed' => ['entity' => 'gtm_suppressions', 'label' => 'Address removed from suppression list', 'triggerable' => false],

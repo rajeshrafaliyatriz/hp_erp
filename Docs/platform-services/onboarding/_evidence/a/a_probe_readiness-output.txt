@@ -1,0 +1,10 @@
+tenant_readiness_gate rows per tenant (all tenants with rows): [{"t":1,"n":5,"blocked":"4"},{"t":2,"n":5,"blocked":"4"},{"t":3,"n":5,"blocked":"2"},{"t":4,"n":5,"blocked":"4"},{"t":5,"n":5,"blocked":"4"},{"t":6,"n":5,"blocked":"1"},{"t":7,"n":5,"blocked":"0"},{"t":8,"n":5,"blocked":"4"},{"t":9,"n":5,"blocked":"4"},{"t":10,"n":5,"blocked":"4"},{"t":11,"n":5,"blocked":"4"},{"t":13,"n":5,"blocked":"5"},{"t":14,"n":5,"blocked":"5"}]
+tenants with active people: 39
+tenant 1 gates=5 ratings=58 competencies=199 items=199
+tenant 3 gates=5 ratings=201 competencies=32 items=49
+tenant 6 gates=5 ratings=98 competencies=22 items=60
+tenant 14 gates=5 ratings=0 competencies=0 items=0
+tenant 19 gates=0 ratings=0 competencies=0 items=0
+tenant 20 gates=0 ratings=0 competencies=0 items=0
+tenant 21 gates=0 ratings=0 competencies=0 items=0
+tenant 99703 gates=0 ratings=0 competencies=0 items=0

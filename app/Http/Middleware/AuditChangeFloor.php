@@ -19,6 +19,7 @@ class AuditChangeFloor
     public function handle(Request $request, Closure $next): Response
     {
         AuditContext::beginRequest();
+        ChangeFloor::beforeRequest($request);
 
         return $next($request);
     }

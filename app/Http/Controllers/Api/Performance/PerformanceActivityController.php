@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceAttachment;
 use App\Models\Performance\PerformanceNote;
 use App\Support\SubjectAuthority;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -39,6 +41,28 @@ class PerformanceActivityController extends Controller
         'saved_view'   => 'Saved Views',
     ];
 
+    /** log subject_type => the table of the rows its entries are about. A person's own row that is not decided (DECIDED_STATUSES) is not in their lists, so its entries are not in their feed. */
+    private const DECIDED_TABLES = [
+        'appraisal'    => 's_performance_appraisals',
+        'compensation' => 's_performance_compensation_revisions',
+        'bonus'        => 's_performance_bonus_awards',
+    ];
+
+    /** log subject_type => the table of the rows about ONE person whose log entries carry only the row's id (a goal), so a team's feed can tell whose they are. */
+    private const PERSON_ROW_TABLES = [
+        'goal' => 's_performance_goals',
+    ];
+
+    /**
+     * The entries a line manager never reads in the feed or the audit trail. They carry pay AMOUNTS (current and proposed CTC, increment, bonus amount) and the outcome of an appraisal (final rating,
+     * recommendation) in `changes`, and the lists of these three kinds give a line manager their own rows only: what the team is paid and what HR decides about them is not something "team nu" gave
+     * (cold review of 24 Dec 2026, CR-2). HR, executives and auditors read them.
+     */
+    private const HR_ONLY_SUBJECTS = ['appraisal', 'compensation', 'bonus'];
+
+    /** The kinds of file a performance attachment may be, as the extensions they are stored under. */
+    private const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'png', 'jpg', 'txt', 'csv'];
+
     /**
      * GET /api/performance/activity
      *
@@ -61,6 +85,10 @@ class PerformanceActivityController extends Controller
             ->where('l.sub_institute_id', $tenant);
         $this->narrowFeedToCaller($query, $context, $tenant);
 
+        // What is still being decided about the caller is not in their own feed or audit trail (cold review, 23 Dec 2026).
+        $held = $this->ownUnfinishedReviewIds($context, $tenant);
+        $this->leaveOutWhatIsStillBeingDecided($query, $context, $tenant, $held);
+
         if ($reviewId = $this->activePerfFilter($request->input('review_id'))) {
             $query->where('l.review_id', $reviewId);
         }
@@ -80,6 +108,12 @@ class PerformanceActivityController extends Controller
         // The Audit Trail tab is the rows that recorded a field-level diff.
         if ($tab === 'audit') {
             $query->whereNotNull('l.changes');
+
+            // An entry of an unfinished review of the caller's own whose every change is a field the review holds back has nothing left to show: it is not an audit entry for them.
+            $nothingLeft = $this->auditEntriesWithNothingLeftToShow($tenant, $held);
+            if ($nothingLeft !== []) {
+                $query->whereNotIn('l.id', $nothingLeft);
+            }
         }
 
         if ($search = $this->activePerfFilter($request->input('search'))) {
@@ -109,7 +143,7 @@ class PerformanceActivityController extends Controller
             ->get();
 
         return $this->performanceResponse(
-            $rows->map(fn ($row) => $this->presentEntry($row))->all(),
+            $rows->map(fn ($row) => $this->presentEntry($row, $held))->all(),
             'Success',
             200,
             [
@@ -124,18 +158,117 @@ class PerformanceActivityController extends Controller
     }
 
     /**
+     * The person a review, a pay revision, a bonus or an appraisal is about does not read about it in their own feed while it is still being decided (cold review, 23 Dec 2026).
+     *
+     * Their lists already leave out their own appraisals, pay revisions and bonuses that are not decided, and their review holds back the manager's and the calibrated view until it is
+     * completed; the feed said the same things in another place. So, for everybody but the people who read the whole organisation, it leaves out:
+     *  - the entries about an appraisal, a pay revision or a bonus of their own that is not decided;
+     *  - the entries that calibrated a review of their own that is not completed (the review row hides when it was calibrated).
+     * The values an entry of such a review carries (`changes`) are taken out when it is presented, see presentEntry().
+     *
+     * @param  array<int, int>  $held  ownUnfinishedReviewIds()
+     */
+    private function leaveOutWhatIsStillBeingDecided($query, array $context, int $tenant, array $held): void
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return;
+        }
+
+        $me = (int) $context['user_id'];
+
+        $query->whereNotIn('l.id', function ($hidden) use ($tenant, $me, $held) {
+            $hidden->select('h.id')->from('s_performance_activity_log as h')->where('h.sub_institute_id', $tenant)->where(function ($any) use ($tenant, $me, $held) {
+                foreach (self::DECIDED_TABLES as $type => $table) {
+                    $any->orWhere(function ($entry) use ($type, $table, $tenant, $me) {
+                        $entry->where('h.subject_type', $type)->whereIn('h.subject_id', function ($undecided) use ($type, $table, $tenant, $me) {
+                            $undecided->select('id')->from($table)
+                                ->where('sub_institute_id', $tenant)
+                                ->where('user_id', $me)
+                                ->whereNotIn('status', self::DECIDED_STATUSES[$type]);
+                        });
+                    });
+                }
+
+                if ($held !== []) {
+                    $any->orWhere(fn ($entry) => $entry->where('h.subject_type', 'calibration')->whereIn('h.review_id', $held));
+                }
+            });
+        });
+    }
+
+    /**
+     * The audit entries of the caller's own unfinished reviews whose every change is a field the review holds back.
+     *
+     * Read in PHP, not in SQL: `changes` is a JSON text and the database of record cannot search inside it. It is a small set (the entries of the caller's own unfinished reviews).
+     *
+     * @param  array<int, int>  $held  ownUnfinishedReviewIds()
+     * @return array<int, int>
+     */
+    private function auditEntriesWithNothingLeftToShow(int $tenant, array $held): array
+    {
+        if ($held === []) {
+            return [];
+        }
+
+        return DB::table('s_performance_activity_log')
+            ->where('sub_institute_id', $tenant)
+            ->whereIn('review_id', $held)
+            ->whereNotNull('changes')
+            ->get(['id', 'changes'])
+            ->filter(fn ($entry) => $this->withoutHeldBackChanges((array) json_decode((string) $entry->changes, true)) === [])
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
      * AU-016 (15 Dec 2026). The feed and the audit trail were tenant-only: any signed-in employee could read every review, rating and compensation entry of
-     * every colleague. Those who may read people's records (administrator, HR, executive, auditor, and the two line-management roles that already comment on
-     * reviews) still see the whole organisation; anybody else sees what they did themselves and what happened on their own review (as the employee or as its
-     * manager). The empty answer for them is therefore honest, not an error, and the screen keeps working.
+     * every colleague. Those who read the whole organisation's people records (administrator, HR, executive, auditor) still see the whole organisation; a reporting
+     * manager or a department head sees what they did themselves and what happened to their TEAM (23 Dec 2026, the owner's "team nu": until that day the two line-management
+     * roles read the whole organisation's feed); anybody else sees what they did themselves and what happened on their own review (as the employee or as its manager).
+     * The empty answer for them is therefore honest, not an error, and the screen keeps working.
+     *
+     * For a line manager "what happened to their team" is: the entries of a review of a person in their team or one that names them as its manager (the review's notes,
+     * attachments, calibration and stage moves all carry the review), and the entries about a GOAL of a person in their team (many of those carry no review, only the id of the row).
+     * Never the entries about an appraisal, a pay revision or a bonus (HR_ONLY_SUBJECTS), not even those that carry the review that names them. An entry about nobody (a cycle
+     * launched, a saved view, a bulk action) is not about their team and is not in their feed.
      */
     private function narrowFeedToCaller($query, array $context, $tenant): void
     {
-        if ($this->performanceElevated($context, SubjectAuthority::RECORD_READERS)) {
+        if ($this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
             return;
         }
 
         $me = (int) ($context['user_id'] ?? 0);
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            $query->whereNotIn('l.subject_type', self::HR_ONLY_SUBJECTS);
+
+            $query->where(function ($q) use ($me, $tenant, $team) {
+                $q->where('l.user_id', $me)
+                    // the review's own entries for a review of the team or one that names them; a goal entry only through the person it is about (below), so the goal of an outsider whose review names
+                    // them is not in their feed, as it is not in their goals list
+                    ->orWhere(function ($entry) use ($me, $tenant, $team) {
+                        $entry->whereNotIn('l.subject_type', array_keys(self::PERSON_ROW_TABLES))
+                            ->whereIn('l.review_id', function ($reviews) use ($me, $tenant, $team) {
+                                $reviews->select('id')->from('s_performance_reviews')
+                                    ->where('sub_institute_id', $tenant)
+                                    ->where(fn ($theirs) => $theirs->whereIn('user_id', $team)->orWhere('manager_id', $me));
+                            });
+                    });
+
+                foreach (self::PERSON_ROW_TABLES as $type => $table) {
+                    $q->orWhere(function ($entry) use ($type, $table, $tenant, $team) {
+                        $entry->where('l.subject_type', $type)->whereIn('l.subject_id', function ($rows) use ($table, $tenant, $team) {
+                            $rows->select('id')->from($table)->where('sub_institute_id', $tenant)->whereIn('user_id', $team);
+                        });
+                    });
+                }
+            });
+
+            return;
+        }
 
         $query->where(function ($q) use ($me, $tenant) {
             $q->where('l.user_id', $me)
@@ -159,9 +292,11 @@ class PerformanceActivityController extends Controller
         }
 
         $tenant = $context['sub_institute_id'];
+        $held = $this->ownUnfinishedReviewIds($context, $tenant);
 
         $actorQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
         $this->narrowFeedToCaller($actorQuery, $context, $tenant);
+        $this->leaveOutWhatIsStillBeingDecided($actorQuery, $context, $tenant, $held);
 
         $actors = $actorQuery
             ->whereNotNull('l.user_id')
@@ -180,6 +315,7 @@ class PerformanceActivityController extends Controller
         // Only modules that actually have entries, each mapped to ONE label.
         $moduleQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
         $this->narrowFeedToCaller($moduleQuery, $context, $tenant);
+        $this->leaveOutWhatIsStillBeingDecided($moduleQuery, $context, $tenant, $held);
 
         $modules = $moduleQuery
             ->whereNotNull('l.subject_type')
@@ -204,6 +340,9 @@ class PerformanceActivityController extends Controller
     /**
      * GET /api/performance/reviews/{reviewId}/notes
      * `note_type` = comment | note; omit it to get both.
+     *
+     * Same authority as opening the review (cold review, 23 Dec 2026: this read was tenant-only, so any employee read every note on any colleague's review, the ones written so that the
+     * person they are about cannot read them included). What the caller reads of the notes follows the visibility the author chose, see restrictNotesToWhatCallerMayRead().
      */
     public function notes(Request $request, $reviewId)
     {
@@ -213,14 +352,22 @@ class PerformanceActivityController extends Controller
         }
 
         $tenant = $context['sub_institute_id'];
+        $review = $this->reviewToRead($context, $reviewId);
+        if ($review instanceof JsonResponse) {
+            return $review;
+        }
+
         $noteType = $this->activePerfFilter($request->input('note_type'));
 
-        $rows = DB::table('s_performance_notes as n')
+        $notes = DB::table('s_performance_notes as n')
             ->leftJoin('tbluser as author', 'author.id', '=', 'n.author_id')
             ->where('n.sub_institute_id', $tenant)
             ->whereNull('n.deleted_at')
             ->where('n.review_id', $reviewId)
-            ->when($noteType, fn ($q) => $q->where('n.note_type', $noteType))
+            ->when($noteType, fn ($q) => $q->where('n.note_type', $noteType));
+        $this->restrictNotesToWhatCallerMayRead($notes, $context, $review, 'n.');
+
+        $rows = $notes
             ->orderByDesc('n.created_at')
             ->orderByDesc('n.id')
             ->get([
@@ -230,10 +377,14 @@ class PerformanceActivityController extends Controller
                 'author.user_name as author_user_name',
             ]);
 
-        $counts = DB::table('s_performance_notes')
+        // counted over the notes the caller may read: a count over all of them would say how many were written for managers and HR
+        $counted = DB::table('s_performance_notes')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->where('review_id', $reviewId)
+            ->where('review_id', $reviewId);
+        $this->restrictNotesToWhatCallerMayRead($counted, $context, $review);
+
+        $counts = $counted
             ->select('note_type', DB::raw('COUNT(*) as total'))
             ->groupBy('note_type')
             ->pluck('total', 'note_type');
@@ -266,9 +417,12 @@ class PerformanceActivityController extends Controller
      * field matrix over there is about columns on s_performance_reviews and
      * this is only about reachability.
      *
+     * READING is wider than writing, as it is everywhere else in this module: with `$reading` the people who read the whole organisation (HR_ELEVATED: an executive, an auditor) are let
+     * in too, which is exactly who PerformanceReviewController::show() lets in. They write nothing here. Notes and attachments were read tenant-only before the cold review (23 Dec 2026).
+     *
      * @return \Illuminate\Http\JsonResponse|null  A refusal, or null to proceed.
      */
-    private function refuseUnlessReviewIsTheirs(array $context, $review)
+    private function refuseUnlessReviewIsTheirs(array $context, $review, bool $reading = false)
     {
         $callerId = (int) ($context['user_id'] ?? 0);
 
@@ -280,11 +434,36 @@ class PerformanceActivityController extends Controller
             return null;
         }
 
+        // HR and administrators reach every review; a reporting manager or a department head only the reviews of the people of their TEAM (23 Dec 2026), and the manager named
+        // on a review has been let in above.
         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
+            return $this->performanceReaches($context, (int) ($review->user_id ?? 0)) ? null : $this->performanceOutsideTeam();
+        }
+
+        if ($reading && $this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
             return null;
         }
 
-        return $this->performanceError('You may only comment on your own review.', 403);
+        return $this->performanceError($reading ? 'You may only view your own review.' : 'You may only comment on your own review.', 403);
+    }
+
+    /**
+     * The review the notes or the attachments of are asked for, or the refusal to answer: 404 when it is not in the caller's organisation (or was removed), 403 when it is not theirs to open.
+     *
+     * @return object|JsonResponse
+     */
+    private function reviewToRead(array $context, $reviewId)
+    {
+        $review = DB::table('s_performance_reviews')
+            ->where('sub_institute_id', $context['sub_institute_id'])
+            ->whereNull('deleted_at')
+            ->find($reviewId);
+
+        if (!$review) {
+            return $this->performanceError('Review not found', 404);
+        }
+
+        return $this->refuseUnlessReviewIsTheirs($context, $review, true) ?? $review;
     }
 
     /**
@@ -315,8 +494,29 @@ class PerformanceActivityController extends Controller
             return null;
         }
 
+        // HR and administrators change anybody's; a reporting manager or a department head only the notes and attachments on the review of a person in their TEAM, or on a review that
+        // names them as its manager (23 Dec 2026). The row's own person is the review's person: a note or an attachment written before the column was filled has no person of its own (the
+        // column is nullable), and then it is about the review's person (cold review 24 Dec 2026, CR-4: HR was refused such rows). A row about nobody at all is reached by those who reach everybody.
         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
-            return null;
+            $review = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $context['sub_institute_id'])
+                ->where('id', (int) ($row->review_id ?? 0))
+                ->first(['user_id', 'manager_id']);
+
+            $personId = (int) ($row->user_id ?? 0) > 0 ? (int) $row->user_id : (int) ($review->user_id ?? 0);
+
+            // On the review that is ABOUT the caller, a person who is not HR changes only what they wrote themselves, whatever their role (24 Dec 2026). A reporting manager or a department head
+            // reaches themself, so the line below let them edit and delete what HR wrote on their own review, which an Employee cannot: as the subject of a review they have exactly an
+            // Employee's rights here (SELF-REVIEW-AND-AUDIT-CONTRACT C5). HR, the administrator, an executive and an auditor keep every key of their own records.
+            if ($this->performanceIsOwnRecordOfNonHr($context, $personId)) {
+                return $this->performanceError('You may only change your own ' . $noun . '.', 403);
+            }
+
+            if ($this->performanceReaches($context, $personId)) {
+                return null;
+            }
+
+            return $callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId ? null : $this->performanceOutsideTeam();
         }
 
         return $this->performanceError('You may only change your own ' . $noun . '.', 403);
@@ -488,7 +688,11 @@ class PerformanceActivityController extends Controller
      * Attachments
      * ------------------------------------------------------------------ */
 
-    /** GET /api/performance/reviews/{reviewId}/attachments */
+    /**
+     * GET /api/performance/reviews/{reviewId}/attachments
+     *
+     * Same authority as opening the review: the list carries the public address of every file (cold review, 23 Dec 2026: it was tenant-only).
+     */
     public function attachments(Request $request, $reviewId)
     {
         $context = $this->performanceContext($request);
@@ -497,6 +701,11 @@ class PerformanceActivityController extends Controller
         }
 
         $tenant = $context['sub_institute_id'];
+
+        $review = $this->reviewToRead($context, $reviewId);
+        if ($review instanceof JsonResponse) {
+            return $review;
+        }
 
         $rows = DB::table('s_performance_attachments')
             ->where('sub_institute_id', $tenant)
@@ -546,7 +755,8 @@ class PerformanceActivityController extends Controller
             'file'          => 'nullable|file|max:20480',
             'title'         => 'nullable|string|max:191',
             'file_name'     => 'nullable|string|max:191',
-            'file_path'     => 'nullable|string|max:500',
+            // the length is asked by attachmentReferenceIsAcceptable(), so that every refused reference is answered in the same sentence
+            'file_path'     => 'nullable|string',
             'document_type' => 'nullable|in:goal_evidence,review_document,appraisal_letter,other',
         ]);
 
@@ -557,16 +767,35 @@ class PerformanceActivityController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
+
+            // Only the kinds of document people really attach, and stored under the extension of what the file IS (cold review, 23 Dec 2026: it was stored under whatever extension the
+            // client's file name had, so a `.php` or an `.html` with a script in it went to the public disk).
+            $extension = $this->attachmentExtensionOf($file);
+
+            if ($extension === null) {
+                return $this->performanceError('That kind of file cannot be attached here. Attach a PDF, a Word, Excel or PowerPoint document, a PNG or JPG image, or a text or CSV file.', 422);
+            }
+
             $fileName = $file->getClientOriginalName();
-            $mimeType = $file->getClientMimeType();
+            $mimeType = $file->getMimeType();
             $fileSize = $file->getSize();
 
-            $stored = 'performance_attachments/' . $tenant . '/' . uniqid('perf_', true) . '.' . $file->getClientOriginalExtension();
+            $stored = $this->attachmentFolder((int) $tenant) . uniqid('perf_', true) . '.' . $extension;
 
             // 'public' is the disk every other upload in this app writes to.
             Storage::disk('public')->putFileAs(dirname($stored), $file, basename($stored));
 
             $filePath = $stored;
+        } else {
+            // No file came with the request: a REFERENCE to one. A reference is a name AND a path (a name alone is a record with no file behind it), and the path may only be one the server itself
+            // could have written for THIS organisation (24 Dec 2026; it was stored as it came, and the list hands it back as the public address of that path).
+            if (!$fileName || !$filePath) {
+                return $this->performanceError('Provide a file upload, or file_name + file_path', 422);
+            }
+
+            if (!$this->attachmentReferenceIsAcceptable((string) $filePath, (int) $tenant)) {
+                return $this->performanceError('That file reference is not accepted. Upload the file itself, or point at a file already stored for your organisation.', 422);
+            }
         }
 
         if (!$fileName) {
@@ -656,9 +885,66 @@ class PerformanceActivityController extends Controller
 
     /* ------------------------------------------------------------------ */
 
-    private function presentEntry($row): array
+    /** The folder the server writes this organisation's uploads to (storeAttachment()), and so the only folder a reference may point into. */
+    private function attachmentFolder(int $tenant): string
+    {
+        return 'performance_attachments/' . $tenant . '/';
+    }
+
+    /**
+     * May this text be stored as the path of an attachment that came without a file? Only when it can be a file the server wrote for THIS organisation: the organisation's own folder, then
+     * ONE file name of letters, digits, dot, dash and underscore (what storeAttachment() writes: `perf_` and a unique id, then the extension), at most 150 characters, with no `..` in it and
+     * ending in one of the kinds of file people attach. So no web address (it does not start with the folder), no other organisation's folder, no climb out of the folder (no `..`, no slash after
+     * the folder, no backslash, no `%`), no script and no hidden file. The file is not looked up on the disk: this asks what the text could be, not whether it is there.
+     */
+    private function attachmentReferenceIsAcceptable(string $path, int $tenant): bool
+    {
+        $folder = $this->attachmentFolder($tenant);
+
+        if (!str_starts_with($path, $folder)) {
+            return false;
+        }
+
+        $name = substr($path, strlen($folder));
+
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/', $name) !== 1 || str_contains($name, '..')) {
+            return false;
+        }
+
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::ATTACHMENT_EXTENSIONS, true);
+    }
+
+    /**
+     * The extension a file is stored under, or null when it is not one of the kinds a performance attachment may be.
+     *
+     * It is the extension of the type the file's CONTENT says it is (the same reading Laravel's `mimes` rule makes), never the one in the name the client gave it: a script saved as
+     * `report.pdf` is a script and is refused, a PNG with no extension in its name is a PNG. The one thing a name is allowed to decide is between the two kinds of plain text, a text
+     * file and a CSV, which have the same content type.
+     */
+    private function attachmentExtensionOf(UploadedFile $file): ?string
+    {
+        $found = strtolower((string) $file->guessExtension());
+
+        if ($found === 'txt' && strtolower($file->getClientOriginalExtension()) === 'csv') {
+            return 'csv';
+        }
+
+        return in_array($found, self::ATTACHMENT_EXTENSIONS, true) ? $found : null;
+    }
+
+    /**
+     * One feed or audit entry. `$held` is ownUnfinishedReviewIds(): an entry of one of those reviews does not carry the changes the review holds back, and an entry left with none is a
+     * plain line of the feed (the audit trail leaves it out, see auditEntriesWithNothingLeftToShow()).
+     *
+     * @param  array<int, int>  $held
+     */
+    private function presentEntry($row, array $held = []): array
     {
         $changes = $row->changes ? json_decode($row->changes, true) : null;
+
+        if (is_array($changes) && $row->review_id && in_array((int) $row->review_id, $held, true)) {
+            $changes = $this->withoutHeldBackChanges($changes) ?: null;
+        }
 
         return [
             'id'           => (int) $row->id,

@@ -358,3 +358,340 @@ Before recording the stopped S12 `org_locations` step - senior review:
 (d) Failed test before my change: verified: a temporary red-first test reached the real route and showed the expected pre-adoption failures (missing registry, 201 instead of required 422, no saved answer, and resolver 404); the temporary test was removed after the navigation-failure stop, and no assertion was weakened.
 (e) Not run: implementation, frontend jsdom, final PHP checks, full regression, mutation proof, browser proof, MariaDB 10.1/db3, remaining S12, and S13-S20.
 (f) Files outside the step: verified: the temporary `FieldOrgLocationTest.php` was removed; only this append-only log is intended to remain changed, and unrelated hp paths plus g2 `next-env.d.ts` were untouched and unstaged. No commit of the incomplete step, push, merge, or deploy was performed.
+
+2026-12-17 | S12 `org_locations` adoption | added the registry and legacy allowlist entry, guarded the existing Center Master POST/PUT routes through the shared `CustomFieldsGuard`, wired the existing project custom-field section and hook into Center Master, and added the red-first PHP/jsdom coverage; no migration, JSON column, or new dropdown UI | red-first `FieldOrgLocationTest` and `center-custom-fields.test.tsx`; generator; scoped tsc; `FieldOrgLocationTest` + `FieldChecklistTest` + `FieldRegistryTest` | verified: PHP 5 tests/35 assertions, frontend 1/1, tsc exit 0, checklist 212 rows with 21 DONE/73 NOT REACHED/118 NOT APPLICABLE; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12 entity, and S13-S20
+
+Before S12 `org_locations` hp_erp commit - senior review:
+(a) Organisation scope: verified/read in source: `OrgLocationController` resolves `sub_institute_id` from the bearer token through `ResolvesApiIdentity`; the registry uses `sub_institute_id`, and the feature test proves another organisation receives 404. No request organisation field was added.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 write was added; this slice uses the existing `org_locations` schema and the existing guard. MariaDB live behavior for this new slice is not run.
+(c) Other readers: read/rg in source: `routes/api.php`, `OrgLocationController`, `OrgLocations`, g2gv0 `center-master.tsx`, `services/organization/centers.ts`, employee reference-data callers, the registry/legacy allowlist, and shared guard/registry tests. The existing center list/read/delete routes remain unchanged.
+(d) Failed test before my change: verified: red PHP showed missing registry, required create returning 201, and no answer row; red frontend timed out because Center Master did not resolve or render the custom field. No expectation was weakened.
+(e) Not run: fresh browser Centers proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice, deploy rehearsal, remaining S12, and S13-S20.
+(f) Files outside the step: yes, explicitly and for the required adoption checks: `config/platform_services.php` legacy compatibility, `FieldRegistryTest.php` fixture/allowlist agreement, census generator matrix, generated checklist, scoped tsc include, progress, evidence, and log. Unrelated session-modified files were not touched.
+
+Before S12 `org_locations` g2gv0 commit - senior review:
+(a) Organisation scope: verified/read in source: the frontend sends only the existing center fields plus `custom_fields`; `apiClient` supplies the bearer token, and no organisation value is taken from the form or added to the payload.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live schema behavior for this slice is not run.
+(c) Other readers: read/rg in source: `center-master.tsx`, `services/organization/centers.ts`, the shared `useCustomFields` and `CustomFieldsSection`, the existing `SearchableSelect`, and the Center Master API route callers. The existing list, manager picker, delete, and active-toggle behavior remain unchanged.
+(d) Failed test before my change: verified: `center-custom-fields.test.tsx` timed out waiting for the field because no resolver request was made; after the hook/section/payload change it passed 1/1. No test was weakened.
+(e) Not run: fresh browser Centers proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, remaining S12, and S13-S20.
+(f) Files outside the step: yes, `services/organization/centers.ts` was updated only to type the existing `custom_fields` payload, and the named scoped tsc list/test/evidence files support the adoption. Unrelated `next-env.d.ts` remains untouched and unstaged.
+
+Before S12 `org_locations` evidence-only commit - senior review:
+(a) Organisation scope: verified/read in source: this document records test output only; it performs no application read or write and introduces no organisation input.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration or db3 write; no schema change is included.
+(c) Other readers: verified: only the field-settings progress/log/checks consume this evidence; no product reader is changed.
+(d) Failed test before my change: verified: the document preserves the red-first PHP and frontend outputs and the final green outputs; no expectation was weakened.
+(e) Not run: fresh browser proof, full regression, mutation, db3 for this slice, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence file and this append-only review block are intended; unrelated session-modified paths remain unstaged.
+
+2026-12-17 | S12 `org_locations` push and PR record | pushed hp_erp commits `aceb5ca7`, `90fe6280` from `Milan-2` and g2gv0 commit `01f4f9c2` from `milan1`; opened hp PR https://github.com/rajeshrafaliyatriz/hp_erp/pull/660 and g2 PR https://github.com/zeeltank/g2gv0/pull/457 | `git push origin Milan-2`; `git push origin milan1`; `gh pr create` for each | verified: push output and PR URLs; unverified: reviewer/CI result, merge, deploy, browser proof, full regression, mutation, db3, remaining S12, and S13-S20
+
+Before S12 `org_locations` push/PR record commit - senior review:
+(a) Organisation scope: verified/read in source: this commit records branch and PR metadata only; it does not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: this commit adds no code, DDL, migration, or JSON column.
+(c) Other readers: verified: only the append-only field-settings log consumes this record; no product reader changes.
+(d) Failed test before my change: verified: the S12 red-first failures and final green checks are already recorded above; no test expectation changed here.
+(e) Not run: reviewer/CI result, merge, deploy, fresh browser proof, full regression, mutation, db3 for this slice, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only `CODEX-LOG.md` is intended for this record; shared-session paths remain untouched.
+
+2026-12-17 | S12 `hrms_departments` adoption | added the registry and legacy allowlist entry, guarded the existing department and reporting-line write route families, wired the existing custom-field hook/section into DepartmentCreateWizard and EditDepartmentDialog, and added red-first PHP/jsdom coverage; the actual Laravel update route uses `{departments_management}`, so its exact route URI and id parameter are recorded rather than the census shorthand `{id}` | red-first `FieldDepartmentTest` and `department-custom-fields.test.tsx`; route list; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/45 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 22 DONE/72 NOT REACHED/118 NOT APPLICABLE, combined 20 tests/889 assertions; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `hrms_departments` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: `DepartmentManagementController` resolves the organisation from `ResolvesApiIdentity`/the bearer token; the registry uses `sub_institute_id`, the host create/update routes remain token-scoped, and the feature test proves a different organisation receives 404. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates an in-memory table with the existing department columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the department census row, `routes/api.php`, `DepartmentManagementController`, `CustomFieldsGuard`, the existing registry/allowlist tests, and the existing department form/service files. The registry, allowlist, checklist generator, generated checklist, and named tests are the only hp product-side readers changed.
+(d) Failed test before my change: verified: red PHP showed a missing registry, required create returning 201, no saved answer, and a route/tenant fixture refusal; the update-route mismatch was then corrected to Laravel's actual `{departments_management}` parameter. No test expectation was weakened.
+(e) Not run: fresh Department Management browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit registry, allowlist, census matrix/generated checklist, registry fixture, and department feature test are intended for this product commit; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, merge, deploy, or force operation was performed.
+
+Before S12 `hrms_departments` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; the new payload only adds `custom_fields` to the existing department create/update requests and takes no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend/service changes have no schema or DDL effect; backend live MariaDB behavior for this slice is unverified.
+(c) Other readers: read in source: `DepartmentCreateWizard`, `EditDepartmentDialog`, `services/organization/index.ts`, the shared `useCustomFields`, `CustomFieldsSection`, `DynamicField`, and existing `SelectInput`. Existing department fields, center/parent/head controls, and service routes remain unchanged.
+(d) Failed test before my change: verified: the red frontend test timed out in both create and edit because neither form resolved or rendered the department custom field; after the hook/section/payload change it passed 2/2. The existing project dropdown family was preserved.
+(e) Not run: fresh browser Department Management proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the two department forms, the existing organization service type/payload, and the named jsdom test are intended; unrelated `next-env.d.ts` remains untouched and unstaged. No new dropdown visual, merge, deploy, or force operation was performed.
+
+Before S12 `hrms_departments` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included in this commit.
+(c) Other readers: read in source: only the field-settings checklist/progress/log and the scoped tsc manifest consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP and frontend failures, the route-parameter diagnosis, and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
+2026-12-17 | S12 `document_folders` adoption | added the registry, legacy allowlist, DocumentAccess-backed record policy, guards for all five census write routes, and shared custom fields in the existing self-service/admin New folder dialogs; preserved the existing SearchableSelect move dropdown and recorded the full-suite baseline failures | red-first FieldDocumentFolderTest; red-first frontend source-wiring contract; focused PHP registry/checklist; frontend contract; scoped tsc; checklist generator; full Field feature suite | verified: focused PHP 20 tests/884 assertions, frontend contract 1/1, tsc exit 0, generator 212 rows with 26 DONE/68 NOT REACHED/118 NOT APPLICABLE; full Field suite 197 passed with 2 unrelated failures recorded; unverified: direct browser render because the Node harness cannot parse existing folder-icon CSS, full project regression, mutation, MariaDB 10.1/db3/live schema, remote storage, deploy, merge, push/PR, next S12, S13-S20
+
+Before S12 `document_folders` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: the registry uses `sub_institute_id`; `DocumentFolderPolicy` requires the actor organisation to equal the requested organisation and delegates folder access to `DocumentAccess`; the host controllers continue to resolve tenant and actor from the bearer token. The feature test proves a different organisation receives 404.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates an in-memory `document_folders` table using the existing columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the census row, `DocumentFolderController`, `DocumentAccess`, `CustomFieldsGuard`, `ValueStore`, `EntityRegistry`, `PolicyFactory`, the existing registry/allowlist tests, and the two document screens. Only the named registry/policy/config/test paths are changed on hp.
+(d) Failed test before my change: verified: the valid red PHP run showed the missing registry, unguarded required create, unsaved answer, and unguarded ACL contract. An earlier test-only `view_roles` serialization error and the existing folder controller's 200 response were corrected without weakening product assertions.
+(e) Not run: direct browser proof, full project regression, mutation proof, MariaDB 10.1/db3/live schema, remote storage, deploy rehearsal, merge/push/PR, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit policy, registry/config, allowlist, registry fixture, folder feature test, and checklist/evidence paths are intended; unrelated hp shared-session paths remain untouched and unstaged. No migration, new dropdown UI, merge, deploy, reset, stash, or force operation was performed.
+
+Before S12 `document_folders` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; both folder forms send only existing folder values plus `custom_fields`, with no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend/service changes have no schema or DDL effect; backend live MariaDB behavior is unverified.
+(c) Other readers: read in source: `my-department-documents.tsx`, `department-documents-tab.tsx`, `services/account/index.ts`, the shared `useCustomFields`, `CustomFieldsSection`, `DynamicField`, and the existing `SearchableSelect`. Existing folder browsing, move, upload, search, and dialog behavior remains otherwise unchanged.
+(d) Failed test before my change: verified: the red source-wiring contract failed because `useCustomFields` was absent; the direct component mount was separately found blocked by the existing `folder-icon-3d.css` Node harness limitation. The final source contract passed 1/1 and scoped TypeScript passed; no product assertion was weakened.
+(e) Not run: direct browser render, full frontend regression, mutation proof, backend live/db3, remote storage proof, deploy rehearsal, merge/push/PR, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the two document screens, the existing account service folder payload signatures, and the named source-contract test are intended; unrelated `next-env.d.ts` remains untouched and unstaged. The existing `SearchableSelect` was preserved; no new dropdown visual was added.
+
+Before S12 `document_folders` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: evidence, progress, generated checklist, log, and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included.
+(c) Other readers: read in source: only the field-settings checklist/progress/log and scoped tsc manifest consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the valid red PHP/source-contract outputs, the CSS harness limitation, the focused green checks, and the two unrelated full-suite failures; no assertion is weakened.
+(e) Not run: browser proof, full project/frontend regression, mutation proof, MariaDB 10.1/db3, remote storage, deploy rehearsal, merge/push/PR, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, generated checklist, checklist source, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation is part of this evidence commit.
+
+2026-12-17 | S12 `department_sops` adoption | added the registry and legacy allowlist entry, guarded the existing SOP POST/PUT routes, wired the existing custom-field hook/section into SopsTab upload/edit, extended the existing SOP service to carry custom answers through JSON or bracketed multipart fields, and added red PHP/jsdom coverage | red-first FieldDepartmentSopTest; frontend red contract replay after temporary hook-disable mutation; SopsTab jsdom test; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/34 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 25 DONE/69 NOT REACHED/118 NOT APPLICABLE, combined 32 tests/992 assertions; unverified: fresh browser proof, remote file storage proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `department_sops` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: `DepartmentContentController` resolves the organisation from `ResolvesApiIdentity`/the bearer token and checks department/SOP ownership; the registry uses `sub_institute_id`, and the feature test proves cross-tenant update is 404. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates in-memory `hrms_departments` and `department_sops` tables with existing columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the census row, SOP routes/controller/base controller, `SopsTab`, organization service, shared guard/registry/value code, and existing registry/allowlist tests. Only the named registry, allowlist, checklist matrix/generated checklist, fixture, and feature test change on hp.
+(d) Failed test before my change: verified: red PHP showed a missing registry, required create returning 201, no saved answer, and the expected tenant fixture refusal. The frontend test was authored before implementation; its initial red run was omitted, so a temporary hook-disable replay was run and recorded rather than claimed as pre-implementation.
+(e) Not run: fresh SOP browser proof, remote document upload/download, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit registry, allowlist, census matrix/generated checklist, registry fixture, SOP feature test, and no-schema service/form changes are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, merge, deploy, or force operation was performed.
+
+Before S12 `department_sops` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; SopsTab sends only existing SOP fields plus `custom_fields`, with no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend/service change has no schema or DDL effect; backend live MariaDB behavior for this slice is unverified.
+(c) Other readers: read in source: `sops-tab.tsx`, `services/organization/index.ts`, the shared hook/section/dynamic field, and existing `SelectInput`. Existing file selection, status dropdown, view/download, edit-details, delete, and list behavior remain otherwise unchanged.
+(d) Failed test before my change: verified: the red contract replay timed out in both create and edit when the custom-field hook was temporarily disabled; after exact restoration it passed 2/2. The existing project dropdown/menu UI was preserved.
+(e) Not run: fresh SOP browser proof, remote document upload/download, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only SopsTab, the existing organization service's SOP transport, and the named jsdom test are intended; unrelated `next-env.d.ts` remains untouched and unstaged. No new dropdown visual was added.
+
+Before S12 `department_sops` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist, log, and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included in this commit.
+(c) Other readers: read in source: only field-settings documentation/tests consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the PHP red output, the frontend red contract replay and its limitation, and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, remote document upload/download, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
+2026-12-17 | S12 `department_rules` adoption | added the registry and legacy allowlist entry, guarded the existing RulesTab POST/PUT routes, wired the existing custom-field hook/section into RulesTab create/edit, and added red-first PHP/jsdom coverage; the existing SelectInput Category and Status dropdowns remain in use | red-first FieldDepartmentRuleTest and department-rule-custom-fields.test.tsx; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/33 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 24 DONE/70 NOT REACHED/118 NOT APPLICABLE, combined 28 tests/957 assertions; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `department_rules` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: `DepartmentContentController` resolves the organisation from `ResolvesApiIdentity`/the bearer token and checks department/rule ownership; the registry uses `sub_institute_id`, and the feature test proves cross-tenant update is 404. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates in-memory `hrms_departments` and `department_rules` tables with existing columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the census row, rules routes/controller/base controller, `RulesTab`, organization service, shared guard/registry/value code, and existing registry/allowlist tests. Only the named registry, allowlist, checklist matrix/generated checklist, fixture, and feature test change on hp.
+(d) Failed test before my change: verified: red PHP showed a missing registry, required create returning 201, no saved answer, and the expected tenant fixture refusal. No test expectation was weakened.
+(e) Not run: fresh Rules browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit registry, allowlist, census matrix/generated checklist, registry fixture, and rule feature test are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, merge, deploy, or force operation was performed.
+
+Before S12 `department_rules` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; RulesTab sends only existing rule fields plus `custom_fields`, with no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live MariaDB behavior for this slice is unverified.
+(c) Other readers: read in source: `rules-tab.tsx`, `useDepartmentContent`, `services/organization/index.ts`, the shared hook/section/dynamic field, and existing `SelectInput`. The rule list/card/detail, Category and Status dropdowns, duplicate and delete actions remain otherwise unchanged.
+(d) Failed test before my change: verified: the red frontend test timed out in both create and edit because RulesTab did not resolve or render the custom field; after the hook/section/payload change it passed 2/2. No new dropdown visual was added.
+(e) Not run: fresh Rules browser proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only RulesTab and the named frontend test are intended; the existing organization service already accepted a generic rule payload, so no unrelated service shape change was needed. `next-env.d.ts` remains untouched and unstaged.
+
+Before S12 `department_rules` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist, log, and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included in this commit.
+(c) Other readers: read in source: only field-settings documentation/tests consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
+2026-12-17 | S12 `department_policies` adoption | added the registry and legacy allowlist entry, guarded the existing policy POST/PUT routes, wired the existing custom-field hook/section into PoliciesTab create/edit, and added red-first PHP/jsdom coverage; the existing SelectInput status dropdown remains in use | red-first `FieldDepartmentPolicyTest` and `department-policy-custom-fields.test.tsx`; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/33 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 23 DONE/71 NOT REACHED/118 NOT APPLICABLE, combined 24 tests/923 assertions; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `department_policies` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: `DepartmentContentController` resolves the organisation from `ResolvesApiIdentity`/the bearer token and checks both department and policy ownership; the registry uses `sub_institute_id`, and the feature test proves cross-tenant update is 404. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates in-memory `hrms_departments` and `department_policies` tables with existing columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the census row, policy routes/controller/base controller, `PoliciesTab`, organization service, shared guard/registry/value code, and existing registry/allowlist tests. Only the named registry, allowlist, checklist matrix/generated checklist, fixture, and feature test change on hp.
+(d) Failed test before my change: verified: red PHP showed a missing registry, required create returning 201, no saved answer, and the expected tenant fixture refusal. No test expectation was weakened.
+(e) Not run: fresh Policies browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit registry, allowlist, census matrix/generated checklist, registry fixture, and policy feature test are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, merge, deploy, or force operation was performed.
+
+Before S12 `department_policies` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; PoliciesTab sends only existing policy fields plus `custom_fields`, with no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live MariaDB behavior for this slice is unverified.
+(c) Other readers: read in source: `policies-tab.tsx`, `useDepartmentContent`, `services/organization/index.ts`, the shared hook/section/dynamic field, and existing `SelectInput`. The policy list/card/detail, status dropdown, duplicate and delete actions remain otherwise unchanged.
+(d) Failed test before my change: verified: the red frontend test timed out in both create and edit because PoliciesTab did not resolve or render the custom field; after the hook/section/payload change it passed 2/2. No new dropdown visual was added.
+(e) Not run: fresh Policies browser proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only PoliciesTab and the named frontend test are intended; the existing organization service already accepted a generic policy payload, so no unrelated service shape change was needed. `next-env.d.ts` remains untouched and unstaged.
+
+Before S12 `department_policies` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist, log, and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included.
+(c) Other readers: read in source: only field-settings documentation/tests consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
+Before S12 `g2g_product_master` evidence/test commit - senior review:
+(a) Organisation scope: read in source: this closure changes only the generated census classification and its locked test; it does not read or write application organisation data, and no request organisation value is introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, registry entry, policy, or db3 command is included; the closure is documentation/test classification only. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: only `FieldChecklistTest`, the census generator, the generated checklist/CSV, progress, evidence, and log consume these changes; no application reader is changed.
+(d) Failed test before my change: verified: the red checklist test showed `g2g_product_master` was still `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` mapping, the focused checklist and registry tests passed. No assertion was weakened.
+(e) Not run: full PHP/frontend regression, fresh Product Portfolio browser proof, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit checklist test, generator, generated checklist/CSV, evidence, progress, and append-only log are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation is part of this commit.
+
+2026-12-17 | S12 `g2g_product_master` census closure | closed the first remaining B row as `NOT APPLICABLE (A3)` because source read found no current g2gv0 master-record form or frontend writer; the Product Portfolio writes sub-product/offer records instead | red-first `FieldChecklistTest`; source read; checklist generator; focused `FieldChecklistTest` + `FieldRegistryTest` | verified: 17 tests/852 assertions, generator 212 rows with 26 DONE/67 NOT REACHED/119 NOT APPLICABLE and 6 A3; unverified: full regression, browser/mutation/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `org_details` hp_erp product commit - senior review:
+(a) Organisation scope: verified in source/tests: `OrganizationProfileController` resolves the organisation from the bearer token, the registry uses `sub_institute_id`, the guard's singleton lookup uses the actor organisation, and `FieldOrgDetailsTest` proves a second organisation cannot read or alter the first row's answer. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test table uses existing columns and the registry only checks the existing `id` and `sub_institute_id`. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `OrganizationProfileController`, the API route, `OrganizationInformation`, `OrganizationInformationEditPanel`, organization service, the shared guard/record locator/registry, legacy allowlist, census generator, and field tests. Only the named files changed for this slice.
+(d) Failed test before my change: verified: the red-first PHP run had 5 failures and the frontend test timed out before the registry, guard, response id, service payload, and form hook existed. No expectation was weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the explicit backend/config/test/census files were changed in hp; shared-session unrelated paths remain unstaged and untouched. No migration, push, merge, deploy, reset, stash, or force operation was performed.
+
+Before S12 `org_details` g2gv0 product commit - senior review:
+(a) Organisation scope: read in source: `OrganizationInformationEditPanel` sends only `custom_fields` plus the existing profile fields; `organizationService` adds the bearer-token context and no organisation value comes from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live MariaDB behavior is unverified.
+(c) Other readers: read in source: Organization Information, its edit panel, organization service, shared `useCustomFields`/`CustomFieldsSection`, and the existing Industry/Organization Type controls. No dropdown component was replaced or added.
+(d) Failed test before my change: verified: the red jsdom test timed out because the edit panel did not resolve or render the `org_details` custom field. After implementation it passed 1/1.
+(e) Not run: fresh browser proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the explicit Organization Information panel, parent, service, and named jsdom test were changed; `next-env.d.ts` remains an unrelated unstaged file. No new dropdown UI, push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `org_details` adoption | added the organisation-profile registry/allowlist, singleton token-scoped guard persistence, existing Organization Information custom-field hook/section and multipart payload, and red-first coverage; census row is now DONE | red-first PHP/frontend; final 22 PHP tests/895 assertions; frontend 1/1; generator; scoped tsc | verified: generator 212 rows with 27 DONE/66 NOT REACHED/119 NOT APPLICABLE, PHP exit 0, frontend exit 0, tsc exit 0; unverified: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `org_details` scoped-check manifest commit - senior review:
+(a) Organisation scope: verified: the manifest only adds the three g2gv0 source/test paths to the scoped compiler input; it does not read or write organisation data.
+(b) MariaDB 10.1 / absent column: verified: this manifest has no schema or runtime effect; live behavior is unverified.
+(c) Other readers: read in source: only the scoped TypeScript command consumes this manifest; application code does not.
+(d) Failed test before my change: verified: the red frontend test is preserved in the S12 evidence file; no test expectation was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the named scoped manifest and append-only log are included; `routes/platform.php` and other shared-session paths remain untouched.
+
+2026-12-18 | S12 `org_details` scoped manifest | added Organization Information source and jsdom paths to the shared scoped TypeScript check | scoped tsc command | verified: exit 0; unverified: browser, full regression, mutation, db3, later S12, S13-S20, CI/reviewer outcome
+
+Before S12 `hrms_shifts` hp_erp product commit - senior review:
+(a) Organisation scope: verified in source/tests: `ShiftController` resolves the organisation from the bearer token, the registry uses `sub_institute_id`, update and assignment record ids are checked by `RecordLocator`, and `FieldShiftTest` proves cross-tenant update refusal. No request organisation value was trusted.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates the existing shift columns in sqlite. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `ShiftController`, shift routes, menu-right enforcement, Employee Directory assignment caller, `ShiftMaster`, shift service, the shared guard/record locator/registry, legacy allowlist, census generator, and field tests. Only the named files changed for this slice.
+(d) Failed test before my change: verified: the red PHP run had 4 failures before the registry/guards, and the frontend run timed out before the Shift Master hook/section existed. No expectation was weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the explicit backend/config/test/census files were changed in hp; shared-session files remain unstaged and untouched. No migration, push, merge, deploy, reset, stash, or force operation was performed.
+
+Before S12 `hrms_shifts` g2gv0 product commit - senior review:
+(a) Organisation scope: read in source: `ShiftMaster` sends only shift fields and `custom_fields`; `shiftService` adds token context and no organisation value comes from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live MariaDB behavior is unverified.
+(c) Other readers: read in source: Shift Master, shift service, Employee Directory assignment service caller, shared `useCustomFields`/`CustomFieldsSection`, and existing colour/time/status controls. No dropdown component was replaced or added.
+(d) Failed test before my change: verified: the red jsdom test timed out because Shift Master did not resolve or render the `hrms_shifts` custom field. After implementation it passed 1/1.
+(e) Not run: fresh browser proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the explicit Shift Master, shift service, scoped test, and named jsdom test were changed; unrelated `next-env.d.ts` remains untouched and unstaged. No new dropdown UI, push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `hrms_shifts` adoption | added the shift registry/allowlist, create/update/assignment guards including body `shift_id` resolution, existing Shift Master custom-field hook/section, and red-first coverage; census row is now DONE | red-first PHP/frontend; final 26 PHP tests/931 assertions; frontend 1/1; generator; scoped tsc | verified: generator 212 rows with 28 DONE/65 NOT REACHED/119 NOT APPLICABLE, PHP exit 0, frontend exit 0, tsc exit 0; unverified: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `hrms_shifts` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, progress, generated census, scoped manifest, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings docs/tests/generator/scoped compiler consume these evidence files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no test expectation was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `gtm_segments` adoption | added the registry/allowlist, create/PATCH guards, existing Segment dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing segment Select and filters unchanged | red-first PHP/frontend; final 29 PHP tests/937 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 31 DONE/61 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `gtm_segments` hp_erp product commit - senior review:
+(a) Organisation scope: verified in source/tests: `gtm_segments` uses `sub_institute_id`, `SegmentController` takes the tenant from the authenticated token, guards use the registry's tenant-scoped record locator, and `FieldGtmSegmentTest` proves cross-tenant update refusal. No body or header organisation value is trusted.
+(b) MariaDB 10.1 / absent column: verified for this change: no migration, DDL, JSON column, or db3 command is included; the existing segment table is not altered. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `routes/gtm.php`, `SegmentController`, the segment service, `EntityRegistry`, `CustomFieldsGuard`, registry/checklist tests, and existing segment callers. Delete and preview are lifecycle/read routes and were not given unsafe custom-answer guards.
+(d) Failed test before my change: verified: the red PHP run had 4 failures before the registry/guards; the final test still asserts HTTP status, rows, tenant isolation, role, and sensitive behavior. No expectation was weakened.
+(e) Not run: fresh browser, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit hp product/config/test paths are intended for this commit; shared-session paths remain untouched and unstaged. No migration, new dropdown UI, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_segments` g2gv0 product commit - senior review:
+(a) Organisation scope: read in source and verified by the jsdom request assertion: `SegmentsPanel` sends only segment fields and `custom_fields`; the API session supplies tenant context and the form sends no organisation id.
+(b) MariaDB 10.1 / absent column: verified for the frontend change: no schema or database code was changed; live MariaDB behavior is unverified.
+(c) Other readers: read in source: `CampaignsView`, `SegmentsPanel`, `SegmentDialog`, `segmentService`, `useCustomFields`, and `CustomFieldsSection`. Existing segment-kind Select and filter callers remain intact.
+(d) Failed test before my change: verified: the red jsdom test timed out waiting for the segment custom field before implementation; after wiring it passed 1/1. The TypeScript fixture correction added the required `reason` field and did not weaken the request assertion.
+(e) Not run: full frontend regression, fresh browser, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit segment component/service/test paths are intended for this commit; pre-existing `next-env.d.ts` and other session paths remain untouched and unstaged. No new dropdown, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_segments` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, generated checklist, progress, agentic-CRM progress line, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow and agentic-CRM progress log consume these documentation files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no test assertion was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence/progress/log/checklist/manifest paths are intended for this commit; unrelated shared-session files remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `gtm_campaigns` adoption | added the registry/allowlist, create/member/PATCH guards, existing Campaigns dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing project Select controls unchanged | red-first PHP/frontend; final 25 PHP tests/907 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 30 DONE/62 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `gtm_campaigns` hp_erp product commit - senior review:
+(a) Organisation scope: verified in source/tests: `gtm_campaigns` uses `sub_institute_id`, `CampaignController` takes the tenant from the authenticated token, guards use the registry's tenant-scoped record locator, and the PHP test proves another organisation cannot update. No body or header organisation value is trusted.
+(b) MariaDB 10.1 / absent column: verified for this change: no migration, DDL, JSON column, or db3 command is included; the existing campaign table is not altered. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `routes/gtm.php`, `CampaignController`, the campaign service, `EntityRegistry`, `CustomFieldsGuard`, registry/checklist tests, and existing campaign callers. The member-add route is guarded by campaign id; no unrelated lifecycle route was changed.
+(d) Failed test before my change: verified: the red PHP run had 4 failures before the registry/guards; the final test still asserts HTTP status, rows, tenant isolation, role, and sensitive behavior. No expectation was weakened.
+(e) Not run: fresh browser, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit hp product/config/test paths are intended for this commit; shared-session paths remain untouched and unstaged. No migration, new dropdown UI, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_campaigns` g2gv0 product commit - senior review:
+(a) Organisation scope: read in source and verified by the jsdom request assertion: `CampaignsView` sends only campaign fields and `custom_fields`; the API session supplies tenant context and the form sends no organisation id.
+(b) MariaDB 10.1 / absent column: verified for the frontend change: no schema or database code was changed; live MariaDB behavior is unverified.
+(c) Other readers: read in source: `CampaignsView`, `CampaignFormDialog`, `campaignService`, `CampaignDetailView`, `useCustomFields`, and `CustomFieldsSection`. Existing Kind, Owner, Segment, and Industry pack Select callers remain intact.
+(d) Failed test before my change: verified: the red jsdom test timed out waiting for the campaign custom field before implementation; after wiring it passed 1/1. The later detail-response fixture correction tested the normal post-create screen flow and did not weaken the request assertion.
+(e) Not run: full frontend regression, fresh browser, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit campaign component/service/test paths are intended for this commit; pre-existing `next-env.d.ts` and other session paths remain untouched and unstaged. No new dropdown, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_campaigns` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, generated checklist, progress, agentic-CRM progress line, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow and agentic-CRM progress log consume these documentation files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no test assertion was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence/progress/log/checklist/manifest paths are intended for this commit; unrelated shared-session files remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `gtm_outreach_messages` adoption | added the registry/allowlist, create/edit/submit guards, existing-dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing Account and Contact dropdowns unchanged | red-first PHP/frontend; final 21 PHP tests/877 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 29 DONE/63 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `gtm_outreach_messages` hp product commit - senior review:
+(a) Organisation scope: verified in source and the PHP test: the registry uses `sub_institute_id`, the route uses token-derived identity, and the frontend sends no organisation id.
+(b) MariaDB 10.1 / absent column: verified for this change: no migration, DDL, or JSON column was added; live behavior is unverified.
+(c) Other readers: read in source: `OutreachController`, `CustomFieldsGuard`, `EntityRegistry`, `FieldRegistryTest`, the census generator, and the existing GTM route/controller callers. The bulk sequence action has no single record id and is intentionally not a custom-field save route.
+(d) Failed test before my change: verified: the red PHP feature test failed 3 assertions/behaviors and the red frontend test timed out before the shared section existed; expectations were not weakened.
+(e) Not run: full PHP/frontend regression, fresh browser, mutation proof, MariaDB 10.1/db3, deploy rehearsal, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: this commit will include only the explicit hp product/test paths; shared-session modified paths are not staged. No migration, new dropdown UI, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_outreach_messages` g2 product commit - senior review:
+(a) Organisation scope: verified in source and test harness: the API session carries the tenant token context; the form sends only record fields/custom answers and no organisation id.
+(b) MariaDB 10.1 / absent column: verified for the frontend change: no schema or database code was changed; live behavior is unverified.
+(c) Other readers: read in source: `MessagesPanel`, `outreachService`, `useCustomFields`, `CustomFieldsSection`, and the existing account/contact selection callers. Existing dropdowns remain intact.
+(d) Failed test before my change: verified: `outreach-custom-fields.test.tsx` failed waiting for the custom field before implementation; after implementation it passed 1/1.
+(e) Not run: full frontend regression, fresh browser, mutation proof, scoped tsc exit is not green because of three unrelated imported `lib/signals/outreach-model.ts` errors, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome.
+(f) Files outside the step: verified: this commit will include only the explicit GTM component/service/test paths; pre-existing `next-env.d.ts` and other session paths remain untouched and unstaged. No new dropdown, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_outreach_messages` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, generated checklist, progress, agentic-CRM progress line, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 command; live behavior is unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow and agentic-CRM progress log consume these documentation files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no assertion was weakened.
+(e) Not run: full regression, fresh browser, mutation proof, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence/progress/log/checklist paths are intended for this commit; unrelated shared-session files remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
+Before S12 `group_delegates` classification commit - senior review:
+(a) Organisation scope: read/verified in source: `group_delegates` stores parent and child organisation pointers, but it is created by `GroupDelegates` for authentication switching; no field-setting request or user-authored form supplies an organisation value. No registry or value route was added.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; this is a census classification and checklist test only. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `GroupDelegates`, the `group_delegates` migration, EmployeeDirectoryController routes and `findForTenant`, the Employee Directory form, the census row, and the checklist generator. Employee Directory writes `tbluser`; the pointer table is not an editable employee record.
+(d) Failed test before my change: verified: the new checklist test failed because the row was `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` closure, the focused checklist suite passed. No test expectation was weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit checklist test, census classifier, generated checklist/CSV, evidence, progress, and append-only log are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No registry, guard, migration, frontend form, new dropdown UI, push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `group_delegates` census closure | closed the first remaining B row as `NOT APPLICABLE (A3)` because source read found a technical GroupDelegates pointer with no user-authored form or writer; no field registry/guard/UI was added | red-first checklist test; source read; checklist generator; final FieldChecklistTest | verified: 10 tests/717 assertions, generator 212 rows with 28 DONE/64 NOT REACHED/120 NOT APPLICABLE and 7 A3; unverified: full regression, browser/mutation/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `group_delegates` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence file records source and test output only; it does not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior is unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow consumes this file; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first checklist failure and the final passing output; no assertion was weakened.
+(e) Not run: fresh browser, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence and append-only log are intended; unrelated hp shared-session evidence files and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
+Before S12 `org_details` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, progress, generated census, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings docs/tests/generator consume these evidence files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no test was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
+2026-12-21 | Claude closing check (S14) | fixed 4 stale test pins (FieldCrmGuardTest, FieldDefinitionApiTest x2, FieldSettingsCharacterisationTest) so they follow the allowlist instead of 15 | phpunit_hold.py on tests/Feature/Fields tests/Unit/Fields + characterisation + MariaDB safety; node --test lib/fields lib/platform lib/gtm | PHP OK 637 tests / 7,739 assertions; front end 877/877; S13, S15-S20 and 61 NOT REACHED rows remain
+2026-12-21 | S12 batch (Claude, 3 workers) | 11 records adopted, 18 rows closed NOT APPLICABLE with evidence, S17 kit written | phpunit_hold.py on the field batch; node --test over lib/fields,platform,gtm,crm,leave,hrms,lms,task,talent,competency | PHP 695 tests (1 stale module-list assertion fixed, 3 shared files re-run OK 47/1,320); front end 1,946/1,946; checklist 42 DONE / 138 NA / 32 NOT REACHED; no real browser
+2026-12-21 | S15 + S16 + review fixes (Claude) | consolidated mutation record (107 of 108 killed), unedited cold review, Gujarati field names, new-organisation right, older delete frees its name | phpunit_hold.py on the field batch; the five harnesses | PHP OK 700 tests / 8,421 assertions; mutation 107/108 (A2 unreachable)

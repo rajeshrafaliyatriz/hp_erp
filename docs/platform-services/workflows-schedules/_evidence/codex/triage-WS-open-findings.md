@@ -28,7 +28,7 @@ Method: for each open finding the register's claim (`00-PROGRESS.md` section 5),
 | WS-060 (Medium) | Three condition grammars; eight workflow-shaped structures; personal/team/department scopes nowhere | The structures stay by decision (adapters; S3 to S5 closed). Whether the engine's scopes are all reachable from the screens was not re-checked today | unverified today | B | Closed by design for the grammars (the owner accepts); Codex verifies the scopes in `Policy/Visibility.php` and `ScopeAuthority.php` and in a browser. |
 | WS-078 (Medium) | "Run now" on `readiness:recompute` adds one to the sustained-period counter on every press | `app/Services/Readiness/ReadinessGateRecomputer.php:175` is still `$passes = $value >= $spec['enable'] ? $passes + 1 : 0;`: three presses in a day count as three days | read in source | B | Readiness logic belongs to another module. Options: count one pass per calendar day; or switch off "Run now" for this task; or leave. Recommended: one pass per day (a failing test: three recomputes on one day give one pass). The owner decides. |
 | WS-079 (Low) | `SchedulerController::save()` re-enables a task when `disabled` is omitted; `--tenant=abc` becomes tenant 0; two simultaneous Run-now presses are not locked | `SchedulerController.php` (~line 178) still has `'disabled' => $request->boolean('disabled')`: an omitted key means `false`. The other two parts not re-checked | read in source (first part) | **A** (first), B (rest) | 079a: touch `disabled` only when the key is present; failing test: a save without `disabled` keeps a disabled task disabled. 079b (`--tenant=abc`) is the readiness command's: B. 079c (no lock on two presses): A with a cache lock and a test. |
-| WS-080 (Low) | The preview and the switch-on accept a course id that does not exist; the run then fails with a clear sentence | `LmsProvider.php`: no existence check at validation time (grep: none); only an API caller can hit it | read in source | **A** | Add a parameter check "that course exists in this organisation" on the validation path; failing test first; keep the run-time sentence. |
+| WS-080 (Low) | The preview and the switch-on accept a course id that does not exist; the run then fails with a clear sentence | `LmsProvider.php`: no existence check at validation time (grep: none); only an API caller can hit it | read in source | **A** | **Fixed 18 Dec 2026, Card 2:** the service validation path now checks the non-deleted course in the caller's organisation; the run-time sentence remains. |
 | WS-081 (Low, new 16 Dec) | The Close X of every `Sheet` drawer is 16 x 16 px at 390 px (`components/ui/sheet.tsx`, shared by the whole product) | Measured in the browser pass of 16 Dec (`_evidence/browser/wf_pass_13_*`); Cancel and Escape exist | verified (browser) | B | Card 9c: enlarge the clickable area to 40 px without changing the look. A shared primitive: the owner's word. |
 
 (WS-082, the onboarding race, is FIXED: `695dec63` plus the lease fix `3fd6651e`.)
@@ -42,4 +42,33 @@ Method: for each open finding the register's claim (`00-PROGRESS.md` section 5),
 5. **Accept as closed:** WS-001 (live), WS-003 (live), WS-004 (live), WS-010, WS-016, WS-060 (grammars)?
 6. **WS-030:** may a small fix go into the GTM engine under the agentic CRM log rules?
 
-Still to do by the A-class (Card 2, one per turn): WS-050, WS-079a, WS-079c, WS-080 (in that order: smallest blast radius first).
+Still to do by the A-class (Card 2): none of the A-class findings in this triage list remain; WS-050, WS-079a, WS-079c and WS-080 are resolved below. WS-079b remains a B decision.
+
+## Codex recheck — 18 Dec 2026
+
+The three required Card 1 source/history rechecks are recorded in `card1-recheck-20261218.md`.
+
+- **WS-050 (A):** [verified] `routes/platform.php` still places `POST /events/replay` inside `platformright:/platform-services/event-bus,view`, while the adjacent comment says there is deliberately no replay route. The A classification and smallest fix remain unchanged; no code was changed.
+- **WS-083 (B):** [verified in source; prior live evidence] `automations:tick` still uses `everyMinute()` and the runbook still specifies `* * * * *`; the last read-only db3 cadence evidence remains the 30-minute `:00`/`:30` pattern. This still needs the server person/owner decision; no server change was made.
+- **WS-040 (C):** [verified] `git log --oneline -3 -- app/Domain/Process` now returns `bf28467d Process Builder: finish verified backend, evidence and Gujarati documents`. The old empty-log claim is stale, but Process Builder remains another session's area. Card 8's commit prerequisite is no longer blocked; its request/contract still must be read before integration.
+
+## WS-050 resolution — 18 Dec 2026
+
+- **Status: fixed** [verified]: the route test now proves a view-only token receives 403 and an editor reaches the controller's 422 reactor refusal. The route comment was corrected at the same time.
+- **Mutation: QR-106** [verified]: changing the `edit` gate back to `view` was caught; the harness restored every file byte-for-byte. Full output is in `card2-ws050-20261218.md` and the mutation result files.
+
+## WS-079a resolution — 18 Dec 2026
+
+- **Status: fixed** [verified]: `SchedulerController::save()` now changes `disabled` only when the request contains that key. A save without `disabled` preserves an existing disabled override; a new row uses the database default `false`.
+- **Mutation: QR-107** [verified]: forcing the guard to run on every save was caught by the new feature test, and the harness restored every file byte-for-byte. WS-079b and WS-079c remain open and untouched.
+
+## WS-079c resolution — 18 Dec 2026
+
+- **Status: fixed** [verified]: `SchedulerController::runNow()` now takes a cache lock keyed by the selected organisation and catalogue task key for the duration of the manual command. A second caller receives the same readable 422 conflict shape; the lock is released in `finally` after success or failure.
+- **Mutation: QR-108** [verified]: disabling the lock guard was caught by `Ws012RunNowTest`, and the harness restored every file byte-for-byte. WS-079b remains open and untouched.
+
+## WS-080 resolution — 18 Dec 2026
+
+- **Status: fixed** [verified in source and tests]: `AutomationService::validateCourseReferences()` is called from create, draft update, activate, and preview. It checks `sub_std_map.id`, the authenticated tenant, and `deleted_at IS NULL`, and places a plain field-level sentence on `steps.<n>.params.course_id`.
+- **Red/green** [verified]: the two new `ModuleProvidersTest` tests failed before the change and pass after it (`OK (2 tests, 6 assertions)`). The neighbour suite passes (`OK (49 tests, 423 assertions)`).
+- **Mutation: QR-109** [verified]: replacing the new guard with `if (false)` was caught by both tests; the full automation baseline was `OK (629 tests, 2857 assertions)`, with `SURVIVED 0`, `INVALID 0`, and byte-for-byte restore. Evidence: `card2-ws080-20261218.md` and `results-20261218-QR109.txt/.json`.

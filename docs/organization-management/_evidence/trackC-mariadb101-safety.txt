@@ -1,0 +1,25 @@
+# phpunit --filter MariaDb101SafetyTest  (2026-12-23T13:59Z)
+# NOTE: the filter matches every test class of that name in the repository, other tracks' included (43 tests now). The line for Track C's own class follows.
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: D:\Vivek Work\laravel\hp_erp\phpunit.xml
+
+DDDDDDDDDDD......DDDDDDDDDDDDDDD...........                       43 / 43 (100%)
+
+Time: 00:07.321, Memory: 316.00 MB
+
+OK, but there were issues!
+Tests: 43, Assertions: 1564, Deprecations: 2, PHPUnit Deprecations: 22.
+
+# phpunit tests/Feature/OrgProfile/OrgProfileMariaDb101SafetyTest.php  (Track C's own class only)
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: D:\Vivek Work\laravel\hp_erp\phpunit.xml
+
+....                                                                4 / 4 (100%)
+
+Time: 00:00.030, Memory: 32.00 MB
+
+OK (4 tests, 10 assertions)

@@ -1,0 +1,34 @@
+# php -l and pint --test on Track C's PHP files only  (2026-12-23T14:00Z)  (re-run after the logo address was added to sister rows)
+## php -l (every file below; only a problem would print a line other than 'No syntax errors')
+app/Domain/OrgProfile/AddressPlaces.php: No syntax errors detected in app/Domain/OrgProfile/AddressPlaces.php
+app/Domain/OrgProfile/GeoAddressPlaces.php: No syntax errors detected in app/Domain/OrgProfile/GeoAddressPlaces.php
+app/Domain/OrgProfile/OrgLogo.php: No syntax errors detected in app/Domain/OrgProfile/OrgLogo.php
+app/Domain/OrgProfile/OrgSchema.php: No syntax errors detected in app/Domain/OrgProfile/OrgSchema.php
+app/Domain/OrgProfile/PostalCodeRule.php: No syntax errors detected in app/Domain/OrgProfile/PostalCodeRule.php
+app/Domain/OrgProfile/RegisteredAddress.php: No syntax errors detected in app/Domain/OrgProfile/RegisteredAddress.php
+app/Domain/OrgProfile/RegisteredAddressParser.php: No syntax errors detected in app/Domain/OrgProfile/RegisteredAddressParser.php
+app/Domain/OrgProfile/SisterCompanies.php: No syntax errors detected in app/Domain/OrgProfile/SisterCompanies.php
+app/Http/Controllers/Api/Organization/SisterCompanyController.php: No syntax errors detected in app/Http/Controllers/Api/Organization/SisterCompanyController.php
+app/Providers/OrgProfileServiceProvider.php: No syntax errors detected in app/Providers/OrgProfileServiceProvider.php
+routes/org_profile.php: No syntax errors detected in routes/org_profile.php
+database/migrations/2027_01_27_100300_add_structured_registered_address_to_org_details.php: No syntax errors detected in database/migrations/2027_01_27_100300_add_structured_registered_address_to_org_details.php
+database/migrations/2027_01_27_110000_reorder_organisation_sidebar_rows.php: No syntax errors detected in database/migrations/2027_01_27_110000_reorder_organisation_sidebar_rows.php
+tests/Feature/OrgProfile/BuildsOrgProfileWorld.php: No syntax errors detected in tests/Feature/OrgProfile/BuildsOrgProfileWorld.php
+tests/Feature/OrgProfile/OrganizationProfileAddressTest.php: No syntax errors detected in tests/Feature/OrgProfile/OrganizationProfileAddressTest.php
+tests/Feature/OrgProfile/OrganizationProfileSistersTest.php: No syntax errors detected in tests/Feature/OrgProfile/OrganizationProfileSistersTest.php
+tests/Feature/OrgProfile/OrgProfileMariaDb101SafetyTest.php: No syntax errors detected in tests/Feature/OrgProfile/OrgProfileMariaDb101SafetyTest.php
+tests/Feature/OrgProfile/RegisteredAddressMigrationTest.php: No syntax errors detected in tests/Feature/OrgProfile/RegisteredAddressMigrationTest.php
+tests/Feature/OrgProfile/RegisteredAddressParserTest.php: No syntax errors detected in tests/Feature/OrgProfile/RegisteredAddressParserTest.php
+tests/Feature/OrgProfile/SidebarReorderMigrationTest.php: No syntax errors detected in tests/Feature/OrgProfile/SidebarReorderMigrationTest.php
+tests/Feature/OrgProfile/SisterCompanyRoutesTest.php: No syntax errors detected in tests/Feature/OrgProfile/SisterCompanyRoutesTest.php
+docs/organization-management/_evidence/sidebar/sidebar_plan.php: No syntax errors detected in docs/organization-management/_evidence/sidebar/sidebar_plan.php
+docs/organization-management/_evidence/sidebar/rehearsal_stub.php: No syntax errors detected in docs/organization-management/_evidence/sidebar/rehearsal_stub.php
+docs/organization-management/_evidence/sidebar/served_oracle.php: No syntax errors detected in docs/organization-management/_evidence/sidebar/served_oracle.php
+app/Http/Controllers/Api/Organization/OrganizationProfileController.php: No syntax errors detected in app/Http/Controllers/Api/Organization/OrganizationProfileController.php
+app/Domain/Audit/Catalogue/Organization.php: No syntax errors detected in app/Domain/Audit/Catalogue/Organization.php
+
+## vendor/bin/pint --test app/Domain/OrgProfile app/Http/Controllers/Api/Organization/SisterCompanyController.php app/Providers/OrgProfileServiceProvider.php routes/org_profile.php database/migrations/2027_01_27_100300_add_structured_registered_address_to_org_details.php database/migrations/2027_01_27_110000_reorder_organisation_sidebar_rows.php tests/Feature/OrgProfile docs/organization-management/_evidence/sidebar/sidebar_plan.php docs/organization-management/_evidence/sidebar/rehearsal_stub.php docs/organization-management/_evidence/sidebar/served_oracle.php
+{"tool":"pint","result":"passed"}
+## the two shared files I patched are NOT reformatted (pint fails on them with and without my patch, same fixers: pre-existing):
+app/Http/Controllers/Api/Organization/OrganizationProfileController.php  HEAD: concat_space, not_operator_with_successor_space | with patch: concat_space, not_operator_with_successor_space
+app/Domain/Audit/Catalogue/Organization.php                               HEAD: no_blank_lines_after_phpdoc            | with patch: no_blank_lines_after_phpdoc

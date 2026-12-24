@@ -1,0 +1,49 @@
+tenant   profile                 roles                   modules                 departments             people                  capability            
+1        w=done e=done           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=done e=done         
+2        w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=done e=done         
+3        w=done e=done           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=done e=done         
+4        w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+5        w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+6        w=done e=done           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=done e=done         
+7        w=todo e=done DIFF      w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=done e=done         
+8        w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+9        w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=todo e=todo           w=todo e=todo         
+10       w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=todo e=todo           w=todo e=todo         
+13       w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+14       w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=todo e=todo           w=todo e=todo         
+15       w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+16       w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=todo e=todo           w=todo e=todo         
+17       w=todo e=todo           w=todo e=todo           wizard=todo engine=n/a  w=todo e=todo           w=todo e=todo           w=todo e=todo         
+18       w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=todo e=todo           w=todo e=todo           w=todo e=todo         
+19       w=todo e=done DIFF      w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+20       w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+21       w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+22       w=todo e=done DIFF      w=todo e=todo           wizard=todo engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99501    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99502    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=todo e=todo           w=done e=done           w=todo e=todo         
+99503    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=todo e=todo           w=done e=done           w=todo e=todo         
+99504    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=todo e=todo           w=done e=done           w=todo e=todo         
+99601    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99602    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99603    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=todo e=todo           w=done e=done           w=todo e=todo         
+99604    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99605    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99606    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99610    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99701    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99702    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=todo e=todo           w=todo e=todo           w=todo e=todo         
+99801    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99802    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99803    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99804    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99805    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=todo e=todo           w=todo e=todo           w=todo e=todo         
+99806    w=todo e=todo           w=todo e=todo           wizard=done engine=n/a  w=done e=done           w=done e=done           w=todo e=todo         
+99807    w=todo e=todo           w=done e=done           wizard=done engine=n/a  w=todo e=todo           w=done e=done           w=todo e=todo         
+
+organisations compared: 40
+profile     agree 37 / 40   disagree on tenants: [7,19,22]
+roles       agree 40 / 40   disagree on tenants: []
+modules     no engine step (the catalogue rejected it: it is a module switch, not a measured action)
+departments agree 40 / 40   disagree on tenants: []
+people      agree 40 / 40   disagree on tenants: []
+capability  agree 40 / 40   disagree on tenants: []

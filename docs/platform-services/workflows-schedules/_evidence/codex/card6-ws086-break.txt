@@ -1,0 +1,14 @@
+Purposeful break:
+Removed `focus-visible:ring-2` from `conditions-section.tsx` while leaving the test and the other target unchanged.
+
+Command:
+node --import tsx --test lib/automation/builder/builder-parts.test.tsx
+
+Real result:
+not ok 1 - is folded away behind "Add a condition" until she uses it
+error: 'the workflow conditions focus target needs a visible focus ring'
+# tests 39
+# pass 38
+# fail 1
+
+The intended safeguard was caught by the strict assertion. The source must be restored before any further work.

@@ -27,7 +27,11 @@ final class QueueWorkerLauncher
         $limits = '--tries=1 --timeout=900 --max-time=1500';
 
         if (strtoupper(substr($os, 0, 3)) === 'WIN') {
-            return sprintf('cd /d "%s" && start /B "" "%s" artisan queue:work --queue=%s %s --stop-when-empty', $base, $php, $queues, $limits);
+            // Must redirect the spawned worker's own stdout/stderr (not just background it with /B):
+            // popen()'s pipe stays connected to cmd.exe until the spawned process stops writing to it,
+            // so with no redirection pclose() blocks for the worker's entire run (see
+            // DocumentLibraryController's queue:work spawn, which hit this exact bug first).
+            return sprintf('cd /d "%s" && start /B "" "%s" artisan queue:work --queue=%s %s --stop-when-empty > NUL 2>&1', $base, $php, $queues, $limits);
         }
 
         return sprintf('cd %s && %s artisan queue:work --queue=%s %s --stop-when-empty > /dev/null 2>&1 &', escapeshellarg($base), escapeshellarg($php), escapeshellarg($queues), $limits);

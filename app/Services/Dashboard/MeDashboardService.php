@@ -6,6 +6,7 @@ use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskSla;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
@@ -164,7 +165,7 @@ class MeDashboardService
             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
             ->count();
 
-        // task_type is the priority vocabulary (High/Medium/Low). It is the more
+        // task_type is the priority vocabulary (Urgent/High/Medium/Low and the tenant's own). It is the more
         // useful second chart for a tenant whose every task shares one status —
         // on live it is populated on 488 of 611 tenant-6 rows and on all 1005
         // tenant-7 rows, where the status donut would be a single wedge.
@@ -173,9 +174,13 @@ class MeDashboardService
             ->selectRaw("UPPER(TRIM(COALESCE(task.task_type,''))) as p, COUNT(*) as n")
             ->pluck('n', 'p');
 
+        // The four levels, Urgent first. Urgent used to be left out here and counted as "Unset"; it is a level of its own now. The `label` is the word the organisation calls the level
+        // ("P1" for Urgent, Master Setup > Task priorities and deadlines); the `key` is the stored word, which is what the counts are made on.
+        $words = app(TaskSla::class)->labelsFor($sid);
         $priority = [];
-        foreach (['HIGH', 'MEDIUM', 'LOW'] as $label) {
-            $priority[] = ['label' => ucfirst(strtolower($label)), 'value' => (int) ($byPriority[$label] ?? 0)];
+        foreach (TaskSla::LEVELS as $level) {
+            $key = ucfirst($level);
+            $priority[] = ['label' => $words[$key], 'value' => (int) ($byPriority[strtoupper($level)] ?? 0), 'key' => $key];
         }
         $prioritySet = array_sum(array_column($priority, 'value'));
         if ($total > $prioritySet) {
@@ -231,6 +236,8 @@ class MeDashboardService
             ->whereNotNull('task.task_date');
         LinkedTaskService::whereNotOngoing($q, 'task');
 
+        $sla = app(TaskSla::class);
+
         return $q
             ->orderBy('task.task_date')
             ->limit($limit)
@@ -240,6 +247,8 @@ class MeDashboardService
                 'title'    => $r->task_title,
                 'due'      => $r->task_date,
                 'priority' => $r->task_type ?: null,
+                // the word a person reads for it (the organisation's own word for Urgent, High, Medium or Low); `priority` stays the key
+                'priority_label' => $sla->labelFor($sid, $r->task_type ?: null),
                 'status'   => trim((string) $r->status) ?: 'Not started',
                 'overdue'  => $r->task_date !== null && $r->task_date < now()->toDateString(),
             ])
@@ -705,6 +714,28 @@ class MeDashboardService
             ->whereRaw("LOWER(COALESCE(status,'')) IN ('pending','applied','')")
             ->count();
 
+        // Master Setup, Track 1c. An organisation whose leave engine is on: the entitlement shown is what the leave policy has given the person so far this leave year, the same number the Leave
+        // screens show (`LeaveAnalyticsService`, which reads the engine), and the year is the leave year that contains today. Every other organisation: the allocation read below, as ever.
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn($sid)) {
+            $window  = \App\Services\Leave\Policy\LeaveCycle::bounds(\App\Services\Leave\Policy\LeaveCycle::startMonthFor($sid), \App\Domain\MasterSetup\TenantClock::today($sid));
+            $policyYear = (int) substr($window['start'], 0, 4);
+            $policyDays = (float) (new \App\Services\Leave\LeaveAnalyticsService())->balancesForEmployee($sid, $policyYear, $me)['overall']['total'];
+
+            return [
+                'requests'      => $requests,
+                'pending'       => $pending,
+                'allocated_days'=> $policyDays > 0 ? $policyDays : null,
+                'allocated_by'  => $policyDays > 0 ? 'policy' : null,
+                'year'          => $policyYear,
+                'allocation_note' => $policyDays > 0
+                    ? 'This is what your organisation\'s leave policy has given you so far this leave year.'
+                    : $this->allocationNote(0.0, 'policy', $policyYear),
+                'empty_reason'  => empty($requests)
+                    ? 'You have not applied for any leave. Applications and their decisions appear here.'
+                    : null,
+            ];
+        }
+
         $personal = DB::table('hrms_leave_allocation')
             ->where('sub_institute_id', $sid)
             ->where('employee_id', $me)
@@ -775,7 +806,7 @@ class MeDashboardService
             ->get(['id', 'name', 'issuing_body', 'status', 'issued_date', 'expiry_date']);
 
         $today  = date('Y-m-d');
-        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'));   // QF14: the one shared window
+        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::expiringDays($sid) . ' days'));   // QF14: the one shared window (the organisation's own number, else 90)
 
         $expiring = 0;
         $expired  = 0;
@@ -880,6 +911,11 @@ class MeDashboardService
             ];
         }
 
+        // What is still being decided ABOUT the person is not told to them until the review is completed: the manager's rating, the overall rating and its words. This card said it at
+        // every stage (cold review of 23 Dec 2026), on the first screen an employee opens, while the Performance module held the same values back. Their OWN rating stays theirs.
+        // The card knows nothing of roles and is the person's own page, so the rule is the same for everybody here; HR reads their own ratings in the Performance module.
+        $held = $r->stage !== 'completed';
+
         return [
             'review' => [
                 'id'      => (int) $r->id,
@@ -887,10 +923,10 @@ class MeDashboardService
                 'status'  => $r->status,
                 // An unrated review carries null, not 0. A review in progress with
                 // no rating yet is the common case, not an outlier.
-                'overall' => $r->overall_rating === null ? null : (float) $r->overall_rating,
-                'label'   => $r->overall_rating_label,
+                'overall' => $held || $r->overall_rating === null ? null : (float) $r->overall_rating,
+                'label'   => $held ? null : $r->overall_rating_label,
                 'self'    => $r->self_rating === null ? null : (float) $r->self_rating,
-                'manager' => $r->manager_rating === null ? null : (float) $r->manager_rating,
+                'manager' => $held || $r->manager_rating === null ? null : (float) $r->manager_rating,
                 'due'     => $r->due_date,
                 'final'   => $r->finalized_at,
             ],

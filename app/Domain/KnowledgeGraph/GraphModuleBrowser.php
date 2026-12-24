@@ -6,6 +6,7 @@ use App\Domain\AI\Support\SchemaCache;
 use App\Services\Graph\GraphSchema;
 use App\Services\Neo4jService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -38,9 +39,12 @@ use Throwable;
  */
 class GraphModuleBrowser
 {
-    private const MAX_SEARCH_LIMIT = 100;
+    // Public so App\Services\GraphIntelligence\GraphIntelligenceService's
+    // new /api/ai/v1 endpoints can validate against the SAME cap this class
+    // already enforces internally, rather than duplicating the number.
+    public const MAX_SEARCH_LIMIT = 100;
 
-    private const MAX_PATH_DEPTH = 6;
+    public const MAX_PATH_DEPTH = 6;
 
     private const MAX_PATH_NODES = 60;
 
@@ -66,16 +70,30 @@ class GraphModuleBrowser
         return $modules;
     }
 
-    /** The labels in one family, each with a live, tenant-scoped node count. */
+    /**
+     * The labels in one family, each with a live, tenant-scoped node count.
+     *
+     * `unavailable => true` when Neo4j itself couldn't be reached — distinct
+     * from a family with zero labels or labels that all genuinely have no
+     * nodes yet, which return `unavailable => false` with real zeros. Before
+     * this, a Neo4j outage and "nothing here" were indistinguishable: every
+     * label silently showed `node_count: 0` either way.
+     */
     public function submodules(string $family, ?int $tenantId): array
     {
         $labels = GraphSchema::labelsForFamily($family);
 
         if ($labels === []) {
-            return [];
+            return ['submodules' => [], 'unavailable' => false];
         }
 
-        $counts = $this->liveCounts($labels, $tenantId);
+        $countsResult = $this->liveCounts($labels, $tenantId);
+
+        if ($countsResult['unavailable']) {
+            return ['submodules' => [], 'unavailable' => true, 'error' => $countsResult['error']];
+        }
+
+        $counts = $countsResult['counts'];
 
         $submodules = [];
 
@@ -92,7 +110,7 @@ class GraphModuleBrowser
             fn (array $a, array $b) => $b['node_count'] <=> $a['node_count'] ?: strcmp($a['label'], $b['label'])
         );
 
-        return $submodules;
+        return ['submodules' => $submodules, 'unavailable' => false];
     }
 
     /** The real connected subgraph for an entire family (all its labels combined). */
@@ -260,7 +278,7 @@ class GraphModuleBrowser
         try {
             $result = $this->neo4j->run($cypher, $params);
         } catch (Throwable $exception) {
-            return ['term' => $term, 'nodes' => [], 'error' => $exception->getMessage()];
+            return ['term' => $term, 'nodes' => [], 'error' => $this->graphFailure($exception), 'unavailable' => true];
         }
 
         $nodes = [];
@@ -326,7 +344,7 @@ class GraphModuleBrowser
         try {
             $result = $this->neo4j->run($cypher, $params);
         } catch (Throwable $exception) {
-            return ['found' => false, 'nodes' => [], 'edges' => [], 'error' => $exception->getMessage()];
+            return ['found' => false, 'nodes' => [], 'edges' => [], 'error' => $this->graphFailure($exception), 'unavailable' => true];
         }
 
         $nodes = [];
@@ -407,7 +425,7 @@ class GraphModuleBrowser
                 ['uid' => $uid, 'tenantId' => $tenantId]
             );
         } catch (Throwable $exception) {
-            return ['found' => false, 'nodes' => [], 'edges' => [], 'error' => $exception->getMessage()];
+            return ['found' => false, 'nodes' => [], 'edges' => [], 'error' => $this->graphFailure($exception), 'unavailable' => true];
         }
 
         $nodes = [];
@@ -460,7 +478,7 @@ class GraphModuleBrowser
                 $nodeParams
             );
         } catch (Throwable $exception) {
-            return $empty + ['error' => $exception->getMessage()];
+            return $empty + ['error' => $this->graphFailure($exception), 'unavailable' => true];
         }
 
         $nodeRow = null;
@@ -535,7 +553,8 @@ class GraphModuleBrowser
                 'total_incoming' => $inCount,
                 'total_outgoing' => $outCount,
                 'has_more' => false,
-                'error' => $exception->getMessage(),
+                'error' => $this->graphFailure($exception),
+                'unavailable' => true,
             ];
         }
 
@@ -581,8 +600,8 @@ class GraphModuleBrowser
             $result = $this->neo4j->run(
                 'MATCH (n:G2gNode) UNWIND labels(n) AS label WITH label WHERE label <> "G2gNode" RETURN DISTINCT label ORDER BY label'
             );
-        } catch (Throwable) {
-            return [];
+        } catch (Throwable $exception) {
+            return ['inventory' => [], 'unavailable' => true, 'error' => $this->graphFailure($exception)];
         }
 
         $labels = [];
@@ -594,10 +613,16 @@ class GraphModuleBrowser
         }
 
         if ($labels === []) {
-            return [];
+            return ['inventory' => [], 'unavailable' => false];
         }
 
-        $counts = $this->liveCounts($labels, $tenantId);
+        $countsResult = $this->liveCounts($labels, $tenantId);
+
+        if ($countsResult['unavailable']) {
+            return ['inventory' => [], 'unavailable' => true, 'error' => $countsResult['error']];
+        }
+
+        $counts = $countsResult['counts'];
 
         $inventory = [];
         foreach ($labels as $label) {
@@ -610,7 +635,7 @@ class GraphModuleBrowser
 
         usort($inventory, fn (array $a, array $b) => $b['count'] <=> $a['count'] ?: strcmp($a['label'], $b['label']));
 
-        return $inventory;
+        return ['inventory' => $inventory, 'unavailable' => false];
     }
 
     /**
@@ -733,7 +758,14 @@ class GraphModuleBrowser
         return ['family' => GraphSchema::FAMILY_ENTERPRISE_BRAIN, 'tables' => $result];
     }
 
-    /** @return array<string,int> label => live, tenant-scoped node count, via one batched Cypher call. */
+    /**
+     * @return array{counts: array<string,int>, unavailable: bool, error?: string}
+     *         label => live, tenant-scoped node count, via one batched Cypher
+     *         call. `unavailable => true` (empty counts) on a Neo4j failure —
+     *         callers must not treat that the same as "every label has zero
+     *         nodes", which is what the old bare-array return made impossible
+     *         to tell apart.
+     */
     private function liveCounts(array $labels, ?int $tenantId = null): array
     {
         $parts = [];
@@ -751,8 +783,8 @@ class GraphModuleBrowser
 
         try {
             $result = $this->neo4j->run($cypher, ['tenantId' => $tenantId]);
-        } catch (Throwable) {
-            return [];
+        } catch (Throwable $exception) {
+            return ['counts' => [], 'unavailable' => true, 'error' => $this->graphFailure($exception)];
         }
 
         $counts = [];
@@ -760,7 +792,7 @@ class GraphModuleBrowser
             $counts[(string) $row->get('label')] = (int) $row->get('c');
         }
 
-        return $counts;
+        return ['counts' => $counts, 'unavailable' => false];
     }
 
     /** Shared result-shaping for graph()/graphForLabels(): rows -> {nodes, edges}. */
@@ -769,7 +801,7 @@ class GraphModuleBrowser
         try {
             $result = $this->neo4j->run($cypher, $params);
         } catch (Throwable $exception) {
-            return ['nodes' => [], 'edges' => [], 'error' => $exception->getMessage()];
+            return ['nodes' => [], 'edges' => [], 'error' => $this->graphFailure($exception), 'unavailable' => true];
         }
 
         $nodes = [];
@@ -890,5 +922,22 @@ class GraphModuleBrowser
     private function humanize(string $value): string
     {
         return ucfirst(str_replace(['_', '-'], ' ', $value));
+    }
+
+    /**
+     * The driver's message can name the Bolt URI and the credential that
+     * failed (confirmed: this leaked raw into every catch site above), so it
+     * is logged here and never returned. Callers get a fixed code plus an
+     * `'unavailable' => true` marker, and `GraphBrowserController::success()`
+     * turns that marker into a 502 rather than wrapping it as a 200.
+     *
+     * Ported from K-12's identically-named fix in its own copy of this class
+     * (`next_lms_erp\app\Domain\KnowledgeGraph\GraphModuleBrowser::graphFailure()`).
+     */
+    private function graphFailure(Throwable $exception): string
+    {
+        Log::warning('Knowledge graph unavailable: ' . $exception->getMessage());
+
+        return 'graph_unavailable';
     }
 }

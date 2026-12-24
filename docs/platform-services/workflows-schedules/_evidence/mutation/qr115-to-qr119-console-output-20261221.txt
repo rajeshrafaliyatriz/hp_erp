@@ -1,0 +1,10 @@
+BASELINE (no mutation): code=0  OK (642 tests, 2921 assertions)  (120.6s)
+QR-115 CAUGHT               the goal moment has no subject, so a saved goal is not about the perso test_an_achieved_goal_starts_the_workflow_about_, test_talent_declares_the_goal_moment_about_the_p
+QR-116 CAUGHT               the goal moment listens for an event name the Performance back end nev test_an_achieved_goal_starts_the_workflow_about_, test_talent_declares_the_goal_moment_about_the_p
+QR-117 CAUGHT               a goal can no longer be limited to the achieved status                 test_talent_declares_the_goal_moment_about_the_p
+QR-118 CAUGHT               the status is not offered as a fact, so a workflow cannot leave remova test_an_achieved_goal_starts_the_workflow_about_, test_talent_declares_the_goal_moment_about_the_p
+QR-119 CAUGHT               the goal moment is filed under the HR module, so the wrong people see  test_talent_declares_the_goal_moment_about_the_p
+
+
+TOTAL: CAUGHT 5, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

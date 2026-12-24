@@ -1,0 +1,18 @@
+{
+  "label": "hr-sees-resignation",
+  "signedIn": true,
+  "screens": {
+    "offboarding": {
+      "loaded": true,
+      "path": "/module/talent-management/offboarding",
+      "text": "Home > Talent Management > Offboarding Offboarding Center Manage employee exits from resignation submission to final clearance and closure. Export CSV Create exit case Total Exits 1 Exits registered Resignations 1 Volunt"
+    }
+  },
+  "landedOn": "/dashboard",
+  "profile": {
+    "profile": "Admin",
+    "role_key": "administrator",
+    "tenant": 6,
+    "hasToken": true
+  }
+}

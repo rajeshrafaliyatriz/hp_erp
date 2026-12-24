@@ -46,11 +46,13 @@ class CustomerModelTest extends TestCase
         $this->assertStringNotContainsString('CUSTOMER TYPE', $unset);
     }
 
-    public function test_b2c_makes_the_product_not_ready_with_the_reason_and_both_adds_a_notice(): void
+    public function test_b2c_is_partner_acquisition_never_individual_consumers_and_both_adds_a_notice(): void
     {
-        $src = file_get_contents(base_path('app/Domain/Signals/Products/ProductCatalog.php'));
-        $this->assertStringContainsString("customer_model'] ?? null) === 'b2c'", $src);
-        $this->assertStringContainsString('B2C is not supported yet', $src);
+        // Since 5 Nov 2026 (9e046c46e) B2C means B2B partner acquisition and is supported: it no longer makes a product "not ready" ("B2C is not supported yet" is gone from
+        // ProductCatalog). What it still never does is search for individual consumers, and the research prompt says so.
+        $b2c = (new IcpPack('scholar_k12', $this->cfg(['customer_model' => 'b2c'])))->promptBlock();
+        $this->assertStringContainsString('B2B Partner Acquisition', $b2c);
+        $this->assertStringContainsString('Ignore direct individual consumers', $b2c);
 
         $product = ['key' => 'scholarclone', 'label' => 'ScholarClone', 'offers' => [], 'icp' => ['source' => 'template', 'name' => 'x', 'profile_id' => null]];
         $w = ResearchContextReport::build($product, ['industry_label' => 'schools', 'customer_model' => 'both'])['warnings'];

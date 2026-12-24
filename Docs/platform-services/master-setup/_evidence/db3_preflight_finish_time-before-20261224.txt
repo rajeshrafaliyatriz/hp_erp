@@ -1,0 +1,27 @@
+db3 values read for: DB3_CONNECTION, DB3_DATABASE, DB3_HOST, DB3_PASSWORD, DB3_PORT, DB3_USERNAME (values not shown)
+host 128.199.17.97, version 10.1.48-MariaDB, database hp_erp
+sql_mode: NO_ENGINE_SUBSTITUTION
+crm_sla_policies            EXISTS
+crm_tickets                 EXISTS
+crm_ticket_status_history   EXISTS
+migrations                  EXISTS
+crm_sla_policies: engine InnoDB, row format Compact, collation utf8mb4_unicode_ci, rows (exact count) 0
+   1  id                    bigint(20) unsigned    null=NO default=NULL extra=auto_increment
+   2  priority              varchar(50)            null=NO default=NULL
+   3  response_hours        decimal(8,2)           null=NO default=NULL
+   4  escalate_to_user_id   bigint(20) unsigned    null=YES default=NULL
+   5  auto_reassign_on_breachtinyint(1)             null=NO default='0'
+   6  created_by            bigint(20) unsigned    null=YES default=NULL
+   7  sub_institute_id      bigint(20) unsigned    null=NO default=NULL
+   8  created_at            timestamp              null=YES default=NULL
+   9  updated_at            timestamp              null=YES default=NULL
+has response_hours: true   has resolution_hours already: false
+indexes: [{"i":"crm_sla_policies_sub_institute_id_index","nu":1,"cols":"sub_institute_id"},{"i":"crm_sla_policies_tenant_priority_unique","nu":0,"cols":"sub_institute_id,priority"},{"i":"PRIMARY","nu":0,"cols":"id"}]
+organisations holding a policy: 0
+migrations table: rows 759, last batch 576, last 3: ["2027_01_27_110000_reorder_organisation_sidebar_rows","2027_01_27_100300_add_structured_registered_address_to_org_details","2027_01_27_100200_add_country_code_to_tbluser"]
+this file already recorded: false
+the CRM table-creating migration of crm_sla_policies recorded: ["2026_11_30_110000_create_crm_sla_policies_and_ticket_response","2026_12_01_080000_add_sla_escalation_to_crm_sla_policies_and_tickets"]
+leftover scratch tables of mine: []
+processes now waiting on a lock (should be none): [{"n":0}]
+
+exit code 0

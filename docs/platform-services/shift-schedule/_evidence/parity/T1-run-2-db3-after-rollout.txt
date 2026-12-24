@@ -1,0 +1,40 @@
+ss_t1_parity.php  T1 pay parity, READ-ONLY. started 2026-12-22 07:59:44 UTC; PHP 8.2.12
+frozen dir: C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\shift-schedule\_evidence\stage0
+== 1. frozen baseline files vs B-baseline-manifest.md (sha256 of every B-*.csv file)
+[PASS] 16 frozen files checked against the manifest: all sha256 values match
+== 2. payroll code vs the baseline blob
+[PASS] PayrollController.php git blob db9e73bccd456e3fff128a4c7eed5be22909d021 vs baseline db9e73bccd456e3fff128a4c7eed5be22909d021
+[INFO] app/Services/Payroll/LeaveCountingPolicy.php blob 97c7ba984d76dd4380c44fb3aea750211e3be35f (not in the manifest; recorded for the report)
+[INFO] app/Services/Leave/LeaveDayCounter.php blob 46d0071202dab1ac6a8646a62042c49996a15e38 (not in the manifest; recorded for the report)
+[INFO] app/Helpers/helpers.php blob 4dff165b2a0ebaa781a4fc5f98a6f7071feb5a31 (not in the manifest; recorded for the report)
+
+######## HOST db3 ########
+[PASS] wrapper refuses DELETE/CREATE/UPDATE/INSERT/FOR UPDATE/unprepared/affecting before any network traffic
+[PASS] session READ ONLY on db3 (@@session.tx_read_only=1)
+[PASS] the DB facade used by PayrollController is the db3 connection under test (same object)
+== 3. live inputs on db3 vs the frozen input files (read-only SELECTs)
+[INFO] baseline tenants on db3: 1,3,6,7,19,20 (rows of any other tenant are new data: informational)
+[PASS] attendance: live 4368 rows, frozen 4368 rows; exact sha256 MATCHES manifest; removed 0, changed 0, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (all columns): live 0437a3ec7daa6489, frozen 0437a3ec7daa6489 -> MATCH
+[PASS] leaves: live 45 rows, frozen 45 rows; exact sha256 MATCHES manifest; removed 0, changed 0, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (all columns): live 513e3f30e509289b, frozen 513e3f30e509289b -> MATCH
+[PASS] holidays: live 28 rows, frozen 28 rows; exact sha256 MATCHES manifest; removed 0, changed 0, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (all columns): live 344ab2df6a6573f0, frozen 344ab2df6a6573f0 -> MATCH
+[PASS] roster: live 375 rows, frozen 375 rows; exact sha256 MATCHES manifest; removed 0, changed 0 (payroll-read columns status/department_id/saturday_in_date; 0 other-column changes informational), added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (id,tenant,status,department,saturday_in_date): live 19e0544303581478, frozen 19e0544303581478 -> MATCH
+[PASS] weekdays: live 21 rows, frozen 21 rows; exact sha256 MATCHES manifest; removed 0, changed 0, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (all columns): live e49f038276889dd9, frozen e49f038276889dd9 -> MATCH
+[PASS] settings: live 0 rows, frozen 0 rows; exact sha256 MATCHES manifest; removed 0, changed 0, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+== 4. recompute with the existing PayrollController on db3, compared with B-recompute-db3.csv
+  recomputed 2165 user-months in 636 s; excluded open/future tenant-months: 6 2026-12 (attendance)
+  actual sha256   f82016a48ae602e61b37823fc86e5369d65b5dc6e541d117feab70e47c3019b3
+  baseline sha256 f82016a48ae602e61b37823fc86e5369d65b5dc6e541d117feab70e47c3019b3
+  rows expected 2165, actual 2165; header same; changed rows 0 (cells 0); missing 0 hard + 0 idle; extra 0 other + 0 idle-new-user + 0 new-tenant
+[PASS] recompute BYTE-IDENTICAL to B-recompute-db3.csv (sha256 equal, 2165 rows, 0 diffs)
+  statements the server was sent, by verb: {"SELECT":24021}; refused by the wrapper: 9
+[PASS] only SELECT statements were issued
+[PASS] session still READ ONLY at the end (tx_read_only=1)
+
+T1 RESULT: PASS (every hard check passed)
+finished 2026-12-22 08:10:21 UTC
+exit=0

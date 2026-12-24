@@ -1,0 +1,69 @@
+Track B skeleton is in place (21 Dec 2026). Namespaces: App\Domain\Onboarding\{Catalogue,Proof}. php -l clean; a smoke script built a Step, a Journey and a fixture catalogue.
+Signatures below are FINAL. Additions are only ever added as optional trailing parameters; anything else is written into CONTRACT.md section 11 first.
+
+== App\Domain\Onboarding\Catalogue ==
+
+final readonly class Gate
+    const RIGHTS = ['view','add','edit']
+    __construct(string $link, string $right = 'view')        // $link = access_link of a tblmenumaster_g2g row, starts with '/'
+    static view(string $link): Gate   static add(string $link): Gate   static edit(string $link): Gate
+
+final readonly class Step
+    const KINDS = ['setup','use'];  const SCOPES = ['org','user']
+    __construct(
+        string $key,            // 'module.name', lower case, [a-z0-9_] each side, max 96 chars, e.g. 'hrms.leave_types'
+        string $kind,           // 'setup' | 'use'
+        string $scope,          // 'org' | 'user'   (org + a per-user proof is refused)
+        string $title, string $why, string $doneWhen,
+        Gate $gate,
+        string $actionLabel, string $actionLink,
+        array $audience,        // ['*'] or role keys from App\Support\RoleKey::ALL
+        Proof $proof,
+        array $after = [],      // step keys (same or another journey) that must be done (or skipped) first
+        bool $skippable = false)
+    module(): string   isForEveryone(): bool   isForRole(?string $roleKey): bool   isDerived(): bool
+
+final readonly class Journey
+    __construct(string $module, string $title, string $blurb, array $steps)    // $module in CatalogueRegistry::MODULES; every step key starts with "$module."
+
+final class CatalogueRegistry
+    const MODULES = ['organization','hrms','talent','lms','competency','task','crm','platform']
+    static default(): CatalogueRegistry      // loads Catalogue\Journeys\{Organization,Hrms,Talent,Lms,Competency,Task,Crm,Platform}::journey() when the class exists
+    static using(array $journeys): CatalogueRegistry   // fixture for tests, installed process-wide until reset()
+    static current(): CatalogueRegistry      // fixture if installed, else default()
+    static reset(): void                     // call in tearDown
+    journeys(): list<Journey>   journey(string $module): ?Journey   step(string $key): ?Step   steps(): array<string,Step>   gateLinks(): list<string>
+    (refuses at build time: duplicate journey, duplicate step key, `after` naming an undefined step, circular `after`)
+
+== App\Domain\Onboarding\Proof ==
+
+abstract class Proof                                   // what Step::$proof holds
+    static rows(string $table, int $min = 1, string $tenantColumn = 'sub_institute_id', ?string $softDelete = 'deleted_at', array $where = [], ?string $userColumn = null, ?string $noun = null): Proof
+        // $where = list of [column, operator, value]; operators: = != <> < <= > >= like 'not like' in 'not in'; value null => IS NULL / IS NOT NULL
+        // $noun (NEW, optional, LAST): "department" => detail "3 departments"; "person/people" writes both forms. Without it detail is null (numbers only).
+    static people(int $min): Proof                     // tbluser: tenant, status=1, deleted_at null, group delegates out
+    static peopleWithManager(int $min = 1): Proof      // as people() and reporting_manager_id > 0
+    static fields(string $table, array $columns, string $tenantColumn = 'sub_institute_id', ?string $softDelete = 'deleted_at'): Proof
+        // $softDelete (NEW, optional, LAST): defaults to 'deleted_at' like rows(); pass null for a table that has no such column
+    static event(string $type, bool $byViewer = false): Proof        // g2g_event [sub_institute_id, type, actor_id]
+    static manual(): Proof
+    static custom(string $class): Proof                // class must exist and implement CustomProof, checked when the catalogue is built
+    type(): string                                     // rows | people | people_with_manager | fields | event | manual | custom
+    evaluate(ProofContext $context): ProofResult
+    describe(): array                                  // table => list<column>  (every column the proof reads)
+    perUser(): bool   isManual(): bool
+
+interface CustomProof
+    evaluate(ProofContext $context): ProofResult
+    describe(): array
+    perUser(): bool                                    // true = depends on the asking person; an org step may not use it
+
+final readonly class ProofContext   __construct(int $tenant, int $userId = 0)
+final readonly class ProofResult    __construct(bool $done, ?string $detail = null, ?int $have = null, ?int $need = null)
+                                    static notDone(?string $detail = null, ?int $have = null, ?int $need = null)   static counted(int $have, int $need, string $singular, ?string $plural = null)
+interface BatchProof                evaluateMany(int $tenant, array $userIds): array<int,ProofResult>      // implemented by rows (with a user column) and event(byViewer)
+
+== Custom proofs Track B will ship for the odd ones (App\Domain\Onboarding\Proof\Custom\*) ==
+StandardRolesProof (the nine role keys exist), ReadinessGatesProof (nothing blocked), UsableRatingsProof (any usable capability rating in the org),
+MyUsableRatingsProof (the asking person has a usable rating; per user). Track C: use them as Proof::custom(StandardRolesProof::class) etc. If a journey needs another
+odd proof, name it in your report and the lead will ask Track B; do not write classes under app/Domain/Onboarding/Proof (Track B's folder).

@@ -125,6 +125,43 @@ class LeaveDayCounter
     }
 
     /**
+     * The weight of every CHARGED day of a request, in date order: `Y-m-d => weight` (1.0 a full day, 0.5 a half Saturday, 0.5 or 0.25 for a half-day request). The days `breakdown()` excludes
+     * (holidays, weekly offs) are not in it, and the weights add up to `breakdown()['days']` (same weekday weights, same holidays, same half-day rule). The leave engine uses it to put a real
+     * date on the day a request stops being paid (Master Setup, Track 1c); nothing else calls it.
+     *
+     * @param  string  $dayType  '1' for a full day, '0.5' for a half day.
+     * @return array<string, float>
+     */
+    public function chargedWeights(int $subInstituteId, ?int $departmentId, string $fromDate, ?string $toDate, $dayType = '1'): array
+    {
+        $start = Carbon::parse($fromDate)->startOfDay();
+        $end   = Carbon::parse($toDate ?: $fromDate)->startOfDay();
+
+        if ($end->lt($start)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $isHalfDay = (float) $dayType === 0.5;
+        $weights   = $this->weekdayWeights($subInstituteId);
+        $holidays  = $this->holidayDates($subInstituteId, $departmentId, $start, $end);
+
+        $charged = [];
+
+        for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
+            $key    = $date->format('Y-m-d');
+            $weight = $weights[strtolower($date->format('l'))] ?? self::DEFAULT_WEIGHT;
+
+            if (isset($holidays[$key]) || $weight <= 0) {
+                continue;
+            }
+
+            $charged[$key] = $isHalfDay ? $weight * 0.5 : $weight;
+        }
+
+        return $charged;
+    }
+
+    /**
      * weekday name => how much of a day it is. 1.0 full, 0.5 half, 0.0 off.
      *
      * FALLBACK, AND IT IS DELIBERATE. A tenant with no hrms_weekdays rows gets

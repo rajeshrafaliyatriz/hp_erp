@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityApplication;
 use App\Models\Mobility\MobilityJob;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Support\SubjectAuthority;
 
 class MobilityApplicationController extends Controller
 {
@@ -89,7 +90,21 @@ class MobilityApplicationController extends Controller
             return $this->mobilityError('Job posting not found', 404);
         }
 
-        $userId = $request->input('user_id') ?: $actorId;
+        if (strcasecmp((string) $job->status, 'Open') !== 0) {
+            return $this->mobilityError('Applications are closed for this job posting', 422);
+        }
+
+        if ($job->deadline && now()->toDateString() > substr((string) $job->deadline, 0, 10)) {
+            return $this->mobilityError('The application deadline has passed', 422);
+        }
+
+        // A normal employee may apply only for themselves. The people who MAINTAIN employee records (administrator, hr_manager, hr_executive) may file
+        // an application on behalf of a selected employee from the management surface; the request body never grants anybody else a way to attribute an
+        // application to somebody else. RECORD_OWNERS, not HR_ELEVATED: that wider tier adds executive and auditor, which exist to read the organisation
+        // and "change nothing" (SubjectAuthority). This route used to sit behind profile:admin,hr, so the wider tier was a widening, not a restatement.
+        $userId = SubjectAuthority::userSatisfies((int) $actorId, SubjectAuthority::RECORD_OWNERS)
+            ? ($request->input('user_id') ?: $actorId)
+            : $actorId;
         if (!$userId) {
             return $this->mobilityError('User ID is required', 400);
         }

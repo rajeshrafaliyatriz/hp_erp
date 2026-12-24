@@ -16,6 +16,9 @@ class SalesKitMigrationsTest extends TestCase
 {
     use BuildsSalesKitWorld;
 
+    /** The newest migration of the repository when the Sales Kit files were added (commit 89c914cee, 27 Nov 2026). */
+    private const NEWEST_WHEN_ADDED = '2026_12_29_100000_create_g2g_ai_deliveries_table';
+
     private const TABLE_FILE = '2026_12_30_090000_create_g2g_product_kit_items_table';
 
     private const MENU_FILE = '2026_12_30_090100_add_sales_kit_menu_row';
@@ -34,12 +37,19 @@ class SalesKitMigrationsTest extends TestCase
         $names = array_map(fn ($f) => basename($f, '.php'), glob(base_path('database/migrations/*.php')));
         sort($names);
 
-        $others = array_values(array_diff($names, [self::TABLE_FILE, self::MENU_FILE, self::SHARE_FILE]));
-        foreach ([self::TABLE_FILE, self::MENU_FILE, self::SHARE_FILE] as $file) {
+        $ours = [self::TABLE_FILE, self::MENU_FILE, self::SHARE_FILE];
+        $others = array_values(array_diff($names, $ours));
+        foreach ($ours as $file) {
             $this->assertContains($file, $names);
         }
-        $this->assertGreaterThan(end($others), self::TABLE_FILE, 'it sorts after the newest existing migration, not by the calendar');
-        $this->assertSame([self::TABLE_FILE, self::MENU_FILE, self::SHARE_FILE], array_slice($names, -3), 'the share columns come after the table they are added to');
+        // Later than the newest file there was when these were written (27 Nov 2026, commits 89c914cee and e8c513717); other tracks add files after them, so "the very newest" is not asserted.
+        $this->assertGreaterThan(self::NEWEST_WHEN_ADDED, self::TABLE_FILE, 'it sorts after the newest migration that existed when the files were added, not by the calendar');
+        $this->assertSame($ours, array_values(array_intersect($names, $ours)), 'the share columns come after the table they are added to');
+
+        $theirStamps = array_map(fn ($n) => substr($n, 0, 17), $others);
+        foreach ($ours as $file) {
+            $this->assertNotContains(substr($file, 0, 17), $theirStamps, "nobody else uses the timestamp of {$file}");
+        }
     }
 
     public function test_the_table_has_the_contract_columns_and_the_tenant_product_index(): void

@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCalibrationSession;
 use App\Models\Performance\PerformanceReview;
+use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The Calibration tab: sessions, the per-session rating grid (proposed vs
@@ -117,6 +119,8 @@ class PerformanceCalibrationController extends Controller
             'attach_reviews'      => 'nullable|boolean',
         ]);
 
+        $this->refuseSharesThatDoNotAddUp($validated['distribution_target'] ?? null);
+
         $cycleExists = DB::table('s_performance_cycles')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
@@ -211,7 +215,11 @@ class PerformanceCalibrationController extends Controller
             'notes'               => 'nullable|string',
         ]);
 
-        $changes = $this->diffPerformanceChanges($session->getOriginal(), $validated, self::AUDIT_LABELS);
+        $this->refuseSharesThatDoNotAddUp($validated['distribution_target'] ?? null);
+
+        // The audit diff compares text, and the target is an array on both sides (the model casts it): handed over as arrays the diff answered "Array to string conversion" and a save that
+        // carried a target was a 500 (found 24 Dec 2026, while the shares were being checked). Both sides are compared, and recorded, as the JSON the column holds.
+        $changes = $this->diffPerformanceChanges($this->withTargetAsText($session->getOriginal()), $this->withTargetAsText($validated), self::AUDIT_LABELS);
 
         $session->fill($validated);
         $session->updated_by = $context['user_id'];
@@ -266,7 +274,7 @@ class PerformanceCalibrationController extends Controller
             ->orderByDesc('r.overall_rating')
             ->orderBy('emp.first_name')
             ->get([
-                'r.id', 'r.user_id', 'r.jobrole', 'r.stage', 'r.status',
+                'r.id', 'r.user_id', 'r.cycle_id', 'r.jobrole', 'r.stage', 'r.status',
                 'r.self_rating', 'r.manager_rating', 'r.calibrated_rating',
                 'r.overall_rating', 'r.overall_rating_label', 'r.potential_rating',
                 'emp.first_name', 'emp.last_name', 'emp.user_name', 'emp.employee_no',
@@ -274,7 +282,14 @@ class PerformanceCalibrationController extends Controller
                 'dept.department as department_name',
             ]);
 
-        $participants = $rows->map(function ($row) {
+        // every rating is worded on the scale of the cycle its review belongs to (one query for all of them)
+        $scales = $this->ratingScalesOf($rows->pluck('cycle_id'));
+        $pointsOf = [];
+
+        $participants = $rows->map(function ($row) use ($scales, &$pointsOf) {
+            $points = $scales[(int) $row->cycle_id] ?? RatingScale::DEFAULT_POINTS;
+            $pointsOf[(int) $row->id] = $points;
+
             $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
             $name = $name !== '' ? $name : ($row->user_name ?? 'Unknown');
 
@@ -296,9 +311,9 @@ class PerformanceCalibrationController extends Controller
                 'self_rating'          => $row->self_rating !== null ? (float) $row->self_rating : null,
                 'manager_rating'       => $row->manager_rating !== null ? (float) $row->manager_rating : null,
                 'proposed_rating'      => $proposed !== null ? (float) $proposed : null,
-                'proposed_label'       => $this->ratingLabel($proposed !== null ? (float) $proposed : null),
+                'proposed_label'       => $this->ratingLabel($proposed !== null ? (float) $proposed : null, $points),
                 'calibrated_rating'    => $row->calibrated_rating !== null ? (float) $row->calibrated_rating : null,
-                'calibrated_label'     => $this->ratingLabel($row->calibrated_rating !== null ? (float) $row->calibrated_rating : null),
+                'calibrated_label'     => $this->ratingLabel($row->calibrated_rating !== null ? (float) $row->calibrated_rating : null, $points),
                 'overall_rating'       => $row->overall_rating !== null ? (float) $row->overall_rating : null,
                 'overall_rating_label' => $row->overall_rating_label,
                 'potential_rating'     => $row->potential_rating !== null ? (float) $row->potential_rating : null,
@@ -316,8 +331,9 @@ class PerformanceCalibrationController extends Controller
 
         $distribution = [];
         foreach ([5, 4, 3, 2, 1] as $band) {
+            // a band is a position on the five words; each rating falls in it on the scale of its own cycle (on the default 5 points: the rating rounded, as always)
             $count = $rated->filter(
-                fn ($p) => round($p['overall_rating']) == $band
+                fn ($p) => RatingScale::bandOf($p['overall_rating'], $pointsOf[$p['review_id']] ?? RatingScale::DEFAULT_POINTS) == $band
             )->count();
 
             $actualPct = $ratedCount > 0 ? round($count / $ratedCount * 100, 1) : 0.0;
@@ -373,6 +389,11 @@ class PerformanceCalibrationController extends Controller
             'ratings'              => 'nullable|array',
             'ratings.*.review_id'  => 'required_with:ratings|integer',
             'ratings.*.rating'     => 'required_with:ratings|numeric|min:0|max:10',
+        ], [
+            // the widest scale; a rating is then held to the scale of its own review's cycle below
+            'rating.max'           => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
+            'potential_rating.max' => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
+            'ratings.*.rating.max' => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
         ]);
 
         $pairs = $validated['ratings'] ?? null;
@@ -397,6 +418,24 @@ class PerformanceCalibrationController extends Controller
             ->get()
             ->keyBy('id');
 
+        // A rating is from 0 up to the scale of the cycle its review belongs to. The validation above only keeps it within the widest scale (10 points); here it is held to the
+        // cycle's own, and one rating outside it refuses the whole grid (all or none, as the write below), naming every wrong one.
+        $scales = $this->ratingScalesOf($reviews->pluck('cycle_id'));
+        $isGrid = !empty($validated['ratings']);
+        $checks = [];
+        foreach ($pairs as $index => $pair) {
+            $review = $reviews[(int) $pair['review_id']] ?? null;
+            if (!$review) {
+                continue;
+            }
+            $points = $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS;
+            $checks[$isGrid ? 'ratings.' . $index . '.rating' : 'rating'] = [$pair['rating'] ?? null, $points];
+            if (!$isGrid) {
+                $checks['potential_rating'] = [$pair['potential_rating'] ?? null, $points];
+            }
+        }
+        $this->refuseRatingOutsideScale($checks);
+
         $skipped = [];
         $now = now();
 
@@ -412,7 +451,7 @@ class PerformanceCalibrationController extends Controller
          * and are reported back rather than aborting: that is a bad request for
          * those ids, not a failure of the ones that are valid.
          */
-        $updated = DB::transaction(function () use ($pairs, $reviews, &$skipped, $now, $context, $tenant, $session) {
+        $updated = DB::transaction(function () use ($pairs, $reviews, &$skipped, $now, $context, $tenant, $session, $scales) {
             $updated = 0;
 
             foreach ($pairs as $pair) {
@@ -431,12 +470,13 @@ class PerformanceCalibrationController extends Controller
                 $review->calibrated_at = $now;
 
                 // The calibrated value becomes the rating the whole screen displays.
+                $points = $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS;
                 $review->overall_rating = $rating;
-                $review->overall_rating_label = $this->ratingLabel($rating);
+                $review->overall_rating_label = $this->ratingLabel($rating, $points);
 
                 if (isset($pair['potential_rating']) && $pair['potential_rating'] !== null) {
                     $review->potential_rating = (float) $pair['potential_rating'];
-                    $review->potential_rating_label = $this->ratingLabel((float) $pair['potential_rating']);
+                    $review->potential_rating_label = $this->ratingLabel((float) $pair['potential_rating'], $points);
                 }
 
                 $review->updated_by = $context['user_id'];
@@ -637,6 +677,56 @@ class PerformanceCalibrationController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+
+    /**
+     * The shares of a session's target distribution (T-B25, 24 Dec 2026): a target that is given is one number for each share, each from 0 to 100, and the shares add up to 100. A target
+     * that is not given (null, or none sent) is no target and is not checked. The keys are the screen's own (the five rating words, '5' down to '1'): none is invented or renamed here.
+     *
+     * "Add up to 100" allows a difference of less than 0.01, for shares typed with decimals (33.33 + 33.33 + 33.34). The sum is rounded to 6 decimals before it is compared, so that 99.99
+     * and 100.01 are exactly 0.01 away and refused, whatever the floating-point error of adding them.
+     *
+     * @param  array<array-key, mixed>|null  $target
+     *
+     * @throws ValidationException  422, `message` is the sentence (the same shape as any refused validation, see refuseRatingOutsideScale())
+     */
+    private function refuseSharesThatDoNotAddUp(?array $target): void
+    {
+        if ($target === null) {
+            return;
+        }
+
+        $sum = 0.0;
+
+        foreach ($target as $share) {
+            if (!is_numeric($share) || (float) $share < 0 || (float) $share > 100) {
+                throw ValidationException::withMessages(['distribution_target' => ['Each share must be a number between 0 and 100.']]);
+            }
+
+            $sum += (float) $share;
+        }
+
+        if (round(abs($sum - 100), 6) >= 0.01) {
+            // at most two decimals, and no trailing zeros: 99 -> "99", 150.5 -> "150.5", 99.99 -> "99.99"
+            $shown = rtrim(rtrim(number_format($sum, 2, '.', ''), '0'), '.');
+
+            throw ValidationException::withMessages(['distribution_target' => ['The shares must add up to 100. They add up to ' . $shown . '.']]);
+        }
+    }
+
+    /**
+     * The values of a session for the audit diff, which compares text: the target (an array, because the model casts it) as the JSON the column holds.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function withTargetAsText(array $values): array
+    {
+        if (is_array($values['distribution_target'] ?? null)) {
+            $values['distribution_target'] = json_encode($values['distribution_target']);
+        }
+
+        return $values;
+    }
 
     private function baseQuery(int $tenant, array $filters)
     {

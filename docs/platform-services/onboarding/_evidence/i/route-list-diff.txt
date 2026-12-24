@@ -1,0 +1,9 @@
+75,78d74
+<   GET|HEAD  api/platform/integrations ........................................... Platform\IntegrationController@index
+<   POST      api/platform/integrations/{key} .................................... Platform\IntegrationController@upsert
+<   DELETE    api/platform/integrations/{key} ................................... Platform\IntegrationController@destroy
+<   POST      api/platform/integrations/{key}/test ................................. Platform\IntegrationController@test
+145c141
+<                                                                                                   Showing [142] routes
+---
+>                                                                                                   Showing [138] routes

@@ -1,0 +1,1746 @@
+{
+ "date": "2026-12-21",
+ "guides": {
+  "org-profile": {
+   "slug": "org-profile",
+   "guide_hash": "f2ede7a0b8f7a554",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:07:47.013Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 43,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [
+    9,
+    10
+   ],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED before typing, Company Name holds \"G2G Demo Branch 1 (Main)\" and Phone Number holds \"+91\"",
+    "VERIFIED before typing, Address Line 1 holds \"\" and Address Line 2 holds \"\"",
+    "VERIFIED saved page, Contact Information reads: Contact Information EMAIL ADDRESS hello@brightwave.example PHONE NUMBER +91 9800000000",
+    "VERIFIED saved page, Registered Address reads: Registered Address FULL ADDRESS 12 Ashram Road, Near Law Garden, Ahmedabad, Gujarat 380009, India CITY Ahmedabad STATE Gujarat POSTAL CODE 380009 COUNTRY India",
+    "VERIFIED saved page, Company Details reads: Company Details Core registration and identity information. COMPANY NAME Brightwave Services Pvt Ltd REGISTRATION NUMBER (CIN) U74999GJ2020PTC000001 GSTIN — PAN — UDYAM REGISTRATION — INDUSTRY Information Technology ORGANIZATION TYPE Private Limited WEBSITE",
+    "VERIFIED after reload, Contact Information reads: Contact Information EMAIL ADDRESS hello@brightwave.example PHONE NUMBER +91 9800000000",
+    "VERIFIED after reload, Edit Information box \"Company Name\" holds \"Brightwave Services Pvt Ltd\"",
+    "VERIFIED after reload, Edit Information box \"Company Code\" holds \"U74999GJ2020PTC000001\"",
+    "VERIFIED after reload, Edit Information box \"Registration Number\" holds \"U74999GJ2020PTC000001\"",
+    "VERIFIED after reload, Edit Information box \"Company Description\" holds \"\"",
+    "VERIFIED after reload, Edit Information box \"Email Address\" holds \"hello@brightwave.example\"",
+    "VERIFIED after reload, Edit Information box \"Phone Number\" holds \"9800000000\"",
+    "VERIFIED after reload, Edit Information box \"Address Line 1\" holds \"12 Ashram Road\"",
+    "VERIFIED after reload, Edit Information box \"Address Line 2\" holds \"Near Law Garden\"",
+    "VERIFIED after reload, Edit Information box \"City\" holds \"Ahmedabad\"",
+    "VERIFIED after reload, Edit Information box \"State\" holds \"Gujarat\"",
+    "VERIFIED after reload, Edit Information box \"Postal Code\" holds \"380009\"",
+    "VERIFIED after reload, Edit Information box \"Country\" holds \"India\"",
+    "VERIFIED typed Company Code \"PRB\" and Description \"Probe text\" with Registration Number filled; after save and reload Company Code holds \"U74999GJ2020PTC000001\" and Company Description holds \"\""
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Setup"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Profile"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Edit Information",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Company Name",
+       "value": "Brightwave Services Pvt Ltd"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Industry",
+       "option": "Information Technology"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Industry",
+       "option": "Information Technology"
+      },
+      {
+       "type": "choose",
+       "label": "Organization Type",
+       "option": "Private Limited"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Organization Type",
+       "option": "Private Limited"
+      },
+      {
+       "type": "fill",
+       "label": "Registration Number",
+       "value": "U74999GJ2020PTC000001"
+      }
+     ],
+     "shots": [
+      "shots/org-profile/04-company-details.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Email Address",
+       "value": "hello@brightwave.example"
+      },
+      {
+       "type": "fill",
+       "label": "Phone Number",
+       "value": "9800000000"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Address Line 1",
+       "value": "12 Ashram Road"
+      },
+      {
+       "type": "fill",
+       "label": "Address Line 2",
+       "value": "Near Law Garden"
+      },
+      {
+       "type": "fill",
+       "label": "City",
+       "value": "Ahmedabad"
+      },
+      {
+       "type": "fill",
+       "label": "State",
+       "value": "Gujarat"
+      },
+      {
+       "type": "fill",
+       "label": "Postal Code",
+       "value": "380009"
+      },
+      {
+       "type": "fill",
+       "label": "Country",
+       "value": "India"
+      }
+     ],
+     "shots": [
+      "shots/org-profile/06-address.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Save & Publish",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [],
+     "shots": [
+      "shots/org-profile/08-saved-details.png"
+     ]
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Edit Information",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Company Code",
+       "value": "PRB"
+      },
+      {
+       "type": "fill",
+       "label": "Company Description",
+       "value": "Probe text"
+      },
+      {
+       "type": "click",
+       "label": "Save & Publish",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Edit Information",
+       "as": "button"
+      },
+      {
+       "type": "choose",
+       "label": "Industry",
+       "option": "Education"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Industry",
+       "option": "Education"
+      },
+      {
+       "type": "click",
+       "label": "Save & Publish",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-departments": {
+   "slug": "org-departments",
+   "guide_hash": "6d4af2643c739fb6",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:12:17.876Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 26,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED after reload the row reads: Customer Support CS Institute-wide - BB Branch Branch1 Admin (Demo) Department Head 0 Active "
+   ],
+   "verified_commit_differs": {
+    "guide": "hp_erp@9c3c8c347 g2gv0@76d1c0b0",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Setup"
+      },
+      {
+       "type": "sidebar",
+       "label": "Department Management"
+      }
+     ],
+     "shots": [
+      "shots/org-departments/01-list.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Department",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Department name",
+       "value": "Customer Support"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Code",
+       "value": "CS"
+      },
+      {
+       "type": "fill",
+       "label": "Description",
+       "value": "Answers customer questions"
+      }
+     ],
+     "shots": [
+      "shots/org-departments/04-basics.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Save & continue",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "first person in the Head list"
+      }
+     ],
+     "shots": [
+      "shots/org-departments/06-head.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Next",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [],
+     "shots": [
+      "shots/org-departments/08-review.png"
+     ]
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Finish & activate",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Department actions"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": [
+      "shots/org-departments/10-row-menu.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-employees": {
+   "slug": "org-employees",
+   "guide_hash": "5dcfc39ae4de4d7c",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:43:25.027Z",
+   "commits": "hp_erp@a65c78cd7 g2gv0@91a2ee14",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').first().getByText(/No working days set/i) to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "User Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Employee Directory"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/01-directory.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Employee",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "First Name",
+       "value": "Asha"
+      },
+      {
+       "type": "fill",
+       "label": "Last Name",
+       "value": "Patel"
+      },
+      {
+       "type": "fill",
+       "label": "Corporate Email",
+       "value": "asha.patel@g2g-demo.example"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/03-personal.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Center",
+       "option": "Adajan"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Center",
+       "option": "Adajan"
+      },
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": "Sales"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "User Profile",
+       "option": "Employee"
+      },
+      {
+       "type": "choose-picked",
+       "label": "User Profile",
+       "option": "Employee"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/06-employment.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-roles-permissions": {
+   "slug": "org-roles-permissions",
+   "guide_hash": "66bdb42810dff261",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:15:53.213Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 17,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@4134a5a28 g2gv0@76d1c0b0",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "User Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Role & Permissions"
+      }
+     ],
+     "shots": [
+      "shots/org-roles-permissions/01-roles.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Role Name",
+       "value": "Project Coordinator"
+      },
+      {
+       "type": "fill",
+       "label": "Description",
+       "value": "Keeps project tasks moving"
+      }
+     ],
+     "shots": [
+      "shots/org-roles-permissions/03-add-role.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Save Role",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Search screens",
+       "value": "My Tasks"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "View"
+      }
+     ],
+     "shots": [
+      "shots/org-roles-permissions/06-matrix.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Save Changes",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-guided-setup": {
+   "slug": "org-guided-setup",
+   "guide_hash": "556e5ddee94b53c4",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T10:50:06.454Z",
+   "commits": "hp_erp@6240a05e5 g2gv0@a82722d5",
+   "result": "pass",
+   "checked_names": 14,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 3,
+     "label": "Organisation profile"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@72ea90cb2 g2gv0@76d1c0b0",
+    "now": "hp_erp@6240a05e5 g2gv0@a82722d5"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/organization/setup"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [],
+     "shots": [
+      "shots/org-guided-setup/02-checklist.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Organisation profile"
+      }
+     ],
+     "shots": [
+      "shots/org-guided-setup/03-step.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Complete the profile"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Continue",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Review & finish"
+      }
+     ],
+     "shots": [
+      "shots/org-guided-setup/06-review.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-start-here": {
+   "slug": "org-start-here",
+   "guide_hash": "d64a4bdadf3da852",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:19:50.359Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 15,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@6240a05e5 g2gv0@a82722d5",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Setup"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "User Management"
+      }
+     ],
+     "shots": [
+      "shots/org-start-here/05-menu.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "task-start-here": {
+   "slug": "task-start-here",
+   "guide_hash": "4a64f3f93b075fe3",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:21:12.820Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 13,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@3cb8d9bb3 g2gv0@76d1c0b0",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      }
+     ],
+     "shots": [
+      "shots/task-start-here/01-menu.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Projects & Workstreams"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management Dashboard"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "My Tasks"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Calendar"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Reports & Analysis"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "task-projects": {
+   "slug": "task-projects",
+   "guide_hash": "19ed112444b1d5ac",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:46:07.147Z",
+   "commits": "hp_erp@bd5733e51 g2gv0@91a2ee14",
+   "result": "pass",
+   "checked_names": 27,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@19f871d6a g2gv0@0bc40829",
+    "now": "hp_erp@bd5733e51 g2gv0@91a2ee14"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Projects & Workstreams"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/01-list.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "New Project",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Project Name",
+       "value": "Customer Support Revamp"
+      },
+      {
+       "type": "fill",
+       "label": "Executive Summary",
+       "value": "Cut the average reply time to one day"
+      },
+      {
+       "type": "click",
+       "label": "Continue",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/03-basics.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Project Manager (Lead)",
+       "option": "Demo Employee 01 (branch2)"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Project Manager (Lead)",
+       "option": "Demo Employee 01 (branch2)"
+      },
+      {
+       "type": "click",
+       "label": "Continue",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/04-governance.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "pickDate",
+       "label": "Select start date",
+       "value": "2026-12-21"
+      },
+      {
+       "type": "pickDate",
+       "label": "Select target date",
+       "value": "2027-03-21"
+      },
+      {
+       "type": "click",
+       "label": "Continue",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/05-timeline.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Finalize Project",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/06-created.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Workstreams",
+       "as": "text"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "New",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Name",
+       "value": "Ticket Triage"
+      },
+      {
+       "type": "click",
+       "label": "Create workstream",
+       "as": "button"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Projects & Workstreams"
+      }
+     ],
+     "shots": [
+      "shots/task-projects/08-workstream.png",
+      "shots/task-projects/08-workstream-created.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "task-create-assign": {
+   "slug": "task-create-assign",
+   "guide_hash": "e455044a7fec120d",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:26:11.895Z",
+   "commits": "hp_erp@19f871d6a g2gv0@0bc40829",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').first().getByText(/Demo Employee/i).first() to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management Dashboard"
+      }
+     ],
+     "shots": [
+      "shots/task-create-assign/01-dashboard.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Assign Task",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": ""
+      },
+      {
+       "type": "fill",
+       "label": "Search tasks",
+       "value": "Call back the three open complaints"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-centers": {
+   "slug": "org-centers",
+   "guide_hash": "efc1c7517f8798ba",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-21T12:18:11.339Z",
+   "commits": "hp_erp@c82cbad44 g2gv0@bd2d9c8c",
+   "result": "pass",
+   "checked_names": 18,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "hp_erp@3cb8d9bb3 g2gv0@a82722d5",
+    "now": "hp_erp@c82cbad44 g2gv0@bd2d9c8c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Setup"
+      },
+      {
+       "type": "sidebar",
+       "label": "Centers"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Center",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Center Name",
+       "value": "Adajan Annex"
+      },
+      {
+       "type": "fill",
+       "label": "Code",
+       "value": "SRT-ADJ-AX"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Address",
+       "value": "14 Station Road"
+      },
+      {
+       "type": "fill",
+       "label": "City",
+       "value": "Surat"
+      },
+      {
+       "type": "fill",
+       "label": "State",
+       "value": "Gujarat"
+      },
+      {
+       "type": "fill",
+       "label": "Pincode",
+       "value": "395009"
+      }
+     ],
+     "shots": [
+      "shots/org-centers/04-form.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Center",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/org-centers/06-saved.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-requisition": {
+   "slug": "talent-requisition",
+   "guide_hash": "3f03263734950e8f",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:35:08.767Z",
+   "commits": "hp_erp@2d3b06687 g2gv0@91a2ee14",
+   "result": "pass",
+   "checked_names": 28,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [
+    0
+   ],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "example job role was already there",
+    "Number of Positions starts as: 1",
+    "Publication status shows: Active",
+    "Publication status options: Active | Inactive",
+    "after save: Jul 2026 G2G Agent BA Branch Admin administrator TALENT Workflows Schedules Communication AI Stack Help guide Onboarding Process builder Field settings Knowledge Graph Talent Management Intelligence Browse every module → Home > Talent Management > Recruitment Recruitment Requisitions, job openings, candidates, interviews, offers and the assessments sent to candidates. More Actions Create New Open ",
+    "Requisitions row after reload: 377 Customer Support Executive Sales — 0/2 Open High Branch Branch2 Admin (Demo) 21 Dec 2026 ",
+    "Job Openings row after reload: 377 Customer Support Executive Sales Full-Time 0 Open 21 Dec 2026 — ",
+    "View details text: Job opening details The posting as it is published. Customer Support Executive Sales · Open Full-Time High priority Edit Job Information Department Sales Location — Employment Type Full-Time Number of Positions 2 Reporting manager — Experience — Education — Requirements Skills — Certifications — Job Description — Salary & Benefits Minimum Salary — Maximum Salary — Benefits — Application Details Opening Date — Closing Date — Created On 2026-12-21 12:42:24 Last Updated 2026-12-21 12:42:24 Close",
+    "cleanup: Delete job was refused by the server (500); the posting was left in place"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@2d3b06687 g2gv0@91a2ee14"
+   },
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/module/capability-intelligence/capability-library"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Recruitment"
+      }
+     ],
+     "shots": [
+      "shots/talent-requisition/01-recruitment.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "New Job Opening"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Job Title",
+       "option": "Customer Support Executive"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Employment Type",
+       "option": "Full-Time"
+      },
+      {
+       "type": "choose",
+       "label": "Work Mode",
+       "option": "On-site"
+      },
+      {
+       "type": "choose",
+       "label": "Priority Level",
+       "option": "High"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Number of Positions",
+       "value": "2"
+      }
+     ],
+     "shots": [
+      "shots/talent-requisition/06-form.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": [
+      "shots/talent-requisition/07-status.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create Job Posting",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Requisitions",
+       "as": "tab"
+      }
+     ],
+     "shots": [
+      "shots/talent-requisition/09-requisitions.png"
+     ]
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Job Openings",
+       "as": "tab"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      }
+     ],
+     "shots": [
+      "shots/talent-requisition/10-job-openings.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ],
+    "page": [],
+    "requests": [
+     "404 GET /api/pending-feedback",
+     "500 DELETE /api/job-postings/374"
+    ]
+   }
+  },
+  "task-calendar": {
+   "slug": "task-calendar",
+   "guide_hash": "b58cb1606830a5a1",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:47:53.987Z",
+   "commits": "hp_erp@bd5733e51 g2gv0@91a2ee14",
+   "result": "pass",
+   "checked_names": 15,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@bd5733e51 g2gv0@91a2ee14"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Calendar"
+      }
+     ],
+     "shots": [
+      "shots/task-calendar/01-calendar.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "week",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "month",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Today",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Event",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Title",
+       "value": "Weekly support review"
+      },
+      {
+       "type": "click",
+       "label": "Create Event",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-calendar/05-event.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-candidates": {
+   "slug": "talent-candidates",
+   "guide_hash": "d51488d474bd8ff0",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-21T12:45:15.227Z",
+   "commits": "hp_erp@bd5733e51 g2gv0@91a2ee14",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[role=dialog]').last().locator('xpath=.//p[normalize-space()=\"Panel members\"]/following-sibling::div[1]//button').first() to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/module/capability-intelligence/capability-library"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "page": [],
+    "requests": [
+     "404 GET /api/pending-feedback",
+     "404 GET /api/feedback"
+    ]
+   }
+  }
+ }
+}

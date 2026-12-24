@@ -12,7 +12,7 @@
         "FieldDefinitionApiTest::test_every_screen_the_catalogue_advertises_opens_a_form_so_no_tab_of_the_editor_is_a_card_that_cannot_load"
       ],
       "exit": 1,
-      "seconds": 9.3
+      "seconds": 26.2
     },
     {
       "mutation": "M2 FieldService move ignores the field section",
@@ -25,7 +25,7 @@
         "FieldDefinitionApiTest::test_a_hidden_field_of_the_same_section_is_stepped_over_and_one_of_another_section_is_never_a_neighbour"
       ],
       "exit": 1,
-      "seconds": 9.5
+      "seconds": 26.4
     },
     {
       "mutation": "M3 AnswerValidator accepts a leading-dot decimal such as .5",
@@ -38,7 +38,7 @@
         "FieldDefinitionApiTest::test_a_limit_must_be_a_plain_number_so_it_can_never_be_saved_and_then_limit_nothing"
       ],
       "exit": 1,
-      "seconds": 10.2
+      "seconds": 30.3
     },
     {
       "mutation": "M4 older route drops the record organisation rule",
@@ -52,7 +52,7 @@
         "FieldOlderValueRoutesTest::test_the_organisation_is_the_token_owners_and_a_header_naming_another_is_ignored"
       ],
       "exit": 1,
-      "seconds": 3.6
+      "seconds": 13.9
     },
     {
       "mutation": "M5 older route takes organisation from X-AI-Institute-Id",
@@ -64,7 +64,7 @@
         "FieldOlderValueRoutesTest::test_the_organisation_is_the_token_owners_and_a_header_naming_another_is_ignored"
       ],
       "exit": 1,
-      "seconds": 3.6
+      "seconds": 21.7
     },
     {
       "mutation": "M6 older route skips the required-answer rule",
@@ -76,7 +76,7 @@
         "FieldOlderValueRoutesTest::test_a_required_answer_cannot_be_blanked_through_the_older_route_either"
       ],
       "exit": 1,
-      "seconds": 3.5
+      "seconds": 22.5
     },
     {
       "mutation": "M7 older route skips the field role rule",
@@ -88,7 +88,7 @@
         "FieldOlderValueRoutesTest::test_a_field_limited_to_certain_roles_is_not_shown_to_or_taken_from_another_role"
       ],
       "exit": 1,
-      "seconds": 3.5
+      "seconds": 21.2
     },
     {
       "mutation": "M8 older route skips the sensitive-answer audit rule",
@@ -100,7 +100,7 @@
         "FieldOlderValueRoutesTest::test_a_sensitive_answer_saved_through_the_older_route_keeps_its_value_out_of_the_audit_rows"
       ],
       "exit": 1,
-      "seconds": 3.5
+      "seconds": 22.4
     },
     {
       "mutation": "M9 FieldAudit treats a sensitive answer as ordinary",
@@ -112,7 +112,7 @@
         "FieldAuditTest::test_a_sensitive_answer_is_recorded_as_a_change_and_its_value_is_in_no_table"
       ],
       "exit": 1,
-      "seconds": 2.0
+      "seconds": 14.9
     }
   ]
 }

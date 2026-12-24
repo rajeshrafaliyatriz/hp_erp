@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api\Performance\Concerns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Performance\RatingScale;
+use App\Support\Performance\PerformanceTeam;
 use App\Support\SubjectAuthority;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Shared request context, filters, paging, response envelope and activity
@@ -57,6 +60,9 @@ trait ResolvesPerformanceContext
         return [
             'sub_institute_id' => $identity['sub_institute_id'],
             'user_id'          => $identity['user_id'],
+            // what is worked out for the caller during THIS call (the line manager's team), remembered here and nowhere else: the context is made again for the next call, so a reporting line
+            // changed a moment ago is always seen (a controller object is not a safe place for it: the router keeps one for as long as the application lives, and so do the tests)
+            'memo'             => new \ArrayObject(),
         ];
     }
 
@@ -79,8 +85,11 @@ trait ResolvesPerformanceContext
      *
      * The tier is PEOPLE_MANAGERS, not HR_ELEVATED: a reporting manager rates
      * their reports and a department head owns their department's reviews, and
-     * excluding them would break the thing this module is for. See
-     * SubjectAuthority::PEOPLE_MANAGERS for why that is tenant-wide today.
+     * excluding them would break the thing this module is for.
+     *
+     * A reporting manager or a department head reaches only the people of their own TEAM (the owner's decision of 23 Dec 2026, App\Support\Performance\PerformanceTeam): after the
+     * verdict says yes, a person outside the team is refused with its own sentence. The order is unchanged and carries the meaning: another organisation's id is a 404 first, so
+     * the team question is never asked of an id that is not even in the organisation.
      *
      * @return int|\Illuminate\Http\JsonResponse
      */
@@ -96,13 +105,140 @@ trait ResolvesPerformanceContext
         );
 
         if ($verdict === SubjectAuthority::OK) {
-            return $subjectId;
+            return $this->performanceReaches($context, $subjectId) ? $subjectId : $this->performanceOutsideTeam();
         }
 
         // 404 before 403, so a cross-tenant id cannot be probed for existence.
         return $verdict === SubjectAuthority::NOT_FOUND
             ? $this->performanceError('Employee not found', 404)
             : $this->performanceError('You may only access your own performance records.', 403);
+    }
+
+    /** What a reporting manager or a department head is told when the person is not in their team. */
+    protected const OUTSIDE_TEAM_MESSAGE = 'You can only open the records of the people in your team.';
+
+    protected function performanceOutsideTeam()
+    {
+        return $this->performanceError(self::OUTSIDE_TEAM_MESSAGE, 403);
+    }
+
+    /**
+     * Does the caller reach this person (a record about them, a rating of them, their name in a list)? A line manager's team is worked out ONCE for the life of this controller (one request);
+     * HR, executives and auditors reach everybody, an ordinary employee only themself (PerformanceTeam::includes() answers for them).
+     */
+    protected function performanceReaches(array $context, $personId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $person = (int) $personId;
+
+        if ($callerId > 0 && $person > 0 && $person === $callerId) {
+            return true;
+        }
+
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            return $person > 0 && in_array($person, $team, true);
+        }
+
+        return PerformanceTeam::includes($callerId, (int) ($context['sub_institute_id'] ?? 0), $person);
+    }
+
+    /**
+     * Does the caller reach this review ONLY because it names them as its manager (its person is outside their reach)? That caller is given THE REVIEW, its notes, attachments and activity, and
+     * nothing else about the person: not their other reviews, not how many pay revisions or bonuses they have, not their goals or their competency gap (BE-T rule 4: "the person's OTHER
+     * records stay out of reach").
+     */
+    protected function performanceReachesReviewOnlyByName(array $context, int $personId, int $managerId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        return $callerId > 0 && $managerId === $callerId && !$this->performanceReaches($context, $personId);
+    }
+
+    /**
+     * Does the caller reach this REVIEW? Yes for the person it is about, for the manager named on it (HR named them, and the review is theirs whoever its person is), and for whoever
+     * reaches its person (HR, executives and auditors: everybody; a reporting manager or a department head: their team). No for everybody else.
+     *
+     * @param  object  $review  a row of s_performance_reviews (user_id, manager_id)
+     */
+    protected function performanceReachesReview(array $context, $review): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        if ($callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId) {
+            return true;
+        }
+
+        return $this->performanceReaches($context, (int) ($review->user_id ?? 0));
+    }
+
+    /**
+     * Narrow a LIST of rows to the people the caller reaches, for the lists a reporting manager or a department head works from: HR, executives and auditors are not narrowed; a line
+     * manager gets their team's rows (themself included) and, when `$managerColumn` names the column of the manager on the row, the rows that name them as that manager; anybody else gets
+     * their own rows, exactly as scopePerformanceToSelf() does.
+     *
+     * Not used for the lists of pay revisions, bonuses and appraisals: those a line manager has never read for anybody but themself, and what the team is paid is not something this
+     * decision gave them.
+     *
+     * @param  string       $userColumn     the owner column on the query's own table
+     * @param  string|null  $managerColumn  the column that names the row's manager, when it has one
+     * @return bool  True when the query was narrowed.
+     */
+    protected function scopePerformanceToReach($query, array $context, string $userColumn, ?string $managerColumn = null): bool
+    {
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team === null) {
+            return $this->scopePerformanceToSelf($query, $context, $userColumn);
+        }
+
+        $this->narrowPerformanceToTeam($query, $team, (int) $context['user_id'], $userColumn, $managerColumn);
+
+        return true;
+    }
+
+    /**
+     * The team of a reporting manager or a department head (themself included), for the figures and lists that are narrowed to it; null for everybody else, whose figures are not
+     * narrowed to a team (HR, executives and auditors read the whole organisation; an ordinary employee has their own rows and nothing here).
+     *
+     * @return array<int, int>|null
+     */
+    protected function performanceLineManagerTeam(array $context): ?array
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $tenantId = (int) ($context['sub_institute_id'] ?? 0);
+        $memo = $context['memo'] ?? null;
+        $key = 'team:' . $callerId . ':' . $tenantId;
+
+        // asked once for a call (the board asks for the totals and for each of its stages); the answer is wrapped in an array so that "not a line manager" (null) is remembered too
+        if ($memo instanceof \ArrayObject && isset($memo[$key])) {
+            return $memo[$key][0];
+        }
+
+        $team = PerformanceTeam::isLineManager($callerId) ? PerformanceTeam::teamOf($callerId, $tenantId) : null;
+
+        if ($memo instanceof \ArrayObject) {
+            $memo[$key] = [$team];
+        }
+
+        return $team;
+    }
+
+    /**
+     * Keep of a query the rows about a team's people and, when the table has a column for it, the rows that name the caller as their manager.
+     *
+     * @param  array<int, int>  $team
+     */
+    protected function narrowPerformanceToTeam($query, array $team, int $callerId, string $userColumn, ?string $managerColumn = null): void
+    {
+        $query->where(function ($rows) use ($team, $userColumn, $managerColumn, $callerId) {
+            $rows->whereIn($userColumn, $team);
+
+            if ($managerColumn !== null) {
+                $rows->orWhere($managerColumn, $callerId);
+            }
+        });
     }
 
     /**
@@ -118,6 +254,183 @@ trait ResolvesPerformanceContext
             (int) ($context['user_id'] ?? 0),
             $tier ?? SubjectAuthority::PEOPLE_MANAGERS
         );
+    }
+
+    /**
+     * An ordinary employee: neither a reader of the whole organisation (HR_ELEVATED) nor a people manager (PEOPLE_MANAGERS).
+     *
+     * They get their OWN records and no directory of colleagues. Used where a response would otherwise hand them everybody's name or a rating that is still being decided about them.
+     */
+    protected function performanceIsOrdinaryEmployee(array $context): bool
+    {
+        return !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)
+            && !$this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS);
+    }
+
+    /**
+     * Is this record the caller's OWN, and is the caller one of the people who do NOT keep every key of their own records?
+     *
+     * The one question behind three rules of this module: a person who is not HR_ELEVATED does not write the manager's side of their own review, does not rate or delete their own goals, and
+     * writes their own part of a review only while it is at the self-review stage. HR, executives and auditors keep every key of their own records (they key paper forms, and every write is
+     * logged field by field). `$ownerId` is the person the record is about (`user_id` of a review or of a goal); an unknown caller owns nothing.
+     */
+    protected function performanceIsOwnRecordOfNonHr(array $context, $ownerId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        return $callerId > 0
+            && (int) $ownerId === $callerId
+            && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+    }
+
+    /**
+     * The fields of a review that are still being decided ABOUT the person it is about: the manager's rating and comments, the calibrated, the potential and the overall rating (and the
+     * words that go with them), and when the review was calibrated. Their own rating and comments are not in the list: those are theirs.
+     *
+     * One list, used by every serializer that sends review fields (the row, the review history, the activity feed's changes, the goals of the review), so a field cannot be held back on one
+     * screen and sent on another (cold review, 23 Dec 2026).
+     */
+    protected const HELD_BACK_REVIEW_FIELDS = [
+        'manager_rating', 'calibrated_rating', 'overall_rating', 'overall_rating_label',
+        'potential_rating', 'potential_rating_label', 'manager_comments', 'calibrated_label',
+    ];
+
+    /** The statuses at which a row of each kind is decided, and so is read by the person it is about. A draft, a proposal waiting for approval and a rejected one are not. */
+    protected const DECIDED_STATUSES = [
+        'appraisal'    => ['approved'],
+        'compensation' => ['approved'],
+        'bonus'        => ['approved', 'paid'],
+    ];
+
+    /**
+     * Does the caller read what is still being decided about THEM only once it is decided?
+     *
+     * Everybody does, except the people who read the organisation's people records (administrator, HR, executive, auditor): they read every row and every rating, their own included.
+     * A reporting manager or a department head reads their TEAM's rows in full, but waits like anybody else for their OWN review, pay revision, bonus and appraisal.
+     */
+    protected function performanceWaitsForDecision(array $context): bool
+    {
+        return (int) ($context['user_id'] ?? 0) > 0
+            && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+    }
+
+    /**
+     * Are the ratings and comments of THIS review held back from this caller?
+     *
+     * Yes when the caller is the person the review is about, the review is not completed, and the caller is not one of the people who read the whole organisation. Nobody else is held
+     * back: a manager reading a report's review, a colleague named as its manager, HR. Nothing is held back once the review is completed.
+     */
+    protected function reviewIsHeldBack(array $context, int $subjectId, ?string $stage): bool
+    {
+        if ($stage === 'completed' || $subjectId !== (int) ($context['user_id'] ?? 0)) {
+            return false;
+        }
+
+        return $this->performanceWaitsForDecision($context);
+    }
+
+    /**
+     * A review row, or a list item of one, without the fields that are held back. A key the item does not carry is not added.
+     *
+     * @param  array<string, mixed>  $presented
+     * @return array<string, mixed>
+     */
+    protected function withoutHeldBackReviewFields(array $presented): array
+    {
+        foreach (self::HELD_BACK_REVIEW_FIELDS as $key) {
+            if (array_key_exists($key, $presented)) {
+                $presented[$key] = null;
+            }
+        }
+
+        return $presented;
+    }
+
+    /**
+     * The entries of an activity `changes` list that are not about a held-back field.
+     *
+     * @param  array<int, array<string, mixed>>  $changes
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withoutHeldBackChanges(array $changes): array
+    {
+        return array_values(array_filter($changes, fn ($change) => !in_array($change['field'] ?? null, self::HELD_BACK_REVIEW_FIELDS, true)));
+    }
+
+    /**
+     * The ids of the reviews the caller is the subject of that are not completed, so a reader of many rows (the activity feed) knows which of them hold back what. Reviews that were
+     * removed from a cycle are in the list: what they held back stays held back.
+     *
+     * @return array<int, int>
+     */
+    protected function ownUnfinishedReviewIds(array $context, int $tenant): array
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return [];
+        }
+
+        return DB::table('s_performance_reviews')
+            ->where('sub_institute_id', $tenant)
+            ->where('user_id', (int) $context['user_id'])
+            ->where('stage', '<>', 'completed')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * The SQL for "this row of s_performance_reviews is one whose ratings are held back from the caller", for the filter and the sort of a list: a rating filter or a sort that read the
+     * real value of such a row would answer differently depending on a number the caller may not read. Null when nothing is held back from them. The caller's id is a cast integer.
+     */
+    protected function heldBackReviewSql(array $context, string $alias): ?string
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return null;
+        }
+
+        return sprintf("(%s.user_id = %d AND %s.stage <> 'completed')", $alias, (int) $context['user_id'], $alias);
+    }
+
+    /**
+     * Leave out of a query over appraisals, pay revisions or bonuses the rows of the caller that are not decided yet. A row whose owner is somebody else is not touched (a manager who
+     * reads a report's row reads it as it is): only the caller's own undecided rows are left out, and anything counted from this query is counted without them.
+     *
+     * @param  array<int, string>  $decided  the statuses at which a row of this kind is decided (DECIDED_STATUSES)
+     */
+    protected function leaveOutOwnUndecidedRows($query, array $context, string $ownerColumn, string $statusColumn, array $decided): void
+    {
+        if (!$this->performanceWaitsForDecision($context)) {
+            return;
+        }
+
+        $me = (int) $context['user_id'];
+
+        $query->where(function ($rows) use ($me, $ownerColumn, $statusColumn, $decided) {
+            $rows->where($ownerColumn, '<>', $me)->orWhereIn($statusColumn, $decided);
+        });
+    }
+
+    /**
+     * Which of the notes of a review the caller may read. A note carries the visibility its author chose: `all`, `manager`, `hr` or `private`.
+     *
+     * HR, executives and auditors read every note. The person the review is about reads what was written for everybody; the people who may open the review as its manager (the manager
+     * named on it, a reporting manager, a department head) read what was written for everybody and for managers. Whoever wrote a note always reads it. `$prefix` is the table alias of
+     * the query ('n.'), or empty.
+     *
+     * @param  object  $review  the review the notes belong to (user_id is the person it is about)
+     */
+    protected function restrictNotesToWhatCallerMayRead($query, array $context, $review, string $prefix = ''): void
+    {
+        if ($this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+            return;
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+        $readable = $me > 0 && (int) $review->user_id === $me ? ['all'] : ['all', 'manager'];
+
+        $query->where(function ($notes) use ($readable, $me, $prefix) {
+            $notes->whereIn($prefix . 'visibility', $readable)->orWhere($prefix . 'author_id', $me);
+        });
     }
 
     /**
@@ -411,30 +724,94 @@ trait ResolvesPerformanceContext
 
     /**
      * "4 - Exceeds" - the label the table's Overall Rating column renders.
-     * Bands follow the 5-point scale the cycle's rating_scale_max defaults to.
+     *
+     * `$scaleMax` is the points of the cycle the rating was given on (`rating_scale_max`). On the default 5 the five words are the ones this screen always showed; on any other
+     * scale the rating is rounded to a whole point and mapped to the same five words by the straight line that keeps both ends (point 1 is "Below Expectations", the top point is
+     * "Outstanding"; see `RatingScale::labelFor`). A caller with no cycle at hand leaves it at the default 5.
      */
-    protected function ratingLabel(?float $rating): ?string
+    protected function ratingLabel(?float $rating, int $scaleMax = RatingScale::DEFAULT_POINTS): ?string
     {
-        if ($rating === null) {
-            return null;
+        return RatingScale::labelFor($rating, $scaleMax);
+    }
+
+    /** The points a cycle is rated on (its own `rating_scale_max`): the default 5 when there is no cycle or its stored number is not a scale. */
+    protected function ratingScaleOf(?int $cycleId): int
+    {
+        if (!$cycleId) {
+            return RatingScale::DEFAULT_POINTS;
         }
 
-        $rounded = (int) round($rating);
+        return RatingScale::scaleOf(DB::table('s_performance_cycles')->where('id', $cycleId)->value('rating_scale_max'));
+    }
 
-        $bands = [
-            5 => 'Outstanding',
-            4 => 'Exceeds',
-            3 => 'Meets',
-            2 => 'Needs Improvement',
-            1 => 'Below Expectations',
-        ];
+    /**
+     * The points of several cycles in one query, for a loop over reviews.
+     *
+     * @param  iterable<int|string|null>  $cycleIds
+     * @return array<int, int>  cycle id => points; a cycle id that was asked for and is not found is the default 5
+     */
+    protected function ratingScalesOf(iterable $cycleIds): array
+    {
+        $wanted = [];
+        foreach ($cycleIds as $cycleId) {
+            if ($cycleId) {
+                $wanted[(int) $cycleId] = RatingScale::DEFAULT_POINTS;
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
 
-        $rounded = max(1, min(5, $rounded));
+        foreach (DB::table('s_performance_cycles')->whereIn('id', array_keys($wanted))->pluck('rating_scale_max', 'id') as $cycleId => $stored) {
+            $wanted[(int) $cycleId] = RatingScale::scaleOf($stored);
+        }
 
-        // Show one decimal only when the rating is not a whole number.
-        $display = floor($rating) == $rating ? (string) (int) $rating : number_format($rating, 1);
+        return $wanted;
+    }
 
-        return $display . ' - ' . $bands[$rounded];
+    /** The rule of a rating on a cycle of `$points`: from 0 up to the cycle's scale. */
+    protected function ratingRule(int $points): string
+    {
+        return 'nullable|numeric|min:0|max:' . $points;
+    }
+
+    /**
+     * The messages that go with `ratingRule`: a rating outside the cycle's scale is answered in a plain sentence, whichever field it was typed into.
+     *
+     * @param  list<string>  $fields
+     * @return array<string, string>
+     */
+    protected function ratingMessages(array $fields, int $points): array
+    {
+        $messages = [];
+        foreach ($fields as $field) {
+            $messages[$field . '.max'] = RatingScale::refusal($points);
+            $messages[$field . '.min'] = RatingScale::refusal($points);
+        }
+
+        return $messages;
+    }
+
+    /**
+     * For ratings whose cycle is only known after the request was validated: refuse them (422, the same shape as any failed validation, every wrong one named) when one is outside
+     * the scale of the cycle it is for.
+     *
+     * @param  array<string, array{0: mixed, 1: int}>  $checks  the field a rating was sent in => [the rating (null is not checked), the points of its cycle]
+     *
+     * @throws ValidationException
+     */
+    protected function refuseRatingOutsideScale(array $checks): void
+    {
+        $errors = [];
+        foreach ($checks as $field => [$rating, $points]) {
+            if ($rating !== null && $rating !== '' && is_numeric($rating) && ((float) $rating > $points || (float) $rating < 0)) {
+                $errors[$field] = [RatingScale::refusal($points)];
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /** "15 May 2025" - the date format every column and card on the screen uses. */

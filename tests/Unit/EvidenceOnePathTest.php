@@ -85,8 +85,9 @@ class EvidenceOnePathTest extends TestCase
         $this->assertStringContainsString('EvidenceRules::forAssessment(', $quiz);
         // the competency-wide level used to be `$rating = $this->assessments->ratingFor($percent)`; only the per-item breakdown still reads a band, and is capped by the decided level
         $this->assertSame(2, substr_count($quiz, '->ratingFor('), 'the score band is read in two places only: the per-item breakdown and the course effectiveness statistic');
-        $this->assertStringContainsString("'rating' => \$this->assessments->ratingFor(\$percent)", $quiz, 'the per-item breakdown');
-        $this->assertStringContainsString('ratingFor($mean)', $quiz, 'the course effectiveness statistic, which is not a level of any person');
+        // each read now names the organisation, so the band is the organisation's own (Master Setup > Capability scale and scoring)
+        $this->assertStringContainsString("'rating' => \$this->assessments->ratingFor(\$percent, \$tenant)", $quiz, 'the per-item breakdown');
+        $this->assertStringContainsString('ratingFor($mean, (int) $subInstituteId)', $quiz, 'the course effectiveness statistic, which is not a level of any person');
         $this->assertStringContainsString("EvidenceRules::cap((int) \$rawTarget", $quiz, 'the evidence cap is applied to quiz bands');
 
         // nobody else calls the writer for a quiz or a task result: exactly two files do, each only through RatingWriter and only with the level EvidenceRules decided -

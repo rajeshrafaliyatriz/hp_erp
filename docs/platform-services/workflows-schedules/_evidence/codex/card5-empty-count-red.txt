@@ -1,0 +1,12 @@
+Card 5 empty-state assertion red result
+
+Command:
+node --import tsx --test lib/platform/my-approvals-screen.test.tsx
+
+The intentional pre-fix source rendered "0 requests are waiting for you" for an empty inbox. The strict assertion failed:
+
+not ok 3 - says plainly that nothing is waiting, and does not offer buttons that have nothing to act on
+error: the empty state should not repeat its count
+# tests 19
+# pass 18
+# fail 1

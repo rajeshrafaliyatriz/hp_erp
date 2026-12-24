@@ -1,0 +1,133 @@
+// The mutants of track FE-C. Each one is a plausible regression of ONE guard. `find` must occur exactly once in the file; a deletion is a comment, never an empty string.
+// No backslashes and no template placeholders in any string below, so nothing here depends on escaping.
+const H = 'lib/talent/my-self-review.ts'
+const S = 'components/domain/talent/performance/my-self-review-sheet.tsx'
+const P = 'components/domain/talent/performance/my-performance.tsx'
+const K = 'hooks/use-my-performance.ts'
+const V = 'services/talent/performance.ts'
+
+module.exports = [
+  { id: 'B0', guard: 'baseline: nothing changed, everything must pass', file: H, edits: [] },
+  { id: 'M0', guard: 'the OLD screen (HEAD version of my-performance.tsx): no button, no sheet', file: P, whole: 'HEAD' },
+
+  { id: 'M1', guard: 'offered only when can_self_review is true (older server offers nothing)', file: H,
+    edits: [{ find: `return review.can_self_review === true`, replace: `return review.can_self_review !== false` }] },
+  { id: 'M30', guard: 'the screen offers the button on the server flag, not on the stage', file: P,
+    edits: [{ find: `{canSelfReview(review) ? (`, replace: `{review.stage === 'self_review' ? (` }] },
+  { id: 'M2', guard: 'the label follows whether something is saved (Write / Edit)', file: H,
+    edits: [{ find: `return hasSavedSelfReview(review) ? 'Edit your self-review' : 'Write your self-review'`, replace: `return 'Write your self-review'` }] },
+
+  { id: 'M3', guard: 'one choice per whole point up to the scale (top point missing)', file: H,
+    edits: [{ find: `point <= points`, replace: `point < points` }] },
+  { id: 'M4', guard: 'a saved decimal is offered as its own choice', file: H,
+    edits: [{ find: `if (kept !== null && !choices.some((choice) => choice.value === ratingKey(kept))) {`, replace: `if (kept === -1) {` }] },
+
+  { id: 'M5', guard: 'what is built to send carries only self_rating and self_comments (is_draft added)', file: H,
+    edits: [{ find: `return { self_rating: ratingOf(draft.rating), self_comments: comments === '' ? null : comments }`,
+              replace: `return { self_rating: ratingOf(draft.rating), self_comments: comments === '' ? null : comments, is_draft: false } as SelfReviewPayload` }] },
+  { id: 'M32', guard: 'the service picks the two fields by name (a spread would let extras through)', file: V,
+    edits: [{ find: `      self_rating: payload.self_rating,`, replace: `      ...payload,\n      self_rating: payload.self_rating,` }] },
+  { id: 'M33', guard: 'the request names no person or organisation (an actor id added to the body)', file: V,
+    edits: [{ find: `      self_comments: payload.self_comments,`, replace: `      self_comments: payload.self_comments,\n      user_id: 28,` }] },
+
+  { id: 'M6', guard: 'Save is off until something changed (every draft counts as changed)', file: H,
+    edits: [{ find: `return ratingOf(draft.rating) !== ratingOf(saved.self_rating) || normalComments(draft.comments) !== normalComments(saved.self_comments)`, replace: `return true` }] },
+  { id: 'M7', guard: 'the Save button is disabled when nothing changed', file: S,
+    edits: [{ find: `disabled={saving || !changed || tooLong}`, replace: `disabled={saving || tooLong}` }] },
+
+  { id: 'M8', guard: 'saving says Saving…', file: S,
+    edits: [{ find: `{saving ? 'Saving…' : 'Save'}`, replace: `{'Save'}` }] },
+  { id: 'M38', guard: 'Cancel is disabled while saving', file: S,
+    edits: [{ find: `disabled={saving} onClick={(event) => requestClose(event.currentTarget)}`, replace: `onClick={(event) => requestClose(event.currentTarget)}` }] },
+  { id: 'M39', guard: 'the comments box cannot be typed into while saving', file: S,
+    edits: [{ find: `readOnly={saving}`, replace: `/* FEC mutant: the box stays editable while saving */` }] },
+  { id: 'M9', guard: 'the sheet does not close while a save is on its way', file: S,
+    edits: [{ find: `if (saving) return`, replace: `/* FEC mutant: a close mid-save is allowed */` }] },
+
+  { id: 'M10', guard: 'closing with something unsaved asks first', file: S,
+    edits: [{ find: `if (changed && !closed) {`, replace: `if (changed && !closed && false) {` }] },
+
+  { id: 'M11', guard: 'a 403 turns the sheet into the read-only view', file: S,
+    edits: [{ find: `if (isClosedBy(result.failure)) {`, replace: `if (false) {` }] },
+  { id: 'M27', guard: 'a 403 keeps the typed words that can no longer be saved', file: S,
+    edits: [{ find: `{lostWords !== '' ? (`, replace: `{false ? (` }] },
+  { id: 'M34', guard: 'every failure kind is told apart (all become a bare fault)', file: K,
+    edits: [{ find: `return { ok: false, failure: describeMyTalentFailure(error, 'Your self-review could not be saved. Please try again.') }`,
+              replace: `return { ok: false, failure: { kind: 'fault', message: 'Something went wrong.', fields: {} } }` }] },
+  { id: 'M35', guard: 'a 403 asks the list again (the sheet asks)', file: S,
+    edits: [{ find: `      onRefused()`, replace: `      /* FEC mutant: the list is not asked again after a 403 */` }] },
+  { id: 'M35b', guard: 'a 403 asks the list again (the screen answers)', file: P,
+    edits: [{ find: `onRefused={load.retry}`, replace: `onRefused={() => undefined}` }] },
+
+  { id: 'M12', guard: 'a 422 about a box is shown beside that box', file: H,
+    edits: [{ find: `if (failure.kind === 'rule' && (rating || comments)) {`, replace: `if (false) {` }] },
+  { id: 'M13', guard: 'a refused save keeps what was typed', file: S,
+    edits: [{ find: `setSentences(sentencesOf(result.failure))`, replace: `setSentences(sentencesOf(result.failure)); setDraft(draftOf(review))` }] },
+
+  { id: 'M14', guard: 'focus goes back to the opener (the sheet hands it on)', file: S,
+    edits: [{ find: `onCloseAutoFocus={onCloseAutoFocus}`, replace: `/* FEC mutant: focus is not handed back */` }] },
+  { id: 'M15', guard: 'the opener is remembered when the sheet opens', file: P,
+    edits: [{ find: `    sheetFocus.remember(opener)`, replace: `    /* FEC mutant: the opener is not remembered */` }] },
+  { id: 'M16', guard: 'the question inside the sheet remembers where the person was', file: S,
+    edits: [{ find: `      discardFocus.remember(opener)`, replace: `      /* FEC mutant: the question remembers nothing */` }] },
+  { id: 'M28', guard: 'when the opener is gone focus goes to the review, not the page', file: P,
+    edits: [{ find: `    if (heading) {`, replace: `    if (false) {` }] },
+
+  { id: 'M17', guard: 'after a save the list is asked again', file: P,
+    edits: [{ find: `    load.retry()`, replace: `    /* FEC mutant: the list is not asked again */` }] },
+  { id: 'M18', guard: 'after a save a plain notice says so', file: P,
+    edits: [{ find: `    setNotice(SAVED_NOTICE)`, replace: `    /* FEC mutant: no notice */` }] },
+  { id: 'M19', guard: 'after a save the row shows what was stored at once', file: P,
+    edits: [{ find: `    setListed((now) => now && now.map((row) => (row.id === review.id ? { ...row, ...words } : row)))`, replace: `    /* FEC mutant: the row is not patched */` }] },
+  { id: 'M20', guard: 'the list is not blanked while it is asked again', file: P,
+    edits: [{ find: `load={listed === null ? load : answered}`, replace: `load={load}` }] },
+  { id: 'M41', guard: 'a refresh that fails is said, and the rows stay', file: P,
+    edits: [{ find: `{listed !== null && load.error ? (`, replace: `{false ? (` }] },
+  { id: 'M31', guard: 'the row shows what the server answered with, not what was typed', file: K,
+    edits: [{ find: `    self_rating: row && 'self_rating' in row ? ratingOf(row.self_rating) : sent.self_rating,`, replace: `    self_rating: sent.self_rating,` }] },
+
+  { id: 'M21a', guard: 'the limit is the server number, 5,000', file: H,
+    edits: [{ find: `export const SELF_COMMENTS_MAX = 5000`, replace: `export const SELF_COMMENTS_MAX = 50000` }] },
+  { id: 'M21b', guard: 'exactly 5,000 is allowed and one more is not', file: H,
+    edits: [{ find: `return comments.length > SELF_COMMENTS_MAX`, replace: `return comments.length >= SELF_COMMENTS_MAX` }] },
+  { id: 'M22', guard: 'the box stops at the limit', file: S,
+    edits: [{ find: `maxLength={SELF_COMMENTS_MAX}`, replace: `/* FEC mutant: no maxLength */` }] },
+  { id: 'M23', guard: 'comments over the limit are not sent and Save is off', file: S,
+    edits: [{ find: `if (saving || closed || !changed || tooLong) return`, replace: `if (saving || closed || !changed) return` },
+            { find: `disabled={saving || !changed || tooLong}`, replace: `disabled={saving || !changed}` }] },
+
+  { id: 'M25a', guard: '390 px: the body is one explicit column', file: S,
+    edits: [{ find: `<div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-5`, replace: `<div className="grid min-h-0 flex-1 content-start gap-5` }] },
+  { id: 'M25b', guard: '390 px: the rating field may shrink', file: S,
+    edits: [{ find: `<div className="flex min-w-0 flex-col gap-1.5">\n                  <label htmlFor={ratingId}`, replace: `<div className="flex flex-col gap-1.5">\n                  <label htmlFor={ratingId}` }] },
+  { id: 'M25c', guard: '390 px: the sheet is at most the screen wide', file: S,
+    edits: [{ find: `className="flex w-full max-w-full flex-col gap-0 p-0 sm:max-w-md"`, replace: `className="flex flex-col gap-0 p-0 sm:max-w-md"` }] },
+
+  { id: 'M26', guard: 'the comments label points at the box', file: S,
+    edits: [{ find: `<label htmlFor={commentsId}`, replace: `<label` }] },
+  { id: 'M42', guard: 'the rating selector is named like its label', file: S,
+    edits: [{ find: `aria-label="Your rating"`, replace: `aria-label="Rating"` }] },
+
+  { id: 'M43', guard: 'Escape and the overlay go the same way as Cancel', file: S,
+    edits: [{ find: `if (!open) requestClose()`, replace: `/* FEC mutant: Escape does nothing */` }] },
+  { id: 'M44', guard: 'opening the sheet takes the old notice away', file: P,
+    edits: [{ find: `    setNotice(null)`, replace: `    /* FEC mutant: the old notice stays */` }] },
+  { id: 'M45', guard: 'what is sent is trimmed, as the server would keep it', file: H,
+    edits: [{ find: `const comments = normalComments(draft.comments)`, replace: `const comments = draft.comments` }] },
+  { id: 'M46', guard: 'the scale is read through scaleOf (3 to 10, else 5)', file: H,
+    edits: [{ find: `return scaleOf(review.rating_scale)`, replace: `return Number(review.rating_scale) || 5` }] },
+  { id: 'M48', guard: 'the read-only sheet words the saved rating', file: H,
+    edits: [{ find: `return rating === null ? null : ratingLabel(points, rating)`, replace: `return null` }] },
+  { id: 'M49', guard: 'comments alone count as a saved self-review (Edit, not Write)', file: H,
+    edits: [{ find: `return ratingOf(review.self_rating) !== null || normalComments(review.self_comments) !== ''`, replace: `return ratingOf(review.self_rating) !== null` }] },
+  { id: 'M51', guard: 'the review heading can be given focus when the button is gone', file: P,
+    edits: [{ find: `tabIndex={-1}`, replace: `/* FEC mutant: no tabindex */` }] },
+  { id: 'M52', guard: 'the button is described by the name of its review', file: P,
+    edits: [{ find: `aria-describedby={headingId}`, replace: `/* FEC mutant: no description */` }] },
+
+  { id: 'M53', guard: 'Escape on the open list of ratings goes to the list, not to the sheet', file: S,
+    edits: [{ find: `if (document.querySelector('[role="combobox"][aria-expanded="true"]')) event.preventDefault()`, replace: `if (false) event.preventDefault()` }] },
+  { id: 'M54', guard: 'no red tint behind the red words (contrast 4.5 to 1)', file: S,
+    edits: [{ find: `className="min-w-0 rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive"`, replace: `className="min-w-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"` }] },
+  { id: 'M55', guard: 'the sheet as it was when the real browser run found both defects', file: S, wholeFromFile: 'FEC_prev_sheet.tsx' },
+]

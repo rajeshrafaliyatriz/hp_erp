@@ -1,0 +1,5 @@
+reader-notes: select.value = 1.2.0; the chosen option reads "1.2.0 · Current · 23 Dec · Releases and docs"; the markup of the same select, copied as text before the fix below, has selected= on no option
+reader-docs: select.value = 1.2.0; the chosen option reads "1.2.0 · Current · 23 Dec · Releases and docs"; the markup of the same select, copied as text before the fix below, has selected= on no option
+owner-notes: select.value = 1.2.0; the chosen option reads "1.2.0 · Current · 23 Dec · Releases and docs"; the markup of the same select, copied as text before the fix below, has selected= on no option
+reader-notes-dark: select.value = 1.2.0; the chosen option reads "1.2.0 · Current · 23 Dec · Releases and docs"; the markup of the same select, copied as text before the fix below, has selected= on no option
+search: select.value = 1.2.0; the chosen option reads "1.2.0 · Current · 23 Dec · Releases and docs"; the markup of the same select, copied as text before the fix below, has selected= on no option

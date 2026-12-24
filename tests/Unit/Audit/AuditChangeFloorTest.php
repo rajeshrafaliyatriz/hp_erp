@@ -49,7 +49,8 @@ class AuditChangeFloorTest extends TestCase
         LabelRegistry::flush();
         AuditFacts::clear();
         AuditContext::beginRequest();
-        config(['audit.floor.mode' => 'on', 'audit.spool_path' => storage_path('framework/testing/audit-spool-' . uniqid())]);
+        // These tests are about the GENERIC floor line; the route declarations (their own tests: AuditRouteDeclarationTest) would otherwise answer for the routes the real application declared.
+        config(['audit.floor.mode' => 'on', 'audit.floor.declarations' => 'off', 'audit.spool_path' => storage_path('framework/testing/audit-spool-' . uniqid())]);
     }
 
     private function request(string $method, string $uri, string $action, bool $token = true): Request

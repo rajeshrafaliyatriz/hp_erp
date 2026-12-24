@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Domain\Signals\Market\BuyerResolver;
 use App\Domain\Signals\Market\QualificationGate;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -104,10 +105,18 @@ class MarketQualificationGateTest extends TestCase
 
     public function test_expiry_is_explicit_then_tender_closing_date_then_none(): void
     {
-        $this->assertSame('2026-11-05', $this->ok($this->record(['expires_at' => '2026-11-05']))['expires_at']);
-        $this->assertSame('2026-11-09', $this->ok($this->record(['closing_date' => '2026-11-09']))['expires_at']);
-        $this->assertNull($this->ok($this->record(['trigger_type' => 'funding', 'closing_date' => '2026-11-09']))['expires_at'], 'only tenders derive expiry from a closing date');
-        $this->assertNull($this->ok($this->record())['expires_at']);
+        // The gate refuses a tender whose closing date is already in the past (QualificationGate, `expired_tender`), so "today" is frozen:
+        // the tender dates below are ahead of it whenever this test runs. (They were ahead of the real clock only until 5 Nov 2026.)
+        Carbon::setTestNow('2026-10-20 10:00:00');
+
+        try {
+            $this->assertSame('2026-11-05', $this->ok($this->record(['expires_at' => '2026-11-05']))['expires_at']);
+            $this->assertSame('2026-11-09', $this->ok($this->record(['closing_date' => '2026-11-09']))['expires_at']);
+            $this->assertNull($this->ok($this->record(['trigger_type' => 'funding', 'closing_date' => '2026-11-09']))['expires_at'], 'only tenders derive expiry from a closing date');
+            $this->assertNull($this->ok($this->record())['expires_at']);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     // ── government track ─────────────────────────────────────────────────────

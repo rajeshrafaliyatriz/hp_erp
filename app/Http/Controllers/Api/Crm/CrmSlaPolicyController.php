@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Crm;
 use App\Domain\Crm\Support\TicketSlaCalculator;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
+use App\Support\ColumnExists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,26 +57,47 @@ class CrmSlaPolicyController extends Controller
             return $identity;
         }
 
+        // `resolutionHours` is the time to FINISH a ticket of this priority (Master Setup B9, owner's answer of 24 Dec 2026), checked exactly like the reply time except that it may be empty:
+        // an empty value means "this priority has no finish time" and saves NULL. The word in the message is the one the screens use.
         $validator = Validator::make($request->all(), [
             'priority' => 'required|string|max:50',
             'responseHours' => 'required|numeric|min:0.25|max:8760',
-        ]);
+            'resolutionHours' => 'nullable|numeric|min:0.25|max:8760',
+        ], [], ['resolutionHours' => 'finish hours']);
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        // A request that does not name `resolutionHours` at all (a screen that only knows the reply time) never touches what is saved for it; one that names it empty clears it.
+        $namesFinish = $request->has('resolutionHours');
+        $finish = $request->filled('resolutionHours') ? $request->input('resolutionHours') : null;
+        // The column exists only on a host the migration of 28 Jan 2027 has reached. On any other host an empty value has nothing to clear, and a real one cannot be kept: say so instead of failing.
+        $canSaveFinish = $namesFinish && ColumnExists::has('crm_sla_policies', 'resolution_hours');
+
+        if ($finish !== null && ! $canSaveFinish) {
+            return response()->json(['status' => 0, 'message' => 'Finish hours cannot be saved on this system yet. Ask your administrator to finish the update.'], 422);
         }
 
         $tenantId = $identity['sub_institute_id'];
         $existing = DB::table('crm_sla_policies')->where('sub_institute_id', $tenantId)->where('priority', $request->input('priority'))->first();
 
         if ($existing) {
-            DB::table('crm_sla_policies')->where('id', $existing->id)->update(['response_hours' => $request->input('responseHours'), 'updated_at' => now()]);
+            $changes = ['response_hours' => $request->input('responseHours'), 'updated_at' => now()];
+            if ($canSaveFinish) {
+                $changes['resolution_hours'] = $finish;
+            }
+            DB::table('crm_sla_policies')->where('id', $existing->id)->update($changes);
             $id = $existing->id;
         } else {
-            $id = DB::table('crm_sla_policies')->insertGetId([
+            $values = [
                 'priority' => $request->input('priority'), 'response_hours' => $request->input('responseHours'),
                 'created_by' => $identity['user_id'], 'sub_institute_id' => $tenantId, 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            ];
+            if ($canSaveFinish) {
+                $values['resolution_hours'] = $finish;
+            }
+            $id = DB::table('crm_sla_policies')->insertGetId($values);
         }
 
         $row = DB::table('crm_sla_policies')->where('id', $id)->first();
@@ -170,6 +192,8 @@ class CrmSlaPolicyController extends Controller
             'id' => (string) $row->id,
             'priority' => $row->priority,
             'responseHours' => (float) $row->response_hours,
+            // null when the priority has no finish time, and on a host the migration of 28 Jan 2027 has not reached (the row has no such property)
+            'resolutionHours' => isset($row->resolution_hours) ? (float) $row->resolution_hours : null,
             'escalateToUserId' => ! empty($row->escalate_to_user_id) ? (string) $row->escalate_to_user_id : null,
             'escalateToName' => ($row->escalate_to_name ?? '') !== '' ? $row->escalate_to_name : null,
             'autoReassignOnBreach' => (bool) ($row->auto_reassign_on_breach ?? false),

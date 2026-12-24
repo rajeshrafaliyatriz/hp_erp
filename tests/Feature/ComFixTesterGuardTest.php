@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Services\Platform\Integrations\SmsIntegrationTester;
 use App\Services\Platform\Integrations\SmtpIntegrationTester;
-use App\Services\Platform\Integrations\WebhookIntegrationTester;
 use App\Support\Net\OutboundTargetGuard;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
@@ -12,7 +11,8 @@ use Tests\TestCase;
 
 /**
  * COM-010 (High), the feature half: a connection tester must not even TRY to connect to an address inside our own network. The guard itself is tabled in
- * ComFixOutboundTargetGuardTest; here the three testers that take a tenant-typed host or URL are shown to ask it first.
+ * ComFixOutboundTargetGuardTest; here the two testers that take a tenant-typed host or URL are shown to ask it first. (There was a third, the outbound-webhook tester; it was
+ * removed with the Integrations page on 21 Dec 2026, and its test with it.)
  *
  * Nothing can reach a network from here: the HTTP client is faked (and the test asserts it was never asked), and the SMTP tester is handed a transport factory that
  * records every attempt and builds a transport whose start() does nothing. Names resolve through a stub, so no DNS is asked either.
@@ -33,7 +33,7 @@ class ComFixTesterGuardTest extends TestCase
     private function guard(): OutboundTargetGuard
     {
         return OutboundTargetGuard::withResolver(fn (string $host): array => match ($host) {
-            'smtp.example.test', 'gateway.example.test', 'hooks.example.test' => ['93.184.216.34'],
+            'smtp.example.test', 'gateway.example.test' => ['93.184.216.34'],
             'intranet.example.test' => ['192.168.1.5'],
             default => [],
         });
@@ -95,32 +95,12 @@ class ComFixTesterGuardTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_the_webhook_tester_posts_nothing_to_a_private_target(): void
-    {
-        Http::fake();
-        $tester = new WebhookIntegrationTester($this->guard());
-
-        foreach (['http://127.0.0.1:9000/hook', 'http://localhost/hook', 'http://169.254.169.254/latest/api/token', 'http://0x7f.0.0.1/hook', 'https://192.168.1.20/hook', 'http://intranet.example.test/hook', 'http://hooks.example.test@127.0.0.1/hook'] as $url) {
-            $result = $tester->test(['url' => $url, 'secret' => 'FAKE-SECRET']);
-
-            $this->assertFalse($result['ok'], $url);
-        }
-        $this->assertSame(self::INSIDE, $tester->test(['url' => 'http://10.1.2.3/hook'])['message']);
-        Http::assertNothingSent();
-
-        Http::fake(['*' => Http::response('ok', 200)]);
-        $result = $tester->test(['url' => 'https://hooks.example.test/hook', 'secret' => 'FAKE-SECRET']);
-
-        $this->assertTrue($result['ok'], $result['message']);
-        Http::assertSentCount(1);
-    }
-
-    public function test_the_two_http_testers_follow_a_redirect_only_through_the_guard_and_the_profile_test_asks_before_it_builds_a_mailer(): void
+    public function test_the_sms_tester_follows_a_redirect_only_through_the_guard_and_the_profile_test_asks_before_it_builds_a_mailer(): void
     {
         $root = dirname(__DIR__, 2);
 
         // A public address that answers "moved to http://169.254.169.254/" would carry the request inside: every hop is judged again.
-        foreach (['SmsIntegrationTester', 'WebhookIntegrationTester'] as $class) {
+        foreach (['SmsIntegrationTester'] as $class) {
             $source = (string) file_get_contents("{$root}/app/Services/Platform/Integrations/{$class}.php");
             $this->assertStringContainsString('onRedirect()', $source, "{$class} must judge every redirect hop");
         }

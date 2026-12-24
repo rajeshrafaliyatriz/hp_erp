@@ -1,0 +1,61 @@
+organization.profile             needs edit on menu 12   | adm 15/31  hrm 6/21
+organization.centers             needs add  on menu 502  | adm 31/31  hrm 21/21  hre 8/8
+organization.departments         needs add  on menu 13   | adm 14/31  hrm 6/21  hre 0/8 ZERO
+organization.people              needs add  on menu 22   | adm 14/31  hrm 6/21  hre 0/8 ZERO
+organization.reporting_line      needs edit on menu 22   | adm 14/31  hrm 6/21
+organization.roles               needs view on menu 23   | adm 29/31
+hrms.leave_types                 needs add  on menu 165  | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO
+hrms.holidays                    needs add  on menu 165  | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO
+hrms.entitlements                needs edit on menu 165  | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO
+hrms.shifts                      needs add  on menu 489  | adm 8/31  hrm 1/21  hre 1/8
+hrms.payroll_types               needs add  on menu 105  | adm 10/31  hrm 0/21 ZERO
+hrms.salary_structure            needs edit on menu 106  | adm 10/31  hrm 0/21 ZERO
+hrms.apply_leave                 needs add  on menu 103  | emp 10/32  rep 0/8  dep 5/13  hre 0/8  hrm 0/21  adm 11/31  exe 0/8  aud 0/8  rec 0/8
+hrms.attendance                  needs view on menu 100  | emp 22/32  rep 0/8  dep 5/13  hre 0/8  hrm 11/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+hrms.expense_claim               needs add  on menu 491  | emp 25/32  rep 4/8  dep 9/13  hre 4/8  hrm 15/21  adm 25/31  exe 4/8  aud 0/8  rec 4/8
+talent.hiring_team               needs edit on menu 178  | adm 10/31  hrm 0/21 ZERO
+talent.interview_panel           needs add  on menu 47   | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO  rec 0/8 ZERO
+talent.offer_template            needs edit on menu 178  | adm 10/31  hrm 0/21 ZERO  rec 0/8 ZERO
+talent.open_role                 needs add  on menu 47   | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO  rec 0/8 ZERO
+talent.first_application         needs view on menu 47   | adm 23/31  hrm 11/21  hre 2/8  rec 0/8 ZERO
+talent.interview                 needs add  on menu 47   | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO  rec 0/8 ZERO
+talent.offer                     needs add  on menu 47   | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO  rec 0/8 ZERO
+talent.joiner_onboarding         needs add  on menu 48   | adm 10/31  hrm 0/21 ZERO  hre 0/8 ZERO
+talent.internal_job              needs view on menu 52   | emp 22/32  rep 0/8  dep 5/13  hre 0/8  hrm 11/21  adm 23/31  exe 0/8  aud 0/8  rec 0/8
+lms.course                       needs add  on menu 84   | adm 9/31  hrm 0/21 ZERO  hre 0/8 ZERO
+lms.publish                      needs edit on menu 84   | adm 9/31  hrm 0/21 ZERO  hre 0/8 ZERO
+lms.assign                       needs add  on menu 81   | adm 9/31  hrm 0/21 ZERO  hre 0/8 ZERO
+lms.session                      needs add  on menu 82   | adm 9/31  hrm 0/21 ZERO  hre 0/8 ZERO
+lms.start_learning               needs view on menu 209  | emp 21/32  rep 1/8  dep 6/13  hre 0/8  hrm 11/21  adm 23/31  exe 1/8  aud 0/8  rec 0/8
+lms.finish_course                needs view on menu 209  | emp 21/32  rep 1/8  dep 6/13  hre 0/8  hrm 11/21  adm 23/31  exe 1/8  aud 0/8  rec 0/8
+lms.certificate                  needs view on menu 83   | emp 21/32  rep 1/8  dep 6/13  hre 0/8  hrm 11/21  adm 22/31  exe 1/8  aud 0/8  rec 0/8
+lms.simulation                   needs view on menu 481  | emp 6/32  rep 0/8  dep 0/13  hre 0/8  hrm 3/21  adm 14/31  exe 0/8  aud 0/8  rec 0/8
+competency.competencies          needs add  on menu 34   | adm 14/31  hrm 8/21
+competency.good_looks_like       needs edit on menu 34   | adm 14/31  hrm 8/21
+competency.framework             needs add  on menu 154  | adm 14/31  hrm 8/21
+competency.assessment_round      needs add  on menu 155  | adm 9/31  hrm 2/21  hre 0/8 ZERO
+competency.measure               needs view on menu 303  | hrm 11/21  hre 2/8  dep 7/13
+competency.development_plan      needs add  on menu 157  | adm 10/31  hrm 2/21  hre 0/8 ZERO  dep 0/13 ZERO
+competency.readiness             needs view on menu 304  | adm 29/31  hrm 19/21
+competency.my_ratings            needs view on menu 404  | emp 22/32  rep 2/8  dep 7/13  hre 2/8  hrm 11/21  adm 23/31  exe 1/8  aud 1/8  rec 1/8
+competency.my_certifications     needs view on menu 401  | emp 22/32  rep 2/8  dep 7/13  hre 2/8  hrm 11/21  adm 23/31  exe 1/8  aud 1/8  rec 1/8
+task.statuses                    needs add  on menu 217  | adm 11/31
+task.project                     needs add  on menu 212  | adm 10/31  hrm 0/21 ZERO  dep 0/13 ZERO  rep 0/8 ZERO
+task.dependency                  needs add  on menu 213  | adm 10/31  hrm 0/21 ZERO  dep 0/13 ZERO  rep 0/8 ZERO
+task.first_task                  needs add  on menu 211  | emp 2/32  rep 0/8  dep 0/13  hre 0/8  hrm 0/21  adm 11/31  exe 0/8  aud 0/8  rec 0/8
+task.finish_task                 needs view on menu 211  | emp 22/32  rep 0/8  dep 5/13  hre 0/8  hrm 11/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+task.calendar                    needs add  on menu 214  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 0/21  adm 10/31  exe 0/8  aud 0/8  rec 0/8
+crm.products                     needs add  on menu 479  | adm 24/31  exe 0/8 ZERO
+crm.campaign                     needs add  on menu 437  | adm 23/31  exe 0/8 ZERO
+crm.organization                 needs add  on menu 436  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+crm.contact                      needs add  on menu 435  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+crm.lead                         needs add  on menu 201  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+crm.deal                         needs add  on menu 447  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+crm.quote                        needs add  on menu 448  | emp 1/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 24/31  exe 0/8  aud 0/8  rec 0/8
+crm.ticket                       needs add  on menu 457  | emp 0/32  rep 0/8  dep 0/13  hre 0/8  hrm 1/21  adm 23/31  exe 0/8  aud 0/8  rec 0/8
+platform.email_account           needs edit on menu 513  | adm 31/31
+platform.workflow                needs add  on menu 511  | adm 31/31
+platform.field                   needs add  on menu 516  | adm 31/31
+platform.process                 needs add  on menu 515  | adm 31/31
+platform.document                needs view on menu 418  | emp 23/32  rep 2/8  dep 7/13  hre 2/8  hrm 13/21  adm 25/31  exe 2/8  aud 2/8  rec 2/8
+platform.audit                   needs view on menu 403  | adm 25/31  aud 1/8

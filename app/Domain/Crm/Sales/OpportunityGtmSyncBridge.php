@@ -6,6 +6,7 @@ use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Geo\GeoWriter;
 use App\Domain\Gtm\GtmAccount;
 use App\Domain\Gtm\GtmDeal;
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -15,14 +16,22 @@ use Illuminate\Support\Str;
  *
  * Guarantees that actions taken on the unified 'Opportunities & Deals' screen
  * keep both crm_opportunities and gtm_deals in 100% real-time synchronization.
+ *
+ * THE ONLY PLACE the two stage lists meet. GTM deals have a fixed list (discovery, qualification, proposal, negotiation, won, lost); CRM opportunities have the shared stage list, in which an
+ * organisation chooses which stage means won and which means lost (Master Setup > Won and lost stages, `DealOutcomes`). With an organisation, its won stage is the GTM `won` and its lost stage
+ * the GTM `lost` (and back); every other stage is translated exactly as it always was. Without one, the two words are `Closed Won` and `Closed Lost`.
  */
 class OpportunityGtmSyncBridge
 {
     /**
-     * Map CRM sales stage to GTM deal stage.
+     * Map CRM sales stage to GTM deal stage. With an organisation, its own won and lost stages come first (a loop over many deals hands in one `$reader`).
      */
-    public static function mapSalesStageToGtmStage(?string $salesStage): string
+    public static function mapSalesStageToGtmStage(?string $salesStage, ?int $tenant = null, ?DealOutcomes $reader = null): string
     {
+        if ($tenant !== null && $tenant > 0) {
+            return ($reader ?? app(DealOutcomes::class))->gtmStageOf($tenant, $salesStage);
+        }
+
         $s = strtolower(trim((string) $salesStage));
         return match (true) {
             str_contains($s, 'won') => 'won',
@@ -35,10 +44,14 @@ class OpportunityGtmSyncBridge
     }
 
     /**
-     * Map GTM deal stage to CRM sales stage.
+     * Map GTM deal stage to CRM sales stage. With an organisation, `won` and `lost` are its own won and lost stages.
      */
-    public static function mapGtmStageToSalesStage(string $gtmStage): string
+    public static function mapGtmStageToSalesStage(string $gtmStage, ?int $tenant = null, ?DealOutcomes $reader = null): string
     {
+        if ($tenant !== null && $tenant > 0) {
+            return ($reader ?? app(DealOutcomes::class))->crmStageOf($tenant, $gtmStage);
+        }
+
         return match ($gtmStage) {
             'won' => 'Closed Won',
             'lost' => 'Closed Lost',
@@ -63,7 +76,7 @@ class OpportunityGtmSyncBridge
             return null;
         }
 
-        $gtmStage = self::mapSalesStageToGtmStage($opp->sales_stage);
+        $gtmStage = self::mapSalesStageToGtmStage($opp->sales_stage, $tenantId);
         $closingDate = $opp->closing_date ? (string) $opp->closing_date : null;
 
         // If this opportunity is already linked to a GTM deal, update it
@@ -196,7 +209,7 @@ class OpportunityGtmSyncBridge
             ->where('converted_from_gtm_deal_id', $deal->id)
             ->first();
 
-        $salesStage = self::mapGtmStageToSalesStage($deal->stage);
+        $salesStage = self::mapGtmStageToSalesStage($deal->stage, $tenantId);
         // A date the deal does not have is not invented. This used to fall back to TODAY, which made a GTM-sourced opportunity "overdue" the next day, overwrote
         // an opportunity's real closing date whenever the deal had none, and would have put a made-up date into the GTM forecast once synced back (that forecast
         // leaves a deal without a date out on purpose). Slice 11, found while making the resync repair idempotent.

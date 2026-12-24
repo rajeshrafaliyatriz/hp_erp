@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilitySuccessionPlan;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use Throwable;
@@ -16,6 +17,8 @@ use Throwable;
 class MobilitySuccessionController extends Controller
 {
     use ResolvesMobilityContext;
+    // The one place the application decides which role a person holds (T-B19 b: the holder of a role is not named as its successor).
+    use ResolvesEmployeeJobRole;
     // Phase 7.4 - the SAME required-vs-measured comparison
     // CompetencyGapController/SkillMatchingController already use, reused
     // here for explain() rather than reimplemented.
@@ -90,6 +93,24 @@ class MobilitySuccessionController extends Controller
 
         if (!$roleName) {
             return $this->mobilityError('Critical jobrole not found', 404);
+        }
+
+        // WHO MAY BE NAMED (T-B19 b, contract C3 of 24 Dec 2026). `successor_user_id` was a bare integer: a person of another organisation, a person who had left and the person who already
+        // holds the role could all be named, and the slate then said that the holder is being groomed to replace themself. The successor is a live person of THIS organisation ...
+        $successor = DB::table('tbluser')
+            ->where('id', $request->input('successor_user_id'))
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->first(['id', 'jobtitle_id', 'allocated_standards']);
+
+        if (!$successor) {
+            return $this->mobilityError('The successor must be a person of your organisation.', 422);
+        }
+
+        // ... who does not already hold the critical role. "Holds" is what the whole application means by it (ResolvesEmployeeJobRole): the job title, and only when that is empty the first
+        // role in the allocated roles.
+        if ($this->resolveJobRoleId($successor) === (int) $request->input('critical_jobrole_id')) {
+            return $this->mobilityError('A person who already holds this role cannot be named as its successor.', 422);
         }
 
         // Check if duplicate nomination exists

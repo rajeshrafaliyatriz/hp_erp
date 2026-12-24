@@ -1,0 +1,9 @@
+BE-T, "does the new SQL run on the live MariaDB 10.1?" (24 Dec 2026), run twice: on the code as built (23 Dec) and on the final code (after the cold review's fixes)
+STEP 1  bet_sql_capture.php on the LOCAL clone: 126 calls of the real controllers as six callers (a department head, three reporting managers, a manager with no team, the administrator),
+        405 distinct SELECT statements recorded with their bindings (0 calls raised), both times.
+STEP 2  docs/talent-management/_evidence/e2e/replay_on_live_readonly.php <capture> live  (READ ONLY transaction, 20 s limit per statement, counts and error codes only, no row and no value printed)
+RESULT  host 128.199.17.97:3306, database hp_erp, server 10.1.48-MariaDB
+        as built:    statements: 405 | accepted: 405 | SYNTAX errors (1064): 0 | missing table/column (1146/1054): 0 | other: 0 | slowest accepted statement: 1001 ms (PerformanceGoalController::index as 43)
+        final code:  statements: 405 | accepted: 405 | SYNTAX errors (1064): 0 | missing table/column (1146/1054): 0 | other: 0 | slowest accepted statement: 729 ms (PerformanceOverviewController::index as 61)
+CR-5 data check (bet_isadmin_probe.php, read only, counts only): accounts the profile gate treats as administrators only through the is_admin flag or the user name adminuser, whose profile has NO resolvable role:
+        dev (202.47.117.220, 10.11.9-MariaDB): 17 flagged accounts, 0 without a resolvable role;  live (128.199.17.97, 10.1.48-MariaDB): 22 flagged accounts, 0 without a resolvable role.

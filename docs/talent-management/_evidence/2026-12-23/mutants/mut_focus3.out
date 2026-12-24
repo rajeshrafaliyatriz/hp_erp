@@ -1,0 +1,7 @@
+KILLED    6 the Templates sheet does not hand the hook to Radix -> ['"New template": Escape closes the sheet and focus is on "New template" again', "a template's title opens it, and closing it puts focus back on that title"]
+KILLED    7 the discard question does not remember where the person was -> ['"Discard your changes?": answering Cancel puts focus back in the letter being typed']
+KILLED    8 the archive question forgets its opener -> ['"Archive template": answering Cancel puts focus back on "Archive template"']
+KILLED    9 Withdraw forgets its opener -> ['Withdraw: Escape closes the question and focus is on "Withdraw my resignation" again', 'Withdraw: Cancel does the same']
+KILLED    10 Submit forgets its opener -> ['Submit: Escape on "Submit your resignation?" puts focus back on "Review and submit"']
+KILLED    11 the withdraw wording promises HR keeps the record again -> ['withdraws only after asking, naming what will happen']
+survivors: 0

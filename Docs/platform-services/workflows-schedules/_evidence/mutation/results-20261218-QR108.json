@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (627 tests, 2851 assertions)",
+    "seconds": 74.1,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-108",
+      "what": "a second Run now request starts while the first request holds its lock",
+      "file": "app/Http/Controllers/Platform/SchedulerController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws012RunNowTest::test_a_second_run_now_for_the_same_task_and_organisation_is_refused_while_the_first_holds_the_lock"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws012RunNowTest.php"
+      ],
+      "seconds": 2.7,
+      "restored_identical": true
+    }
+  ]
+}

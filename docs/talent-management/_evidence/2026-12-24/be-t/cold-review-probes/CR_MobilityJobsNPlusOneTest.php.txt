@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * MobilityJobController::index now asks mobilityMaySeeHiringSide() once PER JOB (before: mobilityIsOrdinaryEmployee() once for the page).
+ */
+class CR_MobilityJobsNPlusOneTest extends TeamScopeWorldTestCase
+{
+    private function jobs(int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            DB::table('s_mobility_jobs')->insert([
+                'sub_institute_id' => self::ORG, 'job_id' => 'INT-N' . $i . '-' . uniqid(), 'title' => 'Job ' . $i, 'department' => 'Development', 'location' => 'A', 'grade' => 'G5', 'job_type' => 'Permanent',
+                'posted_on' => '2026-12-18', 'vacancies' => 1, 'relocation_required' => 'No', 'status' => 'Open', 'current_incumbent' => 'Incumbent ' . $i, 'hiring_manager_id' => $this->hema,
+                'created_at' => '2026-12-18 10:00:00', 'updated_at' => '2026-12-18 10:00:00',
+            ]);
+        }
+    }
+
+    private function queriesOf(int $caller, string $path): array
+    {
+        $this->api($caller, 'GET', $path);                 // warm the token and the role cache
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $status = $this->api($caller, 'GET', $path)->getStatusCode();
+        DB::disableQueryLog();
+        $log = DB::getQueryLog();
+
+        return [$status, count($log), count(array_filter($log, fn ($q) => str_contains(strtolower($q['query']), 'from "tbluser"') || str_contains(strtolower($q['query']), 'from `tbluser`')))];
+    }
+
+    public function test_jobs_list_cost_per_job_for_a_line_manager_and_for_hr(): void
+    {
+        $this->jobs(5);
+        [$s5, $total5, $user5] = $this->queriesOf($this->meera, '/mobility/jobs?per_page=200');
+        [$h5, $hrTotal5, $hrUser5] = $this->queriesOf($this->hema, '/mobility/jobs?per_page=200');
+        $this->jobs(35);
+        [$s40, $total40, $user40] = $this->queriesOf($this->meera, '/mobility/jobs?per_page=200');
+        [$h40, $hrTotal40, $hrUser40] = $this->queriesOf($this->hema, '/mobility/jobs?per_page=200');
+
+        fwrite(STDERR, sprintf("\n[CR-2] line manager (Meera): 5 jobs -> %d queries (%d on tbluser); 40 jobs -> %d queries (%d on tbluser)\n", $total5, $user5, $total40, $user40));
+        fwrite(STDERR, sprintf("[CR-2] HR (Hema):          5 jobs -> %d queries (%d on tbluser); 40 jobs -> %d queries (%d on tbluser)\n", $hrTotal5, $hrUser5, $hrTotal40, $hrUser40));
+
+        $this->assertSame(200, $s40);
+        // the tbluser queries must not grow with the number of jobs (the count of applications per job is the pre-existing N+1 and is not tbluser)
+        $this->assertSame($user5, $user40, 'tbluser is queried once per job for a line manager');
+    }
+}

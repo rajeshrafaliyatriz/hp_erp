@@ -971,12 +971,16 @@ final class ProductCatalog
         if ($subConfig === null || SubProductIcp::problems($subConfig, $customerModel) !== []) {
             $subConfig = $this->synthesizeConfig($def, collect([$offer]), $customerModel, $offer);
         }
-        $basePack = new IcpPack($def['icp_product_line'], $subConfig, null, (string) ($subConfig['label'] ?? $offer->name));
+        // A sub-product is run from its OWN ICP: the product has no ICP to inherit from. The ICP once stored against the product itself is read only while
+        // signals.legacy_product_icp is on, and then it is the base whose qualification rules (evidence rules, tiers, must-have, minimum known share) the sub-product keeps.
+        $parent = (bool) config('signals.legacy_product_icp', false) ? $this->icpFor($tenantId, $key, $customerModel) : null;
+        $baseConfig = $parent['icp']['config'] ?? $subConfig;
+        $basePack = new IcpPack($parent['icp']['pack_key'] ?? $def['icp_product_line'], $baseConfig, $parent['icp']['profile_id'] ?? null, (string) ($baseConfig['label'] ?? $offer->name));
         $pack = $basePack->withSubProduct($subConfig, (string) $offer->offer_id, (string) $offer->name);
         $parts = $this->parts($def, $pack->config(), collect([$offer]), collect([$offer]));
 
         return new ProductContext(
-            $key, $def['label'], $def['business_fit'], $pack, $this->profile($tenantId, $def, $pack, $parts), $parts, 'sub_product',
+            $key, $def['label'], $def['business_fit'], $pack, $this->profile($tenantId, $def, $pack, $parts), $parts, $parent['icp']['source'] ?? 'sub_product',
             $this->childProfiles(collect([$offer])), ['offer_id' => (string) $offer->offer_id, 'name' => (string) $offer->name],
         );
     }

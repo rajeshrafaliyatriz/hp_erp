@@ -1,0 +1,27 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 01:41.824, Memory: 170.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\Onboarding\StatusesForTest::test_only_the_steps_asked_for_and_the_prerequisites_they_need_are_proved
+select "id", "access_link" from "tblmenumaster_g2g" where "access_link" in (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) and ("status" = ? or "access_link" in (?, ?, ?) or "access_link" like ?) and ("sub_institute_id" is null or "sub_institute_id" = ? or FIND_IN_SET(?, sub_institute_id)) and "tblmenumaster_g2g"."deleted_at" is null
+select "id", "parent_id" from "tblmenumaster_g2g" where "status" = ? and ("sub_institute_id" is null or "sub_institute_id" = ? or FIND_IN_SET(?, sub_institute_id)) and "tblmenumaster_g2g"."deleted_at" is null
+select * from "tblgroupwise_rights_g2g" where "profile_id" = ? and "menu_id" in (?, ?, ?, ?, ?)
+select * from "tblgroupwise_rights_g2g" where "profile_id" = ? and "menu_id" in (?, ?)
+select * from "tblgroupwise_rights_g2g" where "profile_id" = ? and "menu_id" in (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+select * from "g2g_onboarding_state" where "sub_institute_id" = ? and "user_id" in (?, ?)
+select name, type, not "notnull" as "nullable", dflt_value as "default", pk as "primary", hidden as "extra" from pragma_table_xinfo('tbluser', 'main') order by cid asc
+select "sql" from "main".sqlite_master where type = 'table' and name = 'tbluser'
+select count(*) as aggregate from "tbluser" where "sub_institute_id" = ? and "status" = ? and "deleted_at" is null and "group_home_user_id" is null
+select count(*) as aggregate from "fx_departments" where "sub_institute_id" = ? and "deleted_at" is null
+Failed asserting that 10 is identical to 8.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Onboarding\StatusesForTest.php:235
+
+FAILURES!
+Tests: 278, Assertions: 5273, Failures: 1.
+exit 1

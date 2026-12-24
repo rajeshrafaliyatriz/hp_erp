@@ -128,7 +128,7 @@ final class ReportMobileSender
 
                 if ($one === 'sms' && $account === null) {
                     $merged['failed']++;
-                    $merged['results'][] = $base + ['status' => 'failed', 'error' => 'No SMS gateway is configured for this organisation. Set one up under Platform Services → Integration (SMS gateway).'];
+                    $merged['results'][] = $base + ['status' => 'failed', 'error' => 'No SMS gateway is configured for this organisation. Set one up under Platform Services → Communication → Accounts (SMS gateway).'];
                     continue;
                 }
 

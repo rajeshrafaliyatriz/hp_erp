@@ -127,6 +127,20 @@ class NotificationDispatcher
          */
         'lms.assessment_missing',
         'lms.assessment_ready',
+
+        /*
+         * Talent Management (closure run, 24 Dec 2026). IN-APP ONLY: the three templates are channel `inapp` (the migration that seeds them says so), so the e-mail step has nothing to send.
+         * Recipients are read at delivery by RecipientResolver, inside the event's own organisation, and each must be a live, enabled person:
+         *
+         *   employee.hired                     a hire made by ACCEPTING AN OFFER: the new employee's reporting manager and the recruiter of the application are told
+         *                                      "<name> accepted the offer and joins on <date>" (hireTeam()).
+         *   performance.self_review_sent       the person a review is about sent their self-review to their manager (reviewManager()).
+         *   performance.self_review_passed_on  somebody else (HR, a department head, the manager) moved the same review on to the manager's stage. A separate event because the audit
+         *                                      sentence of the first one says that the ACTOR sent THEIR OWN self-review, which is not true when somebody else pressed the button.
+         */
+        'employee.hired',
+        'performance.self_review_sent',
+        'performance.self_review_passed_on',
     ];
 
     /**
