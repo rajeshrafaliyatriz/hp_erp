@@ -175,6 +175,8 @@ return [
     // Which model the agent builders (requirement router, LMS course agent) ask: gemini (default) or deepseek.
     'agent_builder_provider' => env('G2G_AGENT_AI', 'gemini'),
     'agent_builder_model' => env('G2G_AGENT_MODEL', 'gemini-3.1-flash-lite'),
+    // The model for the field assistant (the sparkle beside a form field). Lite, because a thinking model returned 0 tokens.
+    'field_edit_model' => env('G2G_FIELD_EDIT_MODEL', 'gemini-3.1-flash-lite'),
 
     'orchestration' => [
         'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
