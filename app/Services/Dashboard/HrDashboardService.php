@@ -385,6 +385,7 @@ class HrDashboardService
         try {
             foreach (DB::table('talent_interview_schedules')
                         ->where('sub_institute_id', $sid)->whereNull('deleted_at')
+                        ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'Cancelled'))
                         ->where('interview_date', '>=', $today)->orderBy('interview_date')->limit($limit)
                         ->get(['id', 'interview_date', 'round_no', 'status']) as $r) {
                 $out[] = [

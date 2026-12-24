@@ -227,7 +227,7 @@ class CandidateDropoffController extends Controller
                 // What a deleted requisition took with it is not counted: its interviews and applications carry their own deleted_at, and an offer keeps its row (talent_offers has no
                 // deleted_at), so an offer made to an application that was deleted is the one that is left out.
                 ->leftJoin('talent_interview_schedules as i', function ($join) {
-                    $join->on('i.job_id', '=', 'r.id')->whereNull('i.deleted_at');
+                    $join->on('i.job_id', '=', 'r.id')->whereNull('i.deleted_at')->where(fn ($q) => $q->whereNull('i.status')->orWhere('i.status', '!=', 'Cancelled'));
                 })
                 ->leftJoin('talent_offers as o', function ($join) {
                     $join->on('o.job_id', '=', 'r.id')

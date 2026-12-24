@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Mobility;
 
 use App\Http\Controllers\Controller;
 use App\Services\People\DesignationGrades;
+use App\Support\ColumnExists;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
@@ -288,6 +290,31 @@ class MobilityOverviewController extends Controller
 
         if ($ladder !== []) {
             $answer['grade_ladder'] = collect($ladder)->map(fn (array $step) => ['grade' => $step['grade'], 'designation' => $step['designation']])->values();
+        }
+
+        /*
+         * CRITICAL ROLES (talent finish run, D5, 24 Dec 2026): the list the "Add successor" form offers.
+         *
+         * HR marks roles critical (`MobilitySuccessionController::setCritical`). `critical_roles_flagged` says whether the organisation has marked at least one; `critical_jobroles` is the list that form
+         * offers, in the same `{value, label}` shape as `jobroles`: ONLY the marked roles once at least one is marked, and every role (the same list as `jobroles`) while none is, exactly as before.
+         * `jobroles` itself is NOT narrowed: Record Transfer, Record Promotion and the internal jobs pick from it, and a critical role is a succession idea, not a limit on moves.
+         *
+         * Which roles are critical is strategic information, read here only by the people who may read the succession slate itself (SubjectAuthority::HR_ELEVATED, the same tier as `GET /successions`);
+         * for everybody else, and on a host whose `s_user_jobrole` has no `is_critical` column yet, the answer has neither key and is exactly what it was.
+         */
+        if (SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::HR_ELEVATED) && ColumnExists::has('s_user_jobrole', 'is_critical')) {
+            $criticalIds = DB::table('s_user_jobrole')
+                ->where('sub_institute_id', $subInstituteId)
+                ->whereNull('deleted_at')
+                ->where('is_critical', 1)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $answer['critical_roles_flagged'] = $criticalIds !== [];
+            $answer['critical_jobroles'] = $criticalIds === []
+                ? $jobroles
+                : $jobroles->filter(fn ($role) => in_array((int) $role->value, $criticalIds, true))->values();
         }
 
         return $this->mobilityResponse($answer);

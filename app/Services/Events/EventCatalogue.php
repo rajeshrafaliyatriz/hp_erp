@@ -546,6 +546,25 @@ class EventCatalogue
          */
         'fact.proposed' => ['AuditLogProjector' => self::PROJECTOR],
         'fact.decided' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * Recruitment into Workflows (finish run, 24 Dec 2026, decision D11). Written by App\Services\Talent\RecruitmentEvents where hiring moves: a candidate's stage changes, an interview is
+         * scheduled or cancelled, an offer is sent, accepted or declined, a step of a requisition's approval is decided. PROJECTOR only, and NO NotificationDispatcher on purpose: nobody is
+         * told by a notice about these seven (NotificationDispatcher::NOTIFIES does not list them, and a test fails if it ever does); what listens is a WORKFLOW that somebody builds
+         * (Platform Services > Workflows; the triggers are declared in Domain/Automation/Registry/Providers/TalentProvider.php and read by the automation intake, which is a consumer of its own
+         * and not part of this catalogue). The payload holds ids and plain words, never a name, an address, a salary or a note.
+         *
+         * The same seven names are TYPED AUDIT LINES too (Domain/Audit/Catalogue/Recruitment.php, for the first four and the last; `offer_sent` and `offer_declined` read as generic lines):
+         * one row serves both, because two rows of one type would start a workflow twice. RecruitmentEvents writes that row, with the status before and after, in the caller's own transaction;
+         * for the schedule and the cancel of an interview, whose line the floor always writes, it hands its facts to the floor's own line instead.
+         */
+        'recruitment.application_stage_changed' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.interview_scheduled' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.interview_cancelled' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.offer_sent' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.offer_accepted' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.offer_declined' => ['AuditLogProjector' => self::PROJECTOR],
+        'recruitment.requisition_decided' => ['AuditLogProjector' => self::PROJECTOR],
     ];
 
     /**

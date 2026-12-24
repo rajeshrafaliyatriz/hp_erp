@@ -1,0 +1,56 @@
+=== 2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules.php on live, 2026-12-24 16:55 IST
+--- BEFORE: talent_interview_schedules
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  panel_id | bigint(20) unsigned | null=YES
+  job_id | bigint(20) unsigned | null=NO
+  applicant_id | bigint(20) unsigned | null=NO
+  round_no | tinyint(4) | null=YES
+  interview_date | datetime | null=YES
+  interviewer_id | longtext | null=YES
+  status | enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected') | null=YES
+  rating | decimal(3,2) | null=YES
+  feedback | text | null=YES
+  time | time | null=YES
+  location | varchar(50) | null=YES
+  duration | int(11) | null=YES
+  additional_notes | longtext | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES
+--- DRY RUN (--pretend) SKIPPED: this migration reads the host's column type, which --pretend cannot answer. The scratch-table rehearsal on the same host replaces it: rehearsal_2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules.txt
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules .............. 340.36ms DONE
+--- AFTER: talent_interview_schedules
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  panel_id | bigint(20) unsigned | null=YES
+  job_id | bigint(20) unsigned | null=NO
+  applicant_id | bigint(20) unsigned | null=NO
+  round_no | tinyint(4) | null=YES
+  interview_date | datetime | null=YES
+  interviewer_id | longtext | null=YES
+  status | enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected','Cancelled') | null=YES
+  rating | decimal(3,2) | null=YES
+  feedback | text | null=YES
+  time | time | null=YES
+  location | varchar(50) | null=YES
+  duration | int(11) | null=YES
+  additional_notes | longtext | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES
+  cancel_reason | varchar(500) | null=YES
+  cancelled_by | bigint(20) unsigned | null=YES
+  cancelled_at | datetime | null=YES

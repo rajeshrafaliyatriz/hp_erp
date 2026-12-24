@@ -1,0 +1,113 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_01_29_110100_add_withdrawal_columns_to_talent_offboarding_cases.php
+real table (read only): talent_offboarding_cases
+
+--- scratch table zz_probe_talent_offboarding_cases created (structure only)
+--- BEFORE
+CREATE TABLE `zz_probe_talent_offboarding_cases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exit_type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'resignation',
+  `exit_reason` text COLLATE utf8mb4_unicode_ci,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT '0',
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text COLLATE utf8mb4_unicode_ci,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- AFTER up()
+CREATE TABLE `zz_probe_talent_offboarding_cases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exit_type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'resignation',
+  `exit_reason` text COLLATE utf8mb4_unicode_ci,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT '0',
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text COLLATE utf8mb4_unicode_ci,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdraw_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+CREATE TABLE `zz_probe_talent_offboarding_cases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exit_type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'resignation',
+  `exit_reason` text COLLATE utf8mb4_unicode_ci,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT '0',
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text COLLATE utf8mb4_unicode_ci,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+scratch table dropped: YES
+REHEARSAL OK

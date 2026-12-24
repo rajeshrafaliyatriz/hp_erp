@@ -353,6 +353,9 @@ class OnboardingOverviewController extends Controller
             'employees'     => $employees,
             'offers'        => $offers,
             'document_types'=> $documentTypes,
+            // D8 (24 Dec 2026): the organisation's own policies from the Document Library, for the policy step of the journey. Empty when it has none: the screen then keeps its
+            // fixed list of six.
+            'policies'      => $this->organisationPolicies($tenant),
             'categories'    => array_map(
                 fn ($key, $label) => ['value' => $key, 'label' => $label],
                 array_keys(self::TASK_CATEGORIES),
@@ -390,5 +393,48 @@ class OnboardingOverviewController extends Controller
                 ['value' => 'terminated', 'label' => 'Terminated'],
             ],
         ]);
+    }
+
+    /** The most policies the onboarding screen is given: it is a list a new person reads and acknowledges, not the whole library. */
+    private const POLICY_LIMIT = 50;
+
+    /**
+     * D8 (24 Dec 2026): the organisation's policies, from the Document Library (`document_library`: `document_type` = 'policy', the type the upload form offers under "Policy").
+     *
+     * Only what the library itself would show everybody in the organisation: a document of THIS organisation, not deleted (the trash), shared with the whole organisation
+     * (`visibility` = 'organization': a policy that is private to its uploader, or to one department, is not a policy of the organisation), and past the processing pipeline
+     * (`processing_status` = 'done': the library returns no other row in search or browse). Each is `{id, title, version}` (`version` = the document's current version), by
+     * title. An organisation with no such document, or a database without the library, answers an empty list; the screen then keeps the six policies it always had.
+     *
+     * @return list<array{id:int, title:string, version:?int}>
+     */
+    private function organisationPolicies(int $tenant): array
+    {
+        try {
+            return DB::table('document_library')
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->whereRaw('LOWER(document_type) = ?', ['policy'])
+                ->where('visibility', 'organization')
+                ->where('processing_status', 'done')
+                ->orderBy('title')
+                ->orderBy('id')
+                ->limit(self::POLICY_LIMIT)
+                ->get(['id', 'title', 'current_version'])
+                ->map(fn ($row) => [
+                    'id'      => (int) $row->id,
+                    'title'   => (string) $row->title,
+                    'version' => $row->current_version !== null ? (int) $row->current_version : null,
+                ])
+                ->values()
+                ->all();
+        } catch (\Illuminate\Database\QueryException $e) {
+            // A host without the library table (or with an older shape of it) has no policies to offer; any other fault is a real one.
+            if (\App\Services\TaskManagement\TaskSla::isMissingSchema($e)) {
+                return [];
+            }
+
+            throw $e;
+        }
     }
 }

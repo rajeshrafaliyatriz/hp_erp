@@ -107,6 +107,10 @@ return [
     'recruitment.interview_updated' => $interview + ['label' => 'Interview changed', 'summary' => '{actor} changed an interview', 'fields' => $interviewFields],
     'recruitment.interview_deleted' => $interview + ['label' => 'Interview cancelled', 'changes' => false, 'summary' => '{actor} cancelled an interview'],
     'recruitment.interview_decided' => $interview + ['label' => 'Interview decision recorded', 'summary' => '{actor} recorded the decision of an interview', 'fields' => ['status' => $interviewFields['status']]],
+    // Finish run, 24 Dec 2026 (D2): HR cancels an interview that has not started, with a reason (`POST api/interview-schedules/{id}/cancel`). The reason is free text about a person (a candidate's
+    // availability, a hiring judgement), so it is NOT a field here and the floor reads nothing of the request: the line says THAT a reason was given, never what it was; the change it
+    // records is the status (Scheduled to Cancelled). Its label differs from `interview_deleted`'s ("Interview cancelled"), which is the legacy DELETE route that deletes nothing.
+    'recruitment.interview_cancelled' => $interview + ['label' => 'Interview cancelled with a reason', 'summary' => '{actor} cancelled an interview, giving a reason', 'fields' => ['status' => $interviewFields['status']]],
 
     // ---- offers ----------------------------------------------------------------------------------------------------------------------------------------------------------
     'recruitment.offer_created' => $offer + ['label' => 'Offer created', 'summary' => '{actor} created the offer for {subject}', 'fields' => $offerFields],
