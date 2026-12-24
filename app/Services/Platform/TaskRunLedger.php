@@ -50,6 +50,17 @@ class TaskRunLedger
      */
     public static function track(Event $event, string $taskKey): Event
     {
+        // Windows only: Illuminate\Console\Scheduling\CommandBuilder wraps a background event as
+        // `start /b cmd /v:on /c "(... & schedule:finish ...)"`, and on this host the started process
+        // inherits the scheduler's own output pipe handle, so schedule:run's wait on that pipe never
+        // returns. Confirmed live on 2026-12-23: g2g:graph-drain sat as "Running ... in background" for
+        // 10+ minutes and blocked every later tick (schedule:run runs due entries in sequence within one
+        // process). Every entry passed through here already tolerates running inline — it has its own
+        // withoutOverlapping() — so background mode is simply turned off on Windows; Linux keeps it.
+        if ($event->runInBackground && windows_os()) {
+            $event->runInBackground = false;
+        }
+
         $event->skip(static fn (): bool => SchedulerGuards::isHeld($taskKey));
 
         if (SchedulerGuards::isHeld($taskKey)) {

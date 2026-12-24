@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\AI\V1\EntityResolveController;
 use App\Http\Controllers\AI\V1\EvidenceRetrieveController;
+use App\Http\Controllers\AI\V1\FindingsRetrieveController;
+use App\Http\Controllers\AI\V1\GraphPatternsController;
+use App\Http\Controllers\AI\V1\GraphReasonController;
+use App\Http\Controllers\AI\V1\GraphRiskIndicatorsController;
+use App\Http\Controllers\AI\V1\GraphRootCauseController;
 use App\Http\Controllers\AI\V1\GraphSearchController;
 use App\Http\Controllers\AI\V1\GraphTraverseController;
 use App\Http\Controllers\AI\V1\RecommendController;
@@ -66,7 +71,24 @@ Route::prefix(config('ai.route_prefix', 'api/ai') . '/v1')
             Route::get('/graph/traverse', GraphTraverseController::class);
             Route::get('/evidence', EvidenceRetrieveController::class);
             Route::get('/recommendations', RecommendController::class);
+            // findings.retrieve — the Finding contract (VALIDATED_FACT/HYPOTHESIS/
+            // PREDICTION classification), deliberately separate from graph.reason
+            // below, which returns unclassified, ungoverned InsightService findings.
+            Route::get('/findings/retrieve', FindingsRetrieveController::class);
+            // B2 presets — same gate, same composer, different source filter.
+            Route::get('/graph/patterns', GraphPatternsController::class);
+            Route::get('/graph/root-cause', GraphRootCauseController::class);
+            Route::get('/graph/risk-indicators', GraphRiskIndicatorsController::class);
         });
 
         Route::post('/entities/resolve', EntityResolveController::class);
+
+        // graph.reason — no extra gate beyond the base AiAuth stack above, same as
+        // entity.resolve: it wraps App\Domain\Intelligence\InsightService, which is
+        // not a knowledge-graph capability at all (it is HR/Commercial/Platform/Cross
+        // rule-based insight, authorised per detector by InsightService::run() itself).
+        // Gating it behind `platformright:/ai/knowledge-graph,view` would be a category
+        // mismatch — a caller with no reason to hold that right can still legitimately
+        // ask for their own HR insights.
+        Route::get('/graph/reason', GraphReasonController::class);
     });
