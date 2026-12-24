@@ -87,6 +87,12 @@ final class OutreachFacets
     /** @var array<int, true> */
     private array $companyLoaded = [];
 
+    /** @var array<int, object> company id => the product / sub-product / ICP an import filed it under (g2g_company_scope) */
+    private array $companyScope = [];
+
+    /** @var array<int, true> */
+    private array $scopeLoaded = [];
+
     /** @var array<string, list<string>> */
     private array $columns = [];
 
@@ -277,6 +283,7 @@ final class OutreachFacets
             $rows[(int) self::get($c, 'id')] = $c;
         }
         $this->loadSignals(array_keys($rows), []);
+        $this->loadScope(array_keys($rows));
 
         $out = [];
         foreach ($rows as $id => $c) {
@@ -307,6 +314,7 @@ final class OutreachFacets
         }
         $places = $this->companyPlaces(array_keys($companyIds));
         $this->loadSignals(array_keys($companyIds), array_keys($signalIds));
+        $this->loadScope(array_keys($companyIds));
 
         $out = [];
         foreach ($rows as $id => $p) {
@@ -491,9 +499,95 @@ final class OutreachFacets
         foreach ($this->signalIdsByCompany[$companyId] ?? [] as $signalId) {
             self::merge($sets, $this->signalSets[$signalId]);
         }
+        if (isset($this->companyScope[$companyId])) {
+            self::merge($sets, $this->scopeSets($this->companyScope[$companyId]));
+        }
         self::merge($sets, [self::REGION => self::regionSet(array_merge(self::textTokens($state), self::textTokens($location)))]);
 
         return $sets;
+    }
+
+    /** @param list<int> $companyIds */
+    private function loadScope(array $companyIds): void
+    {
+        $table = 'g2g_company_scope';
+        if (! $this->has($table) || array_diff(['company_id', 'sub_institute_id', 'product_master_id', 'sub_product_value', 'customer_model'], $this->cols($table)) !== []) {
+            return;
+        }
+        $need = array_values(array_diff($companyIds, array_keys($this->scopeLoaded)));
+        foreach (array_chunk($need, self::CHUNK) as $chunk) {
+            foreach (DB::table($table)->where('sub_institute_id', $this->tenant)->whereIn('company_id', $chunk)->get(['company_id', 'product_master_id', 'sub_product_value', 'customer_model']) as $row) {
+                $this->companyScope[(int) $row->company_id] = $row;
+            }
+            foreach ($chunk as $companyId) {
+                $this->scopeLoaded[$companyId] = true;
+            }
+        }
+    }
+
+    /** The sets of a company's filed-under scope, in the very shape a signal gives. @return array<string, array<int|string, mixed>> */
+    private function scopeSets(object $s): array
+    {
+        $this->loadCatalog();
+        $sets = self::emptySets();
+        $master = $this->masters[(int) ($s->product_master_id ?? 0)] ?? null;
+        $productId = $master !== null ? $this->productOf($master) : null;
+        if ($productId !== null) {
+            $sets[self::PRODUCT][$productId] = ['label' => $this->masters[$productId]['name']];
+        }
+        $sub = trim((string) ($s->sub_product_value ?? ''));
+        if ($sub !== '') {
+            if (ctype_digit($sub) && isset($this->masters[(int) $sub]) && $this->masters[(int) $sub]['kind'] === 'sub_product') {
+                $sets[self::SUB_PRODUCT][(int) $sub] = $this->subEntry($this->masters[(int) $sub]);
+            } elseif (str_starts_with($sub, 'offer:')) {
+                [$value, $entry] = $this->subOfCode(substr($sub, 6), $productId);
+                $sets[self::SUB_PRODUCT][$value] = $entry;
+            }
+        }
+        $model = mb_strtolower(trim((string) ($s->customer_model ?? '')));
+        if (isset(self::ICP_LABELS[$model])) {
+            $sets[self::ICP][$model] = ['label' => self::ICP_LABELS[$model]];
+        }
+
+        return $sets;
+    }
+
+    /**
+     * What an import may file its companies under, from the three filter values the Outreach screen holds (`product` = a product master id, `sub_product` = a sub-product master id
+     * or `offer:<code>`, `icp` = a customer model). Only values this organisation's catalogue knows are kept; anything else is reported, never stored.
+     *
+     * @param  array<string, mixed>  $in
+     * @return array{scope: array{product_master_id: ?int, sub_product_value: ?string, customer_model: ?string}, problems: list<string>}
+     */
+    public function normaliseScope(array $in): array
+    {
+        $this->loadCatalog();
+        $out = ['product_master_id' => null, 'sub_product_value' => null, 'customer_model' => null];
+        $problems = [];
+
+        $product = trim((string) ($in['product'] ?? ''));
+        if ($product !== '' && $product !== 'none') {
+            $master = ctype_digit($product) ? ($this->masters[(int) $product] ?? null) : null;
+            $id = $master !== null ? $this->productOf($master) : null;
+            $id !== null ? $out['product_master_id'] = $id : $problems[] = 'The product you chose is not one of your products.';
+        }
+        $sub = trim((string) ($in['sub_product'] ?? ''));
+        if ($sub !== '' && $sub !== 'none') {
+            if (ctype_digit($sub) && isset($this->masters[(int) $sub]) && $this->masters[(int) $sub]['kind'] === 'sub_product') {
+                $out['sub_product_value'] = $sub;
+                $out['product_master_id'] ??= $this->productOf($this->masters[(int) $sub]);
+            } elseif (str_starts_with($sub, 'offer:') && trim(substr($sub, 6)) !== '' && mb_strlen($sub) <= 100) {
+                $out['sub_product_value'] = $sub;
+            } else {
+                $problems[] = 'The sub-product you chose is not one of your sub-products.';
+            }
+        }
+        $icp = mb_strtolower(trim((string) ($in['icp'] ?? '')));
+        if ($icp !== '' && $icp !== 'none') {
+            isset(self::ICP_LABELS[$icp]) ? $out['customer_model'] = $icp : $problems[] = 'The ICP you chose is not one of the customer types.';
+        }
+
+        return ['scope' => $out, 'problems' => $problems];
     }
 
     /**
