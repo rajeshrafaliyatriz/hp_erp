@@ -5,6 +5,7 @@ namespace App\Http\Controllers\AI;
 use App\Domain\AI\ModuleAutomation\G2gAutomationService;
 use App\Domain\AI\ModuleAutomation\G2gAutomationStore;
 use App\Domain\AI\ModuleAutomation\G2gChangeService;
+use App\Domain\AI\ModuleAutomation\G2gEngine;
 use App\Domain\AI\ModuleAutomation\G2gRequirementRouter;
 use App\Domain\AI\ModuleAutomation\G2gModuleCatalogue;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class ModuleAutomationController extends AiController
         private readonly G2gAutomationStore $store,
         private readonly G2gChangeService $changes,
         private readonly G2gRequirementRouter $router,
+        private readonly G2gEngine $engine,
     ) {
     }
 
@@ -54,6 +56,27 @@ class ModuleAutomationController extends AiController
         ]);
 
         return $this->guarded($request, fn ($scope) => ['Done.', $this->router->route($v['module'], (string) ($v['requirement'] ?? ''), $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
+    }
+
+    /**
+     * The one front door: say what you need, for any module (or none: the engine finds the module). Returns a run report: steps,
+     * agents used (existing / new), the model asked, and either the answer, a question, a permission request, or the exact reason.
+     */
+    public function engineRun(Request $request)
+    {
+        $v = $request->validate([
+            'requirement' => ['required', 'string', 'min:3', 'max:2000'], 'module' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_\-]*$/i'],
+            'answers' => ['nullable', 'array', 'max:6'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:400'],
+            'build_anyway' => ['nullable', 'boolean'],
+        ]);
+
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->run($v['requirement'], $v['module'] ?? null, $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
+    }
+
+    /** The person's permission: approve the tried automation, switch it on, run it. */
+    public function engineApprove(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->approveAndRun($id, $scope)]);
     }
 
     /** Turns a requirement into a proposed, validated, READ-ONLY automation. Writes only the proposal file. */

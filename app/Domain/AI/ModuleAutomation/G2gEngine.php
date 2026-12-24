@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Domain\AI\ModuleAutomation;
+
+use App\Domain\AI\Orchestration\CentralAgentRegistry;
+use App\Services\Ai\AiRequestScope;
+use InvalidArgumentException;
+use Throwable;
+
+/**
+ * One front door for the shared engine: a person states what they need, in any words, for any module; the engine finds out
+ * whether an agent already does it (and uses it), asks for what is missing, or builds a new read-only agent from the module's
+ * REAL tables, tries it on the organisation's real data, and asks permission before it is switched on.
+ *
+ * Every answer is a run report that says what happened in plain words: the steps, which agents were used (existing or new),
+ * which model was asked and how many times, and, when it could not be done, exactly why and what is needed.
+ *
+ * It writes nothing in a module by itself. The only things it can store are an automation proposal (a file) and, after the
+ * person's explicit approval, switching that automation on.
+ */
+final class G2gEngine
+{
+    /** Screens that need more than a sentence (a form), so the engine takes the person there with the requirement filled in. */
+    private const SCREENS = [
+        'g2g:course_builder' => ['/ai/course-agent', 'Open the course agent'],
+        'g2g:content_generation' => ['/ai/content-engine', 'Open the content engine'],
+        'g2g:assessment_generation' => ['/ai/assessment-engine', 'Open the assessment engine'],
+    ];
+
+    /**
+     * @param (callable(array<int,array{role:string,content:string}>, int, int):array<string,mixed>)|null $llm  module detection (a test replaces it)
+     */
+    public function __construct(
+        private readonly G2gModuleCatalogue $catalogue,
+        private readonly G2gRequirementRouter $router,
+        private readonly G2gAutomationService $service,
+        private readonly G2gAutomationStore $store,
+        private readonly CentralAgentRegistry $registry,
+        private readonly mixed $llm = null,
+    ) {
+    }
+
+    /**
+     * @param  array<int,array{question:string,answer:string}>  $answers  answers to earlier questions of THIS request
+     * @return array<string,mixed>  the run report
+     */
+    public function run(string $requirement, ?string $module, array $answers, AiRequestScope $scope, bool $forceBuild = false): array
+    {
+        @set_time_limit(240);   // studying a module and the AI calls can take over a minute; the dev server's 60s default would cut it off
+        $started = microtime(true);
+        G2gAgentAi::resetTrace();
+        $inst = $scope->selectedInstituteId;
+        $steps = [];
+        $requirement = trim($requirement);
+        $module = strtolower(trim((string) $module));
+
+        try {
+            if ($requirement === '' && $module === '') {
+                throw new InvalidArgumentException('Tell me what you need (at least 10 characters).');
+            }
+
+            // 1. Which module is this about?
+            if ($module === '') {
+                $found = $this->detectModule($requirement, $answers, $inst, $scope->userId);
+                if (isset($found['ask'])) {
+                    $steps[] = $this->step('Find the module', 'I could not tell which module this is about.', false);
+
+                    return $this->report($started, 'need_info', 'Which module is this about?', '', $steps, [], [
+                        'questions' => [['question' => 'Which module is this about?', 'why' => 'So I only look at that module\'s data and agents.', 'options' => $found['ask']]],
+                    ]);
+                }
+                $module = $found['module'];
+                if (isset($found['existing'])) {
+                    $steps[] = $this->step('Find the module', 'This is about the "' . $this->label($module) . '" module.', true);
+                    $steps[] = $this->step('Check the existing agents', 'An agent for this already exists in the shared engine, so no new one is built.', true);
+                    $key = 'generated:' . $module;
+                    $found = $this->registry->find($key, $inst);
+
+                    return $this->useExisting($started, $module, $requirement, ['agent_key' => $key, 'name' => $found?->name ?? $key, 'purpose' => $found?->purpose ?? ''], 'This agent already does what you need.', $steps, $scope);
+                }
+                $answers = array_values(array_filter($answers, static fn ($x) => ($x['question'] ?? '') !== 'Which module is this about?'));
+                $steps[] = $this->step('Find the module', 'This is about the "' . $this->label($module) . '" module.', true);
+            } else {
+                $steps[] = $this->step('Module', 'Working inside the "' . $this->label($module) . '" module only.', true);
+            }
+
+            // 2. Is there an agent already, must something be asked, or must something be built?
+            $routed = $this->router->route($module, $requirement, $answers, $scope, $forceBuild);
+            $decision = (string) ($routed['decision'] ?? '');
+
+            if ($decision === 'use_existing') {
+                $agent = (array) $routed['agent'];
+                $steps[] = $this->step('Check the existing agents', 'Found "' . $agent['name'] . '" which already does this; no new agent is needed.', true);
+
+                return $this->useExisting($started, $module, $requirement, $agent, (string) ($routed['message'] ?? ''), $steps, $scope);
+            }
+
+            if ($decision === 'need_info') {
+                $steps[] = $this->step('Check what is needed', 'I need a few details before I can do this correctly.', false);
+
+                return $this->report($started, 'need_info', (string) $routed['message'], $module, $steps, [], ['questions' => $routed['questions']]);
+            }
+
+            if ($decision === 'suggest') {
+                return $this->report($started, 'suggest', (string) $routed['message'], $module, $steps, [], ['suggestions' => $routed['suggestions']]);
+            }
+
+            if ($decision === 'proposal') {
+                $steps[] = $this->step('Check the existing agents', 'No existing agent covers this, so a new one is designed from the module\'s real tables (' . implode(', ', (array) ($routed['tables'] ?? [])) . ').', true);
+
+                return $this->tryProposal($started, $module, $requirement, (string) $routed['proposal_id'], (string) ($routed['message'] ?? ''), $steps, $scope);
+            }
+
+            $steps[] = $this->step('Decide', 'This cannot be done from what the module holds.', false);
+
+            return $this->report($started, 'cannot', (string) ($routed['message'] ?? 'This cannot be done.'), $module, $steps, [], ['next' => 'Describe the requirement with the words used on the module\'s own screens, or pick a different module.']);
+        } catch (Throwable $e) {
+            $steps[] = $this->step('Stopped', $this->plainReason($e), false);
+
+            return $this->report($started, 'failed', $this->plainReason($e), $module, $steps, [], ['next' => $this->nextFor($e)]);
+        }
+    }
+
+    /**
+     * The person said yes: approve the proposal, switch it on, and run it on the real data. Needs the preview to have worked
+     * (the store refuses otherwise).
+     *
+     * @return array<string,mixed>
+     */
+    public function approveAndRun(string $id, AiRequestScope $scope): array
+    {
+        @set_time_limit(240);   // studying a module and the AI calls can take over a minute; the dev server's 60s default would cut it off
+        $started = microtime(true);
+        G2gAgentAi::resetTrace();
+        $inst = $scope->selectedInstituteId;
+        $steps = [];
+
+        try {
+            $a = $this->store->find($inst, $id) ?? throw new InvalidArgumentException('No such automation in this organisation.');
+            $module = (string) $a['module'];
+            $this->store->approve($inst, $id, $scope->userId);
+            $steps[] = $this->step('Permission', 'You approved it, so it can be switched on.', true);
+            $this->store->activate($inst, $id, $scope->userId);
+            $steps[] = $this->step('Add to the shared engine', 'Saved as agent "generated:' . $module . '"; it now appears in the agent list for this organisation.', true);
+            $result = $this->service->run($module, $scope);
+            $steps[] = $this->step('Run on real data', (string) ($result['summary'] ?? ''), (bool) ($result['ok'] ?? false));
+
+            $answer = $this->answerFrom((string) ($a['blueprint']['instruction'] ?? ''), $result, $inst, $scope->userId);
+
+            return $this->report($started, 'answered', (string) ($result['summary'] ?? 'Done.'), $module, $steps, $this->agentsOf($a, 'new'), ['result' => $result, 'automation_id' => $id, 'answer' => $answer]);
+        } catch (Throwable $e) {
+            $steps[] = $this->step('Stopped', $this->plainReason($e), false);
+
+            return $this->report($started, 'failed', $this->plainReason($e), '', $steps, [], ['next' => $this->nextFor($e)]);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** @param array<string,mixed> $agent @param array<int,array<string,mixed>> $steps @return array<string,mixed> */
+    private function useExisting(float $started, string $module, string $requirement, array $agent, string $why, array $steps, AiRequestScope $scope): array
+    {
+        $key = (string) $agent['agent_key'];
+        $agents = [['key' => $key, 'name' => (string) $agent['name'], 'origin' => 'existing', 'job' => (string) ($agent['purpose'] ?? '')]];
+
+        if (str_starts_with($key, 'generated:')) {
+            $result = $this->service->run(substr($key, 10), $scope);
+            $steps[] = $this->step('Run the existing agent', (string) ($result['summary'] ?? ''), (bool) ($result['ok'] ?? false));
+
+            $answer = $this->answerFrom($requirement, $result, $scope->selectedInstituteId, $scope->userId);
+            if ($answer !== null) {
+                $steps[] = $this->step('Answer', 'Worked out from the figures the agent read.', true);
+            }
+
+            return $this->report($started, 'answered', (string) ($result['summary'] ?? $why), $module, $steps, $agents, ['result' => $result, 'answer' => $answer]);
+        }
+
+        [$href, $label] = self::SCREENS[$key] ?? ['/ai/agent-engine', 'Open the agent list'];
+        $steps[] = $this->step('Hand over', 'This agent needs a few choices (for example the department), so it opens with your requirement already filled in.', true);
+
+        return $this->report($started, 'open_screen', $why !== '' ? $why : 'This agent already does what you need.', $module, $steps, $agents, [
+            'action' => ['label' => $label, 'href' => $href . (isset(self::SCREENS[$key]) ? '?requirement=' . rawurlencode($requirement) : '')],
+        ]);
+    }
+
+    /** @param array<int,array<string,mixed>> $steps @return array<string,mixed> */
+    private function tryProposal(float $started, string $module, string $requirement, string $id, string $why, array $steps, AiRequestScope $scope): array
+    {
+        $inst = $scope->selectedInstituteId;
+        $a = $this->store->find($inst, $id) ?? throw new InvalidArgumentException('The proposal could not be read back.');
+        $agents = $this->agentsOf($a, 'new');
+        $steps[] = $this->step('Design a new agent', count($agents) . ' small agent(s) designed (read-only); nothing is switched on yet.', true);
+
+        $report = $this->service->preview($id, $scope);
+        $steps[] = $this->step('Try it on your real data', (string) ($report['summary'] ?? ''), (bool) ($report['ok'] ?? false));
+
+        if (! ($report['ok'] ?? false)) {
+            return $this->report($started, 'cannot', 'The new agent could not read any data for this organisation: ' . (string) ($report['summary'] ?? ''), $module, $steps, $agents, ['next' => 'Pick another module, or check that this organisation has data there.', 'result' => $report]);
+        }
+
+        $answer = $this->answerFrom($requirement, $report, $inst, $scope->userId);
+        if ($answer !== null) {
+            $steps[] = $this->step('Answer', 'Worked out from the figures the new agent read.', true);
+        }
+
+        return $this->report($started, 'needs_approval', $why !== '' ? $why : 'Here is what I would build. It works on your real data.', $module, $steps, $agents, [
+            'automation_id' => $id, 'result' => $report, 'answer' => $answer,
+            'permission' => 'Switch this agent on? It only reads; it will be saved in the shared engine so you and others can use it again.',
+        ]);
+    }
+
+    /** @param array<int,array{question:string,answer:string}> $answers @return array{module?:string,existing?:string,ask?:array<int,array{id:string,label:string}>} */
+    private function detectModule(string $requirement, array $answers, int $inst, int $userId): array
+    {
+        // Finding the modules means reading the application's routes (several seconds); the answer only changes when the application does, so it is kept for an hour.
+        $modules = \Illuminate\Support\Facades\Cache::remember('g2g_engine_modules_v1', 3600, function () use ($inst) {
+            $out = [];
+            foreach ($this->catalogue->modules($inst) as $m) {
+                $out[$m['module']] = $m['label'];
+            }
+
+            return $out;
+        });
+        $text = $requirement;
+        foreach ($answers as $a) {
+            if (isset($modules[strtolower(trim((string) ($a['answer'] ?? '')))])) {
+                return ['module' => strtolower(trim((string) $a['answer']))];
+            }
+            $text .= ' ' . (string) ($a['answer'] ?? '');
+        }
+        $list = [];
+        foreach ($modules as $k => $label) {
+            $list[] = "{$k}: {$label}";
+        }
+        // Agents this organisation already switched on (generated earlier): if one already does the request it is used, not rebuilt.
+        $active = [];
+        foreach ($this->store->all($inst) as $a) {
+            if (($a['status'] ?? '') === 'active') {
+                $active[(string) $a['module']] = mb_substr((string) ($a['blueprint']['instruction'] ?? ''), 0, 200);
+            }
+        }
+        $have = [];
+        foreach ($active as $m => $instruction) {
+            $have[] = "{$m}: {$instruction}";
+        }
+        $messages = [
+            ['role' => 'system', 'content' => 'You choose which module of a business application a request belongs to. Return only JSON: {"module":"<key>","existing":"<module key of an existing agent>"} using ONLY keys from the lists. "module" may be "" when it is not clear. Set "existing" ONLY when one of the already-built agents clearly does exactly what is asked (same data, same kind of report), otherwise "". The request may be in any language.'],
+            ['role' => 'user', 'content' => "Modules:\n" . implode("\n", $list) . "\n\nAlready-built agents (module: what it does):\n" . ($have === [] ? '(none)' : implode("\n", $have)) . "\n\nRequest: " . mb_substr($text, 0, 1500)],
+        ];
+        $ai = $this->llm !== null
+            ? (array) ($this->llm)($messages, $inst, $userId)
+            : app(G2gAgentAi::class)->json($messages, $inst, $userId, ['module' => 'agent_builder', 'related_type' => 'engine_module', 'deepseek_tables' => []]);
+        $key = strtolower(trim((string) ($ai['module'] ?? '')));
+        $existing = strtolower(trim((string) ($ai['existing'] ?? '')));
+        if (isset($active[$existing])) {
+            return ['module' => $existing, 'existing' => $existing];
+        }
+        if (isset($modules[$key])) {
+            return ['module' => $key];
+        }
+
+        $options = [];
+        foreach ($modules as $k => $label) {
+            $options[] = ['id' => $k, 'label' => $label];
+        }
+
+        return ['ask' => $options];
+    }
+
+    /**
+     * The answer to what the person asked, in their own words, worked out from the figures the agent really read (counts and
+     * breakdowns only, never a record's content). Null when the model is unavailable: the report still shows the data.
+     *
+     * @param array<string,mixed> $report
+     */
+    private function answerFrom(string $requirement, array $report, int $inst, int $userId): ?string
+    {
+        if (! ($report['ok'] ?? false) || trim($requirement) === '') {
+            return null;
+        }
+        $figures = [];
+        foreach ((array) ($report['tables'] ?? []) as $t) {
+            $figures[] = ['table' => $t['name'], 'total_records' => $t['total'], 'breakdown_by' => $t['breakdown']['by'] ?? null, 'breakdown' => $t['breakdown']['values'] ?? [], 'missing_values' => array_slice((array) ($t['missing'] ?? []), 0, 6)];
+        }
+        $messages = [
+            ['role' => 'system', 'content' => 'You answer a business question using ONLY the figures given, which were read from the organisation\'s own database. Return only JSON: {"answer":""}. '
+                . 'Answer the question directly in 1 to 3 short sentences, with the exact numbers. A breakdown value "(empty)" means the record has no value in that column. '
+                . 'If the figures cannot answer the question fully, say exactly what they do show and what is missing. Never invent a number or name. Reply in the language of the question.'],
+            ['role' => 'user', 'content' => 'Question: ' . mb_substr($requirement, 0, 800) . "\nFigures: " . json_encode($figures, JSON_UNESCAPED_UNICODE)],
+        ];
+        try {
+            $ai = $this->llm !== null
+                ? (array) ($this->llm)($messages, $inst, $userId)
+                : app(G2gAgentAi::class)->json($messages, $inst, $userId, ['module' => 'agent_builder', 'related_type' => 'engine_answer', 'deepseek_tables' => []]);
+        } catch (Throwable) {
+            return null;
+        }
+        $a = trim(strip_tags((string) ($ai['answer'] ?? '')));
+
+        return $a === '' ? null : mb_substr($a, 0, 600);
+    }
+
+    /** @param array<string,mixed> $automation @return array<int,array<string,mixed>> */
+    private function agentsOf(array $automation, string $origin): array
+    {
+        return array_map(static fn ($x) => ['key' => 'generated:' . ($automation['module'] ?? ''), 'name' => (string) ($x['name'] ?? ''), 'origin' => $origin, 'job' => (string) ($x['responsibility'] ?? '')], (array) ($automation['blueprint']['agents'] ?? []));
+    }
+
+    private function label(string $module): string
+    {
+        return ucwords(str_replace(['_', '-'], ' ', $module));
+    }
+
+    /** @return array{label:string,detail:string,ok:bool} */
+    private function step(string $label, string $detail, bool $ok): array
+    {
+        return ['label' => $label, 'detail' => $detail, 'ok' => $ok];
+    }
+
+    private function plainReason(Throwable $e): string
+    {
+        $m = $e->getMessage();
+        if (preg_match('/timed out|cURL error 28/i', $m)) {
+            return 'The AI model did not answer in time. Nothing was changed.';
+        }
+        if (preg_match('/quota|429|exceeded/i', $m)) {
+            return 'The AI model\'s daily limit is used up, so I cannot think about this right now. Nothing was changed.';
+        }
+        if ($e instanceof \App\Domain\AI\Support\AiNotConfiguredException) {
+            return 'No AI model is set up for this organisation. Nothing was changed.';
+        }
+
+        return $e instanceof InvalidArgumentException || $e instanceof \RuntimeException ? $m : 'Something went wrong while doing this. Nothing was changed.';
+    }
+
+    private function nextFor(Throwable $e): string
+    {
+        $m = $e->getMessage();
+        if (preg_match('/timed out|cURL error 28/i', $m)) {
+            return 'Try again in a minute.';
+        }
+        if (preg_match('/quota|429|exceeded/i', $m)) {
+            return 'Try again later, or an administrator can switch the model in AI Stack.';
+        }
+
+        return 'Change the requirement and try again.';
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $steps
+     * @param array<int,array<string,mixed>> $agents
+     * @param array<string,mixed> $extra
+     * @return array<string,mixed>
+     */
+    private function report(float $started, string $status, string $message, string $module, array $steps, array $agents, array $extra = []): array
+    {
+        $calls = G2gAgentAi::$trace;
+        $models = array_values(array_unique(array_map(static fn ($c) => trim(($c['provider'] ?? '') . ' ' . ($c['model'] ?? '')), $calls)));
+
+        return array_merge([
+            'status' => $status, 'message' => $message, 'module' => $module, 'steps' => $steps, 'agents' => $agents,
+            'agent_summary' => [
+                'existing' => count(array_filter($agents, static fn ($a) => $a['origin'] === 'existing')),
+                'new' => count(array_filter($agents, static fn ($a) => $a['origin'] === 'new')),
+            ],
+            'model' => ['calls' => count($calls), 'used' => $models, 'waited_seconds' => round(array_sum(array_map(static fn ($c) => (int) ($c['ms'] ?? 0), $calls)) / 1000, 1)],
+            'seconds' => round(microtime(true) - $started, 1),
+        ], $extra);
+    }
+}

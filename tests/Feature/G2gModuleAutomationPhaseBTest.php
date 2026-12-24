@@ -491,4 +491,133 @@ class G2gModuleAutomationPhaseBTest extends TestCase
         $this->assertStringContainsString('demo_leave', $seen);
         $this->assertSame([], app(G2gAutomationStore::class)->all(1), 'suggesting stores nothing');
     }
+
+    private function engine(callable $routerLlm, callable $moduleLlm, ?array $existingAgents = null): \App\Domain\AI\ModuleAutomation\G2gEngine
+    {
+        return new \App\Domain\AI\ModuleAutomation\G2gEngine(
+            app(\App\Domain\AI\ModuleAutomation\G2gModuleCatalogue::class), $this->router($routerLlm, $existingAgents), app(G2gAutomationService::class),
+            app(G2gAutomationStore::class), app(CentralAgentRegistry::class), $moduleLlm
+        );
+    }
+
+    private function buildAnswer(): array
+    {
+        return ['decision' => 'build', 'summary' => 'Counts leave by status.', 'tables' => [['name' => 'demo_leave', 'focus_column' => 'status']]];
+    }
+
+    public function test_engine_finds_the_module_designs_an_agent_tries_it_on_real_data_and_asks_permission(): void
+    {
+        $e = $this->engine(fn () => $this->buildAnswer(), fn () => ['module' => 'leave']);
+
+        $r = $e->run('show leave requests by status', null, [], $this->scope());
+
+        $this->assertSame('needs_approval', $r['status'], json_encode($r));
+        $this->assertSame('leave', $r['module']);
+        $this->assertGreaterThan(0, $r['agent_summary']['new']);
+        $this->assertSame(0, $r['agent_summary']['existing']);
+        $this->assertTrue($r['result']['ok'], 'it was tried on the real (test) data first');
+        $this->assertNotEmpty($r['permission']);
+        $this->assertSame('proposed', app(G2gAutomationStore::class)->find(1, $r['automation_id'])['status'], 'nothing is switched on before the person says yes');
+        $this->assertContains('Try it on your real data', array_column($r['steps'], 'label'));
+    }
+
+    public function test_engine_switches_on_only_after_approval_and_the_new_agent_joins_the_shared_engine(): void
+    {
+        $e = $this->engine(fn () => $this->buildAnswer(), fn () => ['module' => 'leave']);
+        $r = $e->run('show leave requests by status', 'leave', [], $this->scope());
+
+        $done = $e->approveAndRun($r['automation_id'], $this->scope());
+
+        $this->assertSame('answered', $done['status'], json_encode($done));
+        $this->assertSame('active', app(G2gAutomationStore::class)->find(1, $r['automation_id'])['status']);
+        $keys = array_map(static fn ($d) => $d->key, app(CentralAgentRegistry::class)->all(1));
+        $this->assertContains('generated:leave', $keys);
+        $this->assertContains('Add to the shared engine', array_column($done['steps'], 'label'));
+    }
+
+    public function test_engine_asks_which_module_when_it_cannot_tell(): void
+    {
+        $e = $this->engine(fn () => $this->buildAnswer(), fn () => ['module' => 'not-a-real-module']);
+
+        $r = $e->run('do something useful please', null, [], $this->scope());
+
+        $this->assertSame('need_info', $r['status']);
+        $this->assertContains('leave', array_column($r['questions'][0]['options'], 'id'));
+    }
+
+    public function test_engine_uses_an_existing_agent_instead_of_building(): void
+    {
+        $e = $this->engine(
+            fn () => ['decision' => 'use_existing', 'agent_key' => 'g2g:course_builder', 'reason' => 'It builds courses.'],
+            fn () => ['module' => 'leave'],
+            [['agent_key' => 'g2g:course_builder', 'name' => 'x']]
+        );
+
+        $r = $e->run('create a course on safety', 'leave', [], $this->scope());
+
+        $this->assertSame('open_screen', $r['status'], json_encode($r));
+        $this->assertSame('existing', $r['agents'][0]['origin']);
+        $this->assertSame(1, $r['agent_summary']['existing']);
+        $this->assertStringContainsString('/ai/course-agent?requirement=', $r['action']['href']);
+    }
+
+    public function test_engine_gives_a_plain_reason_when_the_model_fails(): void
+    {
+        $e = $this->engine(function () {
+            throw new \RuntimeException('cURL error 28: Operation timed out');
+        }, fn () => ['module' => 'leave']);
+
+        $r = $e->run('show leave requests by status', 'leave', [], $this->scope());
+
+        $this->assertSame('failed', $r['status']);
+        $this->assertStringContainsString('did not answer in time', $r['message']);
+        $this->assertStringContainsString('Nothing was changed', $r['message']);
+        $this->assertNotSame('', $r['next']);
+    }
+
+    public function test_engine_reuses_an_agent_switched_on_earlier_instead_of_building_a_duplicate(): void
+    {
+        $e = $this->engine(fn () => $this->buildAnswer(), fn () => ['module' => 'leave']);
+        $first = $e->run('show leave requests by status', 'leave', [], $this->scope());
+        $e->approveAndRun($first['automation_id'], $this->scope());
+
+        $sawAlready = null;
+        $again = $this->engine(fn () => $this->fail('the router must not run: an agent already exists'), function ($m) use (&$sawAlready) {
+            if (str_contains((string) $m[0]['content'], 'ONLY the figures')) {
+                return ['answer' => 'ok'];
+            }
+            $sawAlready = (string) $m[1]['content'];
+
+            return ['module' => 'leave', 'existing' => 'leave'];
+        });
+        $r = $again->run('give me leave requests grouped by status', null, [], $this->scope());
+
+        $this->assertSame('answered', $r['status'], json_encode($r));
+        $this->assertSame(1, $r['agent_summary']['existing']);
+        $this->assertSame(0, $r['agent_summary']['new']);
+        $this->assertStringContainsString('leave:', $sawAlready, 'the already-built agent was offered to the model');
+        $this->assertCount(1, array_filter(app(G2gAutomationStore::class)->all(1), static fn ($a) => $a['status'] === 'active'), 'no duplicate was made');
+    }
+
+    public function test_engine_answers_the_question_from_the_figures_it_really_read(): void
+    {
+        $asked = null;
+        $e = $this->engine(fn () => $this->buildAnswer(), function ($m) use (&$asked) {
+            if (str_contains((string) $m[0]['content'], 'ONLY the figures')) {
+                $asked = (string) $m[1]['content'];
+
+                return ['answer' => 'There is 1 pending leave request.'];
+            }
+
+            return ['module' => 'leave'];
+        });
+
+        $r = $e->run('how many leave requests are pending', null, [], $this->scope());
+
+        $this->assertSame('There is 1 pending leave request.', $r['answer']);
+        $this->assertStringContainsString('demo_leave', (string) $asked, 'the model is given the real figures');
+        $someReason = (string) DB::table('demo_leave')->whereNotNull('reason')->value('reason');
+        $this->assertNotSame('', $someReason);
+        $this->assertStringNotContainsString($someReason, (string) $asked, 'never the content of a record');
+    }
 }
