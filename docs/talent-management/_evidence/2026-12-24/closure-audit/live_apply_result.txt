@@ -1,0 +1,37 @@
+=== BEFORE (read only, 2026-12-24 14:27 IST)
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+this migration recorded: no
+rows in migrations: 762, last batch: 580
+last five migrations recorded:
+  771 | 580 | 2027_01_21_090200_add_help_guide_menu_row
+  770 | 579 | 2027_01_21_090100_create_help_guide_events_table
+  769 | 578 | 2027_01_21_090000_create_help_guide_entries_table
+  768 | 577 | 2027_01_28_100000_add_resolution_hours_to_crm_sla_policies
+  766 | 575 | 2027_01_27_100300_add_structured_registered_address_to_org_details
+template rows for the three events now: 0; rows in the table: 37
+
+=== APPLY: php artisan migrate --path=...2027_01_27_100000_add_talent_hire_and_review_notification_templates.php --database=live --force
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_add_talent_hire_and_review_notification_templates .................................. 927.49ms DONE
+
+
+=== AFTER (read only)
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+this migration recorded: YES
+rows in migrations: 763, last batch: 581
+last five migrations recorded:
+  772 | 581 | 2027_01_27_100000_add_talent_hire_and_review_notification_templates
+  771 | 580 | 2027_01_21_090200_add_help_guide_menu_row
+  770 | 579 | 2027_01_21_090100_create_help_guide_events_table
+  769 | 578 | 2027_01_21_090000_create_help_guide_entries_table
+  768 | 577 | 2027_01_28_100000_add_resolution_hours_to_crm_sla_policies
+template rows for the three events now: 3; rows in the table: 40
+rows for the three events already there: 3
+  employee.hired | inapp | en | active=1
+  performance.self_review_passed_on | inapp | en | active=1
+  performance.self_review_sent | inapp | en | active=1
+rows in the table: 40

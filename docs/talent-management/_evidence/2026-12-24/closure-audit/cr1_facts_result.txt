@@ -1,0 +1,76 @@
+=== mysql
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB-log
+S1 live postings that have deleted applications (half-deleted by the old delete)             1
+S1   of them with at least one SENT offer                                                    0
+S2 live postings with a Hired label                                                          50
+S2   of them with NO accepted answer behind any Hired label (could never be deleted)         48
+S3 live panels                                                                               33
+S3   of them naming somebody who is deleted or not enabled (the new check refuses to schedule with them) 14
+S3 deleted people whose status is still 1 (the picker lists them), per organisation          {"7":102}
+S4 tbluser.status values                                                                     [28,552]
+S5 employees with more than one live onboarding journey                                      0
+S6 live applications / without a recruiter                                                   [284,284]
+S6 accepted hires / whose employee has no reporting manager                                  [6,6]
+S7 events of the last 7 days the first events:react would meet (by type)                     {"employee.hired":12}
+S7 the same events EVER recorded (by type)                                                   {"employee.hired":133}
+
+  [41;1m Illuminate\Database\QueryException [49;22m
+
+[39;1m  SQLSTATE[HY000]: General error: 1267 Illegal mix of collations (utf8mb4_general_ci,IMPLICIT) and (utf8mb4_unicode_ci,IMPLICIT) for operation '=' (Connection: mysql, Host: 202.47.117.220, Port: 3306, Database: hp_erp, SQL: SELECT COUNT(*) AS n FROM tbluser u JOIN talent_job_applications a ON a.email = u.email AND a.sub_institute_id = u.sub_institute_id WHERE u.deleted_at IS NOT NULL AND a.deleted_at IS NULL)[39;22m
+
+  at [32mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39m:[32m838[39m
+    834▕             $exceptionType = $this->isUniqueConstraintError($e)
+    835▕                 ? UniqueConstraintViolationException::class
+    836▕                 : QueryException::class;
+    837▕ 
+  ➜ 838▕             throw new $exceptionType(
+    839▕                 $this->getNameWithReadWriteType(),
+    840▕                 $query,
+    841▕                 $this->prepareBindings($bindings),
+    842▕                 $e,
+
+  [33m1   [39m[39;1mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m425[39;22m
+  [90m    PDOException::("SQLSTATE[HY000]: General error: 1267 Illegal mix of collations (utf8mb4_general_ci,IMPLICIT) and (utf8mb4_unicode_ci,IMPLICIT) for operation '='")[39m
+
+  [33m2   [39m[39;1mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m425[39;22m
+  [90m    PDOStatement::execute()[39m
+
+=== live
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+S1 live postings that have deleted applications (half-deleted by the old delete)             0
+S1   of them with at least one SENT offer                                                    0
+S2 live postings with a Hired label                                                          48
+S2   of them with NO accepted answer behind any Hired label (could never be deleted)         48
+S3 live panels                                                                               27
+S3   of them naming somebody who is deleted or not enabled (the new check refuses to schedule with them) 14
+S3 deleted people whose status is still 1 (the picker lists them), per organisation          {"7":102}
+S4 tbluser.status values                                                                     [16,575]
+S5 employees with more than one live onboarding journey                                      0
+S6 live applications / without a recruiter                                                   [283,283]
+S6 accepted hires / whose employee has no reporting manager                                  [0,0]
+S7 events of the last 7 days the first events:react would meet (by type)                     []
+S7 the same events EVER recorded (by type)                                                   {"employee.hired":100}
+
+  [41;1m Illuminate\Database\QueryException [49;22m
+
+[39;1m  SQLSTATE[HY000]: General error: 1267 Illegal mix of collations (utf8mb4_general_ci,IMPLICIT) and (utf8mb4_unicode_ci,IMPLICIT) for operation '=' (Connection: live, Host: 128.199.17.97, Port: 3306, Database: hp_erp, SQL: SELECT COUNT(*) AS n FROM tbluser u JOIN talent_job_applications a ON a.email = u.email AND a.sub_institute_id = u.sub_institute_id WHERE u.deleted_at IS NOT NULL AND a.deleted_at IS NULL)[39;22m
+
+  at [32mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39m:[32m838[39m
+    834▕             $exceptionType = $this->isUniqueConstraintError($e)
+    835▕                 ? UniqueConstraintViolationException::class
+    836▕                 : QueryException::class;
+    837▕ 
+  ➜ 838▕             throw new $exceptionType(
+    839▕                 $this->getNameWithReadWriteType(),
+    840▕                 $query,
+    841▕                 $this->prepareBindings($bindings),
+    842▕                 $e,
+
+  [33m1   [39m[39;1mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m420[39;22m
+  [90m    PDOException::("SQLSTATE[HY000]: General error: 1267 Illegal mix of collations (utf8mb4_general_ci,IMPLICIT) and (utf8mb4_unicode_ci,IMPLICIT) for operation '='")[39m
+
+  [33m2   [39m[39;1mvendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m420[39;22m
+  [90m    PDO::prepare("SELECT COUNT(*) AS n FROM tbluser u JOIN talent_job_applications a ON a.email = u.email AND a.sub_institute_id = u.sub_institute_id WHERE u.deleted_at IS NOT NULL AND a.deleted_at IS NULL")[39m
+
