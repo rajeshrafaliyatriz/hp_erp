@@ -1,0 +1,26 @@
+before 3151 routes, after 3167 routes
+
+ADDED (16)
+   GET          api/employee-record/options  []
+   GET          api/employee-record/{id}/certificates  []
+   GET          api/employee-record/{id}/emergency-contacts  []
+   POST         api/employee-record/{id}/emergency-contacts  []
+   DELETE       api/employee-record/{id}/emergency-contacts/{contactId}  []
+   PUT          api/employee-record/{id}/emergency-contacts/{contactId}  []
+   GET          api/employee-record/{id}/history  []
+   PUT          api/employee-record/{id}/level  []
+   GET          api/employee-record/{id}/reporting  []
+   POST         api/employee-record/{id}/responsibilities  []
+   PUT          api/employee-record/{id}/responsibilities/{rid}  []
+   DELETE       api/employee-record/{id}/responsibilities/{rid}  []
+   GET          api/employee-record/{id}/responsibility  []
+   POST         api/organization/sister-companies  []
+   POST         api/organization/sister-companies/{id}  []
+   DELETE       api/organization/sister-companies/{id}  []
+
+REMOVED (0)
+
+MIDDLEWARE CHANGED (0)
+
+EXPECTED NEW but not added (0)
+UNEXPECTED NEW (0)

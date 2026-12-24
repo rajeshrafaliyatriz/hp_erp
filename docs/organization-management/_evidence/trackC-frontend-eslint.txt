@@ -1,0 +1,3 @@
+# g2gv0 eslint on Track C's front-end files  (2026-12-24T04:13Z)  (final run)
+# npx eslint components/domain/organization/organization-information.tsx components/domain/organization/organization-information-edit-panel.tsx components/domain/organization/organization-profile-tabs.tsx components/domain/organization/organization-profile-model.ts components/domain/organization/registered-address-fields.tsx components/domain/organization/phone-number-field.tsx components/domain/organization/sister-company-dialog.tsx components/domain/organization/sister-company-card.tsx lib/organization/organization-profile-model.test.ts lib/organization/organization-information-screen.test.tsx lib/organization/organization-information-custom-fields.test.tsx
+eslint exit 0

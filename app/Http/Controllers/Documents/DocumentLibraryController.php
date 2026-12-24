@@ -63,7 +63,12 @@ class DocumentLibraryController extends Controller
         return $this->listFor((int) $identity['user_id'], (int) $identity['sub_institute_id']);
     }
 
-    /** GET /api/employees-management/{id}/documents — somebody else's. */
+    /**
+     * GET /api/employees-management/{id}/documents — somebody else's.
+     *
+     * `?kind=files` leaves out the certificates the Learning and Competency areas index here (they are listed with the person's certificates); `?kind=certificates` lists only those and
+     * the certificates somebody uploaded; `all`, the default, is everything, as before.
+     */
     public function forEmployee(Request $request, $id)
     {
         $identity = $this->resolveApiIdentity($request);
@@ -78,7 +83,13 @@ class DocumentLibraryController extends Controller
             return $this->notFound();
         }
 
-        return $this->listFor((int) $id, $tenantId);
+        $kind = $request->input('kind') ?? 'all';
+
+        if (!is_string($kind) || !in_array($kind, ['files', 'certificates', 'all'], true)) {
+            return response()->json(['status' => 0, 'message' => 'Choose files, certificates or all.', 'errors' => ['kind' => ['Choose files, certificates or all.']]], 422);
+        }
+
+        return $this->listFor((int) $id, $tenantId, $kind);
     }
 
     /** POST /api/account/documents — file one of my own. */
@@ -1085,7 +1096,6 @@ class DocumentLibraryController extends Controller
         $category = $data['category'] ?? 'personnel';
         $visibility = $data['visibility'] ?? 'private';
 
-        $titleProvided = !empty(trim((string) ($data['title'] ?? '')));
         $documentType = !empty(trim((string) ($data['document_type'] ?? ''))) ? trim($data['document_type']) : null;
 
         $folderId = $data['folder_id'] ?? null;
@@ -1114,6 +1124,16 @@ class DocumentLibraryController extends Controller
         // content is allowed but flagged in the response.
         $incomingHash = hash_file('sha256', $file->getRealPath());
         $incomingName = (string) $file->getClientOriginalName();
+
+        // A TYPED title is kept (trimmed, 3 to 191 characters) and marked as the person's own. A title that is only the file's own name (what the upload queue sends) is not a typed one:
+        // it stays a filename title, the classifier may still improve it, and a short file name ("cv.pdf") is never refused for it.
+        $fileTitle = mb_substr(pathinfo($incomingName, PATHINFO_FILENAME), 0, 191);
+        $typedTitle = trim((string) ($data['title'] ?? ''));
+        $titleProvided = $typedTitle !== '' && $typedTitle !== $fileTitle;
+
+        if ($titleProvided && mb_strlen($typedTitle) < 3) {
+            return response()->json(['status' => 0, 'message' => 'The title must be at least 3 characters.', 'errors' => ['title' => ['The title must be at least 3 characters.']]], 422);
+        }
 
         $sameContent = DB::table('document_library')
             ->where('sub_institute_id', $tenantId)
@@ -1167,9 +1187,7 @@ class DocumentLibraryController extends Controller
         // ProcessDocumentPipelineJob::classify() knows an AI-suggested
         // title is still free to fill this in (title_source !== 'user'),
         // while a deliberately-typed one never is.
-        // Title is always the uploaded file's name without its extension.
-        $titleProvided = false;
-        $title = mb_substr(pathinfo((string) $stored['original_file_name'], PATHINFO_FILENAME), 0, 191);
+        $title = $titleProvided ? $typedTitle : $fileTitle;
 
         $documentId = DB::table('document_library')->insertGetId([
             'sub_institute_id' => $tenantId,
@@ -1286,12 +1304,15 @@ class DocumentLibraryController extends Controller
         }
     }
 
-    private function listFor(int $userId, int $tenantId)
+    private function listFor(int $userId, int $tenantId, string $kind = 'all')
     {
         $rows = DB::table('document_library')
             ->where('owner_id', $userId)
             ->where('sub_institute_id', $tenantId)
             ->whereNull('deleted_at')
+            // A NULL document type is a file: `NOT IN` alone would drop it.
+            ->when($kind === 'files', fn ($q) => $q->where(fn ($w) => $w->whereNull('document_type')->orWhereNotIn('document_type', ['lms_certificate', 'competency_certificate'])))
+            ->when($kind === 'certificates', fn ($q) => $q->whereIn('document_type', ['lms_certificate', 'competency_certificate', 'certificate']))
             ->orderByDesc('created_at')
             ->get([
                 'id', 'title', 'document_type', 'category', 'original_file_name',

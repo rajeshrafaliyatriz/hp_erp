@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\OrgProfile\AddressPlaces;
+use App\Domain\OrgProfile\GeoAddressPlaces;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -10,6 +12,12 @@ use Illuminate\Support\ServiceProvider;
  */
 class OrgProfileServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // The registered-address parser asks the geo master which words are places; a test binds a plain array in its place.
+        $this->app->bind(AddressPlaces::class, GeoAddressPlaces::class);
+    }
+
     public function boot(): void
     {
         $routes = base_path('routes/org_profile.php');

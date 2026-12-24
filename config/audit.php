@@ -224,7 +224,7 @@ return [
             // `Controllers\user` is mostly rights, menus and profiles (Roles and Permissions, central log only); the people controllers (tbluser, skills, ratings, education) are HR.
             'Controllers\\user\\tblgroupwise' => 'rbac', 'Controllers\\user\\tblindividual' => 'rbac', 'Controllers\\user\\tblmenumaster' => 'rbac', 'Controllers\\user\\tbluserprofilemaster' => 'rbac',
             'Controllers\\user\\tbluserProfileWiseMenu' => 'rbac', 'Controllers\\user\\tblmobile' => 'rbac', 'Controllers\\user\\mobileapp_menu' => 'rbac',
-            'Api\\MyHr' => 'hrms', 'HRTemplates' => 'hrms', 'Controllers\\user' => 'hrms',
+            'Api\\MyHr' => 'hrms', 'Api\\EmployeeRecord' => 'hrms', 'HRTemplates' => 'hrms', 'Controllers\\user' => 'hrms',
             'Api\\Outreach' => 'signals', 'Api\\WhatsappWebhook' => 'crm',
             'Api\\Reports' => 'platform', 'Api\\Notifications' => 'platform', 'Api\\Facts' => 'platform', 'Api\\Readiness' => 'platform', 'Api\\Gemini' => 'platform',
             'Api\\GammaApi' => 'platform', 'Api\\ExcelAutomationAgent' => 'platform', 'Api\\UserJourneyLog' => 'platform', 'NewsletterController' => 'platform',

@@ -137,7 +137,7 @@ for (const c of found) {
   const uri = ('api' + (clean.startsWith('/') ? '' : '/') + clean).replace(/\/+$/, '')
   const hit = routes.find((r) => r.methods.includes(c.verb) && r.re.test(uri))
   if (hit) {
-    if (!seen.has(key)) rows.push(['ok', c.verb, c.path, where, hit.middleware.filter((x) => /profile|api\.token|auth|throttle/.test(x)).join(',')])
+    if (!seen.has(key)) rows.push(['ok', c.verb, c.path, where, hit.middleware.filter((x) => /RequireProfile|RequireApiToken|profile|api\.token|auth|throttle/.test(x)).map((x) => x.replace(/^App\\Http\\Middleware\\/, '')).join(',')])
   } else {
     missing++
     rows.push(['MISSING', c.verb, c.path, where, ''])

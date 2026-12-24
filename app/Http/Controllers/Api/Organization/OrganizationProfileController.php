@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\Organization;
 
+use App\Domain\OrgProfile\OrgLogo;
+use App\Domain\OrgProfile\RegisteredAddress;
+use App\Domain\OrgProfile\SisterCompanies;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -86,6 +89,19 @@ class OrganizationProfileController extends Controller
             ? DB::table('org_sister_details')->where('sub_institute_id', $tenant)->get()
             : collect();
 
+        // Each sister's logo as an address a screen can draw: the table keeps only the file name. Null when there is no logo.
+        foreach ($sisters as $sister) {
+            $sister->logo_url = OrgLogo::url($sister->logo ?? null);
+        }
+
+        // The registered address in six parts: the columns while they still say what `registered_address` says, else the old text read against the geo master (`parsed: true`).
+        // Also placed INSIDE `profile`, because the screen's service hands on `data.profile` and nothing else of `data` that the address could ride on.
+        $addressParts = app(RegisteredAddress::class)->forShow($profile);
+
+        if ($profile) {
+            $profile->registered_address_parts = $addressParts;
+        }
+
         /*
          * ═══════════════════════════════════════════════════════════════════
          * WHO THIS ORGANISATION IS, FROM THE TABLE THAT ACTUALLY HAS A ROW
@@ -121,6 +137,7 @@ class OrganizationProfileController extends Controller
                 // profile with every field blank" are different states, and the
                 // setup checklist distinguishes them.
                 'profile' => $profile,
+                'registered_address_parts' => $addressParts,
                 'sister_companies' => $sisters,
                 'organisation_name' => $setup->SchoolName ?? null,
                 // The dropdown's options, from the server. The screen had its own
@@ -233,6 +250,8 @@ class OrganizationProfileController extends Controller
             'gstin' => ['nullable', 'string', 'max:191'],
             'pan' => ['nullable', 'string', 'max:191'],
             'registered_address' => ['nullable', 'string'],
+            // The six parts of the registered address (CONTRACT 2.4). All optional: an old client sends only `registered_address`.
+            ...RegisteredAddress::rules(),
             'industry' => ['nullable', 'string', 'max:191'],
             'employee_count' => ['nullable', 'string', 'max:191'],
             'work_week' => ['nullable', 'string', 'max:191'],
@@ -264,7 +283,7 @@ class OrganizationProfileController extends Controller
         $orgId = null;
 
         DB::transaction(function () use ($data, $tenant, $actor, $logo, $request, &$orgId) {
-            $existing = DB::table('org_details')->where('sub_institute_id', $tenant)->first(['id']);
+            $existing = DB::table('org_details')->where('sub_institute_id', $tenant)->first(['id', 'registered_address']);
 
             $columns = [
                 'legal_name' => $data['legal_name'],
@@ -273,7 +292,8 @@ class OrganizationProfileController extends Controller
                 'cin' => $data['cin'] ?? null,
                 'gstin' => $data['gstin'] ?? null,
                 'pan' => $data['pan'] ?? null,
-                'registered_address' => $data['registered_address'] ?? null,
+                // `registered_address` (the one text) and, when this host has them, the six parts. When the parts come, the text is joined from them here.
+                ...app(RegisteredAddress::class)->forSave($data, $existing),
                 'industry' => $data['industry'] ?? null,
                 'employee_count' => $data['employee_count'] ?? null,
                 'work_week' => $data['work_week'] ?? null,
@@ -315,42 +335,18 @@ class OrganizationProfileController extends Controller
             }
 
             /*
-             * Delete-then-reinsert, inside the transaction.
-             *
-             * The list IS the state - a sister company absent from the payload
-             * has been removed - and there is no stable id on the client to
-             * diff against. Outside a transaction this was a real hazard: a
-             * failure after the delete lost every sister company the
-             * organisation had.
+             * The OLD whole-list save, for clients that still send `sister_companies` with the profile. The list IS the state - a sister absent from it is removed -
+             * but a sister is matched to the stored rows by legal name and CHANGED IN PLACE (App\Domain\OrgProfile\SisterCompanies::replaceAll), not deleted and inserted
+             * again: that used to mint new ids on every save and, because the old screen sends six fields per sister and no logo, erase their GSTIN, PAN, phone, e-mail,
+             * website and logo. The screen now adds, changes and removes one sister at a time through SisterCompanyController and sends no list here.
              */
-            DB::table('org_sister_details')
-                ->where('org_id', $orgId)
-                ->where('sub_institute_id', $tenant)
-                ->delete();
-
-            foreach ($data['sister_companies'] ?? [] as $index => $sister) {
-                DB::table('org_sister_details')->insert([
-                    'org_id' => $orgId,
-                    'sub_institute_id' => $tenant,
-                    'legal_name' => $sister['legal_name'],
-                    'cin' => $sister['cin'] ?? null,
-                    'gstin' => $sister['gstin'] ?? null,
-                    'pan' => $sister['pan'] ?? null,
-                    'registered_address' => $sister['registered_address'] ?? null,
-                    'industry' => $sister['industry'] ?? null,
-                    'employee_count' => $sister['employee_count'] ?? null,
-                    'work_week' => $sister['work_week'] ?? null,
-                    'mobile_no' => $sister['mobile_no'] ?? null,
-                    'country_code' => $sister['country_code'] ?? '+91',
-                    'email' => $sister['email'] ?? null,
-                    'website' => $sister['website'] ?? null,
-                    'logo' => $this->storeLogo($request, "sister_companies.$index.logo"),
-                    'created_by' => $actor,
-                    'updated_by' => $actor,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+            app(SisterCompanies::class)->replaceAll(
+                $orgId,
+                $tenant,
+                $actor,
+                $data['sister_companies'] ?? [],
+                fn ($index) => $this->storeLogo($request, "sister_companies.$index.logo")
+            );
         });
 
         return response()->json([

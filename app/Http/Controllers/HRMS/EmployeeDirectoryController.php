@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\EmployeeRecord\Access;
+use App\Domain\EmployeeRecord\Options;
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
@@ -119,9 +122,11 @@ class EmployeeDirectoryController extends Controller
          *
          * Meanwhile everything that asks "who is this person's manager" reads
          * `reporting_manager_id`: the leave Team scope, approval routing, and
-         * the reporting_coverage readiness gate. That column was written by
-         * nothing, which is why it is set on 0 of 299 people on live and why
-         * that gate reads 0%.
+         * the reporting_coverage readiness gate. Before this picker wrote it,
+         * only the Reporting Line screen did (it still does, with an
+         * `employee_reporting_line.changed` event); that is why it was set on
+         * 0 of 299 people on live and why that gate read 0%. This save now
+         * records the same event when the manager changes.
          *
          * `supervisor_opt` is left in the database untouched - it is somebody's
          * legacy data - but it is no longer written from here, and no longer
@@ -130,8 +135,13 @@ class EmployeeDirectoryController extends Controller
         'reporting_manager_id', 'reporting_method',
         'shift_id',
         'address', 'address_2', 'city', 'state', 'pincode',
+        // The country of the address (two-letter code). Written only once the host has the column (see writableFields()).
+        'country_code',
         'bank_name', 'branch_name',
     ];
+
+    /** Keys of an update that are read by their own code rather than copied by writableFrom(): never reported as ignored. */
+    private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id'];
 
     private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -476,7 +486,7 @@ class EmployeeDirectoryController extends Controller
     }
 
     /** GET /api/employees-management/{id} */
-    public function show(Request $request, $id)
+    public function show(Request $request, $id, ProfileVisibility $visibility)
     {
         $identity = $this->resolveApiIdentity($request);
         if (!is_array($identity)) {
@@ -487,6 +497,19 @@ class EmployeeDirectoryController extends Controller
 
         if (!$row) {
             return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
+        }
+
+        // What the person chose to keep private stays private from colleagues (the list does the same), and the bank text is read only by the person, HR and the people who manage them:
+        // the same people who may read the Employee record (Access::READ). Blanked, not removed, so the shape does not change.
+        $row = $visibility->redact(
+            [$row],
+            (object) ['id' => (int) $identity['user_id'], 'department_id' => (int) (DB::table('tbluser')->where('id', $identity['user_id'])->value('department_id') ?? 0)],
+            RoleKey::forUserId((int) $identity['user_id'])
+        )[0];
+
+        if (!Access::for($identity, (int) $id, Access::READ)->allowed) {
+            $row->bank_name = null;
+            $row->branch_name = null;
         }
 
         return response()->json(['status' => 1, 'message' => 'Success', 'data' => $this->withScheduleSummary($row, (int) $identity['sub_institute_id'])]);
@@ -755,6 +778,11 @@ class EmployeeDirectoryController extends Controller
 
             \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
 
+            // The reporting line changed: tell the graph the way the Reporting Line screen does (same event, same payload).
+            if (array_key_exists('reporting_manager_id', $payload) && (int) $payload['reporting_manager_id'] !== (int) $existing->reporting_manager_id) {
+                $this->events->record('employee_reporting_line.changed', $tenantId, 'employee', (int) $id, $actorId, ['manager_id' => $payload['reporting_manager_id'] !== null ? (int) $payload['reporting_manager_id'] : null]);
+            }
+
             /*
              * Re-stamp the roster as HR's, inside the same transaction.
              *
@@ -814,10 +842,14 @@ class EmployeeDirectoryController extends Controller
             }
         });
 
+        // Keys that were sent and are not written (not on the list, or a column this host does not have yet): the answer is still 200, and says which, so a screen can tell "saved" from "dropped".
+        $saved = $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId);
+        $saved->ignored = $this->ignoredKeys($request);
+
         return response()->json([
             'status'  => 1,
             'message' => 'Employee updated.',
-            'data'    => $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId),
+            'data'    => $saved,
         ]);
     }
 
@@ -944,7 +976,12 @@ class EmployeeDirectoryController extends Controller
         $historyId    = null;
 
         DB::transaction(function () use ($id, $tenantId, $actorId, $changes, $writeHistory, &$historyId, $request, $fromDept, $toDept, $fromLoc, $toLoc) {
+            // AUDIT LOG: the department and the center (and the job role it clears) are described the way an ordinary save describes them.
+            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
+
             DB::table('tbluser')->where('id', (int) $id)->where('sub_institute_id', $tenantId)->update($changes);
+
+            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $changes);
 
             if (!$writeHistory) {
                 return;
@@ -1600,6 +1637,8 @@ class EmployeeDirectoryController extends Controller
                     'name_suffix', 'gender', 'birthdate', 'subject_ids',
                     'address', 'address_2', 'pincode', 'reporting_method',
                     'bank_name', 'branch_name', 'qualification',
+                    // Only once this host has the column.
+                    ...(RecordSchema::hasCountryCode() ? ['country_code'] : []),
                     // Returned so the edit form can show it, and so a save answers with what was stored (QF13).
                     'total_experience',
                     /*
@@ -1667,7 +1706,8 @@ class EmployeeDirectoryController extends Controller
             'user_profile_id'     => $required . '|integer|min:1',
             'department_id'       => 'nullable|integer|min:1',
             'allocated_standards' => 'nullable|integer|min:1',
-            'subject_ids'         => 'nullable|integer|min:1',
+            // A row of the levels table (the lowest one of the level, as PUT .../level stores it).
+            'subject_ids'         => 'nullable|integer|min:1' . (RecordSchema::hasLevels() ? '|exists:s_level_responsibility,id' : ''),
             'reporting_manager_id' => 'nullable|integer|min:1',
             'reporting_method'    => 'nullable|string|max:100',
             'shift_id'            => 'nullable|integer|min:1',
@@ -1679,6 +1719,8 @@ class EmployeeDirectoryController extends Controller
             'city'        => 'nullable|string|max:100',
             'state'       => 'nullable|string|max:100',
             'pincode'     => 'nullable|string|max:20',
+            // A two-letter code from the list of countries (the same list the Employee record offers).
+            'country_code' => ['nullable', 'string', 'size:2', fn ($attribute, $value, $fail) => Options::isCountryCode(strtoupper((string) $value)) ? null : $fail('Choose a country from the list.')],
             'bank_name'   => 'nullable|string|max:191',
             'branch_name' => 'nullable|string|max:191',
 
@@ -1832,18 +1874,34 @@ class EmployeeDirectoryController extends Controller
         return null;
     }
 
+    /** WRITABLE, less the columns this host does not have yet (`country_code` before its migration). */
+    private function writableFields(): array
+    {
+        return RecordSchema::hasCountryCode() ? self::WRITABLE : array_values(array_diff(self::WRITABLE, ['country_code']));
+    }
+
+    /** @return list<string> the keys of the request that no part of the save reads (sent, and not written). */
+    private function ignoredKeys(Request $request): array
+    {
+        return array_values(array_diff(array_keys($request->all()), $this->writableFields(), self::HANDLED_ELSEWHERE));
+    }
+
     /** Only the fields in WRITABLE, and only those the caller actually sent. */
     private function writableFrom(Request $request): array
     {
         $payload = [];
 
-        foreach (self::WRITABLE as $field) {
+        foreach ($this->writableFields() as $field) {
             if (!$request->has($field)) {
                 continue;
             }
 
             $value = $request->input($field);
             $payload[$field] = ($value === '' ? null : $value);
+        }
+
+        if (isset($payload['country_code'])) {
+            $payload['country_code'] = strtoupper((string) $payload['country_code']);
         }
 
         if (isset($payload['birthdate']) && $payload['birthdate']) {

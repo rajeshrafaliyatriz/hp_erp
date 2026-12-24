@@ -1,0 +1,42 @@
+### 4. migrate:rollback of this one file (batch 5): down() puts the four columns back from the before-image and files the image away
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows   Put back 11 Organization row(s) from the before-image, now filed as docs/organization-management/_evidence/sidebar/image\organisation-sidebar-before-image.restored-20261223-132530.json
+................................................... 24.19ms DONE
+
+exit code: 0
+
+### 4b. dump after down, compared byte for byte with the dump taken before anything ran
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+saved rehearsal-dump-3-after-down.json: 16 menu rows, 45 rights rows
+IDENTICAL: every column of every row of both tables is as it was before the migration ran
+
+### 4c. the image is filed away (a later run starts a fresh one)
+organisation-sidebar-before-image.restored-20261223-132530.json
+
+### 4d. (a second down() with the image already filed away is covered by the sqlite test test_down_puts_every_row_back_exactly_and_files_the_image_away; the file is no longer recorded here, so artisan would not call it again)
+
+### 4e. the Administrator's tree is the original again
+AS SERVED NOW
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   1    Organization Setup                 [icon mdi mdi-cog-outline]         /module/organizational-management/organization-setup
+      1    Organization Profile               [icon mdi mdi-domain]              /module/organizational-management/organization-setup/organization-profile
+      2    Department Management              [icon mdi mdi-sitemap]             /module/organizational-management/organization-setup/department-management
+      3    Centers                                                               /module/organizational-management/organization-setup/centers
+      4    My Department Documents            [icon mdi mdi-file-document-outline] /module/organizational-management/organization-setup/my-department-documents
+   2    User Management                    [icon mdi mdi-account-group]       /module/organizational-management/user-management
+      1    Employee Directory                 [icon mdi mdi-account-box-outline] /module/organizational-management/user-management/employee-directory
+      2    Role and Permissions               [icon mdi mdi-shield-account]      /module/organizational-management/user-management/role-and-permissions
+   3    Compliance and Discipline          [icon mdi mdi-scale-balance]       /module/organizational-management/compliance-and-discipline
+      1    Compliance Library                 [icon mdi mdi-book-open-variant]   /module/organizational-management/compliance-and-discipline/compliance-library
+      2    Disciplinary Library               [icon mdi mdi-gavel]               /module/organizational-management/compliance-and-discipline/disciplinary-library
+   95   Org Chart                                                             /module/organizational-management/org-chart
+
+READ-ONLY: nothing was written.
+
+### 4f. oracle on the restored rows
+database=hp_erp_om server=10.11.19-MariaDB
+role and organisation pairs compared: 28 | identical: 28 | different: 0 | pairs that are served the Organization module: 15
+ORACLE PASS: the replay equals the real controller for every pair

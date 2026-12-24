@@ -44,7 +44,7 @@ lib/geo/geo-place-picker.test.tsx lib/fields/employee-directory.test.tsx lib/hrm
 lib/screen-access/content-gate.test.tsx lib/screen-access/shell.test.tsx lib/screen-access/sidebar-loaded.test.tsx"
 { echo "$pinned" | tr ' ' '\n'; grep -E '\.test\.(ts|tsx)$' "$OUT/fe-changed.txt"; } | grep -v '^$' | sort -u | while read -r t; do [ -f "$t" ] && echo "$t"; done > "$OUT/node-tests.txt"
 node --import tsx --test $(tr '\n' ' ' < "$OUT/node-tests.txt") > "$OUT/node-tests-output.txt" 2>&1
-echo "node tests: $(wc -l < "$OUT/node-tests.txt") file(s): $(grep -E '^# (tests|pass|fail|cancelled|skipped) ' "$OUT/node-tests-output.txt" | tr '\n' ' ')"
+echo "node tests: $(wc -l < "$OUT/node-tests.txt") file(s): $(grep -E '^(# |ℹ )(tests|pass|fail|cancelled|skipped) ' "$OUT/node-tests-output.txt" | tr '\n' ' ')"
 
 # 4. dead controls (the baseline has 2 findings, both in unrelated Competency files)
 node scripts/dead-controls.mjs > "$OUT/dead-controls.txt" 2>&1

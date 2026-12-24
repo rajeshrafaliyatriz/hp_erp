@@ -1,0 +1,391 @@
+diff --git a/app/Domain/Audit/Catalogue/People.php b/app/Domain/Audit/Catalogue/People.php
+index 07e66a659..e7991baf3 100644
+--- a/app/Domain/Audit/Catalogue/People.php
++++ b/app/Domain/Audit/Catalogue/People.php
+@@ -26,14 +26,26 @@
+             'mobile' => ['label' => 'Mobile'],
+             'gender' => ['label' => 'Gender'],
+             'birthdate' => ['label' => 'Date of birth', 'type' => 'date'],
++            // Where a person lives and banks is personal data: the log says that it changed, never the value (`changed_only`). The city, the state and the country say little by themselves and stay plain.
++            'address' => ['label' => 'Address', 'class' => 'changed_only'],
++            'address_2' => ['label' => 'Address line 2', 'class' => 'changed_only'],
++            'city' => ['label' => 'City'],
++            'state' => ['label' => 'State'],
++            'pincode' => ['label' => 'PIN code', 'class' => 'changed_only'],
++            'country_code' => ['label' => 'Country'],
++            'bank_name' => ['label' => 'Bank name', 'class' => 'changed_only'],
++            'branch_name' => ['label' => 'Bank branch', 'class' => 'changed_only'],
+             'employee_no' => ['label' => 'Employee number'],
+             'joined_date' => ['label' => 'Joining date', 'type' => 'date'],
+             'qualification' => ['label' => 'Qualification'],
+             'total_experience' => ['label' => 'Total experience (years)', 'type' => 'number'],
+             'department_id' => ['label' => 'Department', 'type' => 'reference', 'ref' => 'department'],
+-            'location_id' => ['label' => 'Centre', 'type' => 'reference', 'ref' => 'center', 'kind' => 'relationship'],
++            'location_id' => ['label' => 'Center', 'type' => 'reference', 'ref' => 'center', 'kind' => 'relationship'],
+             'jobtitle_id' => ['label' => 'Job role', 'type' => 'reference', 'ref' => 'jobrole', 'kind' => 'assignment'],
+             'reporting_manager_id' => ['label' => 'Reporting manager', 'type' => 'reference', 'ref' => 'user', 'kind' => 'relationship'],
++            'reporting_method' => ['label' => 'Reporting method'],
++            // `tbluser.subject_ids` holds a row id of the levels table (the lowest one of the chosen level), not the level: the Employee record's History turns it into the level's name when it reads.
++            'subject_ids' => ['label' => 'Level of responsibility'],
+             'status' => ['label' => 'Account status', 'type' => 'status', 'kind' => 'status', 'map' => ['1' => 'Active', '0' => 'Suspended']],
+         ] + $roster,
+     ],
+diff --git a/app/Http/Controllers/Documents/DocumentLibraryController.php b/app/Http/Controllers/Documents/DocumentLibraryController.php
+index 8bb3b7880..f49a5e508 100644
+--- a/app/Http/Controllers/Documents/DocumentLibraryController.php
++++ b/app/Http/Controllers/Documents/DocumentLibraryController.php
+@@ -63,7 +63,12 @@ public function mine(Request $request)
+         return $this->listFor((int) $identity['user_id'], (int) $identity['sub_institute_id']);
+     }
+ 
+-    /** GET /api/employees-management/{id}/documents — somebody else's. */
++    /**
++     * GET /api/employees-management/{id}/documents — somebody else's.
++     *
++     * `?kind=files` leaves out the certificates the Learning and Competency areas index here (they are listed with the person's certificates); `?kind=certificates` lists only those and
++     * the certificates somebody uploaded; `all`, the default, is everything, as before.
++     */
+     public function forEmployee(Request $request, $id)
+     {
+         $identity = $this->resolveApiIdentity($request);
+@@ -78,7 +83,13 @@ public function forEmployee(Request $request, $id)
+             return $this->notFound();
+         }
+ 
+-        return $this->listFor((int) $id, $tenantId);
++        $kind = $request->input('kind') ?? 'all';
++
++        if (!is_string($kind) || !in_array($kind, ['files', 'certificates', 'all'], true)) {
++            return response()->json(['status' => 0, 'message' => 'Choose files, certificates or all.', 'errors' => ['kind' => ['Choose files, certificates or all.']]], 422);
++        }
++
++        return $this->listFor((int) $id, $tenantId, $kind);
+     }
+ 
+     /** POST /api/account/documents — file one of my own. */
+@@ -1085,7 +1096,6 @@ private function fileDocument(Request $request, int $subjectId, int $tenantId, i
+         $category = $data['category'] ?? 'personnel';
+         $visibility = $data['visibility'] ?? 'private';
+ 
+-        $titleProvided = !empty(trim((string) ($data['title'] ?? '')));
+         $documentType = !empty(trim((string) ($data['document_type'] ?? ''))) ? trim($data['document_type']) : null;
+ 
+         $folderId = $data['folder_id'] ?? null;
+@@ -1115,6 +1125,16 @@ private function fileDocument(Request $request, int $subjectId, int $tenantId, i
+         $incomingHash = hash_file('sha256', $file->getRealPath());
+         $incomingName = (string) $file->getClientOriginalName();
+ 
++        // A TYPED title is kept (trimmed, 3 to 191 characters) and marked as the person's own. A title that is only the file's own name (what the upload queue sends) is not a typed one:
++        // it stays a filename title, the classifier may still improve it, and a short file name ("cv.pdf") is never refused for it.
++        $fileTitle = mb_substr(pathinfo($incomingName, PATHINFO_FILENAME), 0, 191);
++        $typedTitle = trim((string) ($data['title'] ?? ''));
++        $titleProvided = $typedTitle !== '' && $typedTitle !== $fileTitle;
++
++        if ($titleProvided && mb_strlen($typedTitle) < 3) {
++            return response()->json(['status' => 0, 'message' => 'The title must be at least 3 characters.', 'errors' => ['title' => ['The title must be at least 3 characters.']]], 422);
++        }
++
+         $sameContent = DB::table('document_library')
+             ->where('sub_institute_id', $tenantId)
+             ->whereNull('deleted_at')
+@@ -1167,9 +1187,7 @@ private function fileDocument(Request $request, int $subjectId, int $tenantId, i
+         // ProcessDocumentPipelineJob::classify() knows an AI-suggested
+         // title is still free to fill this in (title_source !== 'user'),
+         // while a deliberately-typed one never is.
+-        // Title is always the uploaded file's name without its extension.
+-        $titleProvided = false;
+-        $title = mb_substr(pathinfo((string) $stored['original_file_name'], PATHINFO_FILENAME), 0, 191);
++        $title = $titleProvided ? $typedTitle : $fileTitle;
+ 
+         $documentId = DB::table('document_library')->insertGetId([
+             'sub_institute_id' => $tenantId,
+@@ -1286,12 +1304,15 @@ private function ensureQueueWorkerRunning(): void
+         }
+     }
+ 
+-    private function listFor(int $userId, int $tenantId)
++    private function listFor(int $userId, int $tenantId, string $kind = 'all')
+     {
+         $rows = DB::table('document_library')
+             ->where('owner_id', $userId)
+             ->where('sub_institute_id', $tenantId)
+             ->whereNull('deleted_at')
++            // A NULL document type is a file: `NOT IN` alone would drop it.
++            ->when($kind === 'files', fn ($q) => $q->where(fn ($w) => $w->whereNull('document_type')->orWhereNotIn('document_type', ['lms_certificate', 'competency_certificate'])))
++            ->when($kind === 'certificates', fn ($q) => $q->whereIn('document_type', ['lms_certificate', 'competency_certificate', 'certificate']))
+             ->orderByDesc('created_at')
+             ->get([
+                 'id', 'title', 'document_type', 'category', 'original_file_name',
+diff --git a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+index 799e87a9b..66c16c691 100644
+--- a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
++++ b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+@@ -2,6 +2,9 @@
+ 
+ namespace App\Http\Controllers\HRMS;
+ 
++use App\Domain\EmployeeRecord\Access;
++use App\Domain\EmployeeRecord\Options;
++use App\Domain\EmployeeRecord\RecordSchema;
+ use App\Http\Controllers\Controller;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+@@ -119,9 +122,11 @@ public function __construct(
+          *
+          * Meanwhile everything that asks "who is this person's manager" reads
+          * `reporting_manager_id`: the leave Team scope, approval routing, and
+-         * the reporting_coverage readiness gate. That column was written by
+-         * nothing, which is why it is set on 0 of 299 people on live and why
+-         * that gate reads 0%.
++         * the reporting_coverage readiness gate. Before this picker wrote it,
++         * only the Reporting Line screen did (it still does, with an
++         * `employee_reporting_line.changed` event); that is why it was set on
++         * 0 of 299 people on live and why that gate read 0%. This save now
++         * records the same event when the manager changes.
+          *
+          * `supervisor_opt` is left in the database untouched - it is somebody's
+          * legacy data - but it is no longer written from here, and no longer
+@@ -130,9 +135,14 @@ public function __construct(
+         'reporting_manager_id', 'reporting_method',
+         'shift_id',
+         'address', 'address_2', 'city', 'state', 'pincode',
++        // The country of the address (two-letter code). Written only once the host has the column (see writableFields()).
++        'country_code',
+         'bank_name', 'branch_name',
+     ];
+ 
++    /** Keys of an update that are read by their own code rather than copied by writableFrom(): never reported as ignored. */
++    private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id'];
++
+     private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+ 
+     /**
+@@ -476,7 +486,7 @@ public function referenceData(Request $request)
+     }
+ 
+     /** GET /api/employees-management/{id} */
+-    public function show(Request $request, $id)
++    public function show(Request $request, $id, ProfileVisibility $visibility)
+     {
+         $identity = $this->resolveApiIdentity($request);
+         if (!is_array($identity)) {
+@@ -489,6 +499,19 @@ public function show(Request $request, $id)
+             return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
+         }
+ 
++        // What the person chose to keep private stays private from colleagues (the list does the same), and the bank text is read only by the person, HR and the people who manage them:
++        // the same people who may read the Employee record (Access::READ). Blanked, not removed, so the shape does not change.
++        $row = $visibility->redact(
++            [$row],
++            (object) ['id' => (int) $identity['user_id'], 'department_id' => (int) (DB::table('tbluser')->where('id', $identity['user_id'])->value('department_id') ?? 0)],
++            RoleKey::forUserId((int) $identity['user_id'])
++        )[0];
++
++        if (!Access::for($identity, (int) $id, Access::READ)->allowed) {
++            $row->bank_name = null;
++            $row->branch_name = null;
++        }
++
+         return response()->json(['status' => 1, 'message' => 'Success', 'data' => $this->withScheduleSummary($row, (int) $identity['sub_institute_id'])]);
+     }
+ 
+@@ -755,6 +778,11 @@ public function update(Request $request, $id)
+ 
+             \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
+ 
++            // The reporting line changed: tell the graph the way the Reporting Line screen does (same event, same payload).
++            if (array_key_exists('reporting_manager_id', $payload) && (int) $payload['reporting_manager_id'] !== (int) $existing->reporting_manager_id) {
++                $this->events->record('employee_reporting_line.changed', $tenantId, 'employee', (int) $id, $actorId, ['manager_id' => $payload['reporting_manager_id'] !== null ? (int) $payload['reporting_manager_id'] : null]);
++            }
++
+             /*
+              * Re-stamp the roster as HR's, inside the same transaction.
+              *
+@@ -814,10 +842,14 @@ public function update(Request $request, $id)
+             }
+         });
+ 
++        // Keys that were sent and are not written (not on the list, or a column this host does not have yet): the answer is still 200, and says which, so a screen can tell "saved" from "dropped".
++        $saved = $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId);
++        $saved->ignored = $this->ignoredKeys($request);
++
+         return response()->json([
+             'status'  => 1,
+             'message' => 'Employee updated.',
+-            'data'    => $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId),
++            'data'    => $saved,
+         ]);
+     }
+ 
+@@ -944,8 +976,13 @@ public function transfer(Request $request, $id)
+         $historyId    = null;
+ 
+         DB::transaction(function () use ($id, $tenantId, $actorId, $changes, $writeHistory, &$historyId, $request, $fromDept, $toDept, $fromLoc, $toLoc) {
++            // AUDIT LOG: the department and the center (and the job role it clears) are described the way an ordinary save describes them.
++            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
++
+             DB::table('tbluser')->where('id', (int) $id)->where('sub_institute_id', $tenantId)->update($changes);
+ 
++            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $changes);
++
+             if (!$writeHistory) {
+                 return;
+             }
+@@ -1600,6 +1637,8 @@ private function findForTenant(int $id, int $tenantId)
+                     'name_suffix', 'gender', 'birthdate', 'subject_ids',
+                     'address', 'address_2', 'pincode', 'reporting_method',
+                     'bank_name', 'branch_name', 'qualification',
++                    // Only once this host has the column.
++                    ...(RecordSchema::hasCountryCode() ? ['country_code'] : []),
+                     // Returned so the edit form can show it, and so a save answers with what was stored (QF13).
+                     'total_experience',
+                     /*
+@@ -1667,7 +1706,8 @@ private function rules(?int $ignoreId): array
+             'user_profile_id'     => $required . '|integer|min:1',
+             'department_id'       => 'nullable|integer|min:1',
+             'allocated_standards' => 'nullable|integer|min:1',
+-            'subject_ids'         => 'nullable|integer|min:1',
++            // A row of the levels table (the lowest one of the level, as PUT .../level stores it).
++            'subject_ids'         => 'nullable|integer|min:1' . (RecordSchema::hasLevels() ? '|exists:s_level_responsibility,id' : ''),
+             'reporting_manager_id' => 'nullable|integer|min:1',
+             'reporting_method'    => 'nullable|string|max:100',
+             'shift_id'            => 'nullable|integer|min:1',
+@@ -1679,6 +1719,8 @@ private function rules(?int $ignoreId): array
+             'city'        => 'nullable|string|max:100',
+             'state'       => 'nullable|string|max:100',
+             'pincode'     => 'nullable|string|max:20',
++            // A two-letter code from the list of countries (the same list the Employee record offers).
++            'country_code' => ['nullable', 'string', 'size:2', fn ($attribute, $value, $fail) => Options::isCountryCode(strtoupper((string) $value)) ? null : $fail('Choose a country from the list.')],
+             'bank_name'   => 'nullable|string|max:191',
+             'branch_name' => 'nullable|string|max:191',
+ 
+@@ -1832,12 +1874,24 @@ private function checkReferences(Request $request, int $tenantId, ?int $employee
+         return null;
+     }
+ 
++    /** WRITABLE, less the columns this host does not have yet (`country_code` before its migration). */
++    private function writableFields(): array
++    {
++        return RecordSchema::hasCountryCode() ? self::WRITABLE : array_values(array_diff(self::WRITABLE, ['country_code']));
++    }
++
++    /** @return list<string> the keys of the request that no part of the save reads (sent, and not written). */
++    private function ignoredKeys(Request $request): array
++    {
++        return array_values(array_diff(array_keys($request->all()), $this->writableFields(), self::HANDLED_ELSEWHERE));
++    }
++
+     /** Only the fields in WRITABLE, and only those the caller actually sent. */
+     private function writableFrom(Request $request): array
+     {
+         $payload = [];
+ 
+-        foreach (self::WRITABLE as $field) {
++        foreach ($this->writableFields() as $field) {
+             if (!$request->has($field)) {
+                 continue;
+             }
+@@ -1846,6 +1900,10 @@ private function writableFrom(Request $request): array
+             $payload[$field] = ($value === '' ? null : $value);
+         }
+ 
++        if (isset($payload['country_code'])) {
++            $payload['country_code'] = strtoupper((string) $payload['country_code']);
++        }
++
+         if (isset($payload['birthdate']) && $payload['birthdate']) {
+             $payload['birthdate'] = date('Y-m-d', strtotime($payload['birthdate']));
+         }
+diff --git a/app/Http/Controllers/user/tbluserController.php b/app/Http/Controllers/user/tbluserController.php
+index 7216798fc..7af011dd2 100644
+--- a/app/Http/Controllers/user/tbluserController.php
++++ b/app/Http/Controllers/user/tbluserController.php
+@@ -114,6 +114,8 @@ class tbluserController extends Controller
+         'created_by', 'created_at', 'deleted_by', 'deleted_at', 'last_login',
+         // The center is set only through EmployeeDirectoryController (EmployeeCenterRules): this controller copies ANY request key that is a tbluser column.
+         'location_id',
++        // The country of an address is written only through EmployeeDirectoryController (it is checked against the list of countries); this controller copies ANY request key that is a tbluser column.
++        'country_code',
+     ];
+ 
+     /**
+@@ -162,6 +164,23 @@ private function writeRefusal(string $message, int $status = 403): \Illuminate\H
+         return response()->json(['status_code' => 0, 'message' => $message], $status);
+     }
+ 
++    /**
++     * For a `type=API` read of one person: the organisation the request names must be the caller's own, the rule update() already follows (a token caller works in the organisation of
++     * their token). Null = go on; a session that is working inside another organisation keeps the legacy behaviour (writeGate returns null for it).
++     */
++    private function foreignOrganisationRefusal(Request $request): ?\Illuminate\Http\JsonResponse
++    {
++        $gate = $this->writeGate($request);
++
++        if ($gate instanceof \Illuminate\Http\JsonResponse) {
++            return $gate;
++        }
++
++        return is_array($gate) && (int) $gate['tenant'] !== (int) $request->input('sub_institute_id')
++            ? $this->writeRefusal('You can open only the people of your own organisation.')
++            : null;
++    }
++
+     /** Remembers who is acting and for which organisation, so updateData()/saveData() never read either from the request. */
+     private function actAs(Request $request, array $gate): void
+     {
+@@ -900,6 +919,10 @@ public function edit(Request $request, $id)
+ 
+                 return is_mobile($type, 'add_user.index', $res);
+             }
++
++            if ($refusal = $this->foreignOrganisationRefusal($request)) {
++                return $refusal;
++            }
+             $sub_institute_id = $request->input('sub_institute_id');
+             $syear = $request->input('syear');
+         } else {
+@@ -1343,7 +1366,10 @@ public function edit(Request $request, $id)
+         $res['usersLevelData']['selectedLevel'] =
+             $this->responsibilityLevelsFor($editData['subject_ids'] ?? null)[0] ?? null;
+         $res['usersLevelData']['allData'] = $detailsLevel;
+-        $res['usersJobroleComponent'] = DB::table('s_user_jobrole')->where('jobrole', $assignedJobrole->jobrole)->where('sub_institute_id', $sub_institute_id)->whereNull('deleted_at')->first();
++        // A person with no job role (or whose role was deleted) has no role component: null, as when no row matches, never an error.
++        $res['usersJobroleComponent'] = $assignedJobrole
++            ? DB::table('s_user_jobrole')->where('jobrole', $assignedJobrole->jobrole)->where('sub_institute_id', $sub_institute_id)->whereNull('deleted_at')->first()
++            : null;
+         $res['levelOfResponsbility'] = SLevelResponsibility::groupBy('level')->get()->toArray();
+ 
+         // echo "<pre>";print_r($res['skills']);exit;
+@@ -1741,6 +1767,10 @@ public function show(Request $request, $id)
+ 
+                 return is_mobile($type, 'add_user.index', $res);
+             }
++
++            if ($refusal = $this->foreignOrganisationRefusal($request)) {
++                return $refusal;
++            }
+             $sub_institute_id = $request->input('sub_institute_id');
+             $syear = $request->input('syear');
+         } else {
+@@ -1856,8 +1886,11 @@ public function show(Request $request, $id)
+             });
+         // echo "<pre>";print_r($res['skills']);exit;
+         $res['completedCount'] = $completedCount = matrix::where('user_id', $user_id)->count();
+-        $res['totalSkills'] = $totalSkills = skillJobroleMap::where('jobrole', $assignedJobrole->jobrole)->whereNull('deleted_at')->
+-        where('sub_institute_id', $sub_institute_id)->count();
++        // The person's job role is read here, before its first use (it was read further down, after `totalSkills` had already used it); a person with no job role has no skills to count.
++        $assignedJobrole = userJobroleModel::where('sub_institute_id', $sub_institute_id)->where('id', $editData['allocated_standards'])->whereNull('deleted_at')->first();
++        $res['totalSkills'] = $totalSkills = $assignedJobrole
++            ? skillJobroleMap::where('jobrole', $assignedJobrole->jobrole)->whereNull('deleted_at')->where('sub_institute_id', $sub_institute_id)->count()
++            : 0;
+         $progress = $totalSkills > 0 ? round(($completedCount / $totalSkills) * 100) : 0;
+         $res['progress'] = $totalSkills > 0 ? round(($completedCount / $totalSkills) * 100) : 0;
+         $res['userRatedSkills'] = matrix::join('s_users_skills', 's_users_skills.id', '=', 's_skill_matrix.skill_id')
+@@ -1867,7 +1900,6 @@ public function show(Request $request, $id)
+         $res['jobroleSkills'] = $res['jobroleTasks'] = [];
+         // if (!in_array($user_profile_name, ['Admin', 'Supervisor'])) {
+ 
+-        $assignedJobrole = userJobroleModel::where('sub_institute_id', $sub_institute_id)->where('id', $editData['allocated_standards'])->whereNull('deleted_at')->first();
+         // echo "<pre>";print_r($assignedJobrole);exit;
+ 
+         if (isset($assignedJobrole)) {

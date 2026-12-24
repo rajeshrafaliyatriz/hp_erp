@@ -24,6 +24,8 @@ $centerFields = [
 
 $department = ['module' => 'organization', 'sub_module' => 'Departments', 'tier' => 'business', 'subject' => 'department'];
 
+$sisterCompany = ['module' => 'organization', 'sub_module' => 'Organisation profile', 'tier' => 'business', 'subject' => 'sister_company'];
+
 $sender = ['module' => 'organization', 'sub_module' => 'Email delivery', 'tier' => 'business', 'subject' => 'sender_profile'];
 $senderFields = [
     'label' => ['label' => 'Name'],
@@ -79,6 +81,10 @@ return [
         'module' => 'organization', 'sub_module' => 'Organisation profile', 'tier' => 'business', 'label' => 'Organisation profile saved', 'subject' => 'organisation_profile', 'changes' => false,
         'summary' => '{actor} saved the organisation profile {subject}',
     ],
+    // Sister companies, added, changed and removed one at a time (SisterCompanyController writes these itself). The log names the company and copies nothing else: no GSTIN, PAN or address.
+    'organization.sister_company_added' => $sisterCompany + ['label' => 'Sister company added', 'changes' => false, 'summary' => '{actor} added the sister company {subject}'],
+    'organization.sister_company_changed' => $sisterCompany + ['label' => 'Sister company changed', 'changes' => false, 'summary' => '{actor} changed the sister company {subject}'],
+    'organization.sister_company_removed' => $sisterCompany + ['label' => 'Sister company removed', 'changes' => false, 'summary' => '{actor} removed the sister company {subject}'],
     // Twelve settings (week start, currency, password rules, sign-in policy...) are kept as separate rows: one save can touch several, so no single record is compared.
     'organization.settings_changed' => [
         'module' => 'organization', 'sub_module' => 'Organisation settings', 'tier' => 'business', 'label' => 'Organisation settings changed', 'changes' => false,

@@ -1,0 +1,83 @@
+# Mutation proofs of Track C's front end (2026-12-24T04:13Z): one thing broken at a time, the node tests of the file run, the file put back byte for byte (md5 checked after every run)
+CAUGHT     [address 1: an old address text is cut at its commas again, by position]  40/41 pass, 1 fail | 23/24 pass, 1 fail
+             failing: never cuts the text by position when the server has no parts: the whole text is the first line
+             failing: the registered address: the shift in the screenshot
+             failing: shows the six parts in their own places, with the old text never cut by position
+             failing: Organisation Profile: what the view shows
+CAUGHT     [address 2: the profile Save sends the whole list of sister companies again]  40/41 pass, 1 fail | 23/24 pass, 1 fail
+             failing: carries no list of sister companies, whatever else it carries
+             failing: the Save request
+             failing: sends the six address parts, the number and its code, and no list of sister companies
+             failing: Organisation Profile: the Save
+CAUGHT     [address 3: the second address line is not sent]  38/41 pass, 3 fail | 22/24 pass, 2 fail
+             failing: keeps every part where it was: every part
+             failing: keeps every part where it was: a country that is not India
+             failing: sends the six parts under the names the server reads
+             failing: the registered address: the six parts round-trip through the request
+             ... and 3 more
+CAUGHT     [address 4: the postal code of India is not checked]  40/41 pass, 1 fail | 23/24 pass, 1 fail
+             failing: is six digits in India, and not a leading zero
+             failing: the postal code
+             failing: blocks a postal code that is not six digits in India, and a number that is not a number, with the reasons beside the boxes
+             failing: Organisation Profile: the Save
+CAUGHT     [address 5: a saved State and City are not looked up in the lists]  37/41 pass, 4 fail | 23/24 pass, 1 fail
+             failing: finds the state and the city by name, so a saved place opens as chosen from the lists
+             failing: keeps a city the list does not hold as words, under the state it did find
+             failing: leaves the place alone when the state is not in the list, the lists are not set up, or the country has none
+             failing: matches names without regard to accents or spacing
+             ... and 3 more
+CAUGHT     [phone 1: the number keeps its own +91 (printed twice)]  38/41 pass, 3 fail | 24/24 pass, 0 fail
+             failing: sends the number without its code and the code on its own
+             failing: the Save request
+             failing: shows nothing when there is no number: a code on its own is not a phone number
+             failing: shows the code once, then the digits
+             ... and 1 more
+CAUGHT     [phone 2: a number with no digits is shown as its code alone]  40/41 pass, 1 fail | 23/24 pass, 1 fail
+             failing: shows nothing when there is no number: a code on its own is not a phone number
+             failing: the phone number: "+91 +91" cannot be printed
+             failing: prints a phone number once, with its code, and nothing at all for a code with no number
+             failing: Organisation Profile: what the view shows
+CAUGHT     [view 1: an empty phone number is drawn as a lone icon]  23/24 pass, 1 fail
+             failing: prints a phone number once, with its code, and nothing at all for a code with no number
+             failing: Organisation Profile: what the view shows
+CAUGHT     [view 2: an empty email address is drawn as a lone icon]  23/24 pass, 1 fail
+             failing: prints a phone number once, with its code, and nothing at all for a code with no number
+             failing: Organisation Profile: what the view shows
+CAUGHT     [sisters 1: the Edit button of a card does nothing]  20/24 pass, 4 fail
+             failing: changes one company through the same dialog, sending only what the dialog holds and no logo
+             failing: takes a stored logo away only when asked, and sends a new one when one is picked
+             failing: refuses a logo that is not a picture, without sending anything
+             failing: keeps the dialog open, with the server's reason, when a save is refused
+             ... and 1 more
+CAUGHT     [sisters 2: a company is removed without asking]  23/24 pass, 1 fail
+             failing: asks once, and sends nothing when the answer is Cancel
+             failing: Organisation Profile: sister companies
+CAUGHT     [sisters 3: the server's reason for refusing a removal is replaced by a general sentence]  23/24 pass, 1 fail
+             failing: shows the server's sentence, with the names, when it refuses to remove one, and keeps the card
+             failing: Organisation Profile: sister companies
+CAUGHT     [sisters 4: "remove the logo" is never sent]  23/24 pass, 1 fail
+             failing: takes a stored logo away only when asked, and sends a new one when one is picked
+             failing: Organisation Profile: sister companies
+CAUGHT     [sisters 5: the card never draws the logo the server gives]  23/24 pass, 1 fail
+             failing: draws a stored logo from the address the server gives, and the first letters for a company with none
+             failing: Organisation Profile: sister companies
+CAUGHT     [sisters 6: the sentence under a new logo names a button that is not there]  23/24 pass, 1 fail
+             failing: adds a company at once through its own route and lists it
+             failing: Organisation Profile: sister companies
+CAUGHT     [sisters 7: "Add sister company" is offered before the profile has been saved once]  2/4 pass, 2 fail
+             failing: shows a person who can only read no way to change one
+             failing: lib\organization\organization-information-screen.test.tsx
+CAUGHT     [save 2: a refused Save shows no reason on the form]  23/24 pass, 1 fail
+             failing: shows the reason on the form when the server refuses the Save
+             failing: Organisation Profile: the Save
+
+## the three mutants the first run skipped (the working files had become CRLF, so a multi-line pattern did not match; the script now follows the file's line ending) and the second run of them:
+CAUGHT     [save 1: a second Save button ("Save Draft") is back beside the first]  23/24 pass, 1 fail | 0/1 pass, 1 fail
+             failing: has one Save and a Cancel, and no box that nothing keeps
+             failing: Organisation Profile: the Save
+             failing: blocks an empty required answer and sends a filled answer through the existing profile save
+             failing: Organization Information custom fields
+CAUGHT     [save 3: the logo picker is a button around the file box again]  23/24 pass, 1 fail
+             failing: draws the logo picker as a label around the file box, so there is one tab stop and nothing that does nothing
+             failing: Organisation Profile: the Save
+## total: 19 mutants, 19 CAUGHT, 0 NOT CAUGHT; all five files restored byte for byte
