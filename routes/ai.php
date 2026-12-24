@@ -11,6 +11,7 @@ use App\Http\Controllers\AI\AiReportController;
 use App\Http\Controllers\AI\AiToolAgentController;
 use App\Http\Controllers\AI\AiPolicyController;
 use App\Http\Controllers\AI\AiTemplateController;
+use App\Http\Controllers\AI\AiDesignTemplateController;
 use App\Http\Controllers\AI\AiModuleRegistryController;
 use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
@@ -203,6 +204,16 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 ->where('id', '[0-9]+');
             Route::delete('/templates/{id}', [AiTemplateController::class, 'destroy'])
                 ->where('id', '[0-9]+');
+            // Design templates (visual Craft.js documents) — same capability, same screen:
+            // a tab on Template Management. Literal `/design-templates` never collides with `/templates/{id}`.
+            Route::get('/design-templates', [AiDesignTemplateController::class, 'index']);
+            Route::post('/design-templates', [AiDesignTemplateController::class, 'store']);
+            Route::get('/design-templates/{id}', [AiDesignTemplateController::class, 'show'])->whereNumber('id');
+            Route::get('/design-templates/{id}/versions', [AiDesignTemplateController::class, 'versions'])->whereNumber('id');
+            Route::post('/design-templates/{id}/duplicate', [AiDesignTemplateController::class, 'duplicate'])->whereNumber('id');
+            Route::post('/design-templates/{id}/restore/{version}', [AiDesignTemplateController::class, 'restore'])->whereNumber(['id', 'version']);
+            Route::put('/design-templates/{id}', [AiDesignTemplateController::class, 'update'])->whereNumber('id');
+            Route::delete('/design-templates/{id}', [AiDesignTemplateController::class, 'destroy'])->whereNumber('id');
         });
 
         /*
@@ -464,6 +475,8 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',edit')->group(function () {
                 Route::post('/content/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentRun']);
                 Route::post('/agent/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'runAgent']);
+                Route::post('/engine/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRun']);
+                Route::post('/engine/{id}/approve', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineApprove'])->where('id', '[A-Za-z0-9_\-]+');
                 Route::post('/automation/ask', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'ask']);
                 Route::post('/automation/propose', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'propose']);
                 Route::post('/automation/{id}/preview', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'preview'])->where('id', '[A-Za-z0-9_\-]+');
