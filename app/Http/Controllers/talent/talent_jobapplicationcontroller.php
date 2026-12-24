@@ -7,10 +7,10 @@ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
-use function App\Helpers\is_mobile;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
+use App\Services\Talent\HiringStages;
 use Storage;
 
 class talent_jobapplicationcontroller extends Controller
@@ -103,6 +103,11 @@ class talent_jobapplicationcontroller extends Controller
                             ->where('a.sub_institute_id',$sub_institute_id)
                             ->get();
 
+                // Each row also carries recruiter_name and tags (bulk actions on candidates): two queries for the whole list, both scoped to this organisation, and
+                // nothing added while the migration that creates them has not been applied on this host.
+                if ($sub_institute_id) {
+                    $talent = app(\App\Services\Talent\BulkApplicationService::class)->decorateApplicationRows($talent, (int) $sub_institute_id);
+                }
 
                 return response()->json([
                     'message' => ' fetched successfully',
@@ -110,14 +115,17 @@ class talent_jobapplicationcontroller extends Controller
                     // The pipeline vocabulary travels with the data so the client
                     // does not keep its own copy and drift from it, which is how
                     // 'Assessment' and 'Offered' came to be written by a kanban
-                    // whose backend had never heard of them.
-                    'options' => ['statuses' => self::STATUSES],
+                    // whose backend had never heard of them. `statuses` is the list
+                    // of legal stored values; `stages` is how they are read (Master
+                    // Setup > Hiring stages): the seven stages with this organisation's
+                    // word for each and the statuses that are in it.
+                    'options' => [
+                        'statuses' => self::STATUSES,
+                        'stages'   => app(HiringStages::class)->stages((int) $sub_institute_id),
+                    ],
                 ], 200);
             }
-            $res['talent'] = DB::table('talent_job_postings')
-                    ->select('id', 'sub_institute_id', 'status')
-                    ->get();
-            return is_mobile($type, 'talent.index', $res, 'view');
+            return response()->json(['message' => 'Invalid request type'], 400);
 
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -179,6 +187,13 @@ class talent_jobapplicationcontroller extends Controller
                 'status' => 0,
                 'message' => $validator->messages()->first()
             ], 422);
+        }
+
+        $jobBelongsToTenant = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->exists();
+        if (!$jobBelongsToTenant) {
+            return response()->json(['message' => 'Job posting not found'], 404);
         }
 
         try {
@@ -312,9 +327,7 @@ class talent_jobapplicationcontroller extends Controller
             ], 200);
         }
 
-        // 🌐 Web version (optional view)
-        $res['application'] = talent_jobapplication::find($id);
-        return is_mobile($type, 'talent.application-detail', $res, 'view');
+        return response()->json(['message' => 'Invalid request type'], 400);
 
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()], 500);
@@ -406,9 +419,16 @@ class talent_jobapplicationcontroller extends Controller
                 return response()->json(['message' => 'A candidate cannot be shortlisted after an offer has been sent or the candidate has been hired.'], 422);
             }
 
+            // Same lifecycle rules as updateStatus(): the board and the stage select both land here.
+            if ($request->filled('status') && ($refusal = $application->statusChangeRefusal((string) $request->status))) {
+                return response()->json(['message' => $refusal], 422);
+            }
+
             // 🧩 Update job info if job_id is changed
             if ($request->filled('job_id')) {
-                $jobData = talent_jobposting::find($request->job_id);
+                $jobData = talent_jobposting::where('id', $request->job_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->first();
                 if ($jobData) {
                     $application->job_id = $jobData->id;
                     $application->employment_type = $jobData->employment_type;
@@ -416,6 +436,8 @@ class talent_jobapplicationcontroller extends Controller
                     $application->education = $jobData->education;
                     $application->skills = $jobData->skills;
                     $application->certifications = $jobData->certifications;
+                } else {
+                    return response()->json(['message' => 'Job posting not found'], 404);
                 }
             }
 
@@ -542,6 +564,11 @@ public function updateStatus(Request $request, $id)
                 return response()->json(['message' => 'A candidate cannot be shortlisted after an offer has been sent or the candidate has been hired.'], 422);
             }
 
+            // Hired is earned by an accepted offer, Offered by an offer that exists, and a hire is frozen: see talent_jobapplication::statusChangeRefusal.
+            if ($refusal = $application->statusChangeRefusal((string) $request->status)) {
+                return response()->json(['message' => $refusal], 422);
+            }
+
             // 🧠 Update status only. The actor is the token's owner - the tenant
             // guard on the lookup above is already correct, this closes the same
             // request-supplied-identity gap on updated_by (F-67).
@@ -634,12 +661,7 @@ public function getCandidateApplications(Request $request, $candidate_id)
             ], 200);
         }
 
-        // 🌐 Web view (optional)
-        $res['applications'] = DB::table('talent_job_applications')
-            ->where('created_by', $candidate_id)
-            ->get();
-
-        return is_mobile($type, 'talent.candidate-applications', $res, 'view');
+        return response()->json(['message' => 'Invalid request type'], 400);
 
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()], 500);

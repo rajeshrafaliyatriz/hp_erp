@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (627 tests, 2851 assertions)",
+    "seconds": 98.3,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-107",
+      "what": "omitting disabled on save re-enables an existing disabled task",
+      "file": "app/Http/Controllers/Platform/SchedulerController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws011ReadinessOverrideTest::test_saving_without_disabled_does_not_reenable_a_task_that_is_already_off"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws011ReadinessOverrideTest.php"
+      ],
+      "seconds": 3.1,
+      "restored_identical": true
+    }
+  ]
+}

@@ -14,7 +14,7 @@ use Throwable;
  *
  *   url + pram + mobile_var + <mobile> + text_var + <urlencoded text> + last_var
  *
- * UNLIKE SmtpIntegrationTester/WebhookIntegrationTester, this one does NOT
+ * UNLIKE SmtpIntegrationTester, this one does NOT
  * default to a real send — a well-formed request to one of these gateways
  * IS the send action itself, so a "Test Connection" with no explicit opt-in
  * only checks that the configured host is reachable at all (DNS resolves, a

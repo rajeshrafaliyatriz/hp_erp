@@ -234,17 +234,6 @@ final class OrganisationSources extends SourceGroup
                 'purpose' => 'Records disciplinary incidents and the action taken on each.',
                 'action' => null,
             ],
-            "$b/readiness-gates" => [
-                'sources' => ['organization.readiness_gates'],
-                'purpose' => 'Shows whether the organisation\'s data is complete enough to switch on AI-driven features.',
-                'action' => null,
-            ],
-            '/organization/setup' => [
-                'sources' => [],
-                'purpose' => 'A guided checklist that walks a new organisation through its first setup steps.',
-                'action' => null,
-                'no_data_reason' => 'Guided Setup has no table of its own; it computes step completion live from other pages\' data, so there is nothing separate to read.',
-            ],
             '/documents' => [
                 'sources' => ['documents.library'],
                 'purpose' => 'Stores, searches and organises the organisation\'s documents in folders.',

@@ -1,0 +1,68 @@
+[C4-a] guard: update() ignores the manager's side of one's own goal (the whole rule)
+    result: KILLED (a test failed); Tests: 17, Assertions: 122, Errors: 2, Failures: 4.; 12s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a department head"
+[C4-b] guard: update() refuses (403 'You may not rate your own goal.') when nothing but the manager's side was sent
+    result: KILLED (a test failed); Tests: 17, Assertions: 138, Failures: 4.; 10s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a department head"
+[C4-c] guard: update() names what was ignored when it saved the rest
+    result: KILLED (a test failed); Tests: 17, Assertions: 150, Errors: 2.; 8s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a department head"
+[C4-d] guard: destroy() refuses to delete one's own goal
+    result: KILLED (a test failed); Tests: 17, Assertions: 156, Failures: 2.; 9s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_delete_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_delete_their_own_goal with data set "a department head"
+[C4-e1] guard: update(): the rule is about the caller's OWN goal (a manager rating somebody else's goal is unchanged)
+    result: KILLED (a test failed); Tests: 17, Assertions: 158, Failures: 1.; 11s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_still_rates_the_goal_of_somebody_else
+[C4-e2] guard: destroy(): the rule is about the caller's OWN goal (a manager deleting somebody else's goal is unchanged)
+    result: KILLED (a test failed); Tests: 17, Assertions: 162, Failures: 1.; 7s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_still_deletes_the_goal_of_somebody_else
+[C4-f] guard: the people who keep every key of their own goal are HR_ELEVATED (the exemption of HR is gone from the shared predicate)
+    result: KILLED (a test failed); Tests: 17, Assertions: 156, Failures: 2.; 7s; RESTORED byte for byte sha 86a0a49ec7f3 -> 86a0a49ec7f3
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_hr_keeps_every_key_of_their_own_goal with data set "HR"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_hr_keeps_every_key_of_their_own_goal with data set "an auditor (HR_ELEVATED, though the route does not admit them)"
+[C4-g] guard: the exemption is HR_ELEVATED and not the wider people-managers tier (a manager is NOT exempt on their own goal)
+    result: KILLED (a test failed); Tests: 17, Assertions: 107, Errors: 2, Failures: 7.; 8s; RESTORED byte for byte sha 86a0a49ec7f3 -> 86a0a49ec7f3
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_hr_keeps_every_key_of_their_own_goal with data set "an auditor (HR_ELEVATED, though the route does not admit them)"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_delete_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_delete_their_own_goal with data set "a department head"
+[C4-g2] guard: the same tier mutation, seen by the self-review window of C1
+    result: KILLED (a test failed); Tests: 37, Assertions: 252, Failures: 6.; 15s; RESTORED byte for byte sha 86a0a49ec7f3 -> 86a0a49ec7f3
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "an auditor, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "an auditor, completed"
+[C4-h] guard: both halves of the manager's side are covered (the comment as well as the rating)
+    result: KILLED (a test failed); Tests: 17, Assertions: 128, Failures: 6.; 11s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_cannot_rate_or_comment_on_their_own_goal with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_either_half_of_the_managers_side_is_refused_on_its_own with data set "a department head"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_what_else_was_sent_is_saved_and_the_managers_side_is_named_as_ignored with data set "a department head"
+[C4-i] guard: store() takes no rating (unchanged): a creation that starts taking one is caught
+    result: KILLED (a test failed); Tests: 17, Assertions: 162, Failures: 2.; 8s; RESTORED byte for byte sha 9f1723d3f0c6 -> 9f1723d3f0c6
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_still_creates_a_goal_for_themselves_and_it_takes_no_rating with data set "a reporting manager"
+    failing: Tests\Feature\Performance\OwnGoalManagerSideTest::test_a_manager_still_creates_a_goal_for_themselves_and_it_takes_no_rating with data set "a department head"
+[C5-a] guard: the person a review is about reads what was written for everybody and what they wrote, not what was written for managers (whatever their role)
+    result: KILLED (a test failed); Tests: 3, Assertions: 30, Failures: 3.; 4s; RESTORED byte for byte sha 86a0a49ec7f3 -> 86a0a49ec7f3
+    failing: Tests\Feature\Performance\SubjectManagerOwnReviewNotesTest::test_the_person_a_review_is_about_has_the_notes_rights_of_an_ordinary_employee_whatever_their_role with data set "an ordinary Employee"
+    failing: Tests\Feature\Performance\SubjectManagerOwnReviewNotesTest::test_the_person_a_review_is_about_has_the_notes_rights_of_an_ordinary_employee_whatever_their_role with data set "a reporting manager"
+    failing: Tests\Feature\Performance\SubjectManagerOwnReviewNotesTest::test_the_person_a_review_is_about_has_the_notes_rights_of_an_ordinary_employee_whatever_their_role with data set "a department head"

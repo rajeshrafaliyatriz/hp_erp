@@ -1,0 +1,28 @@
+{
+    "menus": [
+        {
+            "id": 49,
+            "status": 0,
+            "sub_institute_id": null
+        },
+        {
+            "id": 50,
+            "status": 0,
+            "sub_institute_id": null
+        }
+    ],
+    "added_ids": [
+        15145,
+        15146,
+        15147,
+        15148,
+        15149,
+        15150,
+        15151,
+        15152,
+        15153,
+        15154,
+        15155
+    ],
+    "updated": []
+}

@@ -1,0 +1,210 @@
+{
+    "tenant": 3,
+    "people_by_role": {
+        "administrator": 31,
+        "employee": 65,
+        "hr_manager": 12
+    },
+    "administrator": {
+        "user": 6,
+        "ms": 2216,
+        "queries": 40,
+        "canManage": true,
+        "journeys": [
+            {
+                "0": "organization",
+                "1": "setup 0/2",
+                "2": "mine 0/0",
+                "isNew": true,
+                "next": "organization.centers"
+            },
+            {
+                "0": "hrms",
+                "1": "setup 0/0",
+                "2": "mine 1/2",
+                "isNew": true,
+                "next": "hrms.expense_claim"
+            },
+            {
+                "0": "talent",
+                "1": "setup 1/1",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "talent.internal_job"
+            },
+            {
+                "0": "lms",
+                "1": "setup 0/0",
+                "2": "mine 3/3",
+                "isNew": true,
+                "next": null
+            },
+            {
+                "0": "competency",
+                "1": "setup 1/2",
+                "2": "mine 2/2",
+                "isNew": true,
+                "next": "competency.readiness"
+            },
+            {
+                "0": "task",
+                "1": "setup 0/1",
+                "2": "mine 1/1",
+                "isNew": true,
+                "next": "task.statuses"
+            },
+            {
+                "0": "crm",
+                "1": "setup 0/2",
+                "2": "mine 0/6",
+                "isNew": true,
+                "next": "crm.products"
+            },
+            {
+                "0": "platform",
+                "1": "setup 0/4",
+                "2": "mine 0/2",
+                "isNew": true,
+                "next": "platform.email_account"
+            }
+        ]
+    },
+    "hr_manager": {
+        "user": 67,
+        "ms": 130,
+        "queries": 22,
+        "canManage": false,
+        "journeys": [
+            {
+                "0": "organization",
+                "1": "setup 0/1",
+                "2": "mine 0/0",
+                "isNew": true,
+                "next": "organization.centers"
+            },
+            {
+                "0": "hrms",
+                "1": "setup 0/0",
+                "2": "mine 0/2",
+                "isNew": true,
+                "next": "hrms.attendance"
+            },
+            {
+                "0": "talent",
+                "1": "setup 1/1",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "talent.internal_job"
+            },
+            {
+                "0": "lms",
+                "1": "setup 0/0",
+                "2": "mine 0/3",
+                "isNew": true,
+                "next": "lms.start_learning"
+            },
+            {
+                "0": "competency",
+                "1": "setup 1/2",
+                "2": "mine 1/2",
+                "isNew": true,
+                "next": "competency.readiness"
+            },
+            {
+                "0": "task",
+                "1": "setup 0/0",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "task.finish_task"
+            },
+            {
+                "0": "platform",
+                "1": "setup 0/0",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "platform.document"
+            }
+        ]
+    },
+    "employee": {
+        "user": 7,
+        "ms": 73,
+        "queries": 17,
+        "canManage": false,
+        "journeys": [
+            {
+                "0": "hrms",
+                "1": "setup 0/0",
+                "2": "mine 1/2",
+                "isNew": true,
+                "next": "hrms.expense_claim"
+            },
+            {
+                "0": "talent",
+                "1": "setup 0/0",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "talent.internal_job"
+            },
+            {
+                "0": "lms",
+                "1": "setup 0/0",
+                "2": "mine 0/3",
+                "isNew": true,
+                "next": "lms.start_learning"
+            },
+            {
+                "0": "competency",
+                "1": "setup 0/0",
+                "2": "mine 1/2",
+                "isNew": true,
+                "next": "competency.my_certifications"
+            },
+            {
+                "0": "task",
+                "1": "setup 0/0",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "task.finish_task"
+            },
+            {
+                "0": "platform",
+                "1": "setup 0/0",
+                "2": "mine 0/1",
+                "isNew": true,
+                "next": "platform.document"
+            }
+        ]
+    },
+    "people": {
+        "queries": 47,
+        "total": 108,
+        "pages": 3,
+        "first3": [
+            {
+                "id": 122,
+                "name": "Aarna Kadakia",
+                "roleLabel": "Administrator",
+                "done": 2,
+                "total": 29,
+                "next": "Add your centers"
+            },
+            {
+                "id": 163,
+                "name": "Abram Sunder",
+                "roleLabel": "Administrator",
+                "done": 3,
+                "total": 29,
+                "next": "Add your centers"
+            },
+            {
+                "id": 88,
+                "name": "Adira Golla",
+                "roleLabel": "Administrator",
+                "done": 3,
+                "total": 29,
+                "next": "Add your centers"
+            }
+        ]
+    }
+}

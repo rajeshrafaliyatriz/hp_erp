@@ -1,0 +1,14 @@
+host=10.11.9-MariaDB-log db=hp_erp
+employee_emergency_contacts exists: 1
+employee_responsibilities exists: 1
+tbluser.country_code: 1
+org_details registered_city: 1
+tbluser rows: 580; org_details rows: 25
+migrations rows: 771; ours recorded: 5
+latest: 2027_01_27_110000_reorder_organisation_sidebar_rows
+sql_mode: STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+tbluser column order near pincode: 
+country_code type: char(2); non-null values: 0
+org_details new cols: 7
+emergency rows: 0; responsibilities rows: 0
+recorded: 2027_01_27_100000_create_employe | 2027_01_27_100100_create_employe | 2027_01_27_100200_add_country_co | 2027_01_27_100300_add_structured | 2027_01_27_110000_reorder_organi

@@ -61,6 +61,10 @@ class RosterProvenance
     public const DEPARTMENT_APPLY  = 'department_apply';
     public const HR_DIRECTORY      = 'hr_directory';
     public const IMPORT            = 'import';
+    /** Shift / Attendance / Schedule merge: a shift put on people through the one writer (RosterWriter). */
+    public const SHIFT_ASSIGN      = 'shift_assign';
+    /** A new hire's week, resolved from the offer's hours or the department's default shift (RosterWriter::forHire). */
+    public const HIRE              = 'hire';
 
     /**
      * Stamp where a set of weekdays came from.

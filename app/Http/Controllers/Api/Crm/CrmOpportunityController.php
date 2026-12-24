@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmDocuments;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\DealOutcomes;
+use App\Services\Crm\LossReasons;
 use App\Support\ColumnExists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,12 +114,13 @@ class CrmOpportunityController extends Controller
         $total = (clone $query)->count();
         $rows = $query->orderBy('op.' . $sortBy, $sortDir)->forPage($page, $perPage)->get();
         $this->names((int) $identity['sub_institute_id'])->warm($rows);   // the page's products in one query
+        $reasons = app(LossReasons::class);   // the organisation's loss reasons, asked once for the whole page
 
         return response()->json([
             'status' => 1,
             'message' => 'Opportunities.',
             'data' => [
-                'items' => $rows->map(fn ($row) => $this->resource($row))->all(),
+                'items' => $rows->map(fn ($row) => $this->resource($row, $reasons))->all(),
                 'pagination' => [
                     'current_page' => $page,
                     'last_page' => (int) max(1, ceil($total / $perPage)),
@@ -172,13 +175,22 @@ class CrmOpportunityController extends Controller
             'totalAmount' => array_sum($byStage[$stage->value]['totals'] ?? []),
         ])->all();
 
-        // Slice 11 (S11b): the codes `lossReasonCode` accepts, with their plain-English labels, so the screens can offer them (config/crm_sales.php; a list, in config order).
+        // Slice 11 (S11b): the codes `lossReasonCode` accepts, with their plain-English labels, so the screens can offer them: the organisation's own list (Master Setup > Loss reasons),
+        // which is config/crm_sales.php's until it saves one; a list, in the order the organisation chose (the config's order for the standard seven).
         $lossReasons = [];
-        foreach (OpportunityRules::lossReasons() as $code => $label) {
-            $lossReasons[] = ['code' => $code, 'label' => $label];
+        foreach (OpportunityRules::lossReasons((int) $identity['sub_institute_id']) as $code => $label) {
+            $lossReasons[] = ['code' => (string) $code, 'label' => $label];
         }
 
-        return response()->json(['status' => 1, 'message' => 'Opportunity pipeline.', 'data' => ['stages' => $result, 'lossReasons' => $lossReasons]]);
+        $data = ['stages' => $result, 'lossReasons' => $lossReasons];
+        // Master Setup > Won and lost stages: the stage values the screens treat as won and as lost. Said only once the organisation has chosen words that are not `Closed Won` / `Closed Lost`, so
+        // the answer of every other organisation is exactly what it always was (the screens read a missing key as the standard words).
+        $outcomes = app(DealOutcomes::class);
+        if ($outcomes->isCustom((int) $identity['sub_institute_id'])) {
+            [$data['won'], $data['lost']] = $outcomes->closedStages((int) $identity['sub_institute_id']);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Opportunity pipeline.', 'data' => $data]);
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -217,7 +229,7 @@ class CrmOpportunityController extends Controller
             'campaignId' => 'nullable|integer',
             'amount' => 'nullable|numeric',
             'probability' => 'nullable|numeric|min:0|max:100',
-        ] + $this->linkRules($linked));
+        ] + $this->linkRules($linked, (int) $identity['sub_institute_id']));
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
@@ -299,7 +311,7 @@ class CrmOpportunityController extends Controller
             'campaignId' => 'nullable|integer',
             'amount' => 'nullable|numeric',
             'probability' => 'nullable|numeric|min:0|max:100',
-        ] + $this->linkRules($linked));
+        ] + $this->linkRules($linked, (int) $identity['sub_institute_id']));
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
@@ -367,7 +379,7 @@ class CrmOpportunityController extends Controller
             'probability' => 'nullable|numeric|min:0|max:100',
             'closingDate' => 'nullable|date',
             'closeReason' => 'nullable|string|max:1000',
-        ] + $this->linkRules($linked, ['productMasterId']));
+        ] + $this->linkRules($linked, (int) $identity['sub_institute_id'], ['productMasterId']));
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
@@ -414,7 +426,8 @@ class CrmOpportunityController extends Controller
      *   - the product must be the organisation's own or a shared one (a product of another organisation is a 422, never stored);
      *   - a loss reason code belongs to a lost opportunity;
      *   - a move INTO Closed Lost needs a reason: the free text that has always been required, or a code (which counts as saying why), and a code when the
-     *     config says so (crm_sales.loss_reason_required, off by default). "Only on the actual transition INTO Closed Lost, not on every later edit", as before;
+     *     organisation's switch says so (Master Setup > Loss reasons; until it saves one, config crm_sales.loss_reason_required, off by default). "Only on the actual
+     *     transition INTO Closed Lost, not on every later edit", as before;
      *   - a move INTO a stage the config lists needs that stage's fields filled (crm_sales.required_to_enter, empty by default), answered field by field.
      *
      * @param  array<string, mixed>  $data  column => value about to be written
@@ -431,17 +444,21 @@ class CrmOpportunityController extends Controller
         $codeGiven = $linked && ($data['loss_reason_code'] ?? null) !== null;
         $target = array_key_exists('sales_stage', $data) ? $data['sales_stage'] : ($existing->sales_stage ?? null);
 
-        if ($codeGiven && ! OpportunityRules::isClosedLost($target)) {
-            return response()->json(['status' => 0, 'code' => 'loss_reason_not_lost', 'message' => 'A loss reason can only be given for a lost opportunity.', 'errors' => ['lossReasonCode' => ['Only for Closed Lost.']]], 422);
+        // the stage that means "lost" is the organisation's own choice (Master Setup > Won and lost stages); `Closed Lost` until it saves another
+        $outcomes = app(DealOutcomes::class);
+        $lost = $outcomes->lostStage($tenantId);
+
+        if ($codeGiven && ! OpportunityRules::isClosedLost($target, $tenantId, $outcomes)) {
+            return response()->json(['status' => 0, 'code' => 'loss_reason_not_lost', 'message' => 'A loss reason can only be given for a lost opportunity.', 'errors' => ['lossReasonCode' => ['Only for ' . $lost . '.']]], 422);
         }
 
         $entering = trim((string) $target) !== '' && ($existing === null || ! OpportunityRules::same($existing->sales_stage ?? null, $target));
 
-        if ($entering && OpportunityRules::isClosedLost($target)) {
+        if ($entering && OpportunityRules::isClosedLost($target, $tenantId, $outcomes)) {
             $code = $linked ? trim((string) ($codeGiven ? $data['loss_reason_code'] : ($existing->loss_reason_code ?? ''))) : '';
 
-            if ($linked && OpportunityRules::lossReasonRequired() && $code === '') {
-                return response()->json(['status' => 0, 'code' => 'loss_reason_required', 'message' => 'Choose why this opportunity was lost.', 'errors' => ['lossReasonCode' => ['Required for Closed Lost.']]], 422);
+            if ($linked && OpportunityRules::lossReasonRequired($tenantId) && $code === '') {
+                return response()->json(['status' => 0, 'code' => 'loss_reason_required', 'message' => 'Choose why this opportunity was lost.', 'errors' => ['lossReasonCode' => ['Required for ' . $lost . '.']]], 422);
             }
 
             if (trim((string) ($data['close_reason'] ?? $existing->close_reason ?? '')) === '') {
@@ -449,12 +466,12 @@ class CrmOpportunityController extends Controller
                     return response()->json(['status' => 0, 'code' => 'reason_required', 'message' => 'Say why this opportunity was lost - it is the only way the pipeline learns from it.'], 422);
                 }
                 // A coded reason counts as saying why; the older screens and the GTM deal read the free text, so it carries the code's label.
-                $data['close_reason'] = OpportunityRules::lossReason($code)['label'];
+                $data['close_reason'] = OpportunityRules::lossReason($code, $tenantId)['label'];
             }
         }
 
-        if ($linked && $existing !== null && OpportunityRules::isClosedLost($existing->sales_stage ?? null) && array_key_exists('sales_stage', $data)
-            && ! OpportunityRules::isClosedLost($data['sales_stage']) && ! array_key_exists('loss_reason_code', $data)) {
+        if ($linked && $existing !== null && OpportunityRules::isClosedLost($existing->sales_stage ?? null, $tenantId, $outcomes) && array_key_exists('sales_stage', $data)
+            && ! OpportunityRules::isClosedLost($data['sales_stage'], $tenantId, $outcomes) && ! array_key_exists('loss_reason_code', $data)) {
             $data['loss_reason_code'] = null;
         }
 
@@ -492,10 +509,11 @@ class CrmOpportunityController extends Controller
     }
 
     /**
+     * @param  int  $tenantId  whose list of loss reasons the code must be in (Master Setup > Loss reasons; the config's seven until the organisation saves one)
      * @param  list<string>  $except  rules to leave out (the stage endpoint takes the loss reason but not the product)
      * @return array<string, mixed>
      */
-    private function linkRules(bool $linked, array $except = []): array
+    private function linkRules(bool $linked, int $tenantId, array $except = []): array
     {
         if (! $linked) {
             return [];
@@ -503,7 +521,7 @@ class CrmOpportunityController extends Controller
 
         return array_diff_key([
             'productMasterId' => 'nullable|integer|min:1',
-            'lossReasonCode' => ['nullable', 'string', 'max:30', Rule::in(OpportunityRules::lossReasonCodes())],
+            'lossReasonCode' => ['nullable', 'string', 'max:30', Rule::in(OpportunityRules::lossReasonCodes($tenantId))],
         ], array_flip($except));
     }
 
@@ -976,13 +994,11 @@ class CrmOpportunityController extends Controller
             return response()->json(['status' => 0, 'message' => 'Opportunity not found.'], 404);
         }
 
-        $projectsQuery = DB::table('task_management_projects')
+        $rows = DB::table('task_management_projects')
             ->where('crm_opportunity_id', $id)
             ->where('sub_institute_id', $identity['sub_institute_id'])
-            ->orderByDesc('updated_at');
-        // A Support Project is named only to the people who may see it (Docs/support-projects/CONTRACT.md D12); its customer is this opportunity's organisation.
-        \App\Services\TaskManagement\ProjectVisibility::for((int) $identity['user_id'], (int) $identity['sub_institute_id'])->whereVisible($projectsQuery, 'task_management_projects');
-        $rows = $projectsQuery->get(['id', 'code', 'name', 'status', 'priority']);
+            ->orderByDesc('updated_at')
+            ->get(['id', 'code', 'name', 'status', 'priority']);
 
         return response()->json([
             'status' => 1,
@@ -1063,8 +1079,11 @@ class CrmOpportunityController extends Controller
         return $data;
     }
 
-    /** @return array<string, mixed> */
-    private function resource(object $row): array
+    /**
+     * @param  LossReasons|null  $reasons  the organisation's loss reasons, handed in by a page that draws many rows so they are asked once
+     * @return array<string, mixed>
+     */
+    private function resource(object $row, ?LossReasons $reasons = null): array
     {
         $amount = $row->amount !== null ? (float) $row->amount : null;
         $probability = $row->probability !== null ? (float) $row->probability : null;
@@ -1097,7 +1116,7 @@ class CrmOpportunityController extends Controller
             'updatedAt' => $row->updated_at,
             // Slice 11 (the contract, snake_case as written there; null where there is nothing, or where it is not this organisation's to show).
             'product' => $this->names((int) $row->sub_institute_id)->product(isset($row->product_master_id) ? (int) $row->product_master_id : null),
-            'loss_reason' => OpportunityRules::lossReason($row->loss_reason_code ?? null),
+            'loss_reason' => OpportunityRules::lossReason($row->loss_reason_code ?? null, (int) $row->sub_institute_id, $reasons),
             // Region > State > City (GEO-CONTRACT 2.3): the opportunity's own place; null where none is recorded (or this host has no place columns yet).
             ...CrmPlace::ids('opportunity', $row),
         ];

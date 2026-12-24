@@ -1,0 +1,114 @@
+# Track C: address migration on the LOCAL scratch MariaDB 10.11 (127.0.0.1:3399, hp_erp_om, strict); 2026-12-23T13:06:01Z
+# The scratch database also holds Track A's tables (employee_emergency_contacts, employee_responsibilities, tbluser, migrations); only org_details (a stub made for this run) is touched.
+
+## 1. stub org_details BEFORE: no address columns
+CREATE TABLE `org_details` (
+  `registered_address` text DEFAULT NULL,
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+{"id":1,"sub_institute_id":91001,"legal_name":"Test Organisation","organization_type":null,"udyam_registration_no":null,"cin":null,"gstin":null,"pan":null,"registered_address":"12 Ring Road, Surat, Gujarat, 395009, India","industry":null,"employee_count":null,"work_week":null,"mobile_no":null,"country_code":"+91","email":null,"website":null,"logo":null,"created_by":null,"updated_by":null,"created_at":"2026-12-23 18:35:29","updated_at":"2026-12-23 18:35:29"}
+
+## 2. migrate --pretend --path=database/migrations/2027_01_27_100300_add_structured_registered_address_to_org_details.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100300_add_structured_registered_address_to_org_details .................................................  
+  ⇂ ALTER TABLE `org_details` ADD COLUMN `registered_address_line1` VARCHAR(191) NULL, ADD COLUMN `registered_address_line2` VARCHAR(191) NULL, ADD COLUMN `registered_city` VARCHAR(100) NULL, ADD COLUMN `registered_state` VARCHAR(100) NULL, ADD COLUMN `registered_postal_code` VARCHAR(20) NULL, ADD COLUMN `registered_country_code` CHAR(2) NULL  
+
+
+## 3. migrate --path=database/migrations/2027_01_27_100300_add_structured_registered_address_to_org_details.php   (the real run)
+
+   INFO  Running migrations.  
+
+  2027_01_27_100300_add_structured_registered_address_to_org_details .................................... 80.85ms DONE
+
+
+## 4. org_details AFTER (SHOW CREATE TABLE and the row)
+CREATE TABLE `org_details` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `legal_name` varchar(191) DEFAULT NULL,
+  `organization_type` varchar(191) DEFAULT NULL,
+  `udyam_registration_no` varchar(32) DEFAULT NULL,
+  `cin` varchar(191) DEFAULT NULL,
+  `gstin` varchar(191) DEFAULT NULL,
+  `pan` varchar(191) DEFAULT NULL,
+  `registered_address` text DEFAULT NULL,
+  `industry` varchar(191) DEFAULT NULL,
+  `employee_count` varchar(191) DEFAULT NULL,
+  `work_week` varchar(191) DEFAULT NULL,
+  `mobile_no` varchar(20) DEFAULT NULL,
+  `country_code` varchar(5) DEFAULT '+91',
+  `email` varchar(255) DEFAULT NULL,
+  `website` varchar(500) DEFAULT NULL,
+  `logo` varchar(191) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `registered_address_line1` varchar(191) DEFAULT NULL,
+  `registered_address_line2` varchar(191) DEFAULT NULL,
+  `registered_city` varchar(100) DEFAULT NULL,
+  `registered_state` varchar(100) DEFAULT NULL,
+  `registered_postal_code` varchar(20) DEFAULT NULL,
+  `registered_country_code` char(2) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `org_details_sub_institute_id_unique` (`sub_institute_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+{"id":1,"sub_institute_id":91001,"legal_name":"Test Organisation","organization_type":null,"udyam_registration_no":null,"cin":null,"gstin":null,"pan":null,"registered_address":"12 Ring Road, Surat, Gujarat, 395009, India","industry":null,"employee_count":null,"work_week":null,"mobile_no":null,"country_code":"+91","email":null,"website":null,"logo":null,"created_by":null,"updated_by":null,"created_at":"2026-12-23 18:35:29","updated_at":"2026-12-23 18:35:29","registered_address_line1":null,"registered_address_line2":null,"registered_city":null,"registered_state":null,"registered_postal_code":null,"registered_country_code":null}
+
+## 5. the same file run again with its migrations row removed (a second run on a host that already has the columns must change nothing)
+removed our migrations row: 1
+
+   INFO  Running migrations.  
+
+  2027_01_27_100300_add_structured_registered_address_to_org_details .................................... 40.73ms DONE
+
+address columns now: 7
+
+## 6. a value saved in a new column, then migrate:rollback --path (down() must drop exactly the six columns and keep the old text)
+saved registered_city=Surat registered_country_code=IN on tenant 91001
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_100300_add_structured_registered_address_to_org_details .................................... 47.54ms DONE
+
+CREATE TABLE `org_details` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `legal_name` varchar(191) DEFAULT NULL,
+  `organization_type` varchar(191) DEFAULT NULL,
+  `udyam_registration_no` varchar(32) DEFAULT NULL,
+  `cin` varchar(191) DEFAULT NULL,
+  `gstin` varchar(191) DEFAULT NULL,
+  `pan` varchar(191) DEFAULT NULL,
+  `registered_address` text DEFAULT NULL,
+  `industry` varchar(191) DEFAULT NULL,
+  `employee_count` varchar(191) DEFAULT NULL,
+  `work_week` varchar(191) DEFAULT NULL,
+  `mobile_no` varchar(20) DEFAULT NULL,
+  `country_code` varchar(5) DEFAULT '+91',
+  `email` varchar(255) DEFAULT NULL,
+  `website` varchar(500) DEFAULT NULL,
+  `logo` varchar(191) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `org_details_sub_institute_id_unique` (`sub_institute_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+{"id":1,"sub_institute_id":91001,"legal_name":"Test Organisation","organization_type":null,"udyam_registration_no":null,"cin":null,"gstin":null,"pan":null,"registered_address":"12 Ring Road, Surat, Gujarat, 395009, India","industry":null,"employee_count":null,"work_week":null,"mobile_no":null,"country_code":"+91","email":null,"website":null,"logo":null,"created_by":null,"updated_by":null,"created_at":"2026-12-23 18:35:29","updated_at":"2026-12-23 18:35:29"}
+
+## 7. run it once more after the rollback (up again)
+
+   INFO  Running migrations.  
+
+  2027_01_27_100300_add_structured_registered_address_to_org_details .................................... 81.17ms DONE
+
+{"COLUMN_NAME":"registered_address","COLUMN_TYPE":"text","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_address_line1","COLUMN_TYPE":"varchar(191)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_address_line2","COLUMN_TYPE":"varchar(191)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_city","COLUMN_TYPE":"varchar(100)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_state","COLUMN_TYPE":"varchar(100)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_postal_code","COLUMN_TYPE":"varchar(20)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}
+{"COLUMN_NAME":"registered_country_code","COLUMN_TYPE":"char(2)","IS_NULLABLE":"YES","COLUMN_DEFAULT":"NULL","CHARACTER_SET_NAME":"utf8mb4"}

@@ -1,0 +1,14 @@
+host=10.1.48-MariaDB db=hp_erp
+employee_emergency_contacts exists: 1
+employee_responsibilities exists: 1
+tbluser.country_code: 1
+org_details registered_city: 1
+tbluser rows: 591; org_details rows: 25
+migrations rows: 758; ours recorded: 4
+latest: 2027_01_27_100300_add_structured_registered_address_to_org_details
+sql_mode: NO_ENGINE_SUBSTITUTION
+tbluser column order near pincode: 
+country_code type: char(2); non-null values: 0
+org_details new cols: 7
+emergency rows: 0; responsibilities rows: 0
+recorded: 2027_01_27_100000_create_employe | 2027_01_27_100100_create_employe | 2027_01_27_100200_add_country_co | 2027_01_27_100300_add_structured

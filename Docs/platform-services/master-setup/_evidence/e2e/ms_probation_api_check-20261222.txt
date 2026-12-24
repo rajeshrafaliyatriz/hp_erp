@@ -1,0 +1,14 @@
+PASS Priya (Contract): 15 days, from the category
+PASS Ravi (Permanent): 60 days, from the organisation
+PASS a notice date before the rules began: the product's 30 days
+PASS a person of another organisation is not found
+PASS a bad person id is refused
+PASS a day that does not exist is refused
+PASS an ordinary employee may not ask
+PASS journey for Priya (Contract, 3 months): 15 Jan -> 14 Apr
+PASS journey for Ravi (organisation, 6 months): 31 Jan -> 30 Jul
+PASS journey for a candidate only (organisation, 6 months): 31 Aug 2027 -> 29 Feb 2028
+PASS a typed end wins over the rule
+PASS no joining date: nothing is filled in
+deleted 5 journeys again
+ALL PASS

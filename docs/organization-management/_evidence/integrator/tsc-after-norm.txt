@@ -1,0 +1,9 @@
+      1 components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx: error TS2345
+      1 lib/intelligence-center/intelligence-components.test.tsx: error TS2307
+      1 lib/intelligence-center/pages.test.tsx: error TS2307
+      2 lib/signals/outreach-filters-companies.test.tsx: error TS7053
+      2 lib/signals/outreach-filters-model.test.ts: error TS2339
+      1 lib/signals/outreach-filters-model.test.ts: error TS2353
+      2 lib/signals/outreach-filters-people.test.tsx: error TS7053
+      3 lib/signals/outreach-model.ts: error TS2322
+      1 lib/signals/signal-parts.test.tsx: error TS2352

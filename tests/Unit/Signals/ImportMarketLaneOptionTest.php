@@ -41,13 +41,26 @@ final class ImportMarketLaneOptionTest extends TestCase
         $this->assertNotEmpty($files);
         foreach ($files as $f) {
             $j = json_decode((string) file_get_contents($f), true);
-            $this->assertSame('claude-research-2026-11-24', $j['source_label'] ?? null, basename($f));
+            // The four files of the live import share one label, the handle of its undo (docs/signal-engine/LIVE-IMPORT-2026-11-24.md). The customer-expansion batch, added
+            // later the same day (3c6f0ff74), is a batch of its own with its own label: the name of the file and the date.
+            $label = basename($f) === 'scholarclone-customer-expansion.json' ? 'scholarclone-customer-expansion-2026-11-24' : 'claude-research-2026-11-24';
+            $this->assertSame($label, $j['source_label'] ?? null, basename($f));
+            $liveImport = $label === 'claude-research-2026-11-24';
             foreach ($j['records'] as $r) {
                 $this->assertNotSame('', trim((string) ($r['buyer']['name'] ?? '')), 'a named organisation');
                 $this->assertMatchesRegularExpression('#^https?://#', (string) ($r['source_url'] ?? ''), 'an evidence link');
-                $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) ($r['event_date'] ?? ''));
+                // docs/signals-market-import-schema.md: event_date (YYYY-MM-DD) is "required unless observed_at (an ISO datetime) is given". The live-import files all carry the event date.
+                if ($liveImport || isset($r['event_date'])) {
+                    $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) ($r['event_date'] ?? ''));
+                } else {
+                    $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/', (string) ($r['observed_at'] ?? ''), 'no event_date, so an observed_at');
+                }
                 $this->assertContains($r['business_fit'], ['g2g', 'scholar']);
-                $this->assertGreaterThanOrEqual(8, str_word_count((string) ($r['source_excerpt'] ?? '')), 'a real quote from the page');
+                // The live import's quotes were re-checked against the raw page text (LIVE-IMPORT-2026-11-24.md), so each of its records has one. The schema does not make an excerpt
+                // required (the customer-expansion batch has none: its claims are all 'inference'), but one that is given must be a real quote.
+                if ($liveImport || isset($r['source_excerpt'])) {
+                    $this->assertGreaterThanOrEqual(8, str_word_count((string) ($r['source_excerpt'] ?? '')), 'a real quote from the page');
+                }
                 foreach (['buying_signal', 'problem_fit', 'product_fit', 'accessibility', 'urgency', 'potential_value', 'evidence_quality'] as $k) {
                     $this->assertContains($r['scores'][$k] ?? null, [1, 2, 3, 4, 5], "{$r['buyer']['name']} score $k");
                 }

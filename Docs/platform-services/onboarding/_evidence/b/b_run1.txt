@@ -1,0 +1,64 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:38.801, Memory: 104.00 MB
+
+There were 2 errors:
+
+1) Tests\Unit\Onboarding\CatalogueIntegrityTest::test_every_old_dashboard_step_has_a_new_home_or_a_written_reason
+ErrorException: file_get_contents(C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding/../../../Docs/platform-services/onboarding/CATALOGUE.md): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding\CatalogueIntegrityTest.php:256
+
+2) Tests\Unit\Onboarding\CatalogueIntegrityTest::test_the_document_lists_every_step_of_the_catalogue
+ErrorException: file_get_contents(C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding/../../../Docs/platform-services/onboarding/CATALOGUE.md): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding\CatalogueIntegrityTest.php:271
+
+--
+
+There were 2 failures:
+
+1) Tests\Unit\Onboarding\CatalogueIntegrityTest::test_copy_follows_the_house_rules
+competency.competencies: the copy names the table competency
+competency.competencies: the copy names the table competency
+task.first_task: the copy names the table task
+task.first_task: the copy names the table task
+task.first_task: the copy names the table task
+task.first_task: the copy names the table task
+task.finish_task: the copy names the table task
+task.finish_task: the copy names the table task
+task.finish_task: the copy names the table task
+task.finish_task: the copy names the table task
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'competency.competencies: the copy names the table competency',
++    1 => 'competency.competencies: the copy names the table competency',
++    2 => 'task.first_task: the copy names the table task',
++    3 => 'task.first_task: the copy names the table task',
++    4 => 'task.first_task: the copy names the table task',
++    5 => 'task.first_task: the copy names the table task',
++    6 => 'task.finish_task: the copy names the table task',
++    7 => 'task.finish_task: the copy names the table task',
++    8 => 'task.finish_task: the copy names the table task',
++    9 => 'task.finish_task: the copy names the table task',
++]
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding\CatalogueIntegrityTest.php:186
+
+2) Tests\Unit\Onboarding\CatalogueIntegrityTest::test_the_verify_command_fails_on_an_empty_database_passes_on_a_complete_one_and_fails_again_when_something_is_missing
+Failed asserting that '' [ASCII](length: 0) contains "Problems: 0" [ASCII](length: 11).
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Onboarding\CatalogueIntegrityTest.php:322
+
+ERRORS!
+Tests: 51, Assertions: 1427, Errors: 2, Failures: 2.
+exit 2

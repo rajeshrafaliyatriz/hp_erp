@@ -1,0 +1,16 @@
+{
+  "label": "emp-r1",
+  "profile": {
+    "profile": "Employee",
+    "role_key": "employee"
+  },
+  "screens": {
+    "dashboard": {
+      "loaded": true,
+      "path": "/module/talent-management/talent-dashboard",
+      "problems": [],
+      "text": "Home\n>\nTalent Management\n>\nTalent Dashboard\nMy Talent\nYour onboarding, your exit, the jobs open inside the organisation, and your reviews and goals.\nYour onboarding\nStage: Orientation. 7 tasks are still open out of 8. You joined on 12 Dec 2026.\n13% done\nOpen my onboarding\nYour exit\nYou have no exit in progress.\nInternal jobs\nNo internal jobs are open right now.\nSee internal jobs\nYour performance\nYou have 1 review and 0 goals."
+    }
+  },
+  "steps": {}
+}

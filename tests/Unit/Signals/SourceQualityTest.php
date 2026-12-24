@@ -297,11 +297,18 @@ class SourceQualityTest extends TestCase
     public function test_gujarat_aimed_queries_name_gujarat_cities_and_no_longer_say_maharashtra(): void
     {
         $q = $this->queries();
-        foreach (['k12-li-ask-lms', 'k12-li-job-erp', 'k12-board-job-erp', 'k12-li-job-academic', 'k12-job-erp', 'k12-li-campus', 'k12-li-leader', 'k12-sem-multicampus',
+        foreach (['k12-li-ask-lms', 'k12-li-job-erp', 'k12-li-job-academic', 'k12-li-campus', 'k12-li-leader', 'k12-sem-multicampus',
             'k12-sem-parent-comm', 'k12-sem-teacher-dev', 'k12-pain-system', 'k12-sem-expansion'] as $id) {
             $this->assertStringNotContainsString('Maharashtra', $q[$id]['q'], $id);
             $this->assertMatchesRegularExpression('/Gujarat OR (Ahmedabad|Gandhinagar)/', $q[$id]['q'], $id);
         }
+        // Since 4 Nov 2026 (510a66d1f) the two job-board searches are aimed at the whole of India (job posts are national, and the boards they name are national): the board
+        // search still names the Gujarat metros after "India", the plain job search no longer names a city. Neither says Maharashtra.
+        foreach (['k12-board-job-erp', 'k12-job-erp'] as $id) {
+            $this->assertStringNotContainsString('Maharashtra', $q[$id]['q'], $id);
+            $this->assertMatchesRegularExpression('/\bIndia\b/', $q[$id]['q'], $id);
+        }
+        $this->assertMatchesRegularExpression('/India OR Ahmedabad/', $q['k12-board-job-erp']['q']);
         $this->assertStringContainsString('Gandhinagar OR Bhavnagar OR Jamnagar OR Anand OR Mehsana OR Vapi OR Bharuch', $q['k12-news-campus-gj']['q']);
         $this->assertStringContainsString('Rajkot', $q['k12-news-leader-gj']['q']);
     }

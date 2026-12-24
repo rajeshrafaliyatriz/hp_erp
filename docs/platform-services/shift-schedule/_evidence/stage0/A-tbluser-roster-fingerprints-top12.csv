@@ -1,0 +1,161 @@
+host,sub_institute_id,rank,users,"fingerprint(mon..sun flags | mon_in|mon_out|..|sun_in|sun_out)"
+dev,1,1,3,1|1|1|1|1|0|0|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|N|N
+dev,1,2,2,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,2,1,42,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,2,2,1,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,2,3,1,1|1|1|1|1|0|0|08:00:00|18:00:00|N|N|N|N|N|N|N|N|N|N|N|N
+dev,3,1,52,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|00:00:00|00:00:00|00:00:00|00:00:00
+dev,3,2,46,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+dev,3,3,4,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,3,4,1,1|1|1|1|1|0|0|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|N|N|N|N
+dev,3,5,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+dev,3,6,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:30:00|18:30:00|09:00:00|13:01:00|N|N
+dev,3,7,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|N|N
+dev,3,8,1,1|1|1|1|1|1|0|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|06:00:00|06:00:00|N|N
+dev,3,9,1,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|15:00:00|00:00:00|00:00:00
+dev,4,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,5,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,6,1,4,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,6,2,1,1|1|1|1|1|0|0|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|N|N|N|N
+dev,6,3,1,1|1|1|1|1|0|0|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|06:00:00|09:35:00|18:00:00|09:35:00|18:00:00|N|N|N|N
+dev,6,4,1,1|1|1|1|1|0|0|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|N|N|N|N
+dev,6,5,1,1|1|1|1|1|0|0|10:30:00|19:00:00|10:30:00|19:00:00|10:30:00|07:00:00|10:30:00|07:00:00|10:30:00|07:00:00|N|N|N|N
+dev,6,6,1,1|1|1|1|1|1|0|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|06:00:00|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|17:45:00|N|N
+dev,6,7,1,1|1|1|1|1|0|0|N|N|N|19:00:00|N|N|N|N|N|N|N|N|N|N
+dev,6,8,1,1|1|1|1|1|0|0|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|N|N|N|N
+dev,7,1,93,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,7,2,53,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+dev,7,3,47,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+dev,7,4,3,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,8,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,9,1,1,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,10,1,1,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,13,1,5,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,13,2,1,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,13,3,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,14,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,15,1,18,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,15,2,1,1|1|1|1|1|0|0|10:00:00|18:00:00|10:00:00|18:00:00|10:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|N|N|N|N
+dev,16,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,17,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,18,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,19,1,7,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,20,1,7,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,21,1,7,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,22,1,24,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99501,1,6,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99502,1,2,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99503,1,2,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99504,1,2,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99601,1,7,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99602,1,4,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99603,1,3,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99604,1,3,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99605,1,6,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99606,1,5,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,99610,1,40,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+dev,1,distinct_total,2,"(distinct fingerprints among active users in this tenant)"
+dev,2,distinct_total,3,"(distinct fingerprints among active users in this tenant)"
+dev,3,distinct_total,9,"(distinct fingerprints among active users in this tenant)"
+dev,4,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,5,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,6,distinct_total,8,"(distinct fingerprints among active users in this tenant)"
+dev,7,distinct_total,4,"(distinct fingerprints among active users in this tenant)"
+dev,8,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,9,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,10,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,13,distinct_total,3,"(distinct fingerprints among active users in this tenant)"
+dev,14,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,15,distinct_total,2,"(distinct fingerprints among active users in this tenant)"
+dev,16,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,17,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,18,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,19,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,20,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,21,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,22,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99501,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99502,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99503,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99504,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99601,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99602,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99603,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99604,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99605,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99606,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+dev,99610,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,1,1,3,1|1|1|1|1|0|0|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|08:00:00|18:00:00|N|N
+db3,1,2,2,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,2,1,42,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,2,2,1,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,2,3,1,1|1|1|1|1|0|0|08:00:00|18:00:00|N|N|N|N|N|N|N|N|N|N|N|N
+db3,3,1,52,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|00:00:00|00:00:00|00:00:00|00:00:00
+db3,3,2,46,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+db3,3,3,4,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,3,4,1,1|1|1|1|1|0|0|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|10:00:00|19:00:00|N|N|N|N
+db3,3,5,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+db3,3,6,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:30:00|18:30:00|09:00:00|13:01:00|N|N
+db3,3,7,1,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|N|N
+db3,3,8,1,1|1|1|1|1|1|0|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|09:30:00|06:00:00|06:00:00|06:00:00|N|N
+db3,3,9,1,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|15:00:00|00:00:00|00:00:00
+db3,4,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,5,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,6,1,4,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,6,2,1,1|1|1|1|1|0|0|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|10:00:00|06:00:00|N|N|N|N
+db3,6,3,1,1|1|1|1|1|0|0|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|06:00:00|09:35:00|18:00:00|09:35:00|18:00:00|N|N|N|N
+db3,6,4,1,1|1|1|1|1|0|0|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|10:30:00|19:30:00|N|N|N|N
+db3,6,5,1,1|1|1|1|1|0|0|10:30:00|19:00:00|10:30:00|19:00:00|10:30:00|07:00:00|10:30:00|07:00:00|10:30:00|07:00:00|N|N|N|N
+db3,6,6,1,1|1|1|1|1|1|0|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|06:00:00|09:35:00|18:00:00|09:35:00|18:00:00|09:35:00|17:45:00|N|N
+db3,6,7,1,1|1|1|1|1|0|0|N|N|N|19:00:00|N|N|N|N|N|N|N|N|N|N
+db3,6,8,1,1|1|1|1|1|0|0|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|09:35:00|17:45:00|N|N|N|N
+db3,7,1,93,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,7,2,53,1|1|1|1|1|0|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+db3,7,3,47,1|1|1|1|1|1|0|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|14:00:00|00:00:00|00:00:00
+db3,7,4,3,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,8,1,2,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,9,1,1,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,10,1,1,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,13,1,5,1|1|1|1|1|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,13,2,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,13,3,1,1|1|1|1|1|1|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,14,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,15,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,16,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,17,1,80,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,18,1,21,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,18,2,2,1|1|1|1|1|1|0|10:00:00|18:00:00|10:00:00|18:00:00|10:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|09:00:00|18:00:00|N|N
+db3,19,1,15,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,20,1,27,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,21,1,14,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,22,1,19,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,23,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,24,1,7,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,25,1,5,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,26,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,27,1,1,0|0|0|0|0|0|0|N|N|N|N|N|N|N|N|N|N|N|N|N|N
+db3,1,distinct_total,2,"(distinct fingerprints among active users in this tenant)"
+db3,2,distinct_total,3,"(distinct fingerprints among active users in this tenant)"
+db3,3,distinct_total,9,"(distinct fingerprints among active users in this tenant)"
+db3,4,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,5,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,6,distinct_total,8,"(distinct fingerprints among active users in this tenant)"
+db3,7,distinct_total,4,"(distinct fingerprints among active users in this tenant)"
+db3,8,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,9,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,10,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,13,distinct_total,3,"(distinct fingerprints among active users in this tenant)"
+db3,14,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,15,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,16,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,17,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,18,distinct_total,2,"(distinct fingerprints among active users in this tenant)"
+db3,19,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,20,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,21,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,22,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,23,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,24,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,25,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,26,distinct_total,1,"(distinct fingerprints among active users in this tenant)"
+db3,27,distinct_total,1,"(distinct fingerprints among active users in this tenant)"

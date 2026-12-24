@@ -1,0 +1,715 @@
+[Tue Dec 22 13:08:55 2026] PHP 8.2.12 Development Server (http://127.0.0.1:8090) started
+[Tue Dec 22 13:10:20 2026] 127.0.0.1:63531 Accepted
+[Tue Dec 22 08:40:20 2026] 127.0.0.1:63531 [POST] URI: /api/shifts
+[Tue Dec 22 13:10:22 2026] 127.0.0.1:63531 Closing
+[Tue Dec 22 13:10:23 2026] 127.0.0.1:63533 Accepted
+[Tue Dec 22 08:40:23 2026] 127.0.0.1:63533 [POST] URI: /api/shifts
+[Tue Dec 22 13:10:23 2026] 127.0.0.1:63533 Closing
+[Tue Dec 22 13:10:23 2026] 127.0.0.1:63536 Accepted
+[Tue Dec 22 08:40:23 2026] 127.0.0.1:63536 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:10:24 2026] 127.0.0.1:63536 Closing
+[Tue Dec 22 13:10:24 2026] 127.0.0.1:63544 Accepted
+[Tue Dec 22 08:40:24 2026] 127.0.0.1:63544 [POST] URI: /api/shifts
+[Tue Dec 22 13:10:25 2026] 127.0.0.1:63544 Closing
+[Tue Dec 22 13:12:57 2026] 127.0.0.1:63808 Accepted
+[Tue Dec 22 08:42:57 2026] 127.0.0.1:63808 [GET] URI: /api/shifts
+[Tue Dec 22 13:12:58 2026] 127.0.0.1:63808 Closing
+[Tue Dec 22 13:12:58 2026] 127.0.0.1:63816 Accepted
+[Tue Dec 22 08:42:58 2026] 127.0.0.1:63816 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:12:59 2026] 127.0.0.1:63816 Closing
+[Tue Dec 22 13:12:59 2026] 127.0.0.1:63819 Accepted
+[Tue Dec 22 08:42:59 2026] 127.0.0.1:63819 [GET] URI: /api/employees-management/1651
+[Tue Dec 22 13:12:59 2026] 127.0.0.1:63819 Closing
+[Tue Dec 22 13:12:59 2026] 127.0.0.1:63823 Accepted
+[Tue Dec 22 08:42:59 2026] 127.0.0.1:63823 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:13:00 2026] 127.0.0.1:63823 Closing
+[Tue Dec 22 13:13:00 2026] 127.0.0.1:63826 Accepted
+[Tue Dec 22 08:43:00 2026] 127.0.0.1:63826 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:01 2026] 127.0.0.1:63826 Closing
+[Tue Dec 22 13:13:01 2026] 127.0.0.1:63829 Accepted
+[Tue Dec 22 08:43:01 2026] 127.0.0.1:63829 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:01 2026] 127.0.0.1:63829 Closing
+[Tue Dec 22 13:13:01 2026] 127.0.0.1:63831 Accepted
+[Tue Dec 22 08:43:01 2026] 127.0.0.1:63831 [GET] URI: /api/employees-management/1653
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63831 Closing
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63833 Accepted
+[Tue Dec 22 08:43:02 2026] 127.0.0.1:63833 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63833 Closing
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63835 Accepted
+[Tue Dec 22 08:43:02 2026] 127.0.0.1:63835 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63835 Closing
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63837 Accepted
+[Tue Dec 22 08:43:02 2026] 127.0.0.1:63837 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63837 Closing
+[Tue Dec 22 13:13:02 2026] 127.0.0.1:63839 Accepted
+[Tue Dec 22 08:43:02 2026] 127.0.0.1:63839 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:03 2026] 127.0.0.1:63839 Closing
+[Tue Dec 22 13:13:03 2026] 127.0.0.1:63841 Accepted
+[Tue Dec 22 08:43:03 2026] 127.0.0.1:63841 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:03 2026] 127.0.0.1:63841 Closing
+[Tue Dec 22 13:13:03 2026] 127.0.0.1:63843 Accepted
+[Tue Dec 22 08:43:03 2026] 127.0.0.1:63843 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63843 Closing
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63845 Accepted
+[Tue Dec 22 08:43:04 2026] 127.0.0.1:63845 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63845 Closing
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63847 Accepted
+[Tue Dec 22 08:43:04 2026] 127.0.0.1:63847 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63847 Closing
+[Tue Dec 22 13:13:04 2026] 127.0.0.1:63849 Accepted
+[Tue Dec 22 08:43:04 2026] 127.0.0.1:63849 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:05 2026] 127.0.0.1:63849 Closing
+[Tue Dec 22 13:13:05 2026] 127.0.0.1:63851 Accepted
+[Tue Dec 22 08:43:05 2026] 127.0.0.1:63851 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:05 2026] 127.0.0.1:63851 Closing
+[Tue Dec 22 13:13:05 2026] 127.0.0.1:63853 Accepted
+[Tue Dec 22 08:43:05 2026] 127.0.0.1:63853 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:06 2026] 127.0.0.1:63853 Closing
+[Tue Dec 22 13:13:06 2026] 127.0.0.1:63856 Accepted
+[Tue Dec 22 08:43:06 2026] 127.0.0.1:63856 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:06 2026] 127.0.0.1:63856 Closing
+[Tue Dec 22 13:13:06 2026] 127.0.0.1:63858 Accepted
+[Tue Dec 22 08:43:06 2026] 127.0.0.1:63858 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:06 2026] 127.0.0.1:63858 Closing
+[Tue Dec 22 13:13:07 2026] 127.0.0.1:63861 Accepted
+[Tue Dec 22 08:43:07 2026] 127.0.0.1:63861 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:07 2026] 127.0.0.1:63861 Closing
+[Tue Dec 22 13:13:07 2026] 127.0.0.1:63863 Accepted
+[Tue Dec 22 08:43:07 2026] 127.0.0.1:63863 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63863 Closing
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63865 Accepted
+[Tue Dec 22 08:43:08 2026] 127.0.0.1:63865 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63865 Closing
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63867 Accepted
+[Tue Dec 22 08:43:08 2026] 127.0.0.1:63867 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63867 Closing
+[Tue Dec 22 13:13:08 2026] 127.0.0.1:63869 Accepted
+[Tue Dec 22 08:43:08 2026] 127.0.0.1:63869 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63869 Closing
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63872 Accepted
+[Tue Dec 22 08:43:09 2026] 127.0.0.1:63872 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63872 Closing
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63874 Accepted
+[Tue Dec 22 08:43:09 2026] 127.0.0.1:63874 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63874 Closing
+[Tue Dec 22 13:13:09 2026] 127.0.0.1:63876 Accepted
+[Tue Dec 22 08:43:09 2026] 127.0.0.1:63876 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63876 Closing
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63878 Accepted
+[Tue Dec 22 08:43:10 2026] 127.0.0.1:63878 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63878 Closing
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63880 Accepted
+[Tue Dec 22 08:43:10 2026] 127.0.0.1:63880 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63880 Closing
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63882 Accepted
+[Tue Dec 22 08:43:10 2026] 127.0.0.1:63882 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63882 Closing
+[Tue Dec 22 13:13:10 2026] 127.0.0.1:63885 Accepted
+[Tue Dec 22 08:43:10 2026] 127.0.0.1:63885 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63885 Closing
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63887 Accepted
+[Tue Dec 22 08:43:11 2026] 127.0.0.1:63887 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63887 Closing
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63889 Accepted
+[Tue Dec 22 08:43:11 2026] 127.0.0.1:63889 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63889 Closing
+[Tue Dec 22 13:13:11 2026] 127.0.0.1:63891 Accepted
+[Tue Dec 22 08:43:11 2026] 127.0.0.1:63891 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:13:12 2026] 127.0.0.1:63891 Closing
+[Tue Dec 22 13:13:12 2026] 127.0.0.1:63893 Accepted
+[Tue Dec 22 08:43:12 2026] 127.0.0.1:63893 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:13:12 2026] 127.0.0.1:63893 Closing
+[Tue Dec 22 13:13:12 2026] 127.0.0.1:63895 Accepted
+[Tue Dec 22 08:43:12 2026] 127.0.0.1:63895 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:13:13 2026] 127.0.0.1:63895 Closing
+[Tue Dec 22 13:13:13 2026] 127.0.0.1:63897 Accepted
+[Tue Dec 22 08:43:13 2026] 127.0.0.1:63897 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:13:13 2026] 127.0.0.1:63897 Closing
+[Tue Dec 22 13:13:13 2026] 127.0.0.1:63899 Accepted
+[Tue Dec 22 08:43:13 2026] 127.0.0.1:63899 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63899 Closing
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63901 Accepted
+[Tue Dec 22 08:43:14 2026] 127.0.0.1:63901 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63901 Closing
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63903 Accepted
+[Tue Dec 22 08:43:14 2026] 127.0.0.1:63903 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63903 Closing
+[Tue Dec 22 13:13:14 2026] 127.0.0.1:63905 Accepted
+[Tue Dec 22 08:43:14 2026] 127.0.0.1:63905 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63905 Closing
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63907 Accepted
+[Tue Dec 22 08:43:15 2026] 127.0.0.1:63907 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63907 Closing
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63909 Accepted
+[Tue Dec 22 08:43:15 2026] 127.0.0.1:63909 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63909 Closing
+[Tue Dec 22 13:13:15 2026] 127.0.0.1:63911 Accepted
+[Tue Dec 22 08:43:15 2026] 127.0.0.1:63911 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:13:16 2026] 127.0.0.1:63911 Closing
+[Tue Dec 22 13:13:16 2026] 127.0.0.1:63921 Accepted
+[Tue Dec 22 08:43:16 2026] 127.0.0.1:63921 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:13:17 2026] 127.0.0.1:63921 Closing
+[Tue Dec 22 13:13:17 2026] 127.0.0.1:63923 Accepted
+[Tue Dec 22 08:43:17 2026] 127.0.0.1:63923 [POST] URI: /api/attendance/punch-in
+[Tue Dec 22 13:13:18 2026] 127.0.0.1:63923 Closing
+[Tue Dec 22 13:13:18 2026] 127.0.0.1:63928 Accepted
+[Tue Dec 22 08:43:18 2026] 127.0.0.1:63928 [POST] URI: /api/attendance/punch-out
+[Tue Dec 22 13:13:18 2026] 127.0.0.1:63928 Closing
+[Tue Dec 22 13:13:18 2026] 127.0.0.1:63932 Accepted
+[Tue Dec 22 08:43:18 2026] 127.0.0.1:63932 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:13:19 2026] 127.0.0.1:63932 Closing
+[Tue Dec 22 13:13:19 2026] 127.0.0.1:63934 Accepted
+[Tue Dec 22 08:43:19 2026] 127.0.0.1:63934 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:13:19 2026] 127.0.0.1:63934 Closing
+[Tue Dec 22 13:13:19 2026] 127.0.0.1:63936 Accepted
+[Tue Dec 22 08:43:19 2026] 127.0.0.1:63936 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:13:20 2026] 127.0.0.1:63936 Closing
+[Tue Dec 22 13:16:34 2026] 127.0.0.1:59677 Accepted
+[Tue Dec 22 08:46:34 2026] 127.0.0.1:59677 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:37 2026] 127.0.0.1:59677 Closing
+[Tue Dec 22 13:16:37 2026] 127.0.0.1:59679 Accepted
+[Tue Dec 22 08:46:37 2026] 127.0.0.1:59679 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:38 2026] 127.0.0.1:59679 Closing
+[Tue Dec 22 13:16:38 2026] 127.0.0.1:59681 Accepted
+[Tue Dec 22 08:46:38 2026] 127.0.0.1:59681 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:38 2026] 127.0.0.1:59681 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59684 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59684 [GET] URI: /api/shifts
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59684 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59685 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59685 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59685 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59687 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59687 [PUT] URI: /api/shifts/30
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59687 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59688 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59688 [DELETE] URI: /api/shifts/31
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59688 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59689 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59689 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59689 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59690 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59690 [POST] URI: /api/shifts/check
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59690 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59691 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59691 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59691 Closing
+[Tue Dec 22 13:16:39 2026] 127.0.0.1:59692 Accepted
+[Tue Dec 22 08:46:39 2026] 127.0.0.1:59692 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59692 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59693 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59693 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59693 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59694 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59694 [GET] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59694 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59695 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59695 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59695 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59696 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59696 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59696 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59697 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59697 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59697 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59698 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59698 [GET] URI: /api/employees-management/reference-data
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59698 Closing
+[Tue Dec 22 13:16:40 2026] 127.0.0.1:59699 Accepted
+[Tue Dec 22 08:46:40 2026] 127.0.0.1:59699 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59699 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59700 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59700 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59700 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59701 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59701 [PUT] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59701 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59702 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59702 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59702 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59703 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59703 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59703 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59704 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59704 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59704 Closing
+[Tue Dec 22 13:16:41 2026] 127.0.0.1:59705 Accepted
+[Tue Dec 22 08:46:41 2026] 127.0.0.1:59705 [GET] URI: /api/attendance/admin/schedules
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59705 Closing
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59706 Accepted
+[Tue Dec 22 08:46:42 2026] 127.0.0.1:59706 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59706 Closing
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59707 Accepted
+[Tue Dec 22 08:46:42 2026] 127.0.0.1:59707 [POST] URI: /api/attendance/admin/schedules/apply
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59707 Closing
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59708 Accepted
+[Tue Dec 22 08:46:42 2026] 127.0.0.1:59708 [GET] URI: /api/shifts
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59708 Closing
+[Tue Dec 22 13:16:42 2026] 127.0.0.1:59710 Accepted
+[Tue Dec 22 08:46:42 2026] 127.0.0.1:59710 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59710 Closing
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59712 Accepted
+[Tue Dec 22 08:46:43 2026] 127.0.0.1:59712 [PUT] URI: /api/shifts/30
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59712 Closing
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59714 Accepted
+[Tue Dec 22 08:46:43 2026] 127.0.0.1:59714 [DELETE] URI: /api/shifts/31
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59714 Closing
+[Tue Dec 22 13:16:43 2026] 127.0.0.1:59716 Accepted
+[Tue Dec 22 08:46:43 2026] 127.0.0.1:59716 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:16:44 2026] 127.0.0.1:59716 Closing
+[Tue Dec 22 13:16:44 2026] 127.0.0.1:59718 Accepted
+[Tue Dec 22 08:46:44 2026] 127.0.0.1:59718 [POST] URI: /api/shifts/check
+[Tue Dec 22 13:16:44 2026] 127.0.0.1:59718 Closing
+[Tue Dec 22 13:16:44 2026] 127.0.0.1:59720 Accepted
+[Tue Dec 22 08:46:44 2026] 127.0.0.1:59720 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59720 Closing
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59722 Accepted
+[Tue Dec 22 08:46:45 2026] 127.0.0.1:59722 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59722 Closing
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59724 Accepted
+[Tue Dec 22 08:46:45 2026] 127.0.0.1:59724 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59724 Closing
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59726 Accepted
+[Tue Dec 22 08:46:45 2026] 127.0.0.1:59726 [GET] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59726 Closing
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59728 Accepted
+[Tue Dec 22 08:46:45 2026] 127.0.0.1:59728 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59728 Closing
+[Tue Dec 22 13:16:45 2026] 127.0.0.1:59730 Accepted
+[Tue Dec 22 08:46:45 2026] 127.0.0.1:59730 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:46 2026] 127.0.0.1:59730 Closing
+[Tue Dec 22 13:16:46 2026] 127.0.0.1:59732 Accepted
+[Tue Dec 22 08:46:46 2026] 127.0.0.1:59732 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:46 2026] 127.0.0.1:59732 Closing
+[Tue Dec 22 13:16:46 2026] 127.0.0.1:59734 Accepted
+[Tue Dec 22 08:46:46 2026] 127.0.0.1:59734 [GET] URI: /api/employees-management/reference-data
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59734 Closing
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59736 Accepted
+[Tue Dec 22 08:46:47 2026] 127.0.0.1:59736 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59736 Closing
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59738 Accepted
+[Tue Dec 22 08:46:47 2026] 127.0.0.1:59738 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59738 Closing
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59740 Accepted
+[Tue Dec 22 08:46:47 2026] 127.0.0.1:59740 [PUT] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59740 Closing
+[Tue Dec 22 13:16:47 2026] 127.0.0.1:59742 Accepted
+[Tue Dec 22 08:46:47 2026] 127.0.0.1:59742 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59742 Closing
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59744 Accepted
+[Tue Dec 22 08:46:48 2026] 127.0.0.1:59744 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59744 Closing
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59746 Accepted
+[Tue Dec 22 08:46:48 2026] 127.0.0.1:59746 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59746 Closing
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59748 Accepted
+[Tue Dec 22 08:46:48 2026] 127.0.0.1:59748 [GET] URI: /api/attendance/admin/schedules
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59748 Closing
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59750 Accepted
+[Tue Dec 22 08:46:48 2026] 127.0.0.1:59750 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59750 Closing
+[Tue Dec 22 13:16:48 2026] 127.0.0.1:59752 Accepted
+[Tue Dec 22 08:46:48 2026] 127.0.0.1:59752 [POST] URI: /api/attendance/admin/schedules/apply
+[Tue Dec 22 13:16:49 2026] 127.0.0.1:59752 Closing
+[Tue Dec 22 13:16:49 2026] 127.0.0.1:59754 Accepted
+[Tue Dec 22 08:46:49 2026] 127.0.0.1:59754 [GET] URI: /api/shifts
+[Tue Dec 22 13:16:49 2026] 127.0.0.1:59754 Closing
+[Tue Dec 22 13:16:49 2026] 127.0.0.1:59756 Accepted
+[Tue Dec 22 08:46:49 2026] 127.0.0.1:59756 [POST] URI: /api/shifts
+[Tue Dec 22 13:16:50 2026] 127.0.0.1:59756 Closing
+[Tue Dec 22 13:16:50 2026] 127.0.0.1:59759 Accepted
+[Tue Dec 22 08:46:50 2026] 127.0.0.1:59759 [PUT] URI: /api/shifts/30
+[Tue Dec 22 13:16:50 2026] 127.0.0.1:59759 Closing
+[Tue Dec 22 13:16:50 2026] 127.0.0.1:59761 Accepted
+[Tue Dec 22 08:46:50 2026] 127.0.0.1:59761 [DELETE] URI: /api/shifts/31
+[Tue Dec 22 13:16:51 2026] 127.0.0.1:59761 Closing
+[Tue Dec 22 13:16:51 2026] 127.0.0.1:59763 Accepted
+[Tue Dec 22 08:46:51 2026] 127.0.0.1:59763 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:16:51 2026] 127.0.0.1:59763 Closing
+[Tue Dec 22 13:16:51 2026] 127.0.0.1:59765 Accepted
+[Tue Dec 22 08:46:51 2026] 127.0.0.1:59765 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59765 Closing
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59767 Accepted
+[Tue Dec 22 08:46:52 2026] 127.0.0.1:59767 [POST] URI: /api/shifts/check
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59767 Closing
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59769 Accepted
+[Tue Dec 22 08:46:52 2026] 127.0.0.1:59769 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59769 Closing
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59771 Accepted
+[Tue Dec 22 08:46:52 2026] 127.0.0.1:59771 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59771 Closing
+[Tue Dec 22 13:16:52 2026] 127.0.0.1:59773 Accepted
+[Tue Dec 22 08:46:52 2026] 127.0.0.1:59773 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59773 Closing
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59775 Accepted
+[Tue Dec 22 08:46:53 2026] 127.0.0.1:59775 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59775 Closing
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59777 Accepted
+[Tue Dec 22 08:46:53 2026] 127.0.0.1:59777 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59777 Closing
+[Tue Dec 22 13:16:53 2026] 127.0.0.1:59779 Accepted
+[Tue Dec 22 08:46:53 2026] 127.0.0.1:59779 [GET] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59779 Closing
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59781 Accepted
+[Tue Dec 22 08:46:54 2026] 127.0.0.1:59781 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59781 Closing
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59783 Accepted
+[Tue Dec 22 08:46:54 2026] 127.0.0.1:59783 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59783 Closing
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59786 Accepted
+[Tue Dec 22 08:46:54 2026] 127.0.0.1:59786 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59786 Closing
+[Tue Dec 22 13:16:54 2026] 127.0.0.1:59788 Accepted
+[Tue Dec 22 08:46:54 2026] 127.0.0.1:59788 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59788 Closing
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59790 Accepted
+[Tue Dec 22 08:46:55 2026] 127.0.0.1:59790 [GET] URI: /api/employees-management/reference-data
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59790 Closing
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59792 Accepted
+[Tue Dec 22 08:46:55 2026] 127.0.0.1:59792 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59792 Closing
+[Tue Dec 22 13:16:55 2026] 127.0.0.1:59794 Accepted
+[Tue Dec 22 08:46:55 2026] 127.0.0.1:59794 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59794 Closing
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59796 Accepted
+[Tue Dec 22 08:46:57 2026] 127.0.0.1:59796 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59796 Closing
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59798 Accepted
+[Tue Dec 22 08:46:57 2026] 127.0.0.1:59798 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59798 Closing
+[Tue Dec 22 13:16:57 2026] 127.0.0.1:59800 Accepted
+[Tue Dec 22 08:46:57 2026] 127.0.0.1:59800 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59800 Closing
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59802 Accepted
+[Tue Dec 22 08:46:58 2026] 127.0.0.1:59802 [POST] URI: /api/employees-management
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59802 Closing
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59804 Accepted
+[Tue Dec 22 08:46:58 2026] 127.0.0.1:59804 [PUT] URI: /api/employees-management/1645
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59804 Closing
+[Tue Dec 22 13:16:58 2026] 127.0.0.1:59806 Accepted
+[Tue Dec 22 08:46:58 2026] 127.0.0.1:59806 [PUT] URI: /api/employees-management/1650
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59806 Closing
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59808 Accepted
+[Tue Dec 22 08:46:59 2026] 127.0.0.1:59808 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59808 Closing
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59810 Accepted
+[Tue Dec 22 08:46:59 2026] 127.0.0.1:59810 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59810 Closing
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59812 Accepted
+[Tue Dec 22 08:46:59 2026] 127.0.0.1:59812 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59812 Closing
+[Tue Dec 22 13:16:59 2026] 127.0.0.1:59814 Accepted
+[Tue Dec 22 08:46:59 2026] 127.0.0.1:59814 [GET] URI: /api/attendance/admin/schedules
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59814 Closing
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59816 Accepted
+[Tue Dec 22 08:47:00 2026] 127.0.0.1:59816 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59816 Closing
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59818 Accepted
+[Tue Dec 22 08:47:00 2026] 127.0.0.1:59818 [POST] URI: /api/attendance/admin/schedules/apply
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59818 Closing
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59820 Accepted
+[Tue Dec 22 08:47:00 2026] 127.0.0.1:59820 [GET] URI: /api/shifts
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59820 Closing
+[Tue Dec 22 13:17:00 2026] 127.0.0.1:59822 Accepted
+[Tue Dec 22 08:47:00 2026] 127.0.0.1:59822 [POST] URI: /api/shifts
+[Tue Dec 22 13:17:01 2026] 127.0.0.1:59822 Closing
+[Tue Dec 22 13:17:01 2026] 127.0.0.1:59824 Accepted
+[Tue Dec 22 08:47:01 2026] 127.0.0.1:59824 [PUT] URI: /api/shifts/30
+[Tue Dec 22 13:17:02 2026] 127.0.0.1:59824 Closing
+[Tue Dec 22 13:17:02 2026] 127.0.0.1:59826 Accepted
+[Tue Dec 22 08:47:02 2026] 127.0.0.1:59826 [DELETE] URI: /api/shifts/31
+[Tue Dec 22 13:17:03 2026] 127.0.0.1:59826 Closing
+[Tue Dec 22 13:17:03 2026] 127.0.0.1:59828 Accepted
+[Tue Dec 22 08:47:03 2026] 127.0.0.1:59828 [DELETE] URI: /api/shifts/31
+[Tue Dec 22 13:17:03 2026] 127.0.0.1:59828 Closing
+[Tue Dec 22 13:17:03 2026] 127.0.0.1:59830 Accepted
+[Tue Dec 22 08:47:03 2026] 127.0.0.1:59830 [DELETE] URI: /api/shifts/28
+[Tue Dec 22 13:17:04 2026] 127.0.0.1:59830 Closing
+[Tue Dec 22 13:17:04 2026] 127.0.0.1:59832 Accepted
+[Tue Dec 22 08:47:04 2026] 127.0.0.1:59832 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:17:04 2026] 127.0.0.1:59832 Closing
+[Tue Dec 22 13:17:04 2026] 127.0.0.1:59834 Accepted
+[Tue Dec 22 08:47:04 2026] 127.0.0.1:59834 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:17:05 2026] 127.0.0.1:59834 Closing
+[Tue Dec 22 13:17:05 2026] 127.0.0.1:59836 Accepted
+[Tue Dec 22 08:47:05 2026] 127.0.0.1:59836 [POST] URI: /api/shifts/check
+[Tue Dec 22 13:17:05 2026] 127.0.0.1:59836 Closing
+[Tue Dec 22 13:17:05 2026] 127.0.0.1:59838 Accepted
+[Tue Dec 22 08:47:05 2026] 127.0.0.1:59838 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59838 Closing
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59840 Accepted
+[Tue Dec 22 08:47:06 2026] 127.0.0.1:59840 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59840 Closing
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59842 Accepted
+[Tue Dec 22 08:47:06 2026] 127.0.0.1:59842 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59842 Closing
+[Tue Dec 22 13:17:06 2026] 127.0.0.1:59845 Accepted
+[Tue Dec 22 08:47:06 2026] 127.0.0.1:59845 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:17:07 2026] 127.0.0.1:59845 Closing
+[Tue Dec 22 13:17:07 2026] 127.0.0.1:59847 Accepted
+[Tue Dec 22 08:47:07 2026] 127.0.0.1:59847 [GET] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:17:08 2026] 127.0.0.1:59847 Closing
+[Tue Dec 22 13:17:08 2026] 127.0.0.1:59849 Accepted
+[Tue Dec 22 08:47:08 2026] 127.0.0.1:59849 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:17:08 2026] 127.0.0.1:59849 Closing
+[Tue Dec 22 13:17:08 2026] 127.0.0.1:59851 Accepted
+[Tue Dec 22 08:47:08 2026] 127.0.0.1:59851 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:17:09 2026] 127.0.0.1:59851 Closing
+[Tue Dec 22 13:17:09 2026] 127.0.0.1:59853 Accepted
+[Tue Dec 22 08:47:09 2026] 127.0.0.1:59853 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:17:09 2026] 127.0.0.1:59853 Closing
+[Tue Dec 22 13:17:09 2026] 127.0.0.1:59856 Accepted
+[Tue Dec 22 08:47:09 2026] 127.0.0.1:59856 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:17:10 2026] 127.0.0.1:59856 Closing
+[Tue Dec 22 13:17:10 2026] 127.0.0.1:59858 Accepted
+[Tue Dec 22 08:47:10 2026] 127.0.0.1:59858 [GET] URI: /api/employees-management/reference-data
+[Tue Dec 22 13:17:10 2026] 127.0.0.1:59858 Closing
+[Tue Dec 22 13:17:10 2026] 127.0.0.1:59862 Accepted
+[Tue Dec 22 08:47:10 2026] 127.0.0.1:59862 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:17:11 2026] 127.0.0.1:59862 Closing
+[Tue Dec 22 13:17:11 2026] 127.0.0.1:59865 Accepted
+[Tue Dec 22 08:47:11 2026] 127.0.0.1:59865 [POST] URI: /api/employees-management
+[Tue Dec 22 13:17:12 2026] 127.0.0.1:59865 Closing
+[Tue Dec 22 13:17:12 2026] 127.0.0.1:59873 Accepted
+[Tue Dec 22 08:47:12 2026] 127.0.0.1:59873 [PUT] URI: /api/employees-management/1645
+[Tue Dec 22 13:17:13 2026] 127.0.0.1:59873 Closing
+[Tue Dec 22 13:17:13 2026] 127.0.0.1:59885 Accepted
+[Tue Dec 22 08:47:13 2026] 127.0.0.1:59885 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:17:14 2026] 127.0.0.1:59885 Closing
+[Tue Dec 22 13:17:14 2026] 127.0.0.1:59890 Accepted
+[Tue Dec 22 08:47:14 2026] 127.0.0.1:59890 [GET] URI: /api/attendance/admin/grid
+[Tue Dec 22 13:17:14 2026] 127.0.0.1:59890 Closing
+[Tue Dec 22 13:17:14 2026] 127.0.0.1:59895 Accepted
+[Tue Dec 22 08:47:14 2026] 127.0.0.1:59895 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59895 Closing
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59897 Accepted
+[Tue Dec 22 08:47:15 2026] 127.0.0.1:59897 [GET] URI: /api/attendance/admin/schedules
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59897 Closing
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59899 Accepted
+[Tue Dec 22 08:47:15 2026] 127.0.0.1:59899 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59899 Closing
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59907 Accepted
+[Tue Dec 22 08:47:15 2026] 127.0.0.1:59907 [POST] URI: /api/attendance/admin/schedules/apply
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59907 Closing
+[Tue Dec 22 13:17:15 2026] 127.0.0.1:59909 Accepted
+[Tue Dec 22 08:47:15 2026] 127.0.0.1:59909 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:17:16 2026] 127.0.0.1:59909 Closing
+[Tue Dec 22 13:17:16 2026] 127.0.0.1:59911 Accepted
+[Tue Dec 22 08:47:16 2026] 127.0.0.1:59911 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59911 Closing
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59913 Accepted
+[Tue Dec 22 08:47:17 2026] 127.0.0.1:59913 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59913 Closing
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59915 Accepted
+[Tue Dec 22 08:47:17 2026] 127.0.0.1:59915 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59915 Closing
+[Tue Dec 22 13:17:17 2026] 127.0.0.1:59917 Accepted
+[Tue Dec 22 08:47:17 2026] 127.0.0.1:59917 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:17:18 2026] 127.0.0.1:59917 Closing
+[Tue Dec 22 13:17:18 2026] 127.0.0.1:59919 Accepted
+[Tue Dec 22 08:47:18 2026] 127.0.0.1:59919 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:17:18 2026] 127.0.0.1:59919 Closing
+[Tue Dec 22 13:17:18 2026] 127.0.0.1:59922 Accepted
+[Tue Dec 22 08:47:18 2026] 127.0.0.1:59922 [PUT] URI: /api/shifts/29
+[Tue Dec 22 13:17:19 2026] 127.0.0.1:59922 Closing
+[Tue Dec 22 13:17:19 2026] 127.0.0.1:59925 Accepted
+[Tue Dec 22 08:47:19 2026] 127.0.0.1:59925 [DELETE] URI: /api/shifts/29
+[Tue Dec 22 13:17:20 2026] 127.0.0.1:59925 Closing
+[Tue Dec 22 13:17:20 2026] 127.0.0.1:59929 Accepted
+[Tue Dec 22 08:47:20 2026] 127.0.0.1:59929 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:17:20 2026] 127.0.0.1:59929 Closing
+[Tue Dec 22 13:17:20 2026] 127.0.0.1:59932 Accepted
+[Tue Dec 22 08:47:20 2026] 127.0.0.1:59932 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:17:21 2026] 127.0.0.1:59932 Closing
+[Tue Dec 22 13:17:21 2026] 127.0.0.1:59937 Accepted
+[Tue Dec 22 08:47:21 2026] 127.0.0.1:59937 [GET] URI: /api/employees-management/1650
+[Tue Dec 22 13:17:21 2026] 127.0.0.1:59937 Closing
+[Tue Dec 22 13:17:21 2026] 127.0.0.1:59940 Accepted
+[Tue Dec 22 08:47:21 2026] 127.0.0.1:59940 [PUT] URI: /api/employees-management/1650
+[Tue Dec 22 13:17:22 2026] 127.0.0.1:59940 Closing
+[Tue Dec 22 13:17:22 2026] 127.0.0.1:59947 Accepted
+[Tue Dec 22 08:47:22 2026] 127.0.0.1:59947 [POST] URI: /api/employees-management
+[Tue Dec 22 13:17:23 2026] 127.0.0.1:59947 Closing
+[Tue Dec 22 13:17:23 2026] 127.0.0.1:59952 Accepted
+[Tue Dec 22 08:47:23 2026] 127.0.0.1:59952 [POST] URI: /api/employees-management
+[Tue Dec 22 13:17:23 2026] 127.0.0.1:59952 Closing
+[Tue Dec 22 13:17:23 2026] 127.0.0.1:59955 Accepted
+[Tue Dec 22 08:47:23 2026] 127.0.0.1:59955 [POST] URI: /api/employees-management
+[Tue Dec 22 13:17:24 2026] 127.0.0.1:59955 Closing
+[Tue Dec 22 13:17:24 2026] 127.0.0.1:59959 Accepted
+[Tue Dec 22 08:47:24 2026] 127.0.0.1:59959 [POST] URI: /api/employees-management
+[Tue Dec 22 13:17:25 2026] 127.0.0.1:59959 Closing
+[Tue Dec 22 13:17:25 2026] 127.0.0.1:59961 Accepted
+[Tue Dec 22 08:47:25 2026] 127.0.0.1:59961 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:17:25 2026] 127.0.0.1:59961 Closing
+[Tue Dec 22 13:17:25 2026] 127.0.0.1:59963 Accepted
+[Tue Dec 22 08:47:25 2026] 127.0.0.1:59963 [GET] URI: /api/employee-attendance-monthly-report
+[Tue Dec 22 13:17:26 2026] 127.0.0.1:59963 Closing
+[Tue Dec 22 13:17:26 2026] 127.0.0.1:59965 Accepted
+[Tue Dec 22 08:47:26 2026] 127.0.0.1:59965 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:17:27 2026] 127.0.0.1:59965 Closing
+[Tue Dec 22 13:17:27 2026] 127.0.0.1:59967 Accepted
+[Tue Dec 22 08:47:27 2026] 127.0.0.1:59967 [GET] URI: /api/employees-management/1650
+[Tue Dec 22 13:17:27 2026] 127.0.0.1:59967 Closing
+[Tue Dec 22 13:18:31 2026] 127.0.0.1:60210 Accepted
+[Tue Dec 22 08:48:31 2026] 127.0.0.1:60210 [GET] URI: /api/shifts
+[Tue Dec 22 13:18:31 2026] 127.0.0.1:60210 Closing
+[Tue Dec 22 13:18:31 2026] 127.0.0.1:60212 Accepted
+[Tue Dec 22 08:48:31 2026] 127.0.0.1:60212 [GET] URI: /api/attendance/admin/schedule-overview
+[Tue Dec 22 13:18:32 2026] 127.0.0.1:60212 Closing
+[Tue Dec 22 13:18:32 2026] 127.0.0.1:60215 Accepted
+[Tue Dec 22 08:48:32 2026] 127.0.0.1:60215 [GET] URI: /api/employees-management/1653
+[Tue Dec 22 13:18:33 2026] 127.0.0.1:60215 Closing
+[Tue Dec 22 13:18:33 2026] 127.0.0.1:60218 Accepted
+[Tue Dec 22 08:48:33 2026] 127.0.0.1:60218 [GET] URI: /api/employees-management/1646
+[Tue Dec 22 13:18:33 2026] 127.0.0.1:60218 Closing
+[Tue Dec 22 13:18:33 2026] 127.0.0.1:60220 Accepted
+[Tue Dec 22 08:48:33 2026] 127.0.0.1:60220 [GET] URI: /api/employees-management/1647
+[Tue Dec 22 13:18:34 2026] 127.0.0.1:60220 Closing
+[Tue Dec 22 13:18:34 2026] 127.0.0.1:60222 Accepted
+[Tue Dec 22 08:48:34 2026] 127.0.0.1:60222 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:18:34 2026] 127.0.0.1:60222 Closing
+[Tue Dec 22 13:18:34 2026] 127.0.0.1:60225 Accepted
+[Tue Dec 22 08:48:35 2026] 127.0.0.1:60225 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:18:35 2026] 127.0.0.1:60225 Closing
+[Tue Dec 22 13:18:35 2026] 127.0.0.1:60230 Accepted
+[Tue Dec 22 08:48:35 2026] 127.0.0.1:60230 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60230 Closing
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60233 Accepted
+[Tue Dec 22 08:48:36 2026] 127.0.0.1:60233 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60233 Closing
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60235 Accepted
+[Tue Dec 22 08:48:36 2026] 127.0.0.1:60235 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60235 Closing
+[Tue Dec 22 13:18:36 2026] 127.0.0.1:60238 Accepted
+[Tue Dec 22 08:48:36 2026] 127.0.0.1:60238 [GET] URI: /api/attendance/self-summary
+[Tue Dec 22 13:18:37 2026] 127.0.0.1:60238 Closing
+[Tue Dec 22 13:18:37 2026] 127.0.0.1:60241 Accepted
+[Tue Dec 22 08:48:37 2026] 127.0.0.1:60241 [PUT] URI: /api/shifts/30
+[Tue Dec 22 13:18:38 2026] 127.0.0.1:60241 Closing
+[Tue Dec 22 13:18:38 2026] 127.0.0.1:60251 Accepted
+[Tue Dec 22 08:48:38 2026] 127.0.0.1:60251 [PUT] URI: /api/shifts/999999999
+[Tue Dec 22 13:18:38 2026] 127.0.0.1:60251 Closing
+[Tue Dec 22 13:18:38 2026] 127.0.0.1:60256 Accepted
+[Tue Dec 22 08:48:38 2026] 127.0.0.1:60256 [DELETE] URI: /api/shifts/27
+[Tue Dec 22 13:18:39 2026] 127.0.0.1:60256 Closing
+[Tue Dec 22 13:18:39 2026] 127.0.0.1:60259 Accepted
+[Tue Dec 22 08:48:39 2026] 127.0.0.1:60259 [DELETE] URI: /api/shifts/999999999
+[Tue Dec 22 13:18:39 2026] 127.0.0.1:60259 Closing
+[Tue Dec 22 13:18:39 2026] 127.0.0.1:60262 Accepted
+[Tue Dec 22 08:48:39 2026] 127.0.0.1:60262 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:18:40 2026] 127.0.0.1:60262 Closing
+[Tue Dec 22 13:18:40 2026] 127.0.0.1:60266 Accepted
+[Tue Dec 22 08:48:40 2026] 127.0.0.1:60266 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:18:41 2026] 127.0.0.1:60266 Closing
+[Tue Dec 22 13:18:41 2026] 127.0.0.1:60268 Accepted
+[Tue Dec 22 08:48:41 2026] 127.0.0.1:60268 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:18:42 2026] 127.0.0.1:60268 Closing
+[Tue Dec 22 13:18:42 2026] 127.0.0.1:60270 Accepted
+[Tue Dec 22 08:48:42 2026] 127.0.0.1:60270 [GET] URI: /api/attendance/admin/schedule-history
+[Tue Dec 22 13:18:42 2026] 127.0.0.1:60270 Closing
+[Tue Dec 22 13:18:42 2026] 127.0.0.1:60272 Accepted
+[Tue Dec 22 08:48:42 2026] 127.0.0.1:60272 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:18:43 2026] 127.0.0.1:60272 Closing
+[Tue Dec 22 13:18:43 2026] 127.0.0.1:60274 Accepted
+[Tue Dec 22 08:48:43 2026] 127.0.0.1:60274 [POST] URI: /api/attendance/admin/schedule-drift/resolve
+[Tue Dec 22 13:18:44 2026] 127.0.0.1:60274 Closing
+[Tue Dec 22 13:18:44 2026] 127.0.0.1:60276 Accepted
+[Tue Dec 22 08:48:44 2026] 127.0.0.1:60276 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:18:45 2026] 127.0.0.1:60276 Closing
+[Tue Dec 22 13:18:45 2026] 127.0.0.1:60279 Accepted
+[Tue Dec 22 08:48:45 2026] 127.0.0.1:60279 [PUT] URI: /api/attendance/admin/department-defaults
+[Tue Dec 22 13:18:46 2026] 127.0.0.1:60279 Closing
+[Tue Dec 22 13:18:46 2026] 127.0.0.1:60282 Accepted
+[Tue Dec 22 08:48:46 2026] 127.0.0.1:60282 [GET] URI: /api/employees-management/1645
+[Tue Dec 22 13:18:47 2026] 127.0.0.1:60282 Closing
+[Tue Dec 22 13:18:47 2026] 127.0.0.1:60286 Accepted
+[Tue Dec 22 08:48:47 2026] 127.0.0.1:60286 [GET] URI: /api/employees-management/999999999
+[Tue Dec 22 13:18:47 2026] 127.0.0.1:60286 Closing
+[Tue Dec 22 13:18:47 2026] 127.0.0.1:60290 Accepted
+[Tue Dec 22 08:48:47 2026] 127.0.0.1:60290 [PUT] URI: /api/employees-management/1645
+[Tue Dec 22 13:18:48 2026] 127.0.0.1:60290 Closing
+[Tue Dec 22 13:18:48 2026] 127.0.0.1:60294 Accepted
+[Tue Dec 22 08:48:48 2026] 127.0.0.1:60294 [PUT] URI: /api/employees-management/999999999
+[Tue Dec 22 13:18:49 2026] 127.0.0.1:60294 Closing
+[Tue Dec 22 13:18:49 2026] 127.0.0.1:60297 Accepted
+[Tue Dec 22 08:48:49 2026] 127.0.0.1:60297 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:18:49 2026] 127.0.0.1:60297 Closing
+[Tue Dec 22 13:18:49 2026] 127.0.0.1:60301 Accepted
+[Tue Dec 22 08:48:49 2026] 127.0.0.1:60301 [GET] URI: /api/attendance/my-attendance
+[Tue Dec 22 13:18:50 2026] 127.0.0.1:60301 Closing
+[Tue Dec 22 13:18:50 2026] 127.0.0.1:60305 Accepted
+[Tue Dec 22 08:48:50 2026] 127.0.0.1:60305 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:18:50 2026] 127.0.0.1:60305 Closing
+[Tue Dec 22 13:18:50 2026] 127.0.0.1:60308 Accepted
+[Tue Dec 22 08:48:50 2026] 127.0.0.1:60308 [POST] URI: /api/attendance/admin/schedules/preview
+[Tue Dec 22 13:18:51 2026] 127.0.0.1:60308 Closing
+[Tue Dec 22 13:20:58 2026] 127.0.0.1:57396 Accepted
+[Tue Dec 22 08:50:58 2026] 127.0.0.1:57396 [GET] URI: /api/leave/roles
+[Tue Dec 22 13:20:59 2026] 127.0.0.1:57396 Closing
+[Tue Dec 22 13:20:59 2026] 127.0.0.1:57399 Accepted
+[Tue Dec 22 08:50:59 2026] 127.0.0.1:57399 [POST] URI: /api/attendance/office-hours-requests
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57399 Closing
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57401 Accepted
+[Tue Dec 22 08:51:00 2026] 127.0.0.1:57401 [POST] URI: /api/attendance/office-hours-requests/2/decision
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57401 Closing
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57402 Accepted
+[Tue Dec 22 08:51:00 2026] 127.0.0.1:57402 [POST] URI: /api/attendance/office-hours-requests/2/decision
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57402 Closing
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57404 Accepted
+[Tue Dec 22 08:51:00 2026] 127.0.0.1:57404 [POST] URI: /api/attendance/office-hours-requests/2/decision
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57404 Closing
+[Tue Dec 22 13:21:00 2026] 127.0.0.1:57407 Accepted
+[Tue Dec 22 08:51:00 2026] 127.0.0.1:57407 [POST] URI: /api/attendance/office-hours-requests/2/decision
+[Tue Dec 22 13:21:01 2026] 127.0.0.1:57407 Closing
+[Tue Dec 22 13:21:01 2026] 127.0.0.1:57409 Accepted
+[Tue Dec 22 08:51:01 2026] 127.0.0.1:57409 [POST] URI: /api/attendance/office-hours-requests/999999999/decision
+[Tue Dec 22 13:21:01 2026] 127.0.0.1:57409 Closing
+[Tue Dec 22 13:21:01 2026] 127.0.0.1:57411 Accepted
+[Tue Dec 22 08:51:01 2026] 127.0.0.1:57411 [POST] URI: /api/attendance/office-hours-requests/2/decision
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57411 Closing
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57413 Accepted
+[Tue Dec 22 08:51:02 2026] 127.0.0.1:57413 [GET] URI: /api/attendance/my-office-hours
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57413 Closing
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57415 Accepted
+[Tue Dec 22 08:51:02 2026] 127.0.0.1:57415 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57415 Closing
+[Tue Dec 22 13:21:02 2026] 127.0.0.1:57417 Accepted
+[Tue Dec 22 08:51:02 2026] 127.0.0.1:57417 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:21:03 2026] 127.0.0.1:57417 Closing
+[Tue Dec 22 13:21:03 2026] 127.0.0.1:57419 Accepted
+[Tue Dec 22 08:51:03 2026] 127.0.0.1:57419 [POST] URI: /api/shifts/assign
+[Tue Dec 22 13:21:03 2026] 127.0.0.1:57419 Closing
+[Tue Dec 22 13:21:03 2026] 127.0.0.1:57421 Accepted
+[Tue Dec 22 08:51:03 2026] 127.0.0.1:57421 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57421 Closing
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57423 Accepted
+[Tue Dec 22 08:51:04 2026] 127.0.0.1:57423 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57423 Closing
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57425 Accepted
+[Tue Dec 22 08:51:04 2026] 127.0.0.1:57425 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57425 Closing
+[Tue Dec 22 13:21:04 2026] 127.0.0.1:57427 Accepted
+[Tue Dec 22 08:51:04 2026] 127.0.0.1:57427 [PUT] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:21:05 2026] 127.0.0.1:57427 Closing
+[Tue Dec 22 13:21:33 2026] 127.0.0.1:57437 Accepted
+[Tue Dec 22 08:51:33 2026] 127.0.0.1:57437 [GET] URI: /api/leave/roles
+[Tue Dec 22 13:21:34 2026] 127.0.0.1:57437 Closing
+[Tue Dec 22 13:21:34 2026] 127.0.0.1:57440 Accepted
+[Tue Dec 22 08:51:34 2026] 127.0.0.1:57440 [POST] URI: /api/attendance/office-hours-requests
+[Tue Dec 22 13:21:34 2026] 127.0.0.1:57440 Closing
+[Tue Dec 22 13:21:34 2026] 127.0.0.1:57442 Accepted
+[Tue Dec 22 08:51:34 2026] 127.0.0.1:57442 [POST] URI: /api/attendance/office-hours-requests/3/decision
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57442 Closing
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57444 Accepted
+[Tue Dec 22 08:51:35 2026] 127.0.0.1:57444 [POST] URI: /api/attendance/office-hours-requests/999999999/decision
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57444 Closing
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57446 Accepted
+[Tue Dec 22 08:51:35 2026] 127.0.0.1:57446 [DELETE] URI: /api/attendance/office-hours-requests/3
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57446 Closing
+[Tue Dec 22 13:21:35 2026] 127.0.0.1:57448 Accepted
+[Tue Dec 22 08:51:35 2026] 127.0.0.1:57448 [POST] URI: /api/attendance/office-hours-requests/3/decision
+[Tue Dec 22 13:21:36 2026] 127.0.0.1:57448 Closing
+[Tue Dec 22 13:21:36 2026] 127.0.0.1:57450 Accepted
+[Tue Dec 22 08:51:36 2026] 127.0.0.1:57450 [GET] URI: /api/attendance/admin/schedule-settings
+[Tue Dec 22 13:21:36 2026] 127.0.0.1:57450 Closing

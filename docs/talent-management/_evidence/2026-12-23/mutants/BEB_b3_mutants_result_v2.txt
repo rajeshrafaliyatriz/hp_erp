@@ -1,0 +1,128 @@
+S1 the stored batch is never read (every request is a new batch): KILLED by 11 test(s) 
+      - test_the_same_batch_posted_twice_mails_every_candidate_once_and_the_second_answer_is_the_first_marked_replayed
+      - test_an_id_in_capitals_is_the_same_batch_as_the_same_id_in_small_letters
+      - test_the_same_id_with_a_different_message_or_list_is_refused_and_nothing_is_sent
+      - test_a_repeat_while_the_first_is_still_running_is_a_409_and_sends_nothing
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_a_batch_that_stopped_between_two_recipients_goes_on_with_the_next_one
+      - ... and 5 more
+S2 the fingerprint is not checked (same id, other message: not refused): KILLED by 1 test(s) 
+      - test_the_same_id_with_a_different_message_or_list_is_refused_and_nothing_is_sent
+S3 a finished batch is not replayed (it is run again as a resume): KILLED by 8 test(s) 
+      - test_the_same_batch_posted_twice_mails_every_candidate_once_and_the_second_answer_is_the_first_marked_replayed
+      - test_an_id_in_capitals_is_the_same_batch_as_the_same_id_in_small_letters
+      - test_a_repeat_while_the_first_is_still_running_is_a_409_and_sends_nothing
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - ... and 2 more
+S4 no dedupe of addresses: KILLED by 2 test(s) 
+      - test_one_person_with_two_applications_is_mailed_once_and_the_other_row_says_why
+      - test_an_address_that_was_tried_and_failed_is_not_tried_again_for_the_same_person_in_the_batch
+S5 no circuit breaker: KILLED by 4 test(s) 
+      - test_the_check_says_what_was_sent_failed_and_not_tried_by_name
+      - test_three_failures_in_a_row_stop_the_batch_and_the_rest_are_not_tried
+      - test_candidates_that_were_never_tried_neither_count_as_failures_nor_reset_the_count
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+S6 no write-ahead of the message being sent: KILLED by 3 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_check_of_a_batch_that_died_says_interrupted_and_names_the_one_in_doubt
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+S7 the message in flight at a crash is forgotten instead of settled (so it is sent again): KILLED by 2 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+S8 the log row is written BEFORE the outcome is saved: KILLED by 1 test(s) 
+      - test_a_batch_that_stopped_between_two_recipients_goes_on_with_the_next_one
+S9 a resume sends to everybody again (done recipients are not skipped): KILLED by 3 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_a_batch_that_stopped_between_two_recipients_goes_on_with_the_next_one
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+S10 a message held back by the safety rules counts as a failure: KILLED by 1 test(s) 
+      - test_a_message_held_back_by_the_safety_rules_is_not_a_failure_of_the_mail_server
+S11 a candidate nobody tried (no address, no detail) resets the failure count: KILLED by 1 test(s) 
+      - test_candidates_that_were_never_tried_neither_count_as_failures_nor_reset_the_count
+S12 the candidates a stopped batch left alone are not named: KILLED by 4 test(s) 
+      - test_the_check_says_what_was_sent_failed_and_not_tried_by_name
+      - test_three_failures_in_a_row_stop_the_batch_and_the_rest_are_not_tried
+      - test_candidates_that_were_never_tried_neither_count_as_failures_nor_reset_the_count
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+S13 a request that lost the mark carries on writing and sending (save() does not check the mark): KILLED by 3 test(s) 
+      - test_a_request_that_finds_another_one_holding_the_batch_stops_instead_of_sending_too
+      - test_a_request_that_loses_the_batch_before_its_first_write_is_a_409_and_sends_nothing
+      - test_a_request_that_loses_the_batch_before_its_first_write_is_a_409_and_sends_nothing
+S14 the in-doubt message is not logged on a resume: KILLED by 1 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+S15 progress is not saved before the first send (a failure to save does not stop the batch): KILLED by 2 test(s) 
+      - test_when_the_first_write_of_the_progress_fails_nothing_is_sent_either
+      - test_when_the_first_write_of_the_progress_fails_nothing_is_sent_either
+S16 a failure to take the mark is not turned into a refusal: KILLED by 1 test(s) 
+      - test_when_the_progress_cannot_be_saved_nothing_is_sent
+S17 a lost mark during the first save is reported as a failure to save (503) instead of 409: KILLED by 1 test(s) 
+      - test_a_request_that_loses_the_batch_before_its_first_write_is_a_409_and_sends_nothing
+B1 the running mark is not exclusive (put instead of add): KILLED by 10 test(s) 
+      - test_when_the_progress_cannot_be_saved_nothing_is_sent
+      - test_a_request_that_loses_the_batch_before_its_first_write_is_a_409_and_sends_nothing
+      - test_a_repeat_while_the_first_is_still_running_is_a_409_and_sends_nothing
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_running_mark_is_kept_alive_by_every_recipient_so_a_slow_batch_is_never_taken_over
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - ... and 4 more
+B2 the key does not include the organisation: KILLED by 2 test(s) 
+      - test_a_batch_belongs_to_the_organisation_that_made_it
+      - test_the_check_route_line_is_behind_the_recruiting_tier_and_takes_only_a_uuid
+B3 the mark is never let go of: KILLED by 10 test(s) 
+      - test_an_id_in_capitals_is_the_same_batch_as_the_same_id_in_small_letters
+      - test_a_repeat_while_the_first_is_still_running_is_a_409_and_sends_nothing
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - ... and 4 more
+B4 a batch is kept for 100 days instead of 24 hours: KILLED by 4 test(s) 
+      - test_the_check_answers_404_for_a_batch_that_is_unknown_expired_or_not_ours_and_401_without_a_token
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+      - test_the_batch_works_the_same_on_every_cache_store_the_application_may_use
+B5 two spellings of one address are two addresses: KILLED by 1 test(s) 
+      - test_one_person_with_two_applications_is_mailed_once_and_the_other_row_says_why
+B6 the mark never runs out (180000 seconds): KILLED by 4 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_a_batch_that_stopped_between_two_recipients_goes_on_with_the_next_one
+      - test_the_check_of_a_batch_that_died_says_interrupted_and_names_the_one_in_doubt
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+B7 no sign of life after each recipient (the mark is not renewed): KILLED by 1 test(s) 
+      - test_the_running_mark_is_kept_alive_by_every_recipient_so_a_slow_batch_is_never_taken_over
+B8 a mark that ran out is not taken again: KILLED by 3 test(s) 
+      - test_a_mark_that_ran_out_during_a_slow_send_is_taken_again_when_nobody_else_took_it
+      - test_when_the_first_write_of_the_progress_fails_nothing_is_sent_either
+      - test_when_the_first_write_of_the_progress_fails_nothing_is_sent_either
+B9 the one in doubt is settled as sent: KILLED by 3 test(s) 
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_check_of_a_batch_that_died_says_interrupted_and_names_the_one_in_doubt
+      - test_the_count_of_failures_survives_a_crash_and_the_message_in_doubt_is_not_one_of_them
+C1 the batch id is not validated: KILLED by 1 test(s) 
+      - test_a_batch_id_that_is_not_a_uuid_is_refused_before_anything_is_sent
+C2 the batch id is not passed on to the service: KILLED by 18 test(s) 
+      - test_the_same_batch_posted_twice_mails_every_candidate_once_and_the_second_answer_is_the_first_marked_replayed
+      - test_an_id_in_capitals_is_the_same_batch_as_the_same_id_in_small_letters
+      - test_the_same_id_with_a_different_message_or_list_is_refused_and_nothing_is_sent
+      - test_a_repeat_while_the_first_is_still_running_is_a_409_and_sends_nothing
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_a_batch_that_stopped_between_two_recipients_goes_on_with_the_next_one
+      - ... and 12 more
+C3 the check is not scoped to the caller's organisation: KILLED by 2 test(s) 
+      - test_a_batch_belongs_to_the_organisation_that_made_it
+      - test_the_check_route_line_is_behind_the_recruiting_tier_and_takes_only_a_uuid
+C4 a replay does not say so in the message: KILLED by 1 test(s) 
+      - test_the_same_batch_posted_twice_mails_every_candidate_once_and_the_second_answer_is_the_first_marked_replayed
+C5 a stopped batch does not say so in the message: KILLED by 1 test(s) 
+      - test_three_failures_in_a_row_stop_the_batch_and_the_rest_are_not_tried
+C6 a refused batch is a 500 instead of the sentence: KILLED by 11 test(s) 
+      - test_the_same_id_with_a_different_message_or_list_is_refused_and_nothing_is_sent
+      - test_a_repeat_after_a_crash_sends_only_the_recipients_not_yet_done_and_never_the_one_that_was_in_flight
+      - test_the_running_mark_is_kept_alive_by_every_recipient_so_a_slow_batch_is_never_taken_over
+      - test_a_request_that_finds_another_one_holding_the_batch_stops_instead_of_sending_too
+      - test_when_the_progress_cannot_be_saved_nothing_is_sent
+      - test_when_the_first_write_of_the_progress_fails_nothing_is_sent_either
+      - ... and 5 more
+DONE

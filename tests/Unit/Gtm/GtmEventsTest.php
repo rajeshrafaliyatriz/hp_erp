@@ -44,6 +44,12 @@ class GtmEventsTest extends TestCase
             if ($file->getExtension() !== 'php' || in_array($file->getFilename(), ['GtmEvents.php', 'EventCatalogue.php'], true)) {
                 continue;
             }
+            // The Audit Log's catalogue (app/Domain/Audit/Catalogue, 21 Dec 2026) is a table of labels and sentences for event types, like the two catalogues above: it names a type
+            // without emitting it, and it keeps the words of types whose writers were removed (gtm.contacts.imported, gtm.forecast.settings_updated: the Prospecting and Forecast
+            // sub-modules, 26 Nov 2026). Only code that RECORDS an event is scanned here.
+            if (str_contains(str_replace('\\', '/', $file->getPathname()), '/Domain/Audit/Catalogue/')) {
+                continue;
+            }
             // string literals only: 'gtm.something.something'
             if (preg_match_all("/['\"](gtm\.[a-z_]+\.[a-z_]+)['\"]/", File::get($file->getPathname()), $m)) {
                 foreach ($m[1] as $name) {

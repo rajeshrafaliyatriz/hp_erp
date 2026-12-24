@@ -1,0 +1,5 @@
+PASS S5 before: the departments step is not done
+PASS S5 a department was created elsewhere; coming back to the window flips the step to Done with no reload
+PASS S5 deleted again: it goes back (the data decides)
+
+== 0 failure(s) ==

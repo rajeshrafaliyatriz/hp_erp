@@ -1,0 +1,11 @@
+Final test runs of 22 Dec 2026 (I ran each; the two agents' own reports were checked, not trusted).
+
+PHP (in-memory sqlite, `bash /d/g2g-wpa1-work/phpunit-lock.sh tests/Unit/MasterSetup tests/Feature/MasterSetup tests/Feature/Leave tests/Unit/Payroll tests/Feature/Payroll`):
+  OK (698 tests, 319122 assertions), 6 min 20 s, exit 0, after the lock-first fix.
+  New today: LeaveEncashmentTest 19, WiringLedgerTest +3 flip cases (each mutation caught), LeaveEncashmentApiTest 46, LeaveEncashmentPayrollTest 17, LeaveEncashmentMenuRowTest 9,
+  LeaveEncashmentLockOrderTest 4 (3 mutations caught).
+
+g2gv0 (node --import tsx --test components/domain/master-setup/copy.test.ts lib/master-setup/*.test.* lib/leave-door/*.test.* lib/leave-encashment/*.test.*): tests 294, pass 294, fail 0.
+  eslint (node node_modules/eslint/bin/eslint.js) clean on every Master Setup, door and encashment file.
+
+Two-process races on dev MariaDB: see `e2e/concurrency-run-encash-20261222.txt` (one FAILED first run, a real lost update, fixed and re-run green).

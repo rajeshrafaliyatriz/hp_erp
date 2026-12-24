@@ -1,0 +1,8 @@
+BASELINE (no mutation): code=0  OK (644 tests, 2936 assertions)  (295.0s)
+QR-120 CAUGHT               a busy offer lock fails the onboarding step instead of asking the engi test_a_busy_offer_lock_makes_the_step_wait_for_a
+QR-121 CAUGHT               a question opened by a first attempt that died before its notice is ne test_a_question_whose_first_notice_was_never_rec
+QR-122 CAUGHT               the factory refuses a busy lock with a plain exception, so a workflow  test_a_caller_who_must_make_the_journey_does_not
+
+
+TOTAL: CAUGHT 3, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

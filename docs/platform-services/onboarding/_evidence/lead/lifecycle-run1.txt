@@ -1,0 +1,41 @@
+PASS L1 setup: the leave requests screen and its parents exist
+PASS L1 before: the person with no rights has no journey and no notice
+PASS L1 the administrator saves the screen alone through Role & Permissions
+PASS L1 the screen alone is NOT enough: its parent chain is not open, so no HRMS journey (the product sidebar hides it too)
+PASS L1 the product sidebar agrees: the screen is not listed without its parents
+PASS L1 the administrator saves the screen with its parents
+PASS L1 now the HRMS journey appears with "Apply for your first leave" to do
+PASS L1 the journey is marked as not yet opened
+PASS L1 exactly that one step and nothing else (no other screen was granted)
+PASS L1 the product sidebar agrees: the screen is listed with the add right
+PASS L1 opening the journey clears "not opened yet" (saved on the server)
+PASS L1 revoked: the journey vanishes again
+PASS L1 revoked: the journey answers 404, not 403
+PASS L1 re-granted: it is not announced as new a second time
+PASS L2 before: "Set up your departments" is not done
+PASS L2 the department is created through the real screen's own endpoint
+PASS L2 after: the step is DONE, proved by the data (SQL says 1 department)
+PASS L2 the screen says what it found in plain words
+PASS L2 nothing was written to the onboarding state: progress is derived, not remembered
+PASS L2 deleted again: the step goes back to "to do" (the data decides, delete answered 200)
+PASS L3 the new employee gets exactly the steps their profile allows (same as a colleague with that profile)
+PASS L3 every journey is new to them
+PASS L3 the colleague's "seen" mark is theirs alone: it did not reach the new employee
+PASS L3 none of their personal steps is done (no actions of their own yet)
+PASS L3 if their role is removed they get the plain "no role" notice, no guessing
+SKIP L4 no skippable organisation step is visible to both b_admin and b_hr
+PASS L5 before: a brand-new organisation's administrator cannot manage (no People right yet)
+PASS L5 before: People answers 403
+FAIL L5 the Roles and Permissions matrix LISTS the hidden Onboarding row (so an administrator can grant it)  -> row 522, matrix status 200
+FAIL L5 the administrator grants themselves the People right in the real screen's endpoint  -> got 422 {"status_code":0,"code":"administrator_access","message":"The Administrator role must keep View on Role & Permissions and on the menus above it (missing: Role & Permissions, User Management, Organizational Management). Without it nobody in this organisation could open this screen again."}
+FAIL L5 after: People answers 200  -> got 403
+FAIL L5 People lists every active person of the organisation (SQL 3, API ?)  -> null
+FAIL L5 the overview now says the person can manage
+PASS L5 revoked again: People answers 403
+PASS L6 before: no LMS journey
+PASS L6 the administrator switches LMS on through the real endpoint
+PASS L6 after: the LMS journey appears and is marked as not yet opened
+PASS L6 it brings LMS steps, 8 of them (the administrator holds the rights the switch grants)
+PASS L6 switched off again: the LMS journey is gone
+
+== 5 failure(s) ==

@@ -1,0 +1,93 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (637 tests, 2895 assertions)",
+    "seconds": 95.9,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 5,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-110",
+      "what": "a finished process names a person as its subject, so personal workflows may listen for it",
+      "file": "app/Domain/Automation/Registry/Providers/ProcessProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_a_workflow_on_a_process_moment_saves_for_a_whole_organisation_but_not_as_a_personal_one",
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ProcessProviderTest.php"
+      ],
+      "seconds": 1.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-111",
+      "what": "the step-attention moment is filed under another module, so the wrong people see and may edit it",
+      "file": "app/Domain/Automation/Registry/Providers/ProcessProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ProcessProviderTest.php"
+      ],
+      "seconds": 1.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-112",
+      "what": "the process name is not a fact a condition may name, so a workflow cannot be limited to one process",
+      "file": "app/Domain/Automation/Registry/Providers/ProcessProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_a_condition_on_the_process_name_lets_only_that_process_through",
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ProcessProviderTest.php"
+      ],
+      "seconds": 1.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-113",
+      "what": "the provider is not listed in config/automation.php, so no organisation is ever offered the two moments",
+      "file": "config/automation.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_the_provider_is_listed_in_the_shipped_config_so_a_real_organisation_is_offered_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ProcessProviderTest.php"
+      ],
+      "seconds": 1.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-114",
+      "what": "the finished-process moment listens for an event name the Process builder never writes",
+      "file": "app/Domain/Automation/Registry/Providers/ProcessProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_a_condition_on_the_process_name_lets_only_that_process_through",
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_a_finished_process_tells_the_workflows_owner_in_the_name_of_that_run",
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_a_workflow_on_a_process_moment_saves_for_a_whole_organisation_but_not_as_a_personal_one",
+        "Tests\\Feature\\Automation\\ProcessProviderTest::test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ProcessProviderTest.php"
+      ],
+      "seconds": 1.8,
+      "restored_identical": true
+    }
+  ]
+}

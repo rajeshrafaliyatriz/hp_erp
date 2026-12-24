@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\TaskOptionSetService;
 use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,9 +54,6 @@ class BacklogController extends Controller
      */
     public const TYPES = ['NEW', 'FIX', 'IMPROVE', 'SETUP', 'ROUTINE', 'REQUEST'];
 
-    /** The existing task vocabulary, reused rather than reinvented. */
-    public const PRIORITIES = ['High', 'Medium', 'Low'];
-
     public const STATUSES = ['OPEN', 'ASSIGNED', 'DONE', 'DROPPED'];
 
     /** Seeded and re-spaced in steps of this, so a drop writes ONE row. */
@@ -96,7 +94,8 @@ class BacklogController extends Controller
             'items'   => $rows->map(fn ($row) => $this->resource($row))->all(),
             'options' => [
                 'types'      => self::TYPES,
-                'priorities' => self::PRIORITIES,
+                // The task vocabulary, reused rather than reinvented: the tenant's legal set.
+                'priorities' => $this->priorityNames($context),
                 'statuses'   => self::STATUSES,
             ],
         ]);
@@ -109,7 +108,7 @@ class BacklogController extends Controller
             return $context;
         }
 
-        $validator = $this->validator($request);
+        $validator = $this->validator($request, $context);
         if ($validator->fails()) {
             return $this->fail('Please check the highlighted fields.', 422, $validator->errors()->toArray());
         }
@@ -149,7 +148,7 @@ class BacklogController extends Controller
             return $this->fail('Backlog item not found.', 404);
         }
 
-        $validator = $this->validator($request);
+        $validator = $this->validator($request, $context);
         if ($validator->fails()) {
             return $this->fail('Please check the highlighted fields.', 422, $validator->errors()->toArray());
         }
@@ -307,13 +306,19 @@ class BacklogController extends Controller
             ->first();
     }
 
-    private function validator(Request $request)
+    /** The priorities a backlog item may have: the tenant's legal set (Urgent, High, Medium, Low and its own active priorities). */
+    private function priorityNames(array $context): array
+    {
+        return app(TaskOptionSetService::class)->priorityNames($context['sub_institute_id']);
+    }
+
+    private function validator(Request $request, array $context)
     {
         return Validator::make($request->all(), [
             'title'         => 'required|string|max:255',
             'notes'         => 'nullable|string|max:10000',
             'type'          => ['nullable', Rule::in(self::TYPES)],
-            'priority'      => ['nullable', Rule::in(self::PRIORITIES)],
+            'priority'      => ['nullable', Rule::in($this->priorityNames($context))],
             'status'        => ['nullable', Rule::in(self::STATUSES)],
             'project_id'    => 'nullable|integer|min:1',
             'workstream_id' => 'nullable|integer|min:1',

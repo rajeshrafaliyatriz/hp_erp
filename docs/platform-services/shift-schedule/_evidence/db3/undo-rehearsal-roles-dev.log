@@ -1,0 +1,7 @@
+host=dev server=10.11.9-MariaDB-log mode=restore
+would put back, for 12 rows: status = NULL and updated_at = the image's value (ids 46,47,48,49,50,51,52,53,54,55,56,57)
+restored 12 rows.
+  PASS every restored row equals the before-image, column by column
+  PASS every OTHER row of tbluserprofilemaster is byte-for-byte as in the image
+  PASS the Role & Permissions list is back to what it was  [{"6":3,"7":3}]
+RESTORE PASS

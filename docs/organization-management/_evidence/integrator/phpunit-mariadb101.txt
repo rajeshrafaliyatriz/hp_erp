@@ -1,0 +1,11 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: D:\Vivek Work\laravel\hp_erp\phpunit.xml
+
+DDDDDDDDDDD......DDDDDDDDDDDDDDD...........                       43 / 43 (100%)
+
+Time: 00:41.307, Memory: 316.00 MB
+
+OK, but there were issues!
+Tests: 43, Assertions: 1564, Deprecations: 2, PHPUnit Deprecations: 22.

@@ -27,7 +27,7 @@ class GanttFeedDependenciesTest extends TestCase
         parent::setUp();
         $this->buildSupportWorld(['projects' => true, 'crm' => true, 'menus' => true, 'schema' => true]);
         $org = $this->org();
-        $this->support = $this->project(['name' => 'Rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $org, 'created_by' => $this->pm, 'manager_id' => $this->pm]);
+        $this->support = $this->project(['name' => 'Rollout', 'crm_organization_id' => $org, 'created_by' => $this->pm, 'manager_id' => $this->pm]);
         $this->other = $this->project(['name' => 'Another project']);
     }
 

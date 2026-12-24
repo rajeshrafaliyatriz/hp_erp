@@ -1,0 +1,10 @@
+PASS POST /api/shifts ss4 Morning as the 99904 admin -> 201  [status 201 Shift created.]
+  response data.days: ["06:00-14:00","06:00-14:00","06:00-14:00","06:00-14:00","06:00-14:00","-","-"] headline 06:00-14:00 warnings 0
+PASS POST /api/shifts ss4 General as the 99904 admin -> 201  [status 201 Shift created.]
+  response data.days: ["09:00-18:00","09:00-18:00","09:00-18:00","09:00-18:00","09:00-18:00","09:00-14:00","-"] headline 09:00-18:00 warnings 0
+PASS PUT department-defaults D1 -> General as the 99904 admin -> 200  [status 200 ss4 General is now the default shift of ss4_D1_Operations. Nobody was changed.]
+PASS POST /api/shifts ss5 Foreign Shift as the 99905 admin -> 201  [status 201]
+DB hrms_shifts id 27 tenant 99904 name 'ss4 Morning' category morning headline 06:00:00-14:00:00 grace 10 status 1; hrms_shift_days rows 7: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -
+DB hrms_shifts id 28 tenant 99904 name 'ss4 General' category general headline 09:00:00-18:00:00 grace 10 status 1; hrms_shift_days rows 7: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+DB department default D1: [{"department_id":2543,"shift_id":28}]
+pass 4 fail 0

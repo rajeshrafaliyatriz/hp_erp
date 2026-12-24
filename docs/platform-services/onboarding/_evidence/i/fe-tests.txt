@@ -1,0 +1,1774 @@
+TAP version 13
+# node:internal/modules/run_main:122
+#     triggerUncaughtException(
+#     ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\communication\\index.ts' imported from C:\\Users\\MILAN\\Downloads\\g2gv0\\
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:860:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at nextResolve (node:internal/modules/esm/hooks:748:28)
+#     at resolveExtensions (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:7714)
+#     at resolveDirectory (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:9777)
+#     at async resolve (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:12288)
+#     at async nextResolve (node:internal/modules/esm/hooks:748:22)
+#     at async Hooks.resolve (node:internal/modules/esm/hooks:240:24)
+#     at async handleMessage (node:internal/modules/esm/worker:199:18) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/MILAN/Downloads/g2gv0/lib/communication/index.ts'
+# }
+# Node.js v22.14.0
+# Subtest: lib\\communication
+not ok 1 - lib\\communication
+  ---
+  duration_ms: 1982.5127
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\communication:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/run_main:122
+#     triggerUncaughtException(
+#     ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center\\index.ts' imported from C:\\Users\\MILAN\\Downloads\\g2gv0\\
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:860:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at nextResolve (node:internal/modules/esm/hooks:748:28)
+#     at resolveExtensions (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:7714)
+#     at resolveDirectory (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:9777)
+#     at async resolve (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:12288)
+#     at async nextResolve (node:internal/modules/esm/hooks:748:22)
+#     at async Hooks.resolve (node:internal/modules/esm/hooks:240:24)
+#     at async handleMessage (node:internal/modules/esm/worker:199:18) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/MILAN/Downloads/g2gv0/lib/intelligence-center/index.ts'
+# }
+# Node.js v22.14.0
+# Subtest: lib\\intelligence-center
+not ok 2 - lib\\intelligence-center
+  ---
+  duration_ms: 2369.2598
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the registry
+    # Subtest: scopes the Audit Log to all seven modules, so every module's strip lists it
+    ok 1 - scopes the Audit Log to all seven modules, so every module's strip lists it
+      ---
+      duration_ms: 23.288
+      ...
+    1..1
+ok 3 - the registry
+  ---
+  duration_ms: 26.1401
+  type: 'suite'
+  ...
+# Subtest: the Audit Log pill in the Platform Services strip
+    # Subtest: is listed in the strip of every one of the seven modules, for a person who holds the Audit right, opening that module's view
+    ok 1 - is listed in the strip of every one of the seven modules, for a person who holds the Audit right, opening that module's view
+      ---
+      duration_ms: 7074.028
+      ...
+    # Subtest: is NOT listed for a person without the Audit right, in any module or in the central strip, and the other pills are untouched
+    ok 2 - is NOT listed for a person without the Audit right, in any module or in the central strip, and the other pills are untouched
+      ---
+      duration_ms: 3338.2488
+      ...
+    # Subtest: adds the section when the page is inside one, and only then
+    ok 3 - adds the section when the page is inside one, and only then
+      ---
+      duration_ms: 620.3999
+      ...
+    # Subtest: opens the central log outside any module
+    ok 4 - opens the central log outside any module
+      ---
+      duration_ms: 58.2828
+      ...
+    # Subtest: does not decide the right from the module: a module the person has no row for still hides it, a person with the right sees it in all
+    ok 5 - does not decide the right from the module: a module the person has no row for still hides it, a person with the right sees it in all
+      ---
+      duration_ms: 74.4549
+      ...
+    1..5
+ok 4 - the Audit Log pill in the Platform Services strip
+  ---
+  duration_ms: 11167.2467
+  type: 'suite'
+  ...
+# Subtest: fieldErrorsOf
+    # Subtest: reads a sentence per field as the Workflows API sends it
+    ok 1 - reads a sentence per field as the Workflows API sends it
+      ---
+      duration_ms: 15.9474
+      ...
+    # Subtest: reads the list the older endpoints send, taking the first sentence
+    ok 2 - reads the list the older endpoints send, taking the first sentence
+      ---
+      duration_ms: 1.0047
+      ...
+    # Subtest: drops blank sentences and non-text values rather than showing an empty message
+    ok 3 - drops blank sentences and non-text values rather than showing an empty message
+      ---
+      duration_ms: 1.3177
+      ...
+    # Subtest: is empty for a failure with no fields, and for something that is not an API error at all
+    ok 4 - is empty for a failure with no fields, and for something that is not an API error at all
+      ---
+      duration_ms: 1.1645
+      ...
+    1..4
+ok 5 - fieldErrorsOf
+  ---
+  duration_ms: 25.395
+  type: 'suite'
+  ...
+# Subtest: saveCustomFieldValues
+    # Subtest: returns what the server kept when every answer was kept
+    ok 1 - returns what the server kept when every answer was kept
+      ---
+      duration_ms: 734.1865
+      ...
+    # Subtest: is not an error that the server ignored a field the record no longer has
+    ok 2 - is not an error that the server ignored a field the record no longer has
+      ---
+      duration_ms: 12.6218
+      ...
+    # Subtest: throws, naming the question and saying the others were kept, when the server kept some answers and refused one (the screen must not say Saved.)
+    ok 3 - throws, naming the question and saying the others were kept, when the server kept some answers and refused one (the screen must not say Saved.)
+      ---
+      duration_ms: 28.6207
+      ...
+    # Subtest: does not claim the others were saved when none was, and names every refused question
+    ok 4 - does not claim the others were saved when none was, and names every refused question
+      ---
+      duration_ms: 166.5818
+      ...
+    # Subtest: gives the server’s sentence on its own when the labels cannot be read
+    ok 5 - gives the server’s sentence on its own when the labels cannot be read
+      ---
+      duration_ms: 22.9951
+      ...
+    # Subtest: lets any other failure through as it was (a refusal that is not about an answer, a dropped connection)
+    ok 6 - lets any other failure through as it was (a refusal that is not about an answer, a dropped connection)
+      ---
+      duration_ms: 17.7653
+      ...
+    # Subtest: does not dress up a failure that is not a refusal as one, even when its reply happens to name an answer
+    ok 7 - does not dress up a failure that is not a refusal as one, even when its reply happens to name an answer
+      ---
+      duration_ms: 5.7456
+      ...
+    1..7
+ok 6 - saveCustomFieldValues
+  ---
+  duration_ms: 993.5767
+  type: 'suite'
+  ...
+# Subtest: the Field settings page shell
+    # Subtest: shows six tabs for Sales & Marketing, opens Custom fields, and builds only that panel
+    ok 1 - shows six tabs for Sales & Marketing, opens Custom fields, and builds only that panel
+      ---
+      duration_ms: 10526.8267
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for the central view
+    ok 2 - shows Custom fields alone, with no tab bar, for the central view
+      ---
+      duration_ms: 44.1212
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for organization
+    ok 3 - shows Custom fields alone, with no tab bar, for organization
+      ---
+      duration_ms: 30.4192
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for hrms
+    ok 4 - shows Custom fields alone, with no tab bar, for hrms
+      ---
+      duration_ms: 31.5475
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for talent
+    ok 5 - shows Custom fields alone, with no tab bar, for talent
+      ---
+      duration_ms: 31.7883
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for lms
+    ok 6 - shows Custom fields alone, with no tab bar, for lms
+      ---
+      duration_ms: 29.1852
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for competency
+    ok 7 - shows Custom fields alone, with no tab bar, for competency
+      ---
+      duration_ms: 30.7585
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for task
+    ok 8 - shows Custom fields alone, with no tab bar, for task
+      ---
+      duration_ms: 30.3477
+      ...
+    # Subtest: opens the tab the address names (the retired Master Fields address names picklists), and Custom fields for one it does not know
+    ok 9 - opens the tab the address names (the retired Master Fields address names picklists), and Custom fields for one it does not know
+      ---
+      duration_ms: 171.6307
+      ...
+    # Subtest: writes the chosen tab into the address, keeps the module, and builds a panel only when its tab is opened
+    ok 10 - writes the chosen tab into the address, keeps the module, and builds a panel only when its tab is opened
+      ---
+      duration_ms: 110.4484
+      ...
+    1..10
+ok 7 - the Field settings page shell
+  ---
+  duration_ms: 11046.7684
+  type: 'suite'
+  ...
+# Subtest: which tabs Field settings shows
+    # Subtest: shows six tabs for Sales & Marketing, in the order the retired Master Fields had them after Custom fields, and opens Custom fields
+    ok 1 - shows six tabs for Sales & Marketing, in the order the retired Master Fields had them after Custom fields, and opens Custom fields
+      ---
+      duration_ms: 5.448
+      ...
+    # Subtest: shows Custom fields alone, with no tab bar, for the central view and for every other module, as the page was before the merge
+    ok 2 - shows Custom fields alone, with no tab bar, for the central view and for every other module, as the page was before the merge
+      ---
+      duration_ms: 5.6159
+      ...
+    # Subtest: lists every tab once, with a plain label
+    ok 3 - lists every tab once, with a plain label
+      ---
+      duration_ms: 2.0373
+      ...
+    1..3
+ok 8 - which tabs Field settings shows
+  ---
+  duration_ms: 18.4846
+  type: 'suite'
+  ...
+# Subtest: the Field settings address of Sales & Marketing
+    # Subtest: is the plain scoped address for Custom fields and names the tab for the others
+    ok 1 - is the plain scoped address for Custom fields and names the tab for the others
+      ---
+      duration_ms: 0.7283
+      ...
+    1..1
+ok 9 - the Field settings address of Sales & Marketing
+  ---
+  duration_ms: 1.5371
+  type: 'suite'
+  ...
+# Subtest: the registry and the strips no longer offer Integrations
+    # Subtest: has no service with the slug, the id, the name or the address of the removed page
+    ok 1 - has no service with the slug, the id, the name or the address of the removed page
+      ---
+      duration_ms: 6.0347
+      ...
+    # Subtest: draws no strip item to the removed page, centrally or in any of the seven module strips
+    ok 2 - draws no strip item to the removed page, centrally or in any of the seven module strips
+      ---
+      duration_ms: 2.5714
+      ...
+    # Subtest: puts no item of the removed page in the launcher menu
+    ok 3 - puts no item of the removed page in the launcher menu
+      ---
+      duration_ms: 1.3565
+      ...
+    1..3
+ok 10 - the registry and the strips no longer offer Integrations
+  ---
+  duration_ms: 19.0026
+  type: 'suite'
+  ...
+# Subtest: the page, its client and every reference to them are gone
+    # Subtest: has no page folder, no API client and no redirect for the removed page
+    ok 1 - has no page folder, no API client and no redirect for the removed page
+      ---
+      duration_ms: 2.6386
+      ...
+    # Subtest: has no product source file that imports the client, calls the removed API or names the removed address
+    ok 2 - has no product source file that imports the client, calls the removed API or names the removed address
+      ---
+      duration_ms: 27834.238
+      ...
+    # Subtest: tells nobody to look for the removed page: the three delivery help texts point at Communication > Accounts
+    ok 3 - tells nobody to look for the removed page: the three delivery help texts point at Communication > Accounts
+      ---
+      duration_ms: 7.947
+      ...
+    1..3
+ok 11 - the page, its client and every reference to them are gone
+  ---
+  duration_ms: 27846.5366
+  type: 'suite'
+  ...
+# Subtest: what the page only fronted stays
+    # Subtest: keeps Communication, where the accounts are saved and tested now
+    ok 1 - keeps Communication, where the accounts are saved and tested now
+      ---
+      duration_ms: 51.3731
+      ...
+    # Subtest: keeps the legacy Integration redirects to Settings > Delivery, which never went through the removed page
+    ok 2 - keeps the legacy Integration redirects to Settings > Delivery, which never went through the removed page
+      ---
+      duration_ms: 2.0785
+      ...
+    # Subtest: keeps Task Management > Integrations and the LMS governance partners: different features with the same word in their name
+    ok 3 - keeps Task Management > Integrations and the LMS governance partners: different features with the same word in their name
+      ---
+      duration_ms: 2.3171
+      ...
+    1..3
+ok 12 - what the page only fronted stays
+  ---
+  duration_ms: 57.3288
+  type: 'suite'
+  ...
+# Subtest: the redirect page for /module/crm/master-fields
+    # Subtest: sends a visit to the Picklist values tab of Field settings for Sales & Marketing, as a temporary (307) redirect that replaces the history entry
+    ok 1 - sends a visit to the Picklist values tab of Field settings for Sales & Marketing, as a temporary (307) redirect that replaces the history entry
+      ---
+      duration_ms: 33.8131
+      ...
+    1..1
+ok 13 - the redirect page for /module/crm/master-fields
+  ---
+  duration_ms: 37.7478
+  type: 'suite'
+  ...
+# Subtest: the redirect page for /module/crm/marketing/agent-runs
+    # Subtest: sends a plain visit to the Sales & Marketing agents section of the Run Log, as a temporary (307) redirect that replaces the history entry
+    ok 1 - sends a plain visit to the Sales & Marketing agents section of the Run Log, as a temporary (307) redirect that replaces the history entry
+      ---
+      duration_ms: 1.3308
+      ...
+    # Subtest: keeps the sub-tab an old link named
+    ok 2 - keeps the sub-tab an old link named
+      ---
+      duration_ms: 1.4354
+      ...
+    # Subtest: cannot be made to leave the Run Log: a hostile sub-tab is written into the query string, not into the path
+    ok 3 - cannot be made to leave the Run Log: a hostile sub-tab is written into the query string, not into the path
+      ---
+      duration_ms: 8.7926
+      ...
+    1..3
+ok 14 - the redirect page for /module/crm/marketing/agent-runs
+  ---
+  duration_ms: 12.5574
+  type: 'suite'
+  ...
+# Subtest: nothing is left of the two folded screens
+    # Subtest: maps neither retired address in the content map: a visit never reaches a screen that no longer exists
+    ok 1 - maps neither retired address in the content map: a visit never reaches a screen that no longer exists
+      ---
+      duration_ms: 0.8628
+      ...
+    # Subtest: maps the Run Log, in the Agentic AI map, to the page that carries both sections
+    ok 2 - maps the Run Log, in the Agentic AI map, to the page that carries both sections
+      ---
+      duration_ms: 1.4339
+      ...
+    # Subtest: keeps the redirect pages as the only files in their folders, with no screen of their own
+    ok 3 - keeps the redirect pages as the only files in their folders, with no screen of their own
+      ---
+      duration_ms: 2.5821
+      ...
+    # Subtest: still has the five admin consoles and the Sales & Marketing agents screen, which are the contents of the new homes
+    ok 4 - still has the five admin consoles and the Sales & Marketing agents screen, which are the contents of the new homes
+      ---
+      duration_ms: 2.2391
+      ...
+    1..4
+ok 15 - nothing is left of the two folded screens
+  ---
+  duration_ms: 8.3763
+  type: 'suite'
+  ...
+# Subtest: platformKeyForMenuLink
+    # Subtest: names Sales & Marketing from its level-1 link, the row the bar used to miss
+    ok 1 - names Sales & Marketing from its level-1 link, the row the bar used to miss
+      ---
+      duration_ms: 4.9244
+      ...
+    # Subtest: still names the six modules that already worked
+    ok 2 - still names the six modules that already worked
+      ---
+      duration_ms: 2.2562
+      ...
+    # Subtest: answers null for a module outside Platform Services and for nothing at all, never a guess
+    ok 3 - answers null for a module outside Platform Services and for nothing at all, never a guess
+      ---
+      duration_ms: 0.8765
+      ...
+    # Subtest: does not take a module whose slug merely starts like another (crm-archive is not crm)
+    ok 4 - does not take a module whose slug merely starts like another (crm-archive is not crm)
+      ---
+      duration_ms: 1.3242
+      ...
+    1..4
+ok 16 - platformKeyForMenuLink
+  ---
+  duration_ms: 17.905
+  type: 'suite'
+  ...
+# Subtest: isCrmPath
+    # Subtest: is true for the GTM screens, Market Signals and its family, and anything under /module/crm
+    ok 1 - is true for the GTM screens, Market Signals and its family, and anything under /module/crm
+      ---
+      duration_ms: 3.951
+      ...
+    # Subtest: is true for the prefix itself, and false for a path that only starts with the same letters
+    ok 2 - is true for the prefix itself, and false for a path that only starts with the same letters
+      ---
+      duration_ms: 0.7223
+      ...
+    # Subtest: is false for every other module and for no path
+    ok 3 - is false for every other module and for no path
+      ---
+      duration_ms: 1.6535
+      ...
+    # Subtest: keeps its prefixes to whole path segments, so no entry can swallow a neighbour
+    ok 4 - keeps its prefixes to whole path segments, so no entry can swallow a neighbour
+      ---
+      duration_ms: 1.2489
+      ...
+    1..4
+ok 17 - isCrmPath
+  ---
+  duration_ms: 9.5453
+  type: 'suite'
+  ...
+# Subtest: moduleIdForPlatformKey
+    # Subtest: finds the menu id of the module, which is how AI Stack opens the module's own page from a Platform Services URL
+    ok 1 - finds the menu id of the module, which is how AI Stack opens the module's own page from a Platform Services URL
+      ---
+      duration_ms: 5.0134
+      ...
+    # Subtest: answers null when the tree has no such module, never another module's id
+    ok 2 - answers null when the tree has no such module, never another module's id
+      ---
+      duration_ms: 0.7229
+      ...
+    1..2
+ok 18 - moduleIdForPlatformKey
+  ---
+  duration_ms: 6.3159
+  type: 'suite'
+  ...
+# Subtest: isHrmsPath
+    # Subtest: is true for the HRIT module and for the three HRMS dashboards that live outside it (the gap that left leave and attendance in "no module")
+    ok 1 - is true for the HRIT module and for the three HRMS dashboards that live outside it (the gap that left leave and attendance in "no module")
+      ---
+      duration_ms: 0.8737
+      ...
+    # Subtest: keeps to whole path segments, and is false for every other screen and for no path
+    ok 2 - keeps to whole path segments, and is false for every other screen and for no path
+      ---
+      duration_ms: 0.5343
+      ...
+    # Subtest: names only routes that exist: each prefix outside /module has a page in the route tree
+    ok 3 - names only routes that exist: each prefix outside /module has a page in the route tree
+      ---
+      duration_ms: 1.4812
+      ...
+    1..3
+ok 19 - isHrmsPath
+  ---
+  duration_ms: 3.3143
+  type: 'suite'
+  ...
+# Subtest: auditSectionForPath
+    # Subtest: names the section of every page that has one
+    ok 1 - names the section of every page that has one
+      ---
+      duration_ms: 1.4309
+      ...
+    # Subtest: covers every section the contract lists besides each module's general one (recruitment ... mobility, leave, attendance, payroll, support, signals)
+    ok 2 - covers every section the contract lists besides each module's general one (recruitment ... mobility, leave, attendance, payroll, support, signals)
+      ---
+      duration_ms: 2.0808
+      ...
+    # Subtest: reads a page below the section, a query string and a trailing slash as the same page
+    ok 3 - reads a page below the section, a query string and a trailing slash as the same page
+      ---
+      duration_ms: 0.3635
+      ...
+    # Subtest: answers null for a page that is in the module but in no section of its own, never a guess
+    ok 4 - answers null for a page that is in the module but in no section of its own, never a guess
+      ---
+      duration_ms: 0.5696
+      ...
+    # Subtest: leaves out the Market Signals tabs whose actions land in two sections (Outreach, Product Portfolio) and the redirect-only addresses
+    ok 5 - leaves out the Market Signals tabs whose actions land in two sections (Outreach, Product Portfolio) and the redirect-only addresses
+      ---
+      duration_ms: 0.7776
+      ...
+    # Subtest: does not take a path that only starts with the same letters, and does not take another module's page for this one
+    ok 6 - does not take a path that only starts with the same letters, and does not take another module's page for this one
+      ---
+      duration_ms: 1.0599
+      ...
+    # Subtest: answers null for a module with one section only, an unknown module and no path
+    ok 7 - answers null for a module with one section only, an unknown module and no path
+      ---
+      duration_ms: 0.745
+      ...
+    # Subtest: names only menu paths that exist: every Talent and HRIT path above is an access link of the content maps, every other one has its route
+    ok 8 - names only menu paths that exist: every Talent and HRIT path above is an access link of the content maps, every other one has its route
+      ---
+      duration_ms: 11.6081
+      ...
+    1..8
+ok 20 - auditSectionForPath
+  ---
+  duration_ms: 24.3703
+  type: 'suite'
+  ...
+# Subtest: auditLogHref
+    # Subtest: opens the module's view, and the section too when the page is inside one
+    ok 1 - opens the module's view, and the section too when the page is inside one
+      ---
+      duration_ms: 0.592
+      ...
+    # Subtest: is the central log outside any module
+    ok 2 - is the central log outside any module
+      ---
+      duration_ms: 0.2053
+      ...
+    1..2
+ok 21 - auditLogHref
+  ---
+  duration_ms: 1.0411
+  type: 'suite'
+  ...
+# Subtest: isStripServiceVisible
+    # Subtest: shows the Audit Log only to a person who holds the Audit right, the right the central screen asks for
+    ok 1 - shows the Audit Log only to a person who holds the Audit right, the right the central screen asks for
+      ---
+      duration_ms: 0.4617
+      ...
+    # Subtest: leaves every other pill as it was: no new rights check for them
+    ok 2 - leaves every other pill as it was: no new rights check for them
+      ---
+      duration_ms: 0.8088
+      ...
+    1..2
+ok 22 - isStripServiceVisible
+  ---
+  duration_ms: 1.6646
+  type: 'suite'
+  ...
+# (node:24188) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the My approvals page
+    # Subtest: names itself and lists each question with what it asks, where it came from, when and about whom, and the two answers
+    ok 1 - names itself and lists each question with what it asks, where it came from, when and about whom, and the two answers
+      ---
+      duration_ms: 6560.768
+      ...
+    # Subtest: uses a short description that explains the two destinations without a wall of text
+    ok 2 - uses a short description that explains the two destinations without a wall of text
+      ---
+      duration_ms: 1133.3441
+      ...
+    # Subtest: says plainly that nothing is waiting, and does not offer buttons that have nothing to act on
+    ok 3 - says plainly that nothing is waiting, and does not offer buttons that have nothing to act on
+      ---
+      duration_ms: 733.2042
+      ...
+    # Subtest: approving sends the answer, takes the question off the page and says what the server said
+    ok 4 - approving sends the answer, takes the question off the page and says what the server said
+      ---
+      duration_ms: 1044.5371
+      ...
+    # Subtest: rejecting sends the reason the person wrote, trimmed
+    ok 5 - rejecting sends the reason the person wrote, trimmed
+      ---
+      duration_ms: 1758.6295
+      ...
+    # Subtest: a rejection the workflow wants a reason for is not sent without one, and goes through once there is one
+    ok 6 - a rejection the workflow wants a reason for is not sent without one, and goes through once there is one
+      ---
+      duration_ms: 947.7591
+      ...
+    # Subtest: approving needs no reason even when rejecting would
+    ok 7 - approving needs no reason even when rejecting would
+      ---
+      duration_ms: 249.4076
+      ...
+    # Subtest: a double press makes one answer: both buttons are disabled while the call is out
+    ok 8 - a double press makes one answer: both buttons are disabled while the call is out
+      ---
+      duration_ms: 358.172
+      ...
+    # Subtest: somebody else answered first: the server's sentence is shown on the page and the list is read again
+    ok 9 - somebody else answered first: the server's sentence is shown on the page and the list is read again
+      ---
+      duration_ms: 201.2212
+      ...
+    # Subtest: a question that is no longer the person's is "not found": said in the server's words, and the list is read again
+    ok 10 - a question that is no longer the person's is "not found": said in the server's words, and the list is read again
+      ---
+      duration_ms: 200.299
+      ...
+    # Subtest: a refusal that says nothing about the question stays on that question and does not re-read the list
+    ok 11 - a refusal that says nothing about the question stays on that question and does not re-read the list
+      ---
+      duration_ms: 201.2138
+      ...
+    # Subtest: a person without the right to open the page is told so in the server's words, not shown "nothing is waiting"
+    ok 12 - a person without the right to open the page is told so in the server's words, not shown "nothing is waiting"
+      ---
+      duration_ms: 122.7436
+      ...
+    # Subtest: a dropped connection says what to do, not the browser's words
+    ok 13 - a dropped connection says what to do, not the browser's words
+      ---
+      duration_ms: 109.2024
+      ...
+    # Subtest: an item that belongs to an older part of the product is LISTED with a link to where it is decided, and has no answer buttons
+    ok 14 - an item that belongs to an older part of the product is LISTED with a link to where it is decided, and has no answer buttons
+      ---
+      duration_ms: 143.7329
+      ...
+    # Subtest: an item with no screen to send the person to says so instead of drawing a dead link
+    ok 15 - an item with no screen to send the person to says so instead of drawing a dead link
+      ---
+      duration_ms: 121.556
+      ...
+    # Subtest: two items of different kinds with the same number are two items, and answering one leaves the other
+    ok 16 - two items of different kinds with the same number are two items, and answering one leaves the other
+      ---
+      duration_ms: 202.4784
+      ...
+    # Subtest: says so when the older requests could not be listed, so a partial list never looks complete, and says nothing when they could
+    ok 17 - says so when the older requests could not be listed, so a partial list never looks complete, and says nothing when they could
+      ---
+      duration_ms: 231.6243
+      ...
+    # Subtest: does not say "Nothing is waiting for you" when the older requests are the part that failed: it says only what is known
+    ok 18 - does not say "Nothing is waiting for you" when the older requests are the part that failed: it says only what is known
+      ---
+      duration_ms: 122.4161
+      ...
+    # Subtest: shows that a reminder was sent or that the question was passed up, in words
+    ok 19 - shows that a reminder was sent or that the question was passed up, in words
+      ---
+      duration_ms: 122.3651
+      ...
+    1..19
+ok 23 - the My approvals page
+  ---
+  duration_ms: 14575.6117
+  type: 'suite'
+  ...
+# (node:14076) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the My workflows page
+    # Subtest: names itself, asks only for personal-area workflows, and offers the New workflow button
+    ok 1 - names itself, asks only for personal-area workflows, and offers the New workflow button
+      ---
+      duration_ms: 26243.7706
+      ...
+    1..1
+ok 24 - the My workflows page
+  ---
+  duration_ms: 26330.4522
+  type: 'suite'
+  ...
+# Subtest: Field settings registry copy
+    # Subtest: describes the conversion surfaces now covered by organisation fields
+    ok 1 - describes the conversion surfaces now covered by organisation fields
+      ---
+      duration_ms: 17.9678
+      ...
+    1..1
+ok 25 - Field settings registry copy
+  ---
+  duration_ms: 31.0042
+  type: 'suite'
+  ...
+# Subtest: the Onboarding registry entry
+    # Subtest: is the getting-started page: an own route, in Setup and configuration, with the seven module strips
+    ok 1 - is the getting-started page: an own route, in Setup and configuration, with the seven module strips
+      ---
+      duration_ms: 4.2861
+      ...
+    # Subtest: has an icon the launcher and the strip can draw, and a description a person can read
+    ok 2 - has an icon the launcher and the strip can draw, and a description a person can read
+      ---
+      duration_ms: 33.149
+      ...
+    1..2
+ok 26 - the Onboarding registry entry
+  ---
+  duration_ms: 40.573
+  type: 'suite'
+  ...
+# Subtest: the nine-grid
+    # Subtest: lists Onboarding once, and it is the new page: the Talent hiring tile is gone from the menu
+    ok 1 - lists Onboarding once, and it is the new page: the Talent hiring tile is gone from the menu
+      ---
+      duration_ms: 3.9659
+      ...
+    # Subtest: leaves the Talent hiring screen alone: its access link is still the Talent module's own, used by the Talent dashboard and Recruitment
+    ok 2 - leaves the Talent hiring screen alone: its access link is still the Talent module's own, used by the Talent dashboard and Recruitment
+      ---
+      duration_ms: 210.329
+      ...
+    1..2
+ok 27 - the nine-grid
+  ---
+  duration_ms: 214.857
+  type: 'suite'
+  ...
+# Subtest: the Platform Services strip
+    # Subtest: has no Integrations pill in the central strip or in any module's strip
+    ok 1 - has no Integrations pill in the central strip or in any module's strip
+      ---
+      duration_ms: 2.9366
+      ...
+    # Subtest: has an Onboarding pill in the central strip and in each of the seven module strips
+    ok 2 - has an Onboarding pill in the central strip and in each of the seven module strips
+      ---
+      duration_ms: 1.4202
+      ...
+    # Subtest: keeps every other pill the strip had, in the registry's order, with Onboarding among them (other tiles may join; none of these may go)
+    ok 3 - keeps every other pill the strip had, in the registry's order, with Onboarding among them (other tiles may join; none of these may go)
+      ---
+      duration_ms: 1.2502
+      ...
+    # Subtest: takes its pills from the registry with the rule restated above (read in the component's source)
+    ok 4 - takes its pills from the registry with the rule restated above (read in the component's source)
+      ---
+      duration_ms: 21.4155
+      ...
+    # Subtest: has no Integrations service at all: no registry entry, no strip item and no tile point at the removed page
+    ok 5 - has no Integrations service at all: no registry entry, no strip item and no tile point at the removed page
+      ---
+      duration_ms: 1.1348
+      ...
+    1..5
+ok 28 - the Platform Services strip
+  ---
+  duration_ms: 29.869
+  type: 'suite'
+  ...
+# Subtest: the launcher
+    # Subtest: draws Onboarding for a person with no Platform Services right at all, and nothing else of the platform column
+    ok 1 - draws Onboarding for a person with no Platform Services right at all, and nothing else of the platform column
+      ---
+      duration_ms: 8525.499
+      ...
+    # Subtest: still hides every right-gated tile from that person, and shows Onboarding to an administrator too
+    ok 2 - still hides every right-gated tile from that person, and shows Onboarding to an administrator too
+      ---
+      duration_ms: 159.9794
+      ...
+    # Subtest: does not decide Onboarding from where the screen is: the Talent hiring screen being in or out of the person's menu changes nothing
+    ok 3 - does not decide Onboarding from where the screen is: the Talent hiring screen being in or out of the person's menu changes nothing
+      ---
+      duration_ms: 11.3523
+      ...
+    1..3
+ok 29 - the launcher
+  ---
+  duration_ms: 8697.8445
+  type: 'suite'
+  ...
+# Subtest: the files under test
+    # Subtest: finds the shell, the tabs, the step editor and every part of the Approvals tab
+    ok 1 - finds the shell, the tabs, the step editor and every part of the Approvals tab
+      ---
+      duration_ms: 16.0151
+      ...
+    1..1
+ok 30 - the files under test
+  ---
+  duration_ms: 36.1941
+  type: 'suite'
+  ...
+# Subtest: a phone width (390 px)
+    # Subtest: draws no table, no sr-only text and no sideways-scrolling box
+    ok 1 - draws no table, no sr-only text and no sideways-scrolling box
+      ---
+      duration_ms: 42.821
+      ...
+    # Subtest: has no nowrap text, no truncation, no fixed or minimum width in pixels and nothing that refuses to shrink
+    ok 2 - has no nowrap text, no truncation, no fixed or minimum width in pixels and nothing that refuses to shrink
+      ---
+      duration_ms: 4.9841
+      ...
+    # Subtest: lets every row that spreads its parts to both ends wrap onto a second line
+    ok 3 - lets every row that spreads its parts to both ends wrap onto a second line
+      ---
+      duration_ms: 178.8891
+      ...
+    # Subtest: stacks every grid in one column on a phone and spreads it from the small breakpoint up
+    ok 4 - stacks every grid in one column on a phone and spreads it from the small breakpoint up
+      ---
+      duration_ms: 67.1213
+      ...
+    # Subtest: lets a long name, a long sentence and a long server message break instead of widening the screen
+    ok 5 - lets a long name, a long sentence and a long server message break instead of widening the screen
+      ---
+      duration_ms: 2.2241
+      ...
+    # Subtest: uses no arbitrary text size: nothing smaller than text-xs (12 px)
+    ok 6 - uses no arbitrary text size: nothing smaller than text-xs (12 px)
+      ---
+      duration_ms: 9.9026
+      ...
+    1..6
+ok 31 - a phone width (390 px)
+  ---
+  duration_ms: 307.8946
+  type: 'suite'
+  ...
+# Subtest: the tone rule: the word carries the meaning, the status colour is a border
+    # Subtest: uses no status colour as TEXT (an icon, which is aria-hidden, may be coloured)
+    ok 1 - uses no status colour as TEXT (an icon, which is aria-hidden, may be coloured)
+      ---
+      duration_ms: 7.3817
+      ...
+    # Subtest: uses no palette colour as text, bar the one dark red that makes a field error readable
+    ok 2 - uses no palette colour as text, bar the one dark red that makes a field error readable
+      ---
+      duration_ms: 183.4728
+      ...
+    # Subtest: puts no status colour on a tint of itself
+    ok 3 - puts no status colour on a tint of itself
+      ---
+      duration_ms: 44.3273
+      ...
+    # Subtest: takes the chips and notices from the repo's tone file, and defines no tone of its own
+    ok 4 - takes the chips and notices from the repo's tone file, and defines no tone of its own
+      ---
+      duration_ms: 0.9053
+      ...
+    1..4
+ok 32 - the tone rule: the word carries the meaning, the status colour is a border
+  ---
+  duration_ms: 253.3654
+  type: 'suite'
+  ...
+# Subtest: contrast: every text and surface pair these files use reads at 4.5:1 or better, in the light theme and the dark one
+    # Subtest: uses only the text and surface classes this test checks
+    ok 1 - uses only the text and surface classes this test checks
+      ---
+      duration_ms: 12.824
+      ...
+    # Subtest: text-foreground on bg-background in the light theme
+    ok 2 - text-foreground on bg-background in the light theme
+      ---
+      duration_ms: 4.244
+      ...
+    # Subtest: text-foreground on bg-background in the dark theme
+    ok 3 - text-foreground on bg-background in the dark theme
+      ---
+      duration_ms: 0.3737
+      ...
+    # Subtest: text-foreground on bg-card in the light theme
+    ok 4 - text-foreground on bg-card in the light theme
+      ---
+      duration_ms: 0.2248
+      ...
+    # Subtest: text-foreground on bg-card in the dark theme
+    ok 5 - text-foreground on bg-card in the dark theme
+      ---
+      duration_ms: 0.4021
+      ...
+    # Subtest: text-foreground on bg-muted in the light theme
+    ok 6 - text-foreground on bg-muted in the light theme
+      ---
+      duration_ms: 83.9324
+      ...
+    # Subtest: text-foreground on bg-muted in the dark theme
+    ok 7 - text-foreground on bg-muted in the dark theme
+      ---
+      duration_ms: 0.2728
+      ...
+    # Subtest: text-muted-foreground on bg-background in the light theme
+    ok 8 - text-muted-foreground on bg-background in the light theme
+      ---
+      duration_ms: 0.2507
+      ...
+    # Subtest: text-muted-foreground on bg-background in the dark theme
+    ok 9 - text-muted-foreground on bg-background in the dark theme
+      ---
+      duration_ms: 0.2027
+      ...
+    # Subtest: text-muted-foreground on bg-card in the light theme
+    ok 10 - text-muted-foreground on bg-card in the light theme
+      ---
+      duration_ms: 0.6345
+      ...
+    # Subtest: text-muted-foreground on bg-card in the dark theme
+    ok 11 - text-muted-foreground on bg-card in the dark theme
+      ---
+      duration_ms: 0.7112
+      ...
+    # Subtest: text-muted-foreground on bg-muted in the light theme
+    ok 12 - text-muted-foreground on bg-muted in the light theme
+      ---
+      duration_ms: 0.2772
+      ...
+    # Subtest: text-muted-foreground on bg-muted in the dark theme
+    ok 13 - text-muted-foreground on bg-muted in the dark theme
+      ---
+      duration_ms: 0.2385
+      ...
+    # Subtest: text-card-foreground on bg-background in the light theme
+    ok 14 - text-card-foreground on bg-background in the light theme
+      ---
+      duration_ms: 0.2329
+      ...
+    # Subtest: text-card-foreground on bg-background in the dark theme
+    ok 15 - text-card-foreground on bg-background in the dark theme
+      ---
+      duration_ms: 0.2019
+      ...
+    # Subtest: text-card-foreground on bg-card in the light theme
+    ok 16 - text-card-foreground on bg-card in the light theme
+      ---
+      duration_ms: 0.1994
+      ...
+    # Subtest: text-card-foreground on bg-card in the dark theme
+    ok 17 - text-card-foreground on bg-card in the dark theme
+      ---
+      duration_ms: 0.1887
+      ...
+    # Subtest: text-card-foreground on bg-muted in the light theme
+    ok 18 - text-card-foreground on bg-muted in the light theme
+      ---
+      duration_ms: 0.2172
+      ...
+    # Subtest: text-card-foreground on bg-muted in the dark theme
+    ok 19 - text-card-foreground on bg-muted in the dark theme
+      ---
+      duration_ms: 0.1941
+      ...
+    # Subtest: the dark red of a field error reads on the drawer's surface in the light theme
+    ok 20 - the dark red of a field error reads on the drawer's surface in the light theme
+      ---
+      duration_ms: 0.3755
+      ...
+    # Subtest: the dark red of a field error reads on the drawer's surface in the dark theme
+    ok 21 - the dark red of a field error reads on the drawer's surface in the dark theme
+      ---
+      duration_ms: 0.1811
+      ...
+    1..21
+ok 33 - contrast: every text and surface pair these files use reads at 4.5:1 or better, in the light theme and the dark one
+  ---
+  duration_ms: 107.9359
+  type: 'suite'
+  ...
+# Subtest: controls and questions
+    # Subtest: uses no raw form control: every input, select and textarea comes from the design system, with a label
+    ok 1 - uses no raw form control: every input, select and textarea comes from the design system, with a label
+      ---
+      duration_ms: 90.5726
+      ...
+    # Subtest: draws no raw button but the one that opens an approval, which is 32 px tall; every other is a Button of 28 px or more
+    ok 2 - draws no raw button but the one that opens an approval, which is 32 px tall; every other is a Button of 28 px or more
+      ---
+      duration_ms: 9.1106
+      ...
+    # Subtest: uses no button smaller than 24 px
+    ok 3 - uses no button smaller than 24 px
+      ---
+      duration_ms: 5.0417
+      ...
+    # Subtest: names every icon-only button (the name is also its tooltip)
+    ok 4 - names every icon-only button (the name is also its tooltip)
+      ---
+      duration_ms: 4.6555
+      ...
+    # Subtest: asks through useConfirm before a delete, and never through window.confirm, alert or prompt
+    ok 5 - asks through useConfirm before a delete, and never through window.confirm, alert or prompt
+      ---
+      duration_ms: 195.4385
+      ...
+    # Subtest: draws the form in a RecordDrawer that refuses to close dirty, never above the list
+    ok 6 - draws the form in a RecordDrawer that refuses to close dirty, never above the list
+      ---
+      duration_ms: 1.1088
+      ...
+    # Subtest: shows the Draft, On and Off words and no lock for a flow, taking them from the model
+    ok 7 - shows the Draft, On and Off words and no lock for a flow, taking them from the model
+      ---
+      duration_ms: 0.9419
+      ...
+    # Subtest: keeps the form's checking outside the check panel, so Enter in the check cannot save the flow
+    ok 8 - keeps the form's checking outside the check panel, so Enter in the check cannot save the flow
+      ---
+      duration_ms: 0.8012
+      ...
+    1..8
+ok 34 - controls and questions
+  ---
+  duration_ms: 308.8119
+  type: 'suite'
+  ...
+# Subtest: what the browser is told, for the Vercel Web Interface Guidelines that can be read from source
+    # Subtest: has no outline-none without a visible focus replacement on the same line
+    ok 1 - has no outline-none without a visible focus replacement on the same line
+      ---
+      duration_ms: 12.7097
+      ...
+    # Subtest: has no transition: all, no onPaste, no user-scalable, no click handler on a div or span
+    ok 2 - has no transition: all, no onPaste, no user-scalable, no click handler on a div or span
+      ---
+      duration_ms: 4.6645
+      ...
+    # Subtest: gives every text field a name, turns autocomplete off on them, and says what to type with an example that ends in an ellipsis
+    ok 3 - gives every text field a name, turns autocomplete off on them, and says what to type with an example that ends in an ellipsis
+      ---
+      duration_ms: 10.0299
+      ...
+    # Subtest: uses the ellipsis character and curly quotes in what it says, never three dots
+    ok 4 - uses the ellipsis character and curly quotes in what it says, never three dots
+      ---
+      duration_ms: 4.3111
+      ...
+    1..4
+ok 35 - what the browser is told, for the Vercel Web Interface Guidelines that can be read from source
+  ---
+  duration_ms: 32.2966
+  type: 'suite'
+  ...
+# Subtest: the Approvals tab: what a person sees
+    # Subtest: shows a loading placeholder first, with words, and then the approvals
+    ok 1 - shows a loading placeholder first, with words, and then the approvals
+      ---
+      duration_ms: 13675.6862
+      ...
+    # Subtest: lists every approval by module, with how many have a flow turned on, and a chip that says where each one stands
+    ok 2 - lists every approval by module, with how many have a flow turned on, and a chip that says where each one stands
+      ---
+      duration_ms: 171.6589
+      ...
+    # Subtest: shows the status of a flow as the word Draft, On or Off, never "Coming soon", and never a lock
+    ok 3 - shows the status of a flow as the word Draft, On or Off, never "Coming soon", and never a lock
+      ---
+      duration_ms: 5763.5888
+      ...
+    # Subtest: says what a flow does in one sentence, and why it is not in use, in words that carry no engine terms
+    ok 4 - says what a flow does in one sentence, and why it is not in use, in words that carry no engine terms
+      ---
+      duration_ms: 251.1468
+      ...
+    # Subtest: shows no word the engine uses, and never the raw key of an approval, anywhere on the tab
+    ok 5 - shows no word the engine uses, and never the raw key of an approval, anywhere on the tab
+      ---
+      duration_ms: 402.4206
+      ...
+    # Subtest: says an approval nothing uses yet is only a plan, and that one with no flow lets requests go ahead
+    ok 6 - says an approval nothing uses yet is only a plan, and that one with no flow lets requests go ahead
+      ---
+      duration_ms: 632.9015
+      ...
+    # Subtest: opens and closes an approval with its button, and tells a screen reader which it is
+    ok 7 - opens and closes an approval with its button, and tells a screen reader which it is
+      ---
+      duration_ms: 273.7245
+      ...
+    # Subtest: asks the server for one module's approvals when the tab is pinned to a module, and for all of them in the central view
+    ok 8 - asks the server for one module's approvals when the tab is pinned to a module, and for all of them in the central view
+      ---
+      duration_ms: 200.7746
+      ...
+    # Subtest: shows an honest empty state for Sales & Marketing, with a line about when approvals appear
+    ok 9 - shows an honest empty state for Sales & Marketing, with a line about when approvals appear
+      ---
+      duration_ms: 99.4048
+      ...
+    # Subtest: shows what went wrong and a Try again button when the first load fails, and loads again on it
+    ok 10 - shows what went wrong and a Try again button when the first load fails, and loads again on it
+      ---
+      duration_ms: 235.3591
+      ...
+    # Subtest: keeps the list and says it may be out of date when a refresh fails
+    ok 11 - keeps the list and says it may be out of date when a refresh fails
+      ---
+      duration_ms: 1005.608
+      ...
+    # Subtest: lists the problems of the approvals setup, in plain words, when the registry reports any
+    ok 12 - lists the problems of the approvals setup, in plain words, when the registry reports any
+      ---
+      duration_ms: 715.5624
+      ...
+    1..12
+ok 36 - the Approvals tab: what a person sees
+  ---
+  duration_ms: 23464.7128
+  type: 'suite'
+  ...
+# Subtest: the Approvals tab: the form
+    # Subtest: opens the form in a drawer, not above the list, with the approval named in words and the flow starting as a draft
+    ok 1 - opens the form in a drawer, not above the list, with the approval named in words and the flow starting as a draft
+      ---
+      duration_ms: 2284.5393
+      ...
+    # Subtest: says what is wrong next to the field, puts focus on the first one, and sends nothing, when a step has no name
+    ok 2 - says what is wrong next to the field, puts focus on the first one, and sends nothing, when a step has no name
+      ---
+      duration_ms: 1756.9333
+      ...
+    # Subtest: refuses On at an approval the product does not use yet, in words, before anything is sent
+    ok 3 - refuses On at an approval the product does not use yet, in words, before anything is sent
+      ---
+      duration_ms: 2091.56
+      ...
+    # Subtest: saves a new flow with the keys the screen has always sent, then closes, says so, and loads the list again
+    ok 4 - saves a new flow with the keys the screen has always sent, then closes, says so, and loads the list again
+      ---
+      duration_ms: 710.1165
+      ...
+    # Subtest: edits a stored flow with a PUT to its own id and the same keys
+    ok 5 - edits a stored flow with a PUT to its own id and the same keys
+      ---
+      duration_ms: 1834.7318
+      ...
+    # Subtest: shows what the server refused, as it came, at the top of the form, and keeps what was typed
+    ok 6 - shows what the server refused, as it came, at the top of the form, and keeps what was typed
+      ---
+      duration_ms: 1185.6886
+      ...
+    # Subtest: asks before throwing away what was typed, and closes without asking when nothing was
+    ok 7 - asks before throwing away what was typed, and closes without asking when nothing was
+      ---
+      duration_ms: 1978.0912
+      ...
+    # Subtest: checks which flow applies for typed values and says so in a sentence, changing nothing
+    ok 8 - checks which flow applies for typed values and says so in a sentence, changing nothing
+      ---
+      duration_ms: 1770.8611
+      ...
+    # Subtest: does not save the form when Enter is pressed in the check's fields (the check is outside the form)
+    ok 9 - does not save the form when Enter is pressed in the check's fields (the check is outside the form)
+      ---
+      duration_ms: 1177.1708
+      ...
+    1..9
+ok 37 - the Approvals tab: the form
+  ---
+  duration_ms: 14794.085
+  type: 'suite'
+  ...
+# Subtest: the Approvals tab: deleting and history
+    # Subtest: asks with a dialog, not window.confirm, before it deletes, and deletes only on the answer yes
+    ok 1 - asks with a dialog, not window.confirm, before it deletes, and deletes only on the answer yes
+      ---
+      duration_ms: 2182.8548
+      ...
+    # Subtest: says what went wrong and keeps the list when a delete fails
+    ok 2 - says what went wrong and keeps the list when a delete fails
+      ---
+      duration_ms: 667.2871
+      ...
+    # Subtest: shows the history of a flow in dates and sentences, and hides it again on a second press
+    ok 3 - shows the history of a flow in dates and sentences, and hides it again on a second press
+      ---
+      duration_ms: 1514.4075
+      ...
+    1..3
+ok 38 - the Approvals tab: deleting and history
+  ---
+  duration_ms: 4365.3348
+  type: 'suite'
+  ...
+# Subtest: the status of an approval flow is a word, never "Coming soon"
+    # Subtest: says Draft, On and Off for the three statuses the server stores
+    ok 1 - says Draft, On and Off for the three statuses the server stores
+      ---
+      duration_ms: 184.2485
+      ...
+    # Subtest: never uses the wording of the old chip (a lock and "Coming soon" for a draft and a disabled flow)
+    ok 2 - never uses the wording of the old chip (a lock and "Coming soon" for a draft and a disabled flow)
+      ---
+      duration_ms: 1.7806
+      ...
+    # Subtest: takes the tone from the status: On is the positive look, Draft the neutral one, Off the muted one
+    ok 3 - takes the tone from the status: On is the positive look, Draft the neutral one, Off the muted one
+      ---
+      duration_ms: 0.6115
+      ...
+    1..3
+ok 39 - the status of an approval flow is a word, never "Coming soon"
+  ---
+  duration_ms: 220.3285
+  type: 'suite'
+  ...
+# Subtest: where an approval stands
+    # Subtest: is "on" when any flow is On, "no flow" when there is none, "none on" when only a draft or an Off flow exists
+    ok 1 - is "on" when any flow is On, "no flow" when there is none, "none on" when only a draft or an Off flow exists
+      ---
+      duration_ms: 1.5015
+      ...
+    # Subtest: calls an approval nothing reads "not in use yet", whatever flows are saved on it
+    ok 2 - calls an approval nothing reads "not in use yet", whatever flows are saved on it
+      ---
+      duration_ms: 0.4674
+      ...
+    # Subtest: has a word and a tone for each state, and a gap is the caution look, not the positive one
+    ok 3 - has a word and a tone for each state, and a gap is the caution look, not the positive one
+      ---
+      duration_ms: 0.4245
+      ...
+    # Subtest: uses none of the developer words anywhere in the words it shows
+    ok 4 - uses none of the developer words anywhere in the words it shows
+      ---
+      duration_ms: 0.9659
+      ...
+    1..4
+ok 40 - where an approval stands
+  ---
+  duration_ms: 32.8588
+  type: 'suite'
+  ...
+# Subtest: the line above the list
+    # Subtest: counts how many working approvals have a flow turned on
+    ok 1 - counts how many working approvals have a flow turned on
+      ---
+      duration_ms: 1.2602
+      ...
+    # Subtest: agrees the verb with the number of approvals: "has" for one, "have" for more
+    ok 2 - agrees the verb with the number of approvals: "has" for one, "have" for more
+      ---
+      duration_ms: 0.7149
+      ...
+    # Subtest: says how many more cannot be used yet, and does not count them as missing a flow
+    ok 3 - says how many more cannot be used yet, and does not count them as missing a flow
+      ---
+      duration_ms: 0.8523
+      ...
+    # Subtest: says so when nothing is in use at all, and is empty when there is no approval
+    ok 4 - says so when nothing is in use at all, and is empty when there is no approval
+      ---
+      duration_ms: 0.4494
+      ...
+    # Subtest: has a plural helper that does not guess
+    ok 5 - has a plural helper that does not guess
+      ---
+      duration_ms: 0.3014
+      ...
+    1..5
+ok 41 - the line above the list
+  ---
+  duration_ms: 4.4266
+  type: 'suite'
+  ...
+# Subtest: the condition of a flow
+    # Subtest: reads what the engine reads: value, operator, number, joined by AND, any case
+    ok 1 - reads what the engine reads: value, operator, number, joined by AND, any case
+      ---
+      duration_ms: 36.6276
+      ...
+    # Subtest: reads an empty condition as no rows, and anything else the engine would not read as null
+    ok 2 - reads an empty condition as no rows, and anything else the engine would not read as null
+      ---
+      duration_ms: 0.5389
+      ...
+    # Subtest: round-trips: the text the rows make is what parses back to the same rows
+    ok 3 - round-trips: the text the rows make is what parses back to the same rows
+      ---
+      duration_ms: 0.544
+      ...
+    # Subtest: says a condition in words, with the operators a person says
+    ok 4 - says a condition in words, with the operators a person says
+      ---
+      duration_ms: 0.6909
+      ...
+    # Subtest: checks a row before Save: a name and a number
+    ok 5 - checks a row before Save: a name and a number
+      ---
+      duration_ms: 8.3734
+      ...
+    # Subtest: warns about text the engine would never apply, and about nothing else
+    ok 6 - warns about text the engine would never apply, and about nothing else
+      ---
+      duration_ms: 0.6978
+      ...
+    1..6
+ok 42 - the condition of a flow
+  ---
+  duration_ms: 48.1166
+  type: 'suite'
+  ...
+# Subtest: the sentences about a flow
+    # Subtest: says the steps, the longest wait and the condition
+    ok 1 - says the steps, the longest wait and the condition
+      ---
+      duration_ms: 806.641
+      ...
+    # Subtest: explains a draft, an Off flow and a shadowed flow in plain words, and says nothing for a flow that is in use or has a condition
+    ok 2 - explains a draft, an Off flow and a shadowed flow in plain words, and says nothing for a flow that is in use or has a condition
+      ---
+      duration_ms: 1.6638
+      ...
+    # Subtest: never repeats the server's own reason, which speaks of chains and fallbacks
+    ok 3 - never repeats the server's own reason, which speaks of chains and fallbacks
+      ---
+      duration_ms: 0.5745
+      ...
+    1..3
+ok 43 - the sentences about a flow
+  ---
+  duration_ms: 809.3323
+  type: 'suite'
+  ...
+# Subtest: the answer of "which flow would apply"
+    # Subtest: names the flow, its steps and its longest wait when one would apply
+    ok 1 - names the flow, its steps and its longest wait when one would apply
+      ---
+      duration_ms: 1.4199
+      ...
+    # Subtest: says why none would, with no code from the server in it
+    ok 2 - says why none would, with no code from the server in it
+      ---
+      duration_ms: 1.2765
+      ...
+    # Subtest: sends only a named value with a number, as it always did
+    ok 3 - sends only a named value with a number, as it always did
+      ---
+      duration_ms: 0.6637
+      ...
+    1..3
+ok 44 - the answer of "which flow would apply"
+  ---
+  duration_ms: 3.9328
+  type: 'suite'
+  ...
+# Subtest: the modules
+    # Subtest: orders the modules that have an approval by the registry, then any it does not list
+    ok 1 - orders the modules that have an approval by the registry, then any it does not list
+      ---
+      duration_ms: 0.7197
+      ...
+    1..1
+ok 45 - the modules
+  ---
+  duration_ms: 0.9376
+  type: 'suite'
+  ...
+# Subtest: the form
+    # Subtest: opens a new flow as a draft, named after the approval, with that approval's suggested steps, and nothing typed
+    ok 1 - opens a new flow as a draft, named after the approval, with that approval's suggested steps, and nothing typed
+      ---
+      duration_ms: 1.1652
+      ...
+    # Subtest: opens a new flow with one empty step when the approval suggests none
+    ok 2 - opens a new flow with one empty step when the approval suggests none
+      ---
+      duration_ms: 0.5076
+      ...
+    # Subtest: opens a stored flow with its condition as rows when it fits them, and as text when it does not
+    ok 3 - opens a stored flow with its condition as rows when it fits them, and as text when it does not
+      ---
+      duration_ms: 0.6188
+      ...
+    # Subtest: sends the same keys the screen has always sent
+    ok 4 - sends the same keys the screen has always sent
+      ---
+      duration_ms: 0.4237
+      ...
+    # Subtest: counts a change to anything that would be saved as dirty, and nothing else
+    ok 5 - counts a change to anything that would be saved as dirty, and nothing else
+      ---
+      duration_ms: 0.7764
+      ...
+    1..5
+ok 46 - the form
+  ---
+  duration_ms: 3.9879
+  type: 'suite'
+  ...
+# Subtest: checking a flow before Save
+    # Subtest: passes the suggested steps as a draft and as On
+    ok 1 - passes the suggested steps as a draft and as On
+      ---
+      duration_ms: 1.2275
+      ...
+    # Subtest: refuses On at an approval nothing reads yet, with a sentence about what to do, unless the flow was already On
+    ok 2 - refuses On at an approval nothing reads yet, with a sentence about what to do, unless the flow was already On
+      ---
+      duration_ms: 0.747
+      ...
+    # Subtest: refuses On with no step, and more than 12 steps
+    ok 3 - refuses On with no step, and more than 12 steps
+      ---
+      duration_ms: 0.7155
+      ...
+    # Subtest: checks each step: a name, the person or role where one is needed, and a wait the server accepts
+    ok 4 - checks each step: a name, the person or role where one is needed, and a wait the server accepts
+      ---
+      duration_ms: 1.8324
+      ...
+    # Subtest: says a breach action needs a time, next to the step, as the editor always did
+    ok 5 - says a breach action needs a time, next to the step, as the editor always did
+      ---
+      duration_ms: 4.9316
+      ...
+    # Subtest: reports a bad condition row, one entry for each row, only while the rows are the way the condition is written
+    ok 6 - reports a bad condition row, one entry for each row, only while the rows are the way the condition is written
+      ---
+      duration_ms: 120.0436
+      ...
+    1..6
+ok 47 - checking a flow before Save
+  ---
+  duration_ms: 130.2268
+  type: 'suite'
+  ...
+# Subtest: the redirect page for /gtm/workflows
+    # Subtest: sends a visit to the Automations tab of Sales & Marketing as a temporary (307) redirect that replaces the history entry
+    ok 1 - sends a visit to the Automations tab of Sales & Marketing as a temporary (307) redirect that replaces the history entry
+      ---
+      duration_ms: 9.0212
+      ...
+    1..1
+ok 48 - the redirect page for /gtm/workflows
+  ---
+  duration_ms: 28.2514
+  type: 'suite'
+  ...
+# Subtest: the redirect page for /module/crm/marketing/automation-rules
+    # Subtest: sends a visit to the Automations tab of Sales & Marketing as a temporary (307) redirect that replaces the history entry
+    ok 1 - sends a visit to the Automations tab of Sales & Marketing as a temporary (307) redirect that replaces the history entry
+      ---
+      duration_ms: 1.0493
+      ...
+    1..1
+ok 49 - the redirect page for /module/crm/marketing/automation-rules
+  ---
+  duration_ms: 1.9815
+  type: 'suite'
+  ...
+# Subtest: nothing is left of the two retired screens
+    # Subtest: maps neither address, nor the old Workflows address of the CRM, in the content map: a visit never reaches a screen that no longer exists
+    ok 1 - maps neither address, nor the old Workflows address of the CRM, in the content map: a visit never reaches a screen that no longer exists
+      ---
+      duration_ms: 1.1124
+      ...
+    # Subtest: has deleted the three Automation Rules components, and the content map imports none of the retired screens
+    ok 2 - has deleted the three Automation Rules components, and the content map imports none of the retired screens
+      ---
+      duration_ms: 2.2187
+      ...
+    # Subtest: keeps the redirect pages as the only files in their folders, with no screen of their own
+    ok 3 - keeps the redirect pages as the only files in their folders, with no screen of their own
+      ---
+      duration_ms: 2.3141
+      ...
+    # Subtest: has no AutomationRule type and no service method for one left in the CRM service or its types
+    ok 4 - has no AutomationRule type and no service method for one left in the CRM service or its types
+      ---
+      duration_ms: 41.6979
+      ...
+    1..4
+ok 50 - nothing is left of the two retired screens
+  ---
+  duration_ms: 49.5456
+  type: 'suite'
+  ...
+# Subtest: the Workflows page shell
+    # Subtest: shows the six tabs in the central view and opens Workflows
+    ok 1 - shows the six tabs in the central view and opens Workflows
+      ---
+      duration_ms: 6562.8431
+      ...
+    # Subtest: shows five tabs for Sales & Marketing (no System jobs) and opens Workflows
+    ok 2 - shows five tabs for Sales & Marketing (no System jobs) and opens Workflows
+      ---
+      duration_ms: 53.2143
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for organization, and opens Workflows
+    ok 3 - shows Workflows, Approvals and Run history for organization, and opens Workflows
+      ---
+      duration_ms: 49.3161
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for hrms, and opens Workflows
+    ok 4 - shows Workflows, Approvals and Run history for hrms, and opens Workflows
+      ---
+      duration_ms: 41.2111
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for talent, and opens Workflows
+    ok 5 - shows Workflows, Approvals and Run history for talent, and opens Workflows
+      ---
+      duration_ms: 47.6932
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for lms, and opens Workflows
+    ok 6 - shows Workflows, Approvals and Run history for lms, and opens Workflows
+      ---
+      duration_ms: 46.0015
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for competency, and opens Workflows
+    ok 7 - shows Workflows, Approvals and Run history for competency, and opens Workflows
+      ---
+      duration_ms: 46.9721
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for task, and opens Workflows
+    ok 8 - shows Workflows, Approvals and Run history for task, and opens Workflows
+      ---
+      duration_ms: 47.2457
+      ...
+    # Subtest: opens the tab the address names, and the default for one it does not know
+    ok 9 - opens the tab the address names, and the default for one it does not know
+      ---
+      duration_ms: 234.0161
+      ...
+    # Subtest: draws no System jobs tab for a person with no Platform Services right, and opens Workflows when a link names it
+    ok 10 - draws no System jobs tab for a person with no Platform Services right, and opens Workflows when a link names it
+      ---
+      duration_ms: 31.2361
+      ...
+    # Subtest: writes the tab into the address, keeping the module, when a tab is chosen, and leaves the default tab out
+    ok 11 - writes the tab into the address, keeping the module, when a tab is chosen, and leaves the default tab out
+      ---
+      duration_ms: 62.2987
+      ...
+    # Subtest: writes the tab for the central view too, with Workflows as the one left out
+    ok 12 - writes the tab for the central view too, with Workflows as the one left out
+      ---
+      duration_ms: 39.1136
+      ...
+    # Subtest: builds only the open tab, so the tabs that read data read it when they are opened
+    ok 13 - builds only the open tab, so the tabs that read data read it when they are opened
+      ---
+      duration_ms: 38.535
+      ...
+    # Subtest: links each tab to its panel and moves between tabs with the arrow keys, as the tabs pattern asks
+    ok 14 - links each tab to its panel and moves between tabs with the arrow keys, as the tabs pattern asks
+      ---
+      duration_ms: 54.6647
+      ...
+    1..14
+ok 51 - the Workflows page shell
+  ---
+  duration_ms: 7361.1953
+  type: 'suite'
+  ...
+# Subtest: the tabs of the Workflows page
+    # Subtest: shows six tabs in the central view and opens Workflows
+    ok 1 - shows six tabs in the central view and opens Workflows
+      ---
+      duration_ms: 7.0617
+      ...
+    # Subtest: shows five tabs for Sales & Marketing, the two Sales tabs included and System jobs left out, and opens Workflows
+    ok 2 - shows five tabs for Sales & Marketing, the two Sales tabs included and System jobs left out, and opens Workflows
+      ---
+      duration_ms: 1.1659
+      ...
+    # Subtest: shows Workflows, Approvals and Run history for every other module, and no Sales or System tab
+    ok 3 - shows Workflows, Approvals and Run history for every other module, and no Sales or System tab
+      ---
+      duration_ms: 1.9892
+      ...
+    # Subtest: makes the first id the one a plain address opens, as useUrlTab does, and keeps the id lists stable (they are a dependency of the hook)
+    ok 4 - makes the first id the one a plain address opens, as useUrlTab does, and keeps the id lists stable (they are a dependency of the hook)
+      ---
+      duration_ms: 0.6509
+      ...
+    # Subtest: opens the default tab for a missing or unknown ?tab=, and the named one when it exists in that view
+    ok 5 - opens the default tab for a missing or unknown ?tab=, and the named one when it exists in that view
+      ---
+      duration_ms: 0.9316
+      ...
+    # Subtest: leaves System jobs out of the central view for a person who holds no Platform Services right, and keeps the id list stable
+    ok 6 - leaves System jobs out of the central view for a person who holds no Platform Services right, and keeps the id list stable
+      ---
+      duration_ms: 0.545
+      ...
+    # Subtest: keeps the three old ids, so no link to the Sales tabs or to Approvals changes
+    ok 7 - keeps the three old ids, so no link to the Sales tabs or to Approvals changes
+      ---
+      duration_ms: 0.613
+      ...
+    # Subtest: lists exactly the six tabs, each once
+    ok 8 - lists exactly the six tabs, each once
+      ---
+      duration_ms: 0.4879
+      ...
+    1..8
+ok 52 - the tabs of the Workflows page
+  ---
+  duration_ms: 18.1274
+  type: 'suite'
+  ...
+# Subtest: the addresses of the page
+    # Subtest: writes the module and the tab, and nothing else
+    ok 1 - writes the module and the tab, and nothing else
+      ---
+      duration_ms: 1.5601
+      ...
+    # Subtest: sends the two retired addresses to the Automations tab of Sales & Marketing
+    ok 2 - sends the two retired addresses to the Automations tab of Sales & Marketing
+      ---
+      duration_ms: 1.373
+      ...
+    1..2
+ok 53 - the addresses of the page
+  ---
+  duration_ms: 4.0999
+  type: 'suite'
+  ...
+# Subtest: the Process builder tile in the launcher
+    # Subtest: is asked of the server as its own flag, with the key the server sends
+    ok 1 - is asked of the server as its own flag, with the key the server sends
+      ---
+      duration_ms: 46.2215
+      ...
+    # Subtest: reaches the launcher through the hook, false until the server says otherwise
+    ok 2 - reaches the launcher through the hook, false until the server says otherwise
+      ---
+      duration_ms: 19.6429
+      ...
+    # Subtest: shows the tile to a holder of a module row OR of the Process builder row, and the shared module-row case no longer decides it alone
+    ok 3 - shows the tile to a holder of a module row OR of the Process builder row, and the shared module-row case no longer decides it alone
+      ---
+      duration_ms: 43.1121
+      ...
+    1..3
+ok 54 - the Process builder tile in the launcher
+  ---
+  duration_ms: 112.2047
+  type: 'suite'
+  ...
+# Subtest: integration custom fields
+    # Subtest: shows the required field, blocks an empty SMS save, and sends the answer
+    ok 1 - shows the required field, blocks an empty SMS save, and sends the answer
+      ---
+      duration_ms: 44733.5543
+      ...
+    1..1
+ok 55 - integration custom fields
+  ---
+  duration_ms: 44737.3516
+  type: 'suite'
+  ...
+# Subtest: splitIntoColumns
+    # Subtest: cuts a list into the fewest columns of at most seven, as even as it can, in reading order
+    ok 1 - cuts a list into the fewest columns of at most seven, as even as it can, in reading order
+      ---
+      duration_ms: 219.4868
+      ...
+    # Subtest: never makes a column taller than the limit and never loses or reorders a row
+    ok 2 - never makes a column taller than the limit and never loses or reorders a row
+      ---
+      duration_ms: 3.2743
+      ...
+    1..2
+ok 56 - splitIntoColumns
+  ---
+  duration_ms: 224.9824
+  type: 'suite'
+  ...
+# Subtest: the panel layout
+    # Subtest: draws Platform services, AI and insights and Signal engine side by side, in one wrapping row
+    ok 1 - draws Platform services, AI and insights and Signal engine side by side, in one wrapping row
+      ---
+      duration_ms: 2038.7323
+      ...
+    # Subtest: gives every section the columns its rows need, 228px each, and no section a scroll box of its own
+    ok 2 - gives every section the columns its rows need, 228px each, and no section a scroll box of its own
+      ---
+      duration_ms: 48.5471
+      ...
+    # Subtest: is no taller than Platform services: the AI list is cut into 7 + 6, not drawn as thirteen rows
+    ok 3 - is no taller than Platform services: the AI list is cut into 7 + 6, not drawn as thirteen rows
+      ---
+      duration_ms: 46.7349
+      ...
+    # Subtest: gives a person with no Platform Services right one tile, Onboarding, and the panel draws it
+    ok 4 - gives a person with no Platform Services right one tile, Onboarding, and the panel draws it
+      ---
+      duration_ms: 20.262
+      ...
+    # Subtest: says so when there is nothing to show
+    ok 5 - says so when there is nothing to show
+      ---
+      duration_ms: 11.3571
+      ...
+    1..5
+ok 57 - the panel layout
+  ---
+  duration_ms: 2167.6905
+  type: 'suite'
+  ...
+# Subtest: the Agent Management dropdown
+    # Subtest: costs one row until it is opened: the first row of AI and insights, with the seven screens not in the page
+    ok 1 - costs one row until it is opened: the first row of AI and insights, with the seven screens not in the page
+      ---
+      duration_ms: 51.8732
+      ...
+    # Subtest: opens on a click with the seven screens in order, and closes on the next click
+    ok 2 - opens on a click with the seven screens in order, and closes on the next click
+      ---
+      duration_ms: 111.1882
+      ...
+    # Subtest: is placed from the button's rectangle, fixed to the screen so the panel's own scroll box cannot clip it
+    ok 3 - is placed from the button's rectangle, fixed to the screen so the panel's own scroll box cannot clip it
+      ---
+      duration_ms: 188.5772
+      ...
+    # Subtest: scrolls inside itself, rather than running off the screen, when the window is very short
+    ok 4 - scrolls inside itself, rather than running off the screen, when the window is very short
+      ---
+      duration_ms: 86.2692
+      ...
+    # Subtest: opens in the flow below `sm`, like an accordion under its button, and a scroll does not close it
+    ok 5 - opens in the flow below `sm`, like an accordion under its button, and a scroll does not close it
+      ---
+      duration_ms: 84.0711
+      ...
+    # Subtest: goes to the chosen screen, and a plain row or a heading goes where it says
+    ok 6 - goes to the chosen screen, and a plain row or a heading goes where it says
+      ---
+      duration_ms: 90.2092
+      ...
+    # Subtest: closes on Esc and marks the key handled, so the launcher keeps the panel open; a second Esc is the launcher's
+    ok 7 - closes on Esc and marks the key handled, so the launcher keeps the panel open; a second Esc is the launcher's
+      ---
+      duration_ms: 56.1553
+      ...
+    # Subtest: closes when keyboard focus leaves its row (Tab past the last screen), not while focus moves inside it
+    ok 8 - closes when keyboard focus leaves its row (Tab past the last screen), not while focus moves inside it
+      ---
+      duration_ms: 258.8466
+      ...
+    # Subtest: closes on a click anywhere else, but not on a click inside the list
+    ok 9 - closes on a click anywhere else, but not on a click inside the list
+      ---
+      duration_ms: 70.7922
+      ...
+    # Subtest: closes when the window is resized or a scroll has moved the button, because its position would then be stale
+    ok 10 - closes when the window is resized or a scroll has moved the button, because its position would then be stale
+      ---
+      duration_ms: 84.2183
+      ...
+    # Subtest: draws no dropdown for a person who has none of the seven screens
+    ok 11 - draws no dropdown for a person who has none of the seven screens
+      ---
+      duration_ms: 60.846
+      ...
+    1..11
+ok 58 - the Agent Management dropdown
+  ---
+  duration_ms: 1145.0735
+  type: 'suite'
+  ...
+1..58
+# tests 264
+# suites 56
+# pass 262
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97114.9339

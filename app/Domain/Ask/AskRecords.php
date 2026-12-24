@@ -3,6 +3,7 @@
 namespace App\Domain\Ask;
 
 use App\Domain\Geo\GeoCatalog;
+use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -199,7 +200,7 @@ final class AskRecords
         if ($type === 'organization') {
             if ($need('opportunity') && self::hasTable('opportunity')) {
                 $q = self::base($caller, 'opportunity')->where('organization_id', $record->id);
-                self::onlyOpen($q);
+                self::onlyOpen($q, $caller->tenantId);
                 array_push($rows, ...self::rows($caller, 'opportunity', $q->orderByDesc('id')->limit($cap)->get()));
             }
             if ($need('contact') && self::hasTable('contact')) {
@@ -227,12 +228,19 @@ final class AskRecords
         return ['rows' => $rows, 'withheld' => array_values(array_unique($withheld))];
     }
 
-    /** An open opportunity is one whose stage is not closed, won or lost (a deal with no stage is open): the rule the Organisation agent uses. */
-    private static function onlyOpen(Builder $q): void
+    /**
+     * An open opportunity is one whose stage is not closed, won or lost (a deal with no stage is open): the rule the Organisation agent uses. It compares by a PART of the word, which is how it has always
+     * been: a stage that has "closed", "won" or "lost" anywhere in it is not open. An organisation that chose its own won and lost stages (Master Setup > Won and lost stages) is judged by those two
+     * stages the same way (a stage that has either of THEIR words anywhere in it is not open); every other organisation by the three words above, exactly as before.
+     */
+    private static function onlyOpen(Builder $q, int $tenant): void
     {
-        $q->where(function ($w) {
-            $w->whereNull('sales_stage')->orWhere(function ($s) {
-                foreach (['%closed%', '%won%', '%lost%'] as $word) {
+        $outcomes = app(DealOutcomes::class);
+        $words = $outcomes->isCustom($tenant) ? array_map(static fn (string $stage): string => '%' . addcslashes(mb_strtolower(trim($stage)), '%_\\') . '%', $outcomes->closedStages($tenant)) : ['%closed%', '%won%', '%lost%'];
+
+        $q->where(function ($w) use ($words) {
+            $w->whereNull('sales_stage')->orWhere(function ($s) use ($words) {
+                foreach ($words as $word) {
                     $s->whereRaw('LOWER(sales_stage) NOT LIKE ?', [$word]);
                 }
             });

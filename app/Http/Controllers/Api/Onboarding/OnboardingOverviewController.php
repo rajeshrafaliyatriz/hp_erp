@@ -285,8 +285,10 @@ class OnboardingOverviewController extends Controller
             })
             ->all();
 
-        // Offers a journey can be seeded from: sent (i.e. not rejected/expired)
-        // and not already attached to a journey.
+        // Offers a journey can be seeded from: ACCEPTED ones (talent_offer_acceptances, see OfferStatus - the offers table itself can never say
+        // 'accepted') that are not already attached to a journey. This list used to be the merely 'sent' offers, which the start-from-offer guard
+        // then refused one by one.
+        $acceptedOfferIds = \App\Services\Talent\OfferStatus::accepted((int) $tenant)->keys()->map(fn ($id) => (int) $id)->all();
         $linkedOfferIds = DB::table('talent_onboarding_journeys')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
@@ -298,7 +300,7 @@ class OnboardingOverviewController extends Controller
             ->leftJoin('talent_job_applications as a', 'o.application_id', '=', 'a.id')
             ->leftJoin('talent_job_postings as p', 'o.job_id', '=', 'p.id')
             ->where('o.sub_institute_id', $tenant)
-            ->where('o.status', 'sent')
+            ->whereIn('o.id', $acceptedOfferIds ?: [0])
             ->when(!empty($linkedOfferIds), fn ($q) => $q->whereNotIn('o.id', $linkedOfferIds))
             ->orderByDesc('o.id')
             ->limit(200)

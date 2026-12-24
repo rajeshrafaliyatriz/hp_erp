@@ -2,6 +2,9 @@
 
 namespace App\Services\Leave;
 
+use App\Services\Leave\Policy\LeaveBalance;
+use App\Services\Leave\Policy\LeaveCycle;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use function App\Helpers\countDays;
@@ -18,6 +21,11 @@ use function App\Helpers\countDays;
  *  - 'approved' and 'pending' consume balance; 'approved_lwp' accrues into a
  *    synthetic "Leave Without Pay" bucket instead
  *  - entitlement is capped at 180.00 days
+ *
+ * MASTER SETUP, LEAVE POLICY (Track 1c). For an organisation whose leave engine is ON (`LeaveEngineSwitch::isOn`) the leave year starts in the policy's `cycle_start_month` and the
+ * three balance readers below give the engine's numbers for every leave type the policy has a rule for (`LeaveBalance::*Shape`), and today's numbers for every other leave type. For every
+ * other organisation nothing here changes: same query, same number. An organisation that has HAD the engine (its settings exist) also has an employee-level allocation row honoured for
+ * every leave type, because that is what turning the engine off writes.
  */
 class LeaveAnalyticsService
 {
@@ -27,8 +35,19 @@ class LeaveAnalyticsService
     /** Statuses that draw down the balance. */
     public const CONSUMING_STATUSES = ['approved', 'pending'];
 
-    public function leaveYearBounds(int $year): array
+    /**
+     * The first and last day of the leave year that STARTS in `$year`. April to March, always, unless `$tenant` is given and that organisation's leave engine is on: then the leave year starts in
+     * the month its leave policy says (`LeaveCycle::startMonthFor`). Without a tenant, or for an organisation whose engine is off, the answer is the one this method has always given.
+     */
+    public function leaveYearBounds(int $year, ?int $tenant = null): array
     {
+        $month = $tenant === null ? LeaveCycle::DEFAULT_START_MONTH : LeaveCycle::startMonthFor($tenant);
+        if ($month !== LeaveCycle::DEFAULT_START_MONTH) {
+            $window = LeaveCycle::bounds($month, sprintf('%04d-%02d-01', $year, $month));
+
+            return [$window['start'], $window['end']];
+        }
+
         return [$year . '-04-01', ($year + 1) . '-03-31'];
     }
 
@@ -66,7 +85,18 @@ class LeaveAnalyticsService
      */
     public function consumedByType(int $subInstituteId, int $year, ?int $departmentId = null, ?int $employeeId = null): array
     {
-        [$from, $to] = $this->leaveYearBounds($year);
+        $consumed = $this->legacyConsumedByType($subInstituteId, $year, $departmentId, $employeeId);
+
+        // Engine organisation: the engine's days used (approved + pending) replace the old ones for the leave types its policy has a rule for.
+        return LeaveEngineSwitch::isOn($subInstituteId)
+            ? (new LeaveBalance())->consumedShape($subInstituteId, $year, $departmentId, $employeeId, $consumed)
+            : $consumed;
+    }
+
+    /** @return array<string, array<int, float>> [leave_type_name][user_id] => days, as this function has always computed it */
+    private function legacyConsumedByType(int $subInstituteId, int $year, ?int $departmentId, ?int $employeeId): array
+    {
+        [$from, $to] = $this->leaveYearBounds($year, $subInstituteId);
 
         $rows = DB::table('hrms_emp_leaves as hel')
             ->join('tbluser as u', 'u.id', '=', 'hel.user_id')
@@ -114,6 +144,17 @@ class LeaveAnalyticsService
      */
     public function entitlementByType(int $subInstituteId, int $year, ?int $departmentId = null, ?int $employeeId = null): array
     {
+        $entitlement = $this->legacyEntitlementByType($subInstituteId, $year, $departmentId, $employeeId);
+
+        // Engine organisation: what a person can use so far this leave year (opening + grants - expired) replaces the allocation for the leave types its policy has a rule for.
+        return LeaveEngineSwitch::isOn($subInstituteId)
+            ? (new LeaveBalance())->entitlementShape($subInstituteId, $year, $departmentId, $employeeId, $entitlement)
+            : $entitlement;
+    }
+
+    /** @return array<string, array<int, float>> [leave_type_name][user_id] => days, as this function has always computed it */
+    private function legacyEntitlementByType(int $subInstituteId, int $year, ?int $departmentId, ?int $employeeId): array
+    {
         $leaveTypes = $this->leaveTypes($subInstituteId);
 
         if ($leaveTypes->isEmpty()) {
@@ -144,6 +185,10 @@ class LeaveAnalyticsService
 
         $departmentAllocation = [];  // [leave_type_id][department_id] => value
         $employeeAllocation   = [];  // [leave_type_id][employee_id]   => value
+
+        // An organisation that has had the leave engine has employee-level rows written by the engine's turn-off (the balance the engine showed): those are honoured for EVERY leave type.
+        // An organisation that never had it keeps the old rule exactly (an employee row only for LTY009, and for LTY001 during probation).
+        $honourEmployeeRows = LeaveEngineSwitch::engineFrom($subInstituteId) !== null;
 
         foreach ($allocations as $allocation) {
             $typeId = (int) $allocation->leave_type_id;
@@ -186,6 +231,10 @@ class LeaveAnalyticsService
                     $value = $employeeCasual;
                 }
 
+                if ($honourEmployeeRows && $typeCode !== 'LTY009' && isset($employeeAllocation[$typeId][$userId])) {
+                    $value = $employeeAllocation[$typeId][$userId];
+                }
+
                 $entitlement[$leaveType->leave_type][$userId] = round(min($value, self::MAX_OPENING_LEAVE), 2);
             }
         }
@@ -200,11 +249,22 @@ class LeaveAnalyticsService
      */
     public function balancesForEmployee(int $subInstituteId, int $year, int $employeeId): array
     {
+        $balances = $this->legacyBalancesForEmployee($subInstituteId, $year, $employeeId);
+
+        // Engine organisation: one number. The engine's rows replace the old rows of the leave types its policy covers; every other row stays as it was.
+        return LeaveEngineSwitch::isOn($subInstituteId)
+            ? (new LeaveBalance())->balancesShape($subInstituteId, $year, $employeeId, $balances)
+            : $balances;
+    }
+
+    /** @return array{leave_types: array<int, array<string, mixed>>, overall: array<string, float>} as this function has always computed it */
+    private function legacyBalancesForEmployee(int $subInstituteId, int $year, int $employeeId): array
+    {
         $employee = DB::table('tbluser')->select('department_id')->where('id', $employeeId)->first();
         $departmentId = $employee->department_id ?? null;
 
-        $entitlement = $this->entitlementByType($subInstituteId, $year, $departmentId ? (int) $departmentId : null, $employeeId);
-        $consumed    = $this->consumedByType($subInstituteId, $year, null, $employeeId);
+        $entitlement = $this->legacyEntitlementByType($subInstituteId, $year, $departmentId ? (int) $departmentId : null, $employeeId);
+        $consumed    = $this->legacyConsumedByType($subInstituteId, $year, null, $employeeId);
 
         $names = array_unique(array_merge(array_keys($entitlement), array_keys($consumed)));
         sort($names);
@@ -242,7 +302,7 @@ class LeaveAnalyticsService
     /** Base query for every request-list and aggregate endpoint. */
     public function requestsQuery(int $subInstituteId, int $year)
     {
-        [$from, $to] = $this->leaveYearBounds($year);
+        [$from, $to] = $this->leaveYearBounds($year, $subInstituteId);
 
         return DB::table('hrms_emp_leaves as hel')
             ->join('tbluser as u', 'u.id', '=', 'hel.user_id')

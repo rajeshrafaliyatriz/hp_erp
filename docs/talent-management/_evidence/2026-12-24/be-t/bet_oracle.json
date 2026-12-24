@@ -1,0 +1,219 @@
+{
+    "orgUsers": [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        42,
+        43,
+        49,
+        50,
+        56,
+        57,
+        61,
+        63,
+        325,
+        326,
+        372,
+        384,
+        1318,
+        1319,
+        1320,
+        1321
+    ],
+    "callers": {
+        "28": {
+            "role": "administrator",
+            "reach": "all"
+        },
+        "384": {
+            "role": "administrator",
+            "reach": "all"
+        },
+        "49": {
+            "role": "reporting_manager",
+            "reach": [
+                29,
+                33,
+                34,
+                35,
+                42,
+                43,
+                49,
+                61,
+                63,
+                384,
+                1318,
+                1319,
+                1320,
+                1321
+            ]
+        },
+        "63": {
+            "role": "reporting_manager",
+            "reach": [
+                35,
+                63,
+                1318,
+                1319,
+                1320,
+                1321
+            ]
+        },
+        "29": {
+            "role": "reporting_manager",
+            "reach": [
+                29,
+                33,
+                34
+            ]
+        },
+        "61": {
+            "role": "reporting_manager",
+            "reach": [
+                61
+            ]
+        },
+        "43": {
+            "role": "department_head",
+            "reach": [
+                43
+            ]
+        },
+        "42": {
+            "role": "department_head",
+            "reach": [
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                36,
+                42,
+                50,
+                56,
+                57,
+                61,
+                63,
+                325,
+                326,
+                372,
+                1318,
+                1319,
+                1320,
+                1321
+            ]
+        },
+        "34": {
+            "role": "executive",
+            "reach": "all"
+        },
+        "35": {
+            "role": "auditor",
+            "reach": "all"
+        },
+        "33": {
+            "role": "hr_executive",
+            "reach": "all"
+        },
+        "1318": {
+            "role": "employee",
+            "reach": [
+                1318
+            ]
+        }
+    },
+    "reviewOfUser": {
+        "28": 206,
+        "29": 207,
+        "30": 208,
+        "31": 209,
+        "32": 210,
+        "33": 211,
+        "34": 212,
+        "35": 213,
+        "36": 214,
+        "42": 215,
+        "43": 216,
+        "49": 217,
+        "50": 218,
+        "56": 219,
+        "57": 220,
+        "61": 221,
+        "325": 222,
+        "326": 223,
+        "372": 224,
+        "384": 225,
+        "1318": 226,
+        "1319": 227,
+        "1320": 228,
+        "1321": 229,
+        "63": 161
+    },
+    "goalOfUser": {
+        "28": 96,
+        "29": 97,
+        "30": 98,
+        "31": 99,
+        "32": 100,
+        "33": 101,
+        "34": 102,
+        "35": 103,
+        "36": 104,
+        "42": 105,
+        "43": 106,
+        "49": 107,
+        "50": 108,
+        "56": 109,
+        "57": 110,
+        "61": 111,
+        "63": 112,
+        "325": 113,
+        "326": 114,
+        "372": 115,
+        "384": 116,
+        "1318": 117,
+        "1319": 118,
+        "1320": 119,
+        "1321": 120
+    },
+    "named": {
+        "43": 29,
+        "1321": 61
+    },
+    "otherOrgReview": 41,
+    "reviewNamed": {
+        "29": [
+            216
+        ],
+        "61": [
+            229
+        ]
+    },
+    "maxIds": {
+        "s_performance_reviews": 161,
+        "s_performance_goals": 66,
+        "s_performance_notes": 0,
+        "s_performance_attachments": 66,
+        "s_performance_activity_log": 638,
+        "s_performance_compensation_revisions": 32,
+        "s_performance_bonus_awards": 30,
+        "s_performance_appraisals": 18,
+        "s_performance_saved_views": 27,
+        "s_performance_calibration_sessions": 11,
+        "s_performance_cycles": 15,
+        "g2g_event": 13586,
+        "g2g_event_delivery": 6954,
+        "g2g_audit_log": 3659,
+        "g2g_audit_change": 381,
+        "g2g_audit_seal": 0
+    }
+}

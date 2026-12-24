@@ -1,0 +1,83 @@
+--- a/components/domain/talent/recruitment/recruitment-center.tsx
++++ b/components/domain/talent/recruitment/recruitment-center.tsx
+@@ -49,8 +49,10 @@
+ } from '@/components/ui/dropdown-menu'
+ import { cn } from '@/lib/utils'
+ import {
+-  PIPELINE_STAGES,
+   canProgressCandidate,
++  interviewingLine,
++  newlyAppliedLine,
++  pipelineStagesWith,
+   type Candidate,
+   type CandidateStage,
+ } from './recruitment-data'
+@@ -318,7 +320,10 @@
+     refresh,
+     moveCandidate,
+     stageCounts: backendStageCounts,
++    stageLabels,
+   } = useRecruitment()
++  /* The columns of the board with the organisation's own words on them (Master setup > Hiring stages); the stages and their order never change. */
++  const stages = useMemo(() => pipelineStagesWith(stageLabels), [stageLabels])
+   /*
+    * REQUISITIONS PAGE ON THEIR OWN. They were fetched once as the first 50 with no way
+    * to reach the rest, and the KPI above counted whatever came back. The list is now
+@@ -557,7 +562,7 @@
+     if (stage === 'Offer') {
+       setNotice({
+         title: 'An offer is made, not dragged',
+-        message: `Moving a card does not create an offer. Create an offer for ${candidate.name}; the candidate moves to Offer once it exists.`,
++        message: `Moving a card does not create an offer. Create an offer for ${candidate.name}; the candidate moves to ${stageLabels.Offer} once it exists.`,
+         next: { label: 'Create offer', run: () => { setInterviewCandidate(candidate); setActiveAction('offer') } },
+       })
+       return
+@@ -758,8 +763,8 @@
+         {/* The server's own count of every requisition that is open or awaiting approval - not the length of the page on screen. */}
+         <KpiCard label="Open Requisitions" value={requisitionsLoading ? '—' : requisitionTotal} subtitle="open or awaiting approval" />
+         <KpiCard label="Open Positions" value={jobs.filter((item) => item.status === 'Open').length} subtitle={`${jobs.length} job postings`} />
+-        <KpiCard label="Applications" value={candidates.length} subtitle={`${stageCounts.Applied} newly applied`} subtitleColor="text-emerald-700 dark:text-emerald-400" />
+-        <KpiCard label="In Pipeline" value={candidates.filter((item) => !['Hired', 'Rejected'].includes(item.stage)).length} subtitle={`${stageCounts.Interview} interviewing`} subtitleColor="text-primary" />
++        <KpiCard label="Applications" value={candidates.length} subtitle={newlyAppliedLine(stageCounts.Applied, stageLabels)} subtitleColor="text-emerald-700 dark:text-emerald-400" />
++        <KpiCard label="In Pipeline" value={candidates.filter((item) => !['Hired', 'Rejected'].includes(item.stage)).length} subtitle={interviewingLine(stageCounts.Interview, stageLabels)} subtitleColor="text-primary" />
+         <KpiCard label="Offers" value={offers.length} subtitle={`${offers.filter((item) => item.status === 'Accepted').length} accepted · ${pendingFeedbackCount} feedback pending`} subtitleColor="text-emerald-700 dark:text-emerald-400" />
+       </div>
+ 
+@@ -825,8 +830,8 @@
+                    */
+                   options={[
+                     { label: 'Stage', value: '' },
+-                    ...PIPELINE_STAGES.map((s) => ({ label: s.label, value: s.id })),
+-                    { label: 'Rejected', value: 'Rejected' },
++                    ...stages.map((s) => ({ label: s.label, value: s.id })),
++                    { label: stageLabels.Rejected, value: 'Rejected' },
+                   ]}
+                   className="w-24"
+                   size="sm"
+@@ -929,7 +934,7 @@
+             {candidateView === 'kanban' && (
+               <div className="overflow-x-auto pb-4">
+                 <div className="flex gap-4 min-w-max">
+-                  {PIPELINE_STAGES.map((stage) => (
++                  {stages.map((stage) => (
+                     <KanbanColumn
+                       key={stage.id}
+                       stage={stage}
+@@ -963,7 +968,7 @@
+                     </button>
+                   </DropdownMenuTrigger>
+                   <DropdownMenuContent align="start">
+-                    {PIPELINE_STAGES.map((stage) => {
++                    {stages.map((stage) => {
+                       /* Offer and Hired are results (an offer made, an offer accepted), not places to move people to: see requestMove(). */
+                       const reachable = stage.id !== 'Offer' && stage.id !== 'Hired'
+                       return (
+@@ -1144,7 +1149,7 @@
+                         </TableCell>
+                         <TableCell>
+                           <StatusBadge variant={getStageVariant(candidate.stage)} size="sm">
+-                            {candidate.stage}
++                            {stageLabels[candidate.stage]}
+                           </StatusBadge>
+                         </TableCell>
+                         <TableCell>

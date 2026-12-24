@@ -1,0 +1,102 @@
+{
+  "who": "b_admin",
+  "widths": {
+    "390": {
+      "ms": 27012,
+      "shot": "D:\\dev\\onb-browser-2026-12-21\\b_admin-onboarding-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".bg-card"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "126x32 button \"Help guide\"",
+          "133x32 a \"Onboarding\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "143x32 a \"Master setup\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\""
+        ],
+        "smallCount": 14,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "text": "G2G\nGapstoGrowth\nHRMS Platform\nMain Dashboard\nOrganizational Management\nAO\nAdminB OnbTest, account menu\nPLATFORM SERVICES\nWorkflows\nSchedules\nCommunication\nAI Stack\nHelp guide\nOnboarding\nProcess builder\nField settings\nMaster setup\nKnowledge Graph\nPlatform Services Intelligence\nBrowse every module\n→\nPlatform services\nSetup and configuration\nOnboarding\nSee which setup steps and first tasks are left for you, and open each one.\nLive\nSteps for your role: Administrator\nOrganisation setup\nModule\nOrganisation, 2 of 5\nCapability, 0 of 1, not opened yet\n1 not opened yet\nOrganisation\nCompany details, departments and people\n2 of 5 done\nComplete your organisation profile\nTo do\nNext step\nYour legal name, address and industry are recorded once for the whole organisation.\nDone when legal name, address and industry are filled in\nFound 0 of 1\nOpen organisation profile\nSet up your departments\nTo do\nRecord who reports to whom\nTo do\nShow completed (2)"
+    },
+    "1440": {
+      "ms": 34718,
+      "shot": "D:\\dev\\onb-browser-2026-12-21\\b_admin-onboarding-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".bg-card"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "126x32 button \"Help guide\"",
+          "133x32 a \"Onboarding\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "143x32 a \"Master setup\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "148x38 button \"Organisation setup\""
+        ],
+        "smallCount": 15,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      },
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "text": "G2G\nAO\nAdminB OnbTest\nadministrator\nPLATFORM SERVICES\nWorkflows\nSchedules\nCommunication\nAI Stack\nHelp guide\nOnboarding\nProcess builder\nField settings\nMaster setup\nKnowledge Graph\nPlatform Services Intelligence\nBrowse every module\n→\nPlatform services\nSetup and configuration\nOnboarding\nSee which setup steps and first tasks are left for you, and open each one.\nLive\nSteps for your role: Administrator\nOrganisation setup\nModules\n2 not opened yet\nOrganisation\n2 of 5\nNot opened yet\nCapability\n0 of 1\nNot opened yet\nOrganisation\nCompany details, departments and people\nLoading your steps…"
+    }
+  }
+}

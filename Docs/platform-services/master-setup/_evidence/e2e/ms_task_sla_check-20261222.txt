@@ -1,0 +1,14 @@
+policy: {"work_start": "09:00", "work_end": "18:00", "levels": {"urgent": {"sla_hours": 4}, "high": {"sla_hours": 8}, "medium": {"sla_hours": 24}, "low": {"sla_hours": null}}}
+PASS Urgent Mon 04 Jan 16:00: made Monday 4:00 PM, 4 working hours: spills into Tuesday morning
+PASS Urgent Mon 04 Jan 07:30: made before opening: counts from 9:00
+PASS Urgent Fri 08 Jan 19:00: made Friday after closing: counts from Saturday 9:00
+PASS High Sat 09 Jan 16:00: made Saturday 4:00 PM, 8 hours: Sunday is off and Monday 11 Jan is a holiday
+PASS Medium Mon 04 Jan 10:00: 24 working hours over three days
+PASS an unknown priority is refused
+PASS a person of another organisation is not found
+PASS create with no due date: accepted
+task row: {"id": 6855, "sub_institute_id": 99803, "task_title": "Master Setup SLA proof (delete me)", "task_date": "2026-12-23", "time_start": null, "time_end": "11:04:00", "task_type": "Urgent", "task_allocated_to": 1672}
+PASS the new task's due date and time are the ones the endpoint gives
+PASS the priority is stored as the name
+PASS a typed due date is kept
+ALL PASS

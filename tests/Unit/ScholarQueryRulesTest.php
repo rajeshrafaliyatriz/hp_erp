@@ -16,7 +16,9 @@ class ScholarQueryRulesTest extends TestCase
     private const OFFICIAL_TENDER_SITES = ['gem.gov.in', 'eprocure.gov.in', 'nprocure.com', 'mahatenders.gov.in'];
     private const FORBIDDEN_PRODUCT_WORDS = '/\b(AI solutions?|enterprise AI|artificial intelligence|generative AI|business intelligence|machine learning|analytics|intelligent school|digital transformation)\b/i';
     /** Job boards and LinkedIn are reached ONLY through the search API's index of public pages, always with an explicit site list. */
-    private const INDEXED_SITES = ['linkedin.com', 'naukri.com', 'indeed.com', 'shine.com', 'foundit.in', 'quora.com', 'reddit.com'];
+    private const INDEXED_SITES = ['linkedin.com', 'naukri.com', 'indeed.com', 'shine.com', 'foundit.in', 'quora.com', 'reddit.com',
+        // the two education job boards the job queries also name since 4 Nov 2026 (510a66d1f); like every site here they only go to the search API as `include_domains` (TavilySearchProvider)
+        'edujobsindia.com', 'schooljobsinindia.com'];
 
     /** @return list<array<string, mixed>> */
     private function queries(): array

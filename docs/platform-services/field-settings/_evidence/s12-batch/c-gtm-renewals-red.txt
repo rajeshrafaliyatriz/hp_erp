@@ -1,0 +1,42 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:05.221, Memory: 90.00 MB
+
+There were 5 failures:
+
+1) Tests\Feature\Fields\FieldGtmRenewalTest::test_the_renewal_registry_names_the_existing_renewal_write_routes
+gtm_renewals is not in the registry
+Failed asserting that null is not null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldGtmRenewalTest.php:33
+
+2) Tests\Feature\Fields\FieldGtmRenewalTest::test_the_real_create_route_refuses_a_missing_required_answer_before_creating_a_renewal
+Expected response status code [422] but received 201.
+Failed asserting that 201 is identical to 422.
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldGtmRenewalTest.php:62
+
+3) Tests\Feature\Fields\FieldGtmRenewalTest::test_create_and_edit_save_the_answer_with_the_renewal
+Failed asserting that null is identical to 'Review with the owner'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldGtmRenewalTest.php:82
+
+4) Tests\Feature\Fields\FieldGtmRenewalTest::test_another_organisation_cannot_read_or_write_the_answer_of_a_renewal
+Failed asserting that null is identical to 'RENEWAL-SECRET-5512'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldGtmRenewalTest.php:108
+
+5) Tests\Feature\Fields\FieldGtmRenewalTest::test_a_person_without_the_host_right_is_refused_exactly_as_the_host_refuses
+Failed asserting that null is identical to 'Owner note'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldGtmRenewalTest.php:136
+
+FAILURES!
+Tests: 5, Assertions: 25, Failures: 5.
+
+finished with exit 1

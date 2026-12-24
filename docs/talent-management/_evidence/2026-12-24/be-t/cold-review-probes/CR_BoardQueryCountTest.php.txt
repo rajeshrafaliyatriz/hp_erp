@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * The review board runs its scope closure for the totals and for each of the 5 stages: how many times is the team computed, and how many queries is that?
+ */
+class CR_BoardQueryCountTest extends TeamScopeWorldTestCase
+{
+    private function measure(int $caller, string $path): array
+    {
+        $this->api($caller, 'GET', $path);                 // warm token + role cache
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $status = $this->api($caller, 'GET', $path)->getStatusCode();
+        DB::disableQueryLog();
+        $log = DB::getQueryLog();
+        $reportingLine = count(array_filter($log, fn ($q) => str_contains($q['query'], 'reporting_manager_id')));
+
+        return [$status, count($log), $reportingLine];
+    }
+
+    public function test_how_often_is_the_team_computed_for_one_request(): void
+    {
+        foreach (['/performance/reviews/board', '/performance/reviews?per_page=50', '/performance/goals', '/performance/activity/filters', '/performance/overview'] as $path) {
+            [$s1, $meera, $meeraLine] = $this->measure($this->meera, $path);
+            [$s2, $hema, $hemaLine] = $this->measure($this->hema, $path);
+            fwrite(STDERR, sprintf("\n[CR-7] %-38s line manager: %3d queries (%2d walk the reporting line)   HR: %3d queries", $path, $meera, $meeraLine, $hema));
+        }
+        fwrite(STDERR, "\n");
+        $this->assertTrue(true);
+    }
+}

@@ -111,19 +111,28 @@ class CustomProductApiTest extends TestCase
         $created = $this->postJson('/api/signals/icp/products', ['key' => 'payroll_cloud', 'label' => 'Payroll Cloud'], $this->h())->assertCreated()->json('data.product');
         $this->assertTrue($created['custom']);
         $this->assertSame('payroll_cloud', $created['business_fit']);
-        $this->assertSame('needs_setup', $created['state']);
+        // Ready from the start, on the universal ICP (9e046c46e, owner-confirmed 22 Dec 2026) - no "needs setup" any more; signal generation for it is a separate switch.
+        $this->assertSame('ready', $created['state']);
         $this->assertNull($created['icp'], 'a new product starts with no ICP: nothing is borrowed from a group');
+        $this->assertStringContainsString('not switched on', (string) $created['generation_note']);
 
         ProductCatalog::forgetCustom();
         $keys = collect($this->getJson('/api/portfolio/products', $this->h())->assertOk()->json('data.products'))->pluck('key')->all();
-        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g', 'payroll_cloud'], $keys);
+        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g', 'fiber_valley', 'payroll_cloud'], $keys);
 
         $this->storeProductIcp('payroll_cloud', $this->icpConfig());
         $profile = IcpProfile::where('sub_institute_id', self::T)->sole();
         $this->assertSame('payroll_cloud', $profile->product_line, 'its ICP is saved under its own product line');
-        $this->assertSame('ready', $this->getJson('/api/portfolio/products/payroll_cloud', $this->h())->json('data.product.state'));
-        // The built-in products' ICPs are untouched.
-        $this->assertSame('needs_setup', $this->getJson('/api/portfolio/products/g2g', $this->h())->json('data.product.state'));
+        $mine = $this->getJson('/api/portfolio/products/payroll_cloud', $this->h())->json('data.product');
+        $this->assertSame('ready', $mine['state']);
+        $this->assertSame('database', $mine['icp']['source'], 'it reloads from storage');
+        $this->assertSame('Payroll for SMEs', $mine['icp']['name']);
+        // The built-in products' ICPs are untouched: G2G still has none of its own and runs on the universal ICP.
+        $g2g = $this->getJson('/api/portfolio/products/g2g', $this->h())->json('data.product');
+        $this->assertSame('ready', $g2g['state']);
+        $this->assertNull($g2g['icp']);
+        $this->assertSame('universal', $g2g['icp_models']['b2b']['source']);
+        $this->assertSame(1, IcpProfile::count(), 'saving one product\'s ICP stored nothing for any other');
     }
 
     public function test_invalid_duplicate_and_built_in_keys_are_refused_with_reasons(): void
@@ -205,7 +214,7 @@ class CustomProductApiTest extends TestCase
         ProductCatalog::forgetCustom();
 
         $theirs = collect($this->getJson('/api/portfolio/products', $this->h(self::T2))->assertOk()->json('data.products'))->pluck('key')->all();
-        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g'], $theirs);
+        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g', 'fiber_valley'], $theirs);
         $this->getJson('/api/portfolio/products/payroll_cloud', $this->h(self::T2))->assertStatus(404);   // another organisation's product is not found
 
         $this->postJson('/api/signals/icp/products', ['key' => 'payroll_cloud', 'label' => 'Payroll Cloud'], $this->h(self::T2))->assertCreated();
@@ -217,13 +226,20 @@ class CustomProductApiTest extends TestCase
         $cats = fn (int $t) => $this->getJson('/api/portfolio/taxonomy', $this->h($t))->assertOk()->json('data.parent_products');
         $products = fn (int $t) => collect($this->getJson('/api/portfolio/products', $this->h($t))->assertOk()->json('data.products'));
 
-        $this->assertEqualsCanonicalizing(['G2G' => 'G2G', 'EB' => 'Enterprise Brain', 'Scholar K-12' => 'ScholarClone'], $cats(self::T), 'the same three products as the portfolio cards, not the old five-entry list');
-        $this->assertCount(count($cats(self::T)), $products(self::T));
+        // A category is a name the Portfolio files a sub-product under, and a product may be filed under more than one: Fiber Valley (the fourth built-in product since 5 Nov 2026,
+        // 9e046c46e) has two, "Fiber Valley" and "FV" (config/signals_products.php). So the categories are compared with the products by the product each one stands for.
+        $distinct = fn (array $categories) => array_values(array_unique(array_values($categories)));
+        $this->assertEquals(
+            ['G2G' => 'G2G', 'EB' => 'Enterprise Brain', 'Scholar K-12' => 'ScholarClone', 'Fiber Valley' => 'Fiber Valley', 'FV' => 'Fiber Valley'],
+            $cats(self::T),
+            'the same four products as the portfolio cards, not the old five-entry list'
+        );
+        $this->assertEqualsCanonicalizing($products(self::T)->pluck('label')->all(), $distinct($cats(self::T)));
 
         $this->postJson('/api/signals/icp/products', ['key' => 'payroll_cloud', 'label' => 'Payroll Cloud'], $this->h())->assertCreated();
         ProductCatalog::forgetCustom();
         $this->assertSame('Payroll Cloud', $cats(self::T)['Payroll Cloud'] ?? null, 'a new product appears with no code change');
-        $this->assertCount(count($cats(self::T)), $products(self::T));
+        $this->assertEqualsCanonicalizing($products(self::T)->pluck('label')->all(), $distinct($cats(self::T)));
         $this->assertArrayNotHasKey('Payroll Cloud', $cats(self::T2), 'another organisation does not see it');
     }
 

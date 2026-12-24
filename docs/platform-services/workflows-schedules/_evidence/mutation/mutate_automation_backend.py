@@ -44,6 +44,7 @@ AQ = D + 'Service/AutomationQuery.php'
 WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
 AP, AI = D + 'Approval/ApprovalSteps.php', D + 'Approval/ApprovalInbox.php'   # Stage B, S1: the approval step (run side) and the inbox (person side)
 ROUTES = 'routes/platform.php'
+SC = 'app/Http/Controllers/Platform/SchedulerController.php'
 AE, REG = 'app/Services/Platform/ApprovalEngine.php', 'app/Services/Platform/PlatformRegistry.php'   # the OLD approval engine and its registry (WS-021, automatic decisions)
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
@@ -59,6 +60,9 @@ T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
 T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
+T_WS50 = ['tests/Feature/Platform/EventBusReplayAuthorizationTest.php']
+T_WS79A = ['tests/Feature/Platform/Ws011ReadinessOverrideTest.php']
+T_WS79C = ['tests/Feature/Platform/Ws012RunNowTest.php']
 T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Platform/OfferedEscalationActionsTest.php']
 T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
@@ -72,6 +76,10 @@ FD = D + 'Registry/FieldDef.php'
 TF, OL, TC = 'app/Services/Talent/OnboardingJourneyFactory.php', 'app/Services/Events/OnboardingLauncher.php', 'config/automation.php'
 T_S2_STEP = ['tests/Feature/Automation/TalentProviderTest.php', 'tests/Feature/Automation/OnboardingStepWithReactorTest.php']
 T_S2_OLD = ['tests/Feature/Automation/OnboardingStepWithReactorTest.php', 'tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php']
+# Stage B, card 8: the two moments of the Process builder a workflow may listen to (ProcessProvider).
+PP = D + 'Registry/Providers/ProcessProvider.php'
+T_PROC = ['tests/Feature/Automation/ProcessProviderTest.php']
+T_PERF = ['tests/Feature/Automation/PerformanceGoalTriggerTest.php']   # the Performance moment, offered by TalentProvider (event already written by PerformanceGoalController)
 
 MUTATIONS = [
     # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -260,6 +268,23 @@ MUTATIONS = [
     ('QR-103', 'a caller that gave up is not turned into a readable refusal (the raw lock timeout, with no message, escapes)', TF, [("        } catch (LockTimeoutException) {", "        } catch (\\LogicException) {")], T_S2_OLD),
     ('QR-104', 'a deleted journey counts as the offer\'s journey, so a new one is never made', TF, [("            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing) {", "            ->first(['id']);\n\n        if (!$existing) {")], T_S2_OLD),
     ('QR-105', 'another organisation\'s journey of the same offer number counts as this one\'s', TF, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)", "            ->where('offer_id', $offerId)")], T_S2_OLD),
+    ('QR-106', 'a view-only caller can replay an event because the replay route is behind the view right', ROUTES, [("Route::middleware('platformright:/platform-services/event-bus,edit')", "Route::middleware('platformright:/platform-services/event-bus,view')")], T_WS50),
+    ('QR-107', 'omitting disabled on save re-enables an existing disabled task', SC, [("if ($request->exists('disabled')) {", "if (true) {")], T_WS79A),
+    ('QR-108', 'a second Run now request starts while the first request holds its lock', SC, [("if (! $manualLock->get()) {", "if (false) {")], T_WS79C),
+    ('QR-109', 'a course that does not exist in this organisation can pass validation', AS, [("if (! $known[$courseId]) {", "if (false) {")], T_MP),
+    ('QR-110', 'a finished process names a person as its subject, so personal workflows may listen for it', PP, [("], null, 'Every step of a run of a process is done.", "], 'entity_id', 'Every step of a run of a process is done.")], T_PROC),
+    ('QR-111', 'the step-attention moment is filed under another module, so the wrong people see and may edit it', PP, [("'process.step.attention', 'A process step needs attention', 'task'", "'process.step.attention', 'A process step needs attention', 'platform'")], T_PROC),
+    ('QR-112', 'the process name is not a fact a condition may name, so a workflow cannot be limited to one process', PP, [("                new FieldDef('process_name', 'The process', 'string', [], 'process_name'),\n                new FieldDef('run_name', 'This run of it', 'string', [], 'run_name'),\n            ], null, 'Every step", "                new FieldDef('run_name', 'This run of it', 'string', [], 'run_name'),\n            ], null, 'Every step")], T_PROC),
+    ('QR-113', 'the provider is not listed in config/automation.php, so no organisation is ever offered the two moments', TC, [("        \\App\\Domain\\Automation\\Registry\\Providers\\ProcessProvider::class,\n", "")], T_PROC),
+    ('QR-114', 'the finished-process moment listens for an event name the Process builder never writes', PP, [("new TriggerDef('process.run.completed',", "new TriggerDef('process.run.complete',")], T_PROC),
+    ('QR-115', 'the goal moment has no subject, so a saved goal is not about the person whose goal it is', TP, [("], 'user_id', 'A goal in the Performance centre", "], null, 'A goal in the Performance centre")], T_PERF),
+    ('QR-116', 'the goal moment listens for an event name the Performance back end never writes', TP, [("new TriggerDef('performance_goal.changed', 'A performance goal is saved'", "new TriggerDef('performance_goal.change', 'A performance goal is saved'")], T_PERF),
+    ('QR-117', 'a goal can no longer be limited to the achieved status', TP, [("['draft', 'active', 'achieved', 'partially_achieved', 'missed', 'cancelled']", "['draft', 'active', 'partially_achieved', 'missed', 'cancelled']")], T_PERF),
+    ('QR-118', 'the status is not offered as a fact, so a workflow cannot leave removals alone', TP, [("                new FieldDef('status', 'The goal\\'s status', 'enum', ['draft', 'active', 'achieved', 'partially_achieved', 'missed', 'cancelled'], 'status'),\n", "")], T_PERF),
+    ('QR-119', 'the goal moment is filed under the HR module, so the wrong people see and may edit it', TP, [("'A performance goal is saved', 'talent'", "'A performance goal is saved', 'hrms'")], T_PERF),
+    ('QR-120', 'a busy offer lock fails the onboarding step instead of asking the engine to try again later', TP, [("} catch (OnboardingBusyException $busy) {", "} catch (\\LogicException $busy) {")], T_S2_STEP),
+    ('QR-121', 'a question opened by a first attempt that died before its notice is never announced on a later look', AP, [("                $this->tell($c, $row, $params, 'requested');\n                if ($row->reminded_at !== null) {", "                if ($row->reminded_at !== null) {")], T_APPROVAL),
+    ('QR-122', 'the factory refuses a busy lock with a plain exception, so a workflow cannot tell it from a failure', TF, [("throw new OnboardingBusyException('Another process", "throw new \\RuntimeException('Another process")], T_S2_STEP),
 ]
 
 

@@ -705,6 +705,28 @@ class MeDashboardService
             ->whereRaw("LOWER(COALESCE(status,'')) IN ('pending','applied','')")
             ->count();
 
+        // Master Setup, Track 1c. An organisation whose leave engine is on: the entitlement shown is what the leave policy has given the person so far this leave year, the same number the Leave
+        // screens show (`LeaveAnalyticsService`, which reads the engine), and the year is the leave year that contains today. Every other organisation: the allocation read below, as ever.
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn($sid)) {
+            $window  = \App\Services\Leave\Policy\LeaveCycle::bounds(\App\Services\Leave\Policy\LeaveCycle::startMonthFor($sid), \App\Domain\MasterSetup\TenantClock::today($sid));
+            $policyYear = (int) substr($window['start'], 0, 4);
+            $policyDays = (float) (new \App\Services\Leave\LeaveAnalyticsService())->balancesForEmployee($sid, $policyYear, $me)['overall']['total'];
+
+            return [
+                'requests'      => $requests,
+                'pending'       => $pending,
+                'allocated_days'=> $policyDays > 0 ? $policyDays : null,
+                'allocated_by'  => $policyDays > 0 ? 'policy' : null,
+                'year'          => $policyYear,
+                'allocation_note' => $policyDays > 0
+                    ? 'This is what your organisation\'s leave policy has given you so far this leave year.'
+                    : $this->allocationNote(0.0, 'policy', $policyYear),
+                'empty_reason'  => empty($requests)
+                    ? 'You have not applied for any leave. Applications and their decisions appear here.'
+                    : null,
+            ];
+        }
+
         $personal = DB::table('hrms_leave_allocation')
             ->where('sub_institute_id', $sid)
             ->where('employee_id', $me)
@@ -775,7 +797,7 @@ class MeDashboardService
             ->get(['id', 'name', 'issuing_body', 'status', 'issued_date', 'expiry_date']);
 
         $today  = date('Y-m-d');
-        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'));   // QF14: the one shared window
+        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::expiringDays($sid) . ' days'));   // QF14: the one shared window (the organisation's own number, else 90)
 
         $expiring = 0;
         $expired  = 0;
@@ -880,6 +902,11 @@ class MeDashboardService
             ];
         }
 
+        // What is still being decided ABOUT the person is not told to them until the review is completed: the manager's rating, the overall rating and its words. This card said it at
+        // every stage (cold review of 23 Dec 2026), on the first screen an employee opens, while the Performance module held the same values back. Their OWN rating stays theirs.
+        // The card knows nothing of roles and is the person's own page, so the rule is the same for everybody here; HR reads their own ratings in the Performance module.
+        $held = $r->stage !== 'completed';
+
         return [
             'review' => [
                 'id'      => (int) $r->id,
@@ -887,10 +914,10 @@ class MeDashboardService
                 'status'  => $r->status,
                 // An unrated review carries null, not 0. A review in progress with
                 // no rating yet is the common case, not an outlier.
-                'overall' => $r->overall_rating === null ? null : (float) $r->overall_rating,
-                'label'   => $r->overall_rating_label,
+                'overall' => $held || $r->overall_rating === null ? null : (float) $r->overall_rating,
+                'label'   => $held ? null : $r->overall_rating_label,
                 'self'    => $r->self_rating === null ? null : (float) $r->self_rating,
-                'manager' => $r->manager_rating === null ? null : (float) $r->manager_rating,
+                'manager' => $held || $r->manager_rating === null ? null : (float) $r->manager_rating,
                 'due'     => $r->due_date,
                 'final'   => $r->finalized_at,
             ],

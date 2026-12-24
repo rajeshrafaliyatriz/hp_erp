@@ -1,0 +1,105 @@
+[C1-a] guard: the window itself: reviewWritableFields() no longer empties the list once the self-review stage is over
+    result: KILLED (a test failed); Tests: 37, Assertions: 217, Failures: 10.; 31s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_refusal_names_exactly_what_was_sent
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_the_closed_review_with_a_403_and_the_sentence
+[C1-b] guard: update() answers the closed review in its own sentence
+    result: KILLED (a test failed); Tests: 37, Assertions: 230, Failures: 10.; 23s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_refusal_names_exactly_what_was_sent
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_the_closed_review_with_a_403_and_the_sentence
+[C1-b2] guard: the closed answer names what was sent (`ignored`)
+    result: KILLED (a test failed); Tests: 37, Assertions: 239, Failures: 10.; 12s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_refusal_names_exactly_what_was_sent
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_the_closed_review_with_a_403_and_the_sentence
+[C1-c] guard: show() asks who the caller is to the review, not what the stage lets them write (opening is not writing)
+    result: KILLED (a test failed); Tests: 37, Assertions: 270, Failures: 4.; 22s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_person_still_opens_their_own_review_after_the_window_closes with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_person_still_opens_their_own_review_after_the_window_closes with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_person_still_opens_their_own_review_after_the_window_closes with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_person_still_opens_their_own_review_after_the_window_closes with data set "completed"
+[C1-d] guard: HR_ELEVATED keeps every key of their own review at every stage (the exemption in the shared predicate)
+    result: KILLED (a test failed); Tests: 37, Assertions: 266, Failures: 4.; 14s; RESTORED byte for byte sha 86a0a49ec7f3 -> 86a0a49ec7f3
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "HR, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "HR, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "an auditor, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keeps_every_key_of_their_own_review_at_every_stage with data set "an auditor, completed"
+[C1-e] guard: the window closes AFTER the self-review stage, not at it
+    result: KILLED (a test failed); Tests: 37, Assertions: 203, Failures: 15.; 23s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_person_writes_their_self_review_while_the_review_is_at_the_self_review_stage
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_refusal_names_exactly_what_was_sent
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_still_writes_their_own_words_while_their_review_is_at_the_self_review_stage
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_self_comments_may_have_five_thousand_characters_and_no_more
+    ... and 3 more failing
+[C1-f] guard: the draft flag of a people manager's OWN review closes with the rest (the role gave it to them at every stage)
+    result: KILLED (a test failed); Tests: 37, Assertions: 218, Failures: 10.; 21s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_after_the_self_review_stage_the_person_writes_nothing_of_their_own_review with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_refusal_names_exactly_what_was_sent
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, manager review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a reporting manager, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_people_manager_is_closed_out_of_their_own_review_too_even_for_the_draft_flag with data set "a department head, completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_the_closed_review_with_a_403_and_the_sentence
+[C1-g] guard: the window is for the person the review is about, nobody else (the manager and a colleague are not told it is closed)
+    result: KILLED (a test failed); Tests: 37, Assertions: 259, Failures: 7.; 23s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_manager_named_on_the_review_is_unchanged_at_every_stage with data set "manager_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_manager_named_on_the_review_is_unchanged_at_every_stage with data set "calibration"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_manager_named_on_the_review_is_unchanged_at_every_stage with data set "final_review"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_manager_named_on_the_review_is_unchanged_at_every_stage with data set "completed"
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_department_head_who_is_not_the_subject_is_unchanged
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_colleague_named_as_the_manager_on_an_employee_profile_is_unchanged
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_a_colleague_is_still_refused_in_the_old_words_not_told_the_review_is_closed
+[C3-a] guard: self_comments has a limit
+    result: KILLED (a test failed); Tests: 37, Assertions: 275, Failures: 3.; 25s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_self_comments_may_have_five_thousand_characters_and_no_more
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keying_a_paper_form_has_the_same_limit
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_comments_that_are_too_long_with_a_422_and_the_sentence
+[C3-b] guard: the limit is refused in a plain sentence
+    result: KILLED (a test failed); Tests: 37, Assertions: 277, Failures: 3.; 18s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_self_comments_may_have_five_thousand_characters_and_no_more
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keying_a_paper_form_has_the_same_limit
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_comments_that_are_too_long_with_a_422_and_the_sentence
+[C3-c1] guard: the limit is exactly 5,000 (one too low)
+    result: KILLED (a test failed); Tests: 37, Assertions: 272, Errors: 2, Failures: 2.; 32s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_self_comments_may_have_five_thousand_characters_and_no_more
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_limit_counts_characters_not_bytes
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keying_a_paper_form_has_the_same_limit
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_comments_that_are_too_long_with_a_422_and_the_sentence
+[C3-c2] guard: the limit is exactly 5,000 (one too high)
+    result: KILLED (a test failed); Tests: 37, Assertions: 275, Failures: 3.; 23s; RESTORED byte for byte sha 2037f068d6a9 -> 2037f068d6a9
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_self_comments_may_have_five_thousand_characters_and_no_more
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_hr_keying_a_paper_form_has_the_same_limit
+    failing: Tests\Feature\Performance\SelfReviewWindowTest::test_the_real_route_answers_comments_that_are_too_long_with_a_422_and_the_sentence

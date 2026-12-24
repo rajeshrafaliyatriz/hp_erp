@@ -120,7 +120,16 @@ class SubProductIcpOwnershipTest extends TestCase
         foreach (['enterprise_brain', 'scholarclone', 'g2g'] as $product) {
             foreach ([['getJson', ''], ['putJson', ''], ['patchJson', '/status'], ['postJson', '/validate'], ['getJson', '/compare']] as [$method, $suffix]) {
                 $uri = "/api/signals/icp/products/{$product}{$suffix}";
-                $status = ($method === 'getJson' ? $this->getJson($uri, $h) : $this->{$method}($uri, $config, $h))->getStatusCode();
+                $response = $method === 'getJson' ? $this->getJson($uri, $h) : $this->{$method}($uri, $config, $h);
+                $status = $response->getStatusCode();
+                if ($method === 'putJson' && $suffix === '') {
+                    // PUT /api/signals/icp/products/{product} is the product's own UPDATE (its name, description, category, logo and status; added by 33468127a, 5 Nov 2026), so it
+                    // answers. What must stay gone is an ICP on it: it takes none, stores none, and the product it answers with still has none.
+                    $this->assertContains($status, [200, 404, 405], "{$method} {$uri}, got {$status}");
+                    $this->assertNull($response->json('data.product.icp'), 'the product update takes no ICP');
+
+                    continue;
+                }
                 $this->assertContains($status, [404, 405], "{$method} /api/signals/icp/products/{$product}{$suffix} must be gone, got {$status}");
             }
         }
@@ -147,12 +156,30 @@ class SubProductIcpOwnershipTest extends TestCase
 
         $offers = collect($this->getJson('/api/portfolio/products/enterprise_brain', $this->h())->assertOk()->json('data.product.offers'))->keyBy('offer_id');
 
-        $this->assertTrue($offers['EB-01']['icp_models']['b2b']['ready']);
-        $this->assertTrue($offers['EB-01']['icp_models']['b2g']['ready']);
-        $this->assertTrue($offers['EB-02']['icp_models']['b2b']['ready']);
-        $this->assertFalse($offers['EB-02']['icp_models']['b2g']['ready'], 'EB-02 has no B2G ICP: nothing is borrowed from EB-01');
-        $this->assertFalse($offers['EB-03']['icp_models']['b2b']['ready']);
-        $this->assertStringContainsString('no Individual ICP is saved', implode(' ', $offers['EB-03']['icp_models']['b2b']['missing']));
+        // Every sub-product is ready to run (the universal ICP covers one with no ICP of its own, 9e046c46e, owner-confirmed 22 Dec 2026); what is reported on its own, per
+        // customer model, is whether it HAS an ICP of its own.
+        foreach (['EB-01', 'EB-02', 'EB-03'] as $id) {
+            foreach (['b2b', 'b2g'] as $model) {
+                $this->assertTrue($offers[$id]['icp_models'][$model]['ready'], "{$id} {$model} is ready on the universal ICP at least");
+            }
+        }
+        $this->assertTrue($offers['EB-01']['icp_models']['b2b']['configured']);
+        $this->assertTrue($offers['EB-01']['icp_models']['b2g']['configured']);
+        $this->assertTrue($offers['EB-02']['icp_models']['b2b']['configured']);
+        $this->assertFalse($offers['EB-02']['icp_models']['b2g']['configured'], 'EB-02 has no B2G ICP: nothing is borrowed from EB-01');
+        $this->assertFalse($offers['EB-03']['icp_models']['b2b']['configured'], 'EB-03 has none at all');
+
+        // What a run for ONE sub-product really uses: its own ICP when it has one, and a universal one of its OWN offer (never a sibling's) when it has not.
+        $catalog = new ProductCatalog();
+        $queries = fn (string $offer, string $model) => array_column($catalog->resolveSub(self::T, 'enterprise_brain', $offer, $model)->pack->config()['queries'], 'q');
+        $this->assertSame(['tender knowledge management'], $queries('EB-01', 'b2g'));
+        $this->assertSame(['plant downtime'], $queries('EB-02', 'b2b'));
+        $own = $queries('EB-02', 'b2g');
+        $this->assertNotEmpty($own);
+        $this->assertNotContains('tender knowledge management', $own, 'EB-02 does not borrow the B2G search of EB-01');
+        foreach ($own as $q) {
+            $this->assertStringContainsString('Plant Dashboard', $q, 'it is built from EB-02\'s own offer');
+        }
     }
 
     // â”€â”€ "all sub-products" resolves every applicable ICP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -178,8 +205,18 @@ class SubProductIcpOwnershipTest extends TestCase
         $this->assertEqualsCanonicalizing(['new plant Gujarat', 'plant downtime alerts'], $queries, 'the searches of BOTH sub-products, none invented');
         $this->assertSame(['eb-01', 'eb-02'], array_keys($ctx->parts), 'a signal can be about either sub-product, and not about EB-03');
         $this->assertNull($ctx->subProduct, 'a whole-product run, not one sub-product');
-        $this->assertSame(['EB-03'], array_column($ctx->withoutIcp, 'offer_id'), 'the run knows which sub-product it will not search, and says so');
         $this->assertNull($ctx->pack->profileId, 'there is no product-level ICP profile behind it');
+
+        // The one without an ICP adds nothing to the whole-product run (above), is still named by the product's report (above), and a run for it ALONE is not refused: it gets a
+        // universal ICP of its own offer, never a sibling's search.
+        $alone = (new ProductCatalog())->resolveSub(self::T, 'enterprise_brain', 'EB-03');
+        $this->assertSame('EB-03', $alone->subProduct['offer_id']);
+        $aloneQueries = array_column($alone->pack->config()['queries'], 'q');
+        $this->assertNotEmpty($aloneQueries);
+        $this->assertSame([], array_intersect($aloneQueries, ['new plant Gujarat', 'plant downtime alerts']), 'none of EB-01\'s or EB-02\'s searches');
+        foreach ($aloneQueries as $q) {
+            $this->assertStringContainsString('Not set up yet', $q);
+        }
     }
 
     public function test_the_customer_model_decides_which_sub_products_apply(): void
@@ -195,8 +232,19 @@ class SubProductIcpOwnershipTest extends TestCase
         $this->assertSame(['department tender'], array_column($b2g->pack->config()['queries'], 'q'));
         $d = (new ProductCatalog())->describe(self::T, 'enterprise_brain');
         $this->assertTrue($d['icp_models']['b2g']['ready']);
-        $this->assertSame(['EB-02'], array_column($d['icp_models']['b2g']['without_icp'], 'offer_id'), 'and the one that does not is named for that model');
-        $this->assertSame([], $d['icp_models']['b2b']['without_icp'], 'while for B2B both have one');
+        $this->assertSame('sub_products', $d['icp_models']['b2g']['source'], 'B2G is built from the sub-products that have a B2G ICP');
+        $this->assertSame('sub_products', $d['icp_models']['b2b']['source']);
+        $byId = collect($d['offers'])->keyBy('offer_id');
+        $this->assertTrue($byId['EB-01']['icp_models']['b2g']['configured']);
+        $this->assertFalse($byId['EB-02']['icp_models']['b2g']['configured'], 'the one that has no B2G ICP is reported as such for that model');
+        $this->assertTrue($byId['EB-02']['icp_models']['b2b']['configured'], 'while for B2B both have one');
+
+        // A model no sub-product has an ICP for is not borrowed from another model: it runs on the universal ICP, which covers both sub-products.
+        $this->assertSame('universal', $d['icp_models']['b2c']['source']);
+        $b2c = (new ProductCatalog())->resolve(self::T, 'enterprise_brain', 'b2c');
+        $this->assertSame('universal', $b2c->icpSource);
+        $this->assertSame(['eb-01', 'eb-02'], array_keys($b2c->parts));
+        $this->assertSame([], array_intersect(array_column($b2c->pack->config()['queries'], 'q'), ['new plant', 'department tender', 'plant downtime']), 'no B2B or B2G search is reused for B2C');
     }
 
     public function test_one_sub_product_runs_from_its_own_icp_and_does_not_inherit_a_product_level_one(): void
@@ -215,43 +263,58 @@ class SubProductIcpOwnershipTest extends TestCase
 
     // â”€â”€ missing ICPs are reported explicitly â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-    public function test_with_no_sub_product_icp_the_product_is_not_ready_and_every_sub_product_is_named(): void
+    public function test_with_no_sub_product_icp_the_product_is_still_ready_on_the_universal_icp_and_every_sub_product_is_still_named(): void
     {
         $this->sub('EB-01', 'Knowledge Layer');
         $this->sub('EB-02', 'Plant Dashboard');
 
+        // Since 9e046c46e (owner-confirmed 22 Dec 2026) this is ready, with nothing to set up first; what each sub-product lacks is still reported by name.
         $product = $this->getJson('/api/portfolio/products/enterprise_brain', $this->h())->assertOk()->json('data.product');
-        $this->assertFalse($product['ready']);
-        $this->assertNull($product['icp']);
-        $this->assertSame('needs_setup', $product['state']);
+        $this->assertTrue($product['ready']);
+        $this->assertNull($product['icp'], 'there is no ICP of the product to show');
+        $this->assertSame('ready', $product['state']);
+        $this->assertNull($product['next_step']);
         $text = implode(' | ', $product['missing']);
         $this->assertStringContainsString('Knowledge Layer (EB-01): ICP not configured', $text);
         $this->assertStringContainsString('Plant Dashboard (EB-02): ICP not configured', $text);
-        $this->assertStringContainsString('Individual ICP', (string) $product['next_step']);
 
-        try {
-            (new ProductCatalog())->resolve(self::T, 'enterprise_brain');
-            $this->fail('a run must be refused, not started from another product\'s or a made-up ICP');
-        } catch (ProductNotConfigured $e) {
-            $this->assertStringContainsString('Knowledge Layer (EB-01): ICP not configured', implode(' ', $e->missing));
-        }
+        // And the run is not refused: it is built from the universal ICP, which covers both sub-products, with nothing from another product.
+        $ctx = (new ProductCatalog())->resolve(self::T, 'enterprise_brain');
+        $this->assertSame('universal', $ctx->icpSource);
+        $this->assertSame(['eb-01', 'eb-02'], array_keys($ctx->parts));
+        $this->assertNull($ctx->subProduct, 'a whole-product run');
+        $this->assertNull($ctx->pack->profileId, 'no stored ICP is behind it');
+        $this->assertNotEmpty($ctx->pack->config()['queries']);
     }
 
-    public function test_a_product_with_no_sub_products_says_so(): void
+    public function test_a_product_with_no_sub_products_says_so_and_is_still_ready_on_the_universal_icp(): void
     {
         $d = (new ProductCatalog())->describe(self::T, 'g2g');
 
-        $this->assertFalse($d['ready']);
-        $this->assertStringContainsString('has no sub-products yet', implode(' ', $d['missing']));
+        $this->assertTrue($d['ready']);
+        $this->assertStringContainsString('has no sub-products yet', implode(' ', $d['missing']), 'it still says so');
+
+        $ctx = (new ProductCatalog())->resolve(self::T, 'g2g');
+        $this->assertSame('universal', $ctx->icpSource);
+        $this->assertSame(['g2g'], array_keys($ctx->parts), 'with no sub-product to name, the product stands for itself');
+        $this->assertStringContainsString('G2G', $ctx->parts['g2g']['what_it_does'], 'and says what it is');
     }
 
-    public function test_the_stored_product_level_icp_does_not_make_a_product_ready(): void
+    public function test_the_stored_product_level_icp_is_not_what_a_product_runs_from_when_no_sub_product_has_one(): void
     {
         IcpProfile::create(['sub_institute_id' => self::T, 'key' => 'eb_old', 'name' => 'Old EB', 'product_line' => 'eb', 'status' => 'active', 'is_default' => true, 'version' => 1, 'created_by' => 1,
             'config' => $this->icp('Old', 'old product level search')]);
         $this->sub('EB-01', 'Knowledge Layer');
 
-        $this->assertFalse((new ProductCatalog())->describe(self::T, 'enterprise_brain')['ready'], 'a sub-product without its own ICP is not ready, whatever is stored for the product');
+        // Ready (universal), but what it is ready ON is not the stored product-level row: that is read only while the legacy switch is on.
+        $catalog = new ProductCatalog();
+        $d = $catalog->describe(self::T, 'enterprise_brain');
+        $this->assertTrue($d['ready']);
+        $this->assertNull($d['icp']);
+        $ctx = $catalog->resolve(self::T, 'enterprise_brain');
+        $this->assertSame('universal', $ctx->icpSource);
+        $this->assertNull($ctx->pack->profileId);
+        $this->assertNotContains('old product level search', array_column($ctx->pack->config()['queries'], 'q'), 'whatever is stored for the product');
     }
 
     // â”€â”€ tenant isolation and history â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -353,9 +416,14 @@ class SubProductIcpOwnershipTest extends TestCase
         $this->patchJson('/api/signals/icp/profiles/' . $created->json('data.id') . '/status', ['status' => 'active'], $h)->assertOk();
 
         $catalog = new ProductCatalog();
-        $this->assertSame([], $catalog->subProduct(self::T, 'enterprise_brain', 'EB-01', 'b2g')['problems'], 'the sub-product now has a usable B2G ICP');
-        $this->assertNotSame([], $catalog->subProduct(self::T, 'enterprise_brain', 'EB-01', 'b2b')['problems'], 'and still none for B2B: the model is its own scope');
+        $b2g = $catalog->subProduct(self::T, 'enterprise_brain', 'EB-01', 'b2g');
+        $this->assertSame([], \App\Domain\Signals\Products\SubProductIcp::problems($b2g['config'], 'b2g'), 'the sub-product now has a usable B2G ICP');
+        $this->assertNull($catalog->subProduct(self::T, 'enterprise_brain', 'EB-01', 'b2b')['config'], 'and still none for B2B: the model is its own scope');
         $this->assertSame(['department tender knowledge management'], array_column($catalog->resolveSub(self::T, 'enterprise_brain', 'EB-01', 'b2g')->pack->config()['queries'], 'q'));
+        // A B2B run for the same sub-product does not borrow the B2G ICP: it gets a universal one of its own offer.
+        $b2b = array_column($catalog->resolveSub(self::T, 'enterprise_brain', 'EB-01', 'b2b')->pack->config()['queries'], 'q');
+        $this->assertNotEmpty($b2b);
+        $this->assertNotContains('department tender knowledge management', $b2b);
 
         // activating another ICP for the same sub-product line archives the first one
         $second = $this->postJson('/api/signals/icp/profiles', ['key' => 'sub_eb-01_b2g_v2', 'name' => 'Knowledge Layer B2G ICP v2', 'config' => $config], $h)->assertCreated();
@@ -413,18 +481,18 @@ class SubProductIcpOwnershipTest extends TestCase
         // Sub-product exists but has no ICP
         $this->sub('EB-01', 'Knowledge Layer');
 
-        // Scheduled run resolution fails because sub-products lack ICPs, ignoring the stored product ICP
-        try {
-            (new ProductCatalog())->resolve(self::T, 'enterprise_brain');
-            $this->fail('scheduled run must fail when sub-products lack ICPs');
-        } catch (ProductNotConfigured $e) {
-            $this->assertStringContainsString('Knowledge Layer (EB-01): ICP not configured', implode(' ', $e->missing));
-        }
+        // The scheduled run's resolution is not refused because sub-products lack ICPs (universal ICP, 9e046c46e): it is built from the sub-product's own offer, and the stored
+        // product ICP is ignored.
+        $ctx = (new ProductCatalog())->resolve(self::T, 'enterprise_brain');
+        $this->assertSame('universal', $ctx->icpSource);
+        $this->assertSame(['eb-01'], array_keys($ctx->parts));
+        $this->assertNotContains('old search', array_column($ctx->pack->config()['queries'], 'q'), 'the stored product-level ICP is not used');
 
-        // Once sub-product has its own ICP, resolution succeeds and scheduled run uses it
+        // Once a sub-product has its own ICP, the run is built from that one alone (still not the stored product ICP).
         $this->sub('EB-02', 'Plant Dashboard', ['b2b' => $this->icp('Plant managers', 'plant equipment downtime')]);
         $ctx = (new ProductCatalog())->resolve(self::T, 'enterprise_brain');
+        $this->assertSame('sub_products', $ctx->icpSource);
         $this->assertSame(['plant equipment downtime'], array_column($ctx->pack->config()['queries'], 'q'));
-        $this->assertSame(['EB-01'], array_column($ctx->withoutIcp, 'offer_id'), 'the unconfigured sub-product is reported explicitly');
+        $this->assertSame(['eb-02'], array_keys($ctx->parts), 'only the sub-product that has an ICP of its own');
     }
 }

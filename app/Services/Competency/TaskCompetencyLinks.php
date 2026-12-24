@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * map never rewrites history). Nothing here ever deletes a row: a removed link keeps its row with `deleted_at` set, so "this was removed on purpose" is a fact the duty copy respects.
  *
  * THE RULES THIS CLASS OWNS
- *   - A level is 1 to 4 or empty. Level 5 (Expert) is never set by a task: the form is refused with a sentence, and EvidenceRules caps a hand-written 5 at 4 anyway.
+ *   - A level is 1 to 4 or empty. Level 5 is never set by a task: the form is refused with a sentence that names it with the organisation's own word (ProficiencyWords), and EvidenceRules caps a hand-written 5 at 4 anyway.
  *   - Only a competency of the SAME organisation, not deleted, can be linked; an archived or (with the approval gate on) unapproved one is refused for a NEW link, but a link that already
  *     exists is kept when the form is saved again (an editor must not silently lose a row the person did not touch).
  *   - Saving is a SYNC of the whole set: whatever is not sent back is removed (soft). The caller therefore always sends the complete list - the form does.
@@ -33,7 +33,7 @@ final class TaskCompetencyLinks
 
     public const MIN_LEVEL = 1;
 
-    /** A task is never evidence for Expert: level 5 stays a person's rating. */
+    /** A task is never evidence for the top level: level 5 stays a person's rating. */
     public const MAX_LEVEL = 4;
 
     /** More than this on one task is a mistake, not a plan. */
@@ -145,6 +145,7 @@ final class TaskCompetencyLinks
 
         // normalise and validate the request; the first mention of a competency wins
         $wanted = [];
+        $words = null;
         foreach (array_values($items) as $index => $item) {
             $competencyId = is_array($item) ? (int) ($item['competency_id'] ?? 0) : 0;
             if ($competencyId <= 0) {
@@ -158,7 +159,9 @@ final class TaskCompetencyLinks
             $level = $item['level'] ?? null;
             $level = ($level === '' || $level === null) ? null : $level;
             if ($level !== null && (! is_numeric($level) || (int) $level != $level || (int) $level < self::MIN_LEVEL || (int) $level > self::MAX_LEVEL)) {
-                $out['errors'][$index] = 'The level must be 1 to 4, or left empty. Level 5 (Expert) is only ever set by a person, never by a task.';
+                // level 5 is named with the organisation's own word for it (the Levels screen), the default set until it rewords it
+                $words ??= app(ProficiencyWords::class);
+                $out['errors'][$index] = 'The level must be 1 to 4, or left empty. Level 5 (' . $words->word($tenant, 5) . ') is only ever set by a person, never by a task.';
 
                 continue;
             }

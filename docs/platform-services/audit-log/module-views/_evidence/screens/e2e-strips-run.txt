@@ -1,0 +1,15 @@
+FAIL  Task Management > My Tasks -> the strip opens the Audit Log for "task" (no section)   <-- ERROR TimeoutError: page.goto: Timeout 420000ms exceeded.
+Call log:
+[2m  - navigating to "http://localhost:3000/module/task-m
+PASS  Talent Management > Recruitment -> the strip opens the Audit Log for "talent" / section "recruitment"
+PASS  Talent Management > Onboarding -> the strip opens the Audit Log for "talent" / section "onboarding"
+PASS  Capability Intelligence > Dashboard -> the strip opens the Audit Log for "competency" (no section)
+PASS  CRM > Support > Tickets -> the strip opens the Audit Log for "crm" / section "support"
+PASS  LMS -> the strip opens the Audit Log for "lms" (no section)
+PASS  HR (HRIT solutions) -> the strip opens the Audit Log for "hrms" (no section)
+FAIL  HR > Leave management (the path outside /module/) -> the strip opens the Audit Log for "hrms" / section "leave"   <-- ERROR TimeoutError: locator.waitFor: Timeout 240000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /tog
+PASS  Organisation -> the strip opens the Audit Log for "organization" (no section)
+
+2 FAILED

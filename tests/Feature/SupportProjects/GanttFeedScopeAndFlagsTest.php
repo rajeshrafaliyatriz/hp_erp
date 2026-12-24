@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * WP-A8: the SCOPE of a Gantt (one project, a main project with its Support Projects as a group, several projects, a person, a department), its FILTERS, and what each row says the viewer
+ * WP-A8: the SCOPE of a Gantt (one project, several projects, a person, a department), its FILTERS, and what each row says the viewer
  * may DO (`can`, `lock`, `version`). The `version` of a row is also used for real: a move that echoes it succeeds, and the next one that echoes the OLD one is told it is stale.
  */
 class GanttFeedScopeAndFlagsTest extends TestCase
@@ -17,16 +17,14 @@ class GanttFeedScopeAndFlagsTest extends TestCase
     private int $main;
     private int $s1;
     private int $s2;
-    private int $org;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->buildSupportWorld(['projects' => true, 'crm' => true, 'menus' => true, 'schema' => true]);
-        $this->org = $this->org();
         $this->main = $this->project(['name' => 'Main project']);
-        $this->s1 = $this->project(['name' => 'A rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'parent_project_id' => $this->main, 'created_by' => $this->pm, 'manager_id' => $this->pm]);
-        $this->s2 = $this->project(['name' => 'B rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'parent_project_id' => $this->main, 'created_by' => $this->sponsor, 'manager_id' => $this->sponsor]);
+        $this->s1 = $this->project(['name' => 'A rollout', 'created_by' => $this->pm, 'manager_id' => $this->pm]);
+        $this->s2 = $this->project(['name' => 'B rollout', 'created_by' => $this->sponsor, 'manager_id' => $this->sponsor]);
     }
 
     protected function tearDown(): void
@@ -57,44 +55,6 @@ class GanttFeedScopeAndFlagsTest extends TestCase
         return array_column($feed['rows'], 'key');
     }
 
-    // ── a main project and its Support Projects ──────────────────────────────────────────────────────────────────────────────────────────
-
-    public function test_a_main_project_with_its_support_projects_is_one_group_the_main_work_first_then_each_implementation_under_it(): void
-    {
-        $mainTask = $this->filed($this->main, ['task_title' => 'Main work']);
-        $a = $this->filed($this->s1, ['task_title' => 'A work']);
-        $b = $this->filed($this->s2, ['task_title' => 'B work']);
-
-        $feed = $this->feed($this->admin, ['project_id' => $this->main, 'include_children' => 1]);
-
-        $this->assertSame(["project:{$this->main}", "task:{$mainTask}", "project:{$this->s1}", "task:{$a}", "project:{$this->s2}", "task:{$b}"], $this->keys($feed));
-        $by = array_column($feed['rows'], null, 'key');
-        $this->assertNull($by["project:{$this->main}"]['parent']);
-        $this->assertSame("project:{$this->main}", $by["project:{$this->s1}"]['parent'], 'a Support Project hangs under its main project');
-        $this->assertSame(['STANDARD', 'SUPPORT', 'SUPPORT'], [$by["project:{$this->main}"]['project_kind'], $by["project:{$this->s1}"]['project_kind'], $by["project:{$this->s2}"]['project_kind']]);
-        $this->assertSame(['id' => (string) $this->org, 'name' => 'Org 1'], $by["project:{$this->s1}"]['customer']);
-        $this->assertSame(['tasks' => 1, 'overdue' => 0], $by["project:{$this->main}"]['counts'], 'the main project\'s own count does not include its children');
-
-        // Without the flag, the main project alone.
-        $this->assertSame(["project:{$this->main}", "task:{$mainTask}"], $this->keys($this->feed($this->admin, ['project_id' => $this->main])));
-    }
-
-    public function test_the_group_holds_only_the_support_projects_the_viewer_may_see_and_not_the_archived_ones_unless_asked(): void
-    {
-        $a = $this->filed($this->s1, ['task_title' => 'A work']);
-        $this->filed($this->s2, ['task_title' => 'B work']);
-        $this->addMember($this->s1, $this->bob);
-        $archived = $this->project(['name' => 'C rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'parent_project_id' => $this->main, 'status' => 'ARCHIVED', 'archived_at' => now(), 'created_by' => $this->pm, 'manager_id' => $this->pm]);
-
-        $asBob = $this->feed($this->bob, ['project_id' => $this->main, 'include_children' => 1]);
-        $this->assertSame(["project:{$this->main}", "project:{$this->s1}", "task:{$a}"], $this->keys($asBob), 'Bob sees the project he is on, not the other implementation, not the archived one');
-
-        $asAdmin = $this->feed($this->admin, ['project_id' => $this->main, 'include_children' => 1]);
-        $this->assertNotContains("project:{$archived}", $this->keys($asAdmin));
-        $this->assertContains("project:{$archived}", $this->keys($this->feed($this->admin, ['project_id' => $this->main, 'include_children' => 1, 'include_archived' => 1])));
-        $this->assertContains("project:{$archived}", $this->keys($this->feed($this->admin, ['project_id' => $archived])), 'asked for by name, an archived project is drawn');
-    }
-
     public function test_several_projects_are_drawn_together_by_name(): void
     {
         $x = $this->filed($this->s2, ['task_title' => 'X']);
@@ -103,7 +63,7 @@ class GanttFeedScopeAndFlagsTest extends TestCase
         $feed = $this->feed($this->admin, ['project_ids' => [$this->s2, $this->s1]]);
 
         $this->assertSame(["project:{$this->s1}", "task:{$y}", "project:{$this->s2}", "task:{$x}"], $this->keys($feed), 'A rollout before B rollout');
-        $this->assertSame([null, "project:{$this->s1}", null, "project:{$this->s2}"], array_column($feed['rows'], 'parent'), 'with no main project in scope, each is its own root');
+        $this->assertSame([null, "project:{$this->s1}", null, "project:{$this->s2}"], array_column($feed['rows'], 'parent'), 'each project is its own root');
     }
 
     // ── a person, a department, a status, a window ───────────────────────────────────────────────────────────────────────────────────────
@@ -117,18 +77,20 @@ class GanttFeedScopeAndFlagsTest extends TestCase
 
         $feed = $this->feed($this->admin, ['assignee_id' => $this->ann]);
 
-        $this->assertSame(["project:{$this->main}", "task:{$alsoHers}", "project:{$this->s1}", "task:{$hers}"], $this->keys($feed), 'B rollout holds nothing of hers: it is not drawn');
+        $this->assertSame(["project:{$this->s1}", "task:{$hers}", "project:{$this->main}", "task:{$alsoHers}"], $this->keys($feed), 'A rollout before Main project; B rollout holds nothing of hers: it is not drawn');
         $this->assertNotContains("task:{$theirs}", $this->keys($feed));
     }
 
-    public function test_a_person_you_may_not_see_the_projects_of_gets_only_what_you_may_see(): void
+    public function test_a_colleague_asking_for_a_person_gets_the_projects_of_the_organisation_that_hold_her_tasks(): void
     {
-        $this->filed($this->s1, ['task_title' => 'Ann on A', 'task_allocated_to' => $this->ann]);
+        $inA = $this->filed($this->s1, ['task_title' => 'Ann on A', 'task_allocated_to' => $this->ann]);
         $mainTask = $this->filed($this->main, ['task_title' => 'Ann on main', 'task_allocated_to' => $this->ann]);
+        $foreign = $this->project(['sub_institute_id' => $this->OTHER_T, 'name' => 'Another organisation']);
+        DB::table('task_management_project_tasks')->insert(['project_id' => $foreign, 'task_id' => $mainTask, 'workstream_id' => null, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
 
         $feed = $this->feed($this->bob, ['assignee_id' => $this->ann]);
 
-        $this->assertSame(["project:{$this->main}", "task:{$mainTask}"], $this->keys($feed), 'the Support Project is hidden from Bob and so is everything in it');
+        $this->assertSame(["project:{$this->s1}", "task:{$inA}", "project:{$this->main}", "task:{$mainTask}"], $this->keys($feed), 'every project of the viewer\'s own organisation and year; never another organisation\'s');
     }
 
     public function test_a_department_is_the_tasks_of_the_people_of_that_department(): void

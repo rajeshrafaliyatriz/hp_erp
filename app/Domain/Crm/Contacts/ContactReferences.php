@@ -183,6 +183,7 @@ final class ContactReferences
             'g2g_signal_outreach_outcomes.signal_contact_id' => 'points at g2g_signal_contacts, the contact found for a signal, not a CRM contact; the row is an append-only record of an outreach outcome, which a merge does not rewrite',
             'g2g_audit_log.entity_type' => 'append-only audit trail of what happened to the removed record; rewriting it would falsify the history',
             'g2g_event.entity_type' => 'append-only event store (replayed by id); the removed contact\'s events stay with it',
+            'g2g_audit_legacy.entity_type' => 'staging copy of the three old Talent trails (s_competency_activity_log, s_performance_activity_log, talent_onboarding_activity_log); it holds their subject_type, which names a Talent record (certification, development_plan, competency, journey, review, goal ...), never a CRM record, and the copy is history of what the old trail said, which a merge does not rewrite',
             'gtm_workflow_runs.entity_type' => 'copy of the triggering event\'s entity type on a finished workflow run: history of the run, not a live link',
             'ai_audit_logs.related_type' => 'AI audit trail; holds AI table names (ai_conversations, ai_generated_reports), never a CRM record',
             'ai_usage_events.related_type' => 'AI usage meter; holds the AI/LMS subject of a call (quiz_marking, ai_conversations), never a CRM record',

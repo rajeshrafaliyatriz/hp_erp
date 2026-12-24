@@ -1,0 +1,7 @@
+PASS S4 a plain confirmation asks first
+PASS S4 the step now reads Skipped
+PASS S4 after a reload it is still skipped (saved on the server)
+PASS S4 it says who skipped it and why
+PASS S4 reopened: back to To do
+
+== 0 failure(s) ==

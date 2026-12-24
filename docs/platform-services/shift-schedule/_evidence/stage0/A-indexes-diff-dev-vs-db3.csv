@@ -1,0 +1,99 @@
+table,index,dev,db3,same
+hrms_shifts,hshift_tenant_status_idx,"(sub_institute_id,status)","(sub_institute_id,status)",same
+hrms_shifts,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_attendances,hrms_attendances_attendance_log_id_index,(attendance_log_id),(attendance_log_id),same
+hrms_attendances,hrms_attendances_client_id_index,(client_id),(client_id),same
+hrms_attendances,hrms_attendances_created_by_index,(created_by),(created_by),same
+hrms_attendances,hrms_attendances_day_index,(day),(day),same
+hrms_attendances,hrms_attendances_deleted_by_index,(deleted_by),(deleted_by),same
+hrms_attendances,hrms_attendances_employee_no_index,(employee_no),(employee_no),same
+hrms_attendances,hrms_attendances_in_note_index,(in_note),(in_note),same
+hrms_attendances,hrms_attendances_ipaddress_in_index,(ipaddress_in),(ipaddress_in),same
+hrms_attendances,hrms_attendances_ipaddress_out_index,(ipaddress_out),(ipaddress_out),same
+hrms_attendances,hrms_attendances_out_note_index,(out_note),(out_note),same
+hrms_attendances,hrms_attendances_photo_in_index,(photo_in),(photo_in),same
+hrms_attendances,hrms_attendances_photo_out_index,(photo_out),(photo_out),same
+hrms_attendances,hrms_attendances_punchin_time_index,(punchin_time),(punchin_time),same
+hrms_attendances,hrms_attendances_punchout_time_index,(punchout_time),(punchout_time),same
+hrms_attendances,hrms_attendances_status_index,(status),(status),same
+hrms_attendances,hrms_attendances_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+hrms_attendances,hrms_attendances_timestamp_diff_index,(timestamp_diff),(timestamp_diff),same
+hrms_attendances,hrms_attendances_updated_by_index,(updated_by),(updated_by),same
+hrms_attendances,hrms_attendances_user_id_index,(user_id),(user_id),same
+hrms_attendances,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_attendance_regularisations,har_tenant_status_idx,"(sub_institute_id,status)","(sub_institute_id,status)",same
+hrms_attendance_regularisations,har_tenant_user_day_idx,"(sub_institute_id,user_id,day)","(sub_institute_id,user_id,day)",same
+hrms_attendance_regularisations,hrms_attendance_regularisations_status_index,(status),(status),same
+hrms_attendance_regularisations,hrms_attendance_regularisations_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+hrms_attendance_regularisations,hrms_attendance_regularisations_user_id_index,(user_id),(user_id),same
+hrms_attendance_regularisations,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_attendance_edits,hae_regularisation_idx,(regularisation_id),(regularisation_id),same
+hrms_attendance_edits,hae_tenant_created_idx,"(sub_institute_id,created_at)","(sub_institute_id,created_at)",same
+hrms_attendance_edits,hae_tenant_user_day_idx,"(sub_institute_id,user_id,day)","(sub_institute_id,user_id,day)",same
+hrms_attendance_edits,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_weekdays,hrms_weekdays_created_by_index,(created_by),(created_by),same
+hrms_weekdays,hrms_weekdays_deleted_by_index,(deleted_by),(deleted_by),same
+hrms_weekdays,hrms_weekdays_sub_institute_id,(sub_institute_id),(sub_institute_id),same
+hrms_weekdays,hrms_weekdays_updated_by_index,(updated_by),(updated_by),same
+hrms_weekdays,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_holidays,hrms_holidays_created_by_index,(created_by),(created_by),same
+hrms_holidays,hrms_holidays_deleted_by_index,(deleted_by),(deleted_by),same
+hrms_holidays,hrms_holidays_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+hrms_holidays,hrms_holidays_updated_by_index,(updated_by),(updated_by),same
+hrms_holidays,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_department_schedules,hds_tenant_dept_idx,"(sub_institute_id,department_id)","(sub_institute_id,department_id)",same
+hrms_department_schedules,hds_tenant_dept_weekday_uniq,"UNIQUE (sub_institute_id,department_id,weekday)","UNIQUE (sub_institute_id,department_id,weekday)",same
+hrms_department_schedules,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_employee_schedule_requests,hesr_tenant_status_idx,"(sub_institute_id,status)","(sub_institute_id,status)",same
+hrms_employee_schedule_requests,hesr_tenant_user_status_idx,"(sub_institute_id,user_id,status)","(sub_institute_id,user_id,status)",same
+hrms_employee_schedule_requests,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_employee_schedule_request_days,hesrd_request_idx,(request_id),(request_id),same
+hrms_employee_schedule_request_days,hesrd_request_weekday_uniq,"UNIQUE (request_id,weekday)","UNIQUE (request_id,weekday)",same
+hrms_employee_schedule_request_days,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_employee_roster_provenance,herp_tenant_user_idx,"(sub_institute_id,user_id)","(sub_institute_id,user_id)",same
+hrms_employee_roster_provenance,herp_tenant_user_weekday_uniq,"UNIQUE (sub_institute_id,user_id,weekday)","UNIQUE (sub_institute_id,user_id,weekday)",same
+hrms_employee_roster_provenance,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+hrms_in_out_times,hrms_in_out_times_client_id_index,(client_id),(client_id),same
+hrms_in_out_times,hrms_in_out_times_created_by_index,(created_by),(created_by),same
+hrms_in_out_times,hrms_in_out_times_deleted_by_index,(deleted_by),(deleted_by),same
+hrms_in_out_times,hrms_in_out_times_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+hrms_in_out_times,hrms_in_out_times_updated_by_index,(updated_by),(updated_by),same
+hrms_in_out_times,hrms_in_out_times_user_id_index,(user_id),(user_id),same
+hrms_in_out_times,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+general_data,general_data_client_id_index,(client_id),(client_id),same
+general_data,general_data_created_by_index,(created_by),(created_by),same
+general_data,general_data_deleted_by_index,(deleted_by),(deleted_by),same
+general_data,general_data_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+general_data,general_data_updated_by_index,(updated_by),(updated_by),same
+general_data,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+tenant_setting,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+tenant_setting,tenant_setting_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+tenant_setting,uq_tenant_setting,"UNIQUE (sub_institute_id,setting_key)","UNIQUE (sub_institute_id,setting_key)",same
+tbluser,PRIMARY,"UNIQUE (id)","UNIQUE (id)",same
+tbluser,tbluser_aadhar_no_index,(aadhar_no),(aadhar_no),same
+tbluser,tbluser_city_index,(city),(city),same
+tbluser,tbluser_client_id_index,(client_id),(client_id),same
+tbluser,tbluser_created_by_index,(created_by),(created_by),same
+tbluser,tbluser_deleted_by_index,(deleted_by),(deleted_by),same
+tbluser,tbluser_department_id_index,(department_id),(department_id),same
+tbluser,tbluser_email_unique,"UNIQUE (email)","UNIQUE (email)",same
+tbluser,tbluser_employee_id_index,(employee_id),(employee_id),same
+tbluser,tbluser_employee_no_index,(employee_no),(employee_no),same
+tbluser,tbluser_first_name_index,(first_name),(first_name),same
+tbluser,tbluser_group_home_user_idx,(group_home_user_id),(group_home_user_id),same
+tbluser,tbluser_is_admin_index,(is_admin),(is_admin),same
+tbluser,tbluser_jobtitle_id_index,(jobtitle_id),(jobtitle_id),same
+tbluser,tbluser_joined_date_index,(joined_date),(joined_date),same
+tbluser,tbluser_last_name_index,(last_name),(last_name),same
+tbluser,tbluser_location_idx,"(sub_institute_id,location_id)","(sub_institute_id,location_id)",same
+tbluser,tbluser_mobile_index,(mobile),(mobile),same
+tbluser,tbluser_pan_no_index,(pan_no),(pan_no),same
+tbluser,tbluser_pincode_index,(pincode),(pincode),same
+tbluser,tbluser_portal_user_index,(portal_user),(portal_user),same
+tbluser,tbluser_shift_id_idx,(shift_id),(shift_id),same
+tbluser,tbluser_state_index,(state),(state),same
+tbluser,tbluser_status_index,(status),(status),same
+tbluser,tbluser_sub_institute_id_index,(sub_institute_id),(sub_institute_id),same
+tbluser,tbluser_updated_by_index,(updated_by),(updated_by),same
+tbluser,tbluser_user_name_index,(user_name),(user_name),same
+tbluser,tbluser_user_profile_id_index,(user_profile_id),(user_profile_id),same

@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\EmployeeRecord\Access;
+use App\Domain\EmployeeRecord\Options;
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Account\ProfileVisibility;
+use App\Services\Attendance\RosterProvenance;
+use App\Services\Attendance\RosterWriter;
+use App\Services\Attendance\ShiftSchema;
 use App\Services\Events\EventRecorder;
 use App\Services\HRMS\EmployeeFactory;
 use App\Services\HRMS\EmployeeNumbering;
@@ -116,9 +122,11 @@ class EmployeeDirectoryController extends Controller
          *
          * Meanwhile everything that asks "who is this person's manager" reads
          * `reporting_manager_id`: the leave Team scope, approval routing, and
-         * the reporting_coverage readiness gate. That column was written by
-         * nothing, which is why it is set on 0 of 299 people on live and why
-         * that gate reads 0%.
+         * the reporting_coverage readiness gate. Before this picker wrote it,
+         * only the Reporting Line screen did (it still does, with an
+         * `employee_reporting_line.changed` event); that is why it was set on
+         * 0 of 299 people on live and why that gate read 0%. This save now
+         * records the same event when the manager changes.
          *
          * `supervisor_opt` is left in the database untouched - it is somebody's
          * legacy data - but it is no longer written from here, and no longer
@@ -127,8 +135,13 @@ class EmployeeDirectoryController extends Controller
         'reporting_manager_id', 'reporting_method',
         'shift_id',
         'address', 'address_2', 'city', 'state', 'pincode',
+        // The country of the address (two-letter code). Written only once the host has the column (see writableFields()).
+        'country_code',
         'bank_name', 'branch_name',
     ];
+
+    /** Keys of an update that are read by their own code rather than copied by writableFrom(): never reported as ignored. */
+    private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id'];
 
     private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -449,6 +462,10 @@ class EmployeeDirectoryController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', DB::raw("TIME_FORMAT(start_time, '%H:%i') as start_time"), DB::raw("TIME_FORMAT(end_time, '%H:%i') as end_time")]);
 
+        // Shift / Attendance / Schedule merge (additive): each shift also carries its colour, category and weekly pattern, and the departments' default shifts
+        // are listed so the Add Employee form can preselect one when a department is chosen.
+        [$shifts, $departmentDefaults] = $this->withShiftPatterns($tenantId, $shifts);
+
         return response()->json([
             'status'  => 1,
             'message' => 'Success',
@@ -463,12 +480,13 @@ class EmployeeDirectoryController extends Controller
                 'managers'                 => $managers,
                 'next_employee_no'         => $this->nextEmployeeNo($tenantId),
                 'default_schedule'         => $this->defaultSchedule($tenantId),
+                'department_default_shifts' => (object) $departmentDefaults,
             ],
         ]);
     }
 
     /** GET /api/employees-management/{id} */
-    public function show(Request $request, $id)
+    public function show(Request $request, $id, ProfileVisibility $visibility)
     {
         $identity = $this->resolveApiIdentity($request);
         if (!is_array($identity)) {
@@ -481,7 +499,20 @@ class EmployeeDirectoryController extends Controller
             return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Success', 'data' => $row]);
+        // What the person chose to keep private stays private from colleagues (the list does the same), and the bank text is read only by the person, HR and the people who manage them:
+        // the same people who may read the Employee record (Access::READ). Blanked, not removed, so the shape does not change.
+        $row = $visibility->redact(
+            [$row],
+            (object) ['id' => (int) $identity['user_id'], 'department_id' => (int) (DB::table('tbluser')->where('id', $identity['user_id'])->value('department_id') ?? 0)],
+            RoleKey::forUserId((int) $identity['user_id'])
+        )[0];
+
+        if (!Access::for($identity, (int) $id, Access::READ)->allowed) {
+            $row->bank_name = null;
+            $row->branch_name = null;
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Success', 'data' => $this->withScheduleSummary($row, (int) $identity['sub_institute_id'])]);
     }
 
     /** POST /api/employees-management */
@@ -537,10 +568,11 @@ class EmployeeDirectoryController extends Controller
         // The credential, user_name, tenancy, dual role write, department arrival
         // row and employee.hired event all live in EmployeeFactory, so that this
         // form and TalentOfferController::accept() create an employee the same way.
-        $payload = array_merge(
-            $this->writableFrom($request),
-            $this->scheduleColumns($request->input('schedule'))
-        );
+        // Shift / Attendance / Schedule merge: once the merge migrations are on this host the week and the shift go through RosterWriter (below), never through the payload.
+        $viaWriter = ShiftSchema::ready();
+        $payload = $viaWriter
+            ? array_diff_key($this->writableFrom($request), ['shift_id' => true])
+            : array_merge($this->writableFrom($request), $this->scheduleColumns($request->input('schedule')));
         if ($writeLocation) {
             $payload['location_id'] = $locationId;
         }
@@ -566,7 +598,10 @@ class EmployeeDirectoryController extends Controller
 
         // A schedule given at creation is HR's, not the employee's. See
         // stampRosterProvenance().
-        if ($request->has('schedule')) {
+        $scheduleSaved = true;
+        if ($viaWriter) {
+            $scheduleSaved = $this->writeRoster($request, $tenantId, (int) $newId, $actorId, null, $request->filled('department_id') ? (int) $request->input('department_id') : null);
+        } elseif ($request->has('schedule')) {
             $this->stampRosterProvenance($payload, $tenantId, (int) $newId, $actorId);
         }
 
@@ -602,6 +637,8 @@ class EmployeeDirectoryController extends Controller
                 // Kept for anything still reading the old key - and it is true
                 // only when something really was sent.
                 'invite_sent'   => $invite['sent'],
+                // false only when the week or shift could not be saved (the person exists either way): set it from Schedules.
+                'schedule_saved' => $scheduleSaved,
             ],
         ], 201);
     }
@@ -716,7 +753,12 @@ class EmployeeDirectoryController extends Controller
             $payload['status'] = (int) $request->input('status') === 0 ? 0 : 1;
         }
 
-        if ($request->has('schedule')) {
+        // Once the merge migrations are on this host the week and the shift go through RosterWriter after the row is saved (inside the transaction below); a PUT
+        // with neither `schedule` nor `shift_id` touches no roster column at all.
+        $viaWriter = ShiftSchema::ready();
+        if ($viaWriter) {
+            unset($payload['shift_id']);
+        } elseif ($request->has('schedule')) {
             $payload = array_merge($payload, $this->scheduleColumns($request->input('schedule')));
         }
 
@@ -725,7 +767,7 @@ class EmployeeDirectoryController extends Controller
 
         $movedLocation = $writeLocation && $locationId !== $existingLoc;
 
-        DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request) {
+        DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request, $viaWriter) {
             // AUDIT LOG: the row as it is BEFORE this save (an exact read, never a guess), then what changed, in words, inside this same transaction.
             $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
 
@@ -736,6 +778,11 @@ class EmployeeDirectoryController extends Controller
 
             \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
 
+            // The reporting line changed: tell the graph the way the Reporting Line screen does (same event, same payload).
+            if (array_key_exists('reporting_manager_id', $payload) && (int) $payload['reporting_manager_id'] !== (int) $existing->reporting_manager_id) {
+                $this->events->record('employee_reporting_line.changed', $tenantId, 'employee', (int) $id, $actorId, ['manager_id' => $payload['reporting_manager_id'] !== null ? (int) $payload['reporting_manager_id'] : null]);
+            }
+
             /*
              * Re-stamp the roster as HR's, inside the same transaction.
              *
@@ -744,7 +791,13 @@ class EmployeeDirectoryController extends Controller
              * employee whose hours HR itself just set - reporting them as
              * somebody who chose their own. See stampRosterProvenance().
              */
-            $this->stampRosterProvenance($payload, (int) $tenantId, (int) $id, $actorId);
+            if ($viaWriter) {
+                if (($change = $this->rosterChange($request, $existing)) !== null) {
+                    app(RosterWriter::class)->apply((int) $tenantId, [(int) $id], $change, RosterProvenance::HR_DIRECTORY, (int) $actorId);
+                }
+            } else {
+                $this->stampRosterProvenance($payload, (int) $tenantId, (int) $id, $actorId);
+            }
 
             // A movement is a change of department, or a change of center FROM one center to another. Giving somebody their first center is not a move.
             if ($movedDepartment || ($movedLocation && $existingLoc !== null)) {
@@ -789,10 +842,14 @@ class EmployeeDirectoryController extends Controller
             }
         });
 
+        // Keys that were sent and are not written (not on the list, or a column this host does not have yet): the answer is still 200, and says which, so a screen can tell "saved" from "dropped".
+        $saved = $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId);
+        $saved->ignored = $this->ignoredKeys($request);
+
         return response()->json([
             'status'  => 1,
             'message' => 'Employee updated.',
-            'data'    => $this->findForTenant((int) $id, $tenantId),
+            'data'    => $saved,
         ]);
     }
 
@@ -919,7 +976,12 @@ class EmployeeDirectoryController extends Controller
         $historyId    = null;
 
         DB::transaction(function () use ($id, $tenantId, $actorId, $changes, $writeHistory, &$historyId, $request, $fromDept, $toDept, $fromLoc, $toLoc) {
+            // AUDIT LOG: the department and the center (and the job role it clears) are described the way an ordinary save describes them.
+            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
+
             DB::table('tbluser')->where('id', (int) $id)->where('sub_institute_id', $tenantId)->update($changes);
+
+            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $changes);
 
             if (!$writeHistory) {
                 return;
@@ -1575,6 +1637,8 @@ class EmployeeDirectoryController extends Controller
                     'name_suffix', 'gender', 'birthdate', 'subject_ids',
                     'address', 'address_2', 'pincode', 'reporting_method',
                     'bank_name', 'branch_name', 'qualification',
+                    // Only once this host has the column.
+                    ...(RecordSchema::hasCountryCode() ? ['country_code'] : []),
                     // Returned so the edit form can show it, and so a save answers with what was stored (QF13).
                     'total_experience',
                     /*
@@ -1642,7 +1706,8 @@ class EmployeeDirectoryController extends Controller
             'user_profile_id'     => $required . '|integer|min:1',
             'department_id'       => 'nullable|integer|min:1',
             'allocated_standards' => 'nullable|integer|min:1',
-            'subject_ids'         => 'nullable|integer|min:1',
+            // A row of the levels table (the lowest one of the level, as PUT .../level stores it).
+            'subject_ids'         => 'nullable|integer|min:1' . (RecordSchema::hasLevels() ? '|exists:s_level_responsibility,id' : ''),
             'reporting_manager_id' => 'nullable|integer|min:1',
             'reporting_method'    => 'nullable|string|max:100',
             'shift_id'            => 'nullable|integer|min:1',
@@ -1654,6 +1719,8 @@ class EmployeeDirectoryController extends Controller
             'city'        => 'nullable|string|max:100',
             'state'       => 'nullable|string|max:100',
             'pincode'     => 'nullable|string|max:20',
+            // A two-letter code from the list of countries (the same list the Employee record offers).
+            'country_code' => ['nullable', 'string', 'size:2', fn ($attribute, $value, $fail) => Options::isCountryCode(strtoupper((string) $value)) ? null : $fail('Choose a country from the list.')],
             'bank_name'   => 'nullable|string|max:191',
             'branch_name' => 'nullable|string|max:191',
 
@@ -1807,18 +1874,34 @@ class EmployeeDirectoryController extends Controller
         return null;
     }
 
+    /** WRITABLE, less the columns this host does not have yet (`country_code` before its migration). */
+    private function writableFields(): array
+    {
+        return RecordSchema::hasCountryCode() ? self::WRITABLE : array_values(array_diff(self::WRITABLE, ['country_code']));
+    }
+
+    /** @return list<string> the keys of the request that no part of the save reads (sent, and not written). */
+    private function ignoredKeys(Request $request): array
+    {
+        return array_values(array_diff(array_keys($request->all()), $this->writableFields(), self::HANDLED_ELSEWHERE));
+    }
+
     /** Only the fields in WRITABLE, and only those the caller actually sent. */
     private function writableFrom(Request $request): array
     {
         $payload = [];
 
-        foreach (self::WRITABLE as $field) {
+        foreach ($this->writableFields() as $field) {
             if (!$request->has($field)) {
                 continue;
             }
 
             $value = $request->input($field);
             $payload[$field] = ($value === '' ? null : $value);
+        }
+
+        if (isset($payload['country_code'])) {
+            $payload['country_code'] = strtoupper((string) $payload['country_code']);
         }
 
         if (isset($payload['birthdate']) && $payload['birthdate']) {
@@ -1925,6 +2008,128 @@ class EmployeeDirectoryController extends Controller
         }
 
         return $columns;
+    }
+
+    /**
+     * The change to hand RosterWriter for this request, or null when it asks for none.
+     *
+     *   `schedule` posted             a custom week for exactly the weekdays it names (partial schedules write only those)
+     *   `shift_id` posted             that shift's week (or, blank, no shift: the hours stay)
+     *   both                          the hours posted, labelled with that shift only if they ARE that shift's week
+     *   `shift_id` posted unchanged and no `schedule`          nothing
+     *   neither                       nothing - an ordinary edit never touches the roster
+     */
+    private function rosterChange(Request $request, ?object $existing): ?array
+    {
+        $hasSchedule = $request->has('schedule') && is_array($request->input('schedule'));
+        $hasShift = $request->has('shift_id');
+
+        $week = [];
+        $days = [];
+        if ($hasSchedule) {
+            foreach ($request->input('schedule') as $entry) {
+                $day = $entry['day'] ?? null;
+                if (!in_array($day, self::DAYS, true)) {
+                    continue;
+                }
+                $days[] = $day;
+                $week[] = [
+                    'weekday'    => $day,
+                    'is_working' => filter_var($entry['working'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    'in_time'    => $entry['in_time'] ?? null,
+                    'out_time'   => $entry['out_time'] ?? null,
+                ];
+            }
+        }
+
+        $hasWeek = $days !== [];
+        if (!$hasWeek && !$hasShift) {
+            return null;
+        }
+
+        $change = ['note' => 'Employee Directory'];
+        if ($hasShift) {
+            $shiftId = $request->filled('shift_id') ? (int) $request->input('shift_id') : null;
+            $current = $existing !== null && isset($existing->shift_id) && $existing->shift_id !== null ? (int) $existing->shift_id : null;
+            if (!$hasWeek && $existing !== null && $shiftId === $current) {
+                return null;
+            }
+            $change['shift_id'] = $shiftId;
+        }
+        if ($hasWeek) {
+            $change['week'] = $week;
+            $change['weekdays'] = $days;
+        }
+
+        return $change;
+    }
+
+    /**
+     * Put a person's week and shift through the one writer. For a NEW person with neither a schedule nor a shift given, the department's default shift (if
+     * there is one) is used. Returns false (and logs) when it could not be saved: the person already exists, so this never fails the request.
+     */
+    private function writeRoster(Request $request, int $tenantId, int $employeeId, int $actorId, ?object $existing, ?int $departmentId): bool
+    {
+        try {
+            $writer = app(RosterWriter::class);
+            $change = $this->rosterChange($request, $existing);
+
+            if ($change !== null) {
+                $writer->apply($tenantId, [$employeeId], $change, RosterProvenance::HR_DIRECTORY, $actorId);
+            } elseif ($existing === null) {
+                $writer->forHire($tenantId, $employeeId, null, null, $departmentId, $actorId);
+            }
+
+            return true;
+        } catch (\Throwable $caught) {
+            \Illuminate\Support\Facades\Log::warning('Could not save the week of a person added in the Employee Directory', ['user_id' => $employeeId, 'error' => $caught->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** The row with `schedule_summary` (RosterWriter::current) added; the 21 roster columns stay as they were. */
+    private function withScheduleSummary($row, int $tenantId)
+    {
+        if ($row && ShiftSchema::ready()) {
+            $row->schedule_summary = app(RosterWriter::class)->current($tenantId, (int) $row->id);
+        }
+
+        return $row;
+    }
+
+    /**
+     * The active shifts of the picker with colour, category and weekly pattern added (their id, name and times unchanged), and the departments'
+     * default shifts as department id => shift id (only shifts that are active and not deleted).
+     *
+     * @return array{0: \Illuminate\Support\Collection, 1: array<int,int>}
+     */
+    private function withShiftPatterns(int $tenantId, $shifts): array
+    {
+        if (!ShiftSchema::hasTable('hrms_shift_days') || $shifts->isEmpty()) {
+            return [$shifts, []];
+        }
+
+        $patterns = app(RosterWriter::class)->shiftsByIds($tenantId, $shifts->pluck('id')->map(fn ($i) => (int) $i)->all(), true);
+        $shifts = $shifts->map(function ($row) use ($patterns) {
+            $pattern = $patterns[(int) $row->id] ?? null;
+            $row->color = $pattern['color'] ?? null;
+            $row->category = $pattern['category'] ?? null;
+            $row->days = $pattern['week'] ?? [];
+
+            return $row;
+        });
+
+        $defaults = [];
+        if (ShiftSchema::hasTable('hrms_department_shift_defaults')) {
+            foreach (DB::table('hrms_department_shift_defaults')->where('sub_institute_id', $tenantId)->get(['department_id', 'shift_id']) as $default) {
+                if (isset($patterns[(int) $default->shift_id])) {
+                    $defaults[(int) $default->department_id] = (int) $default->shift_id;
+                }
+            }
+        }
+
+        return [$shifts, $defaults];
     }
 
     /**

@@ -1,0 +1,12 @@
+{
+  "name": "task-floor-only",
+  "about": "Two change routes of Task Management that the 15 Dec route census classed 'unrecorded-writes' (floor only): POST /api/task-management/backlog (BacklogController@store) and PUT /api/task-management/backlog/{id} (@update). The spec expects a domain event in module 'task'; whatever the oracle finds is reported as it is.",
+  "actions": [
+    {"id": "TB-1 backlog create", "module": "task", "section": "task", "actor": "a_admin", "method": "POST", "uri": "/api/task-management/backlog",
+     "body": {"title": "AU oracle backlog idea {{run}}", "syear": "2026", "type": "NEW", "priority": "High", "notes": "created by the module-view oracle"}, "capture": {"backlogId": "data.id"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_backlog_items"]}},
+    {"id": "TB-2 backlog edit", "module": "task", "section": "task", "actor": "a_admin", "method": "PUT", "uri": "/api/task-management/backlog/{{backlogId}}",
+     "body": {"title": "AU oracle backlog idea {{run}} (edited)", "syear": "2026", "type": "FIX", "priority": "Low", "notes": "edited by the module-view oracle"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_backlog_items"]}}
+  ]
+}

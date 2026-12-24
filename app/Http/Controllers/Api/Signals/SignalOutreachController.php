@@ -287,6 +287,38 @@ class SignalOutreachController extends Controller
         return response()->json(['status' => 1, 'data' => ['results' => $results, 'drafted' => $drafted, 'refused' => count($results) - $drafted]], $drafted > 0 ? 201 : 200);
     }
 
+    // ── import a customer list ───────────────────────────────────────────────────
+
+    /**
+     * Bulk add companies and the people at them from a customer-list file the browser has already read into rows. `dry_run` (default true) shows what WOULD happen and stores
+     * nothing; `dry_run=false` saves. Same rules as adding by hand, row by row (see OutreachImporter). Nothing is sent.
+     */
+    public function import(Request $request): JsonResponse
+    {
+        [$identity, $stop] = $this->start($request);
+        if ($stop) {
+            return $stop;
+        }
+        $max = \App\Domain\Signals\Outreach\OutreachImporter::MAX_ROWS;
+        $v = Validator::make($request->all(), [
+            'rows' => "required|array|min:1|max:{$max}", 'rows.*' => 'array', 'dry_run' => 'sometimes|boolean', 'scope' => 'sometimes|nullable|array',
+        ]);
+        if ($v->fails()) {
+            return $this->invalid($v);
+        }
+        $keys = ['company', 'website', 'industry', 'state', 'city', 'company_phone', 'company_email', 'name', 'designation', 'department', 'email', 'phone', 'linkedin'];
+        $rows = array_map(fn ($row) => array_map(fn ($value) => is_scalar($value) ? mb_substr((string) $value, 0, 500) : null, array_intersect_key((array) $row, array_flip($keys))), (array) $request->input('rows'));
+        $dry = $request->has('dry_run') ? $request->boolean('dry_run') : true;
+        // What the Outreach screen had chosen: the place (names) and the product / sub-product / ICP (filter values). Text only, cut short.
+        $scope = array_map(fn ($value) => is_scalar($value) ? mb_substr(trim((string) $value), 0, 100) : null, array_intersect_key((array) $request->input('scope', []), array_flip(['product', 'sub_product', 'icp', 'country', 'state', 'city'])));
+        $result = app(\App\Domain\Signals\Outreach\OutreachImporter::class)->run($identity['sub_institute_id'], (int) $identity['user_id'], $rows, ! $dry, $scope);
+        if (isset($result['error'])) {
+            return response()->json(['status' => 0, 'message' => $result['error'], 'problems' => $result['problems']], 422);
+        }
+
+        return response()->json(['status' => 1, 'dry_run' => $dry, 'data' => $result]);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────────
 
     /** @return array{0: ?array<string, mixed>, 1: ?JsonResponse} the signed-in identity, or the answer to give instead */

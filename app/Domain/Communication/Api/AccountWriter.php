@@ -16,7 +16,7 @@ use Throwable;
  *
  *   e-mail    `smtp_details`, as `Api\Organization\DeliveryController` store / update / destroy do (one mailbox per module, the password encrypted, never read back);
  *   SMS       the vault row in `g2g_integration_credentials` (`Crypt::encryptString(json)`) AND the legacy `sms_api_details` row where that table exists, as `storeSms` does;
- *   WhatsApp  the vault row AND the legacy `whatapp_user_details` row where it exists, as `storeWhatsapp` and `IntegrationController::upsert` do.
+ *   WhatsApp  the vault row AND the legacy `whatapp_user_details` row where it exists, as `storeWhatsapp` does (and the removed Platform Services Integrations screen did).
  *
  * SECRETS ARE WRITE-ONLY. A password, a gateway key (`pram`), an access token or an app secret that is left out or empty on a change keeps the stored one; no sentence a person reads
  * is ever built from one; a value is encrypted before it is stored and decrypted only to be merged or tested, never to be answered. The WhatsApp merge differs from `storeWhatsapp`

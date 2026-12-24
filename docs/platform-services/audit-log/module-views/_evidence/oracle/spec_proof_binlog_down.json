@@ -1,0 +1,9 @@
+{
+  "name": "proof-binlog-down",
+  "about": "PROOF 5a (second form): run with AU_MYSQLBINLOG pointing at a file that does not exist. The oracle must fail loudly (ORACLE-ERROR, exit 7), never report 'no changes'. Uses the refused employee action so nothing is written even if it does not fail.",
+  "actions": [
+    {"id": "PF-2 binlog unreadable", "module": "hrms", "section": "leave", "actor": "a_employee", "method": "POST", "uri": "/api/leave/leave-types",
+     "body": {"leave_type": "Not allowed {{run}}", "annual_quota": 1},
+     "expect": {"audit_module": "leave", "verdict": "NO-WRITE"}}
+  ]
+}

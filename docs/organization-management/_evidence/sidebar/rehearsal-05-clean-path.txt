@@ -1,0 +1,46 @@
+### 5. second rehearsal, the clean path: the two roles that would newly see an entry (14 and 15) are removed from the stand-in rights, so no acceptance is needed
+removed 4 stand-in rights rows of roles 14 and 15 (stand-in table only)
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 41 | roles holding a right: 4
+saved rehearsal-dump-4-original-without-reveals.json: 16 menu rows, 41 rights rows
+
+### 5a. dry
+WHO WOULD LOSE OR NEWLY SEE AN ENTRY (the served menu replayed for 8 role and organisation pair(s), every module)
+  would lose an entry: nobody
+  would newly see an entry: nobody
+
+DRY RUN ONLY: nothing was written.
+
+### 5b. migrate (no ORG_SIDEBAR_ACCEPT_REVEALS)
+
+   INFO  Running migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows   Moved 11 Organization row(s); checked 8 role and organisation pair(s): no entry lost. Before-image: docs/organization-management/_evidence/sidebar/image2\organisation-sidebar-before-image.json
+................................................... 29.25ms DONE
+
+exit code: 0
+
+### 5c. verify
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=verify (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 41 | roles holding a right: 4
+image of 11 row(s), taken 2026-12-23T13:25:46+00:00 on mysql
+touched rows as planned: yes | status, address and name of every touched row unchanged: yes | every other menu row identical: yes | every right identical: yes
+VERIFY PASS
+exit code: 0
+
+### 5d. oracle on the migrated rows
+database=hp_erp_om server=10.11.19-MariaDB
+role and organisation pairs compared: 15 | identical: 15 | different: 0 | pairs that are served the Organization module: 12
+ORACLE PASS: the replay equals the real controller for every pair
+
+### 5e. rollback (batch 5) and compare
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows   Put back 11 Organization row(s) from the before-image, now filed as docs/organization-management/_evidence/sidebar/image2\organisation-sidebar-before-image.restored-20261223-132548.json
+................................................... 13.60ms DONE
+
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 41 | roles holding a right: 4
+saved rehearsal-dump-5-after-down-without-reveals.json: 16 menu rows, 41 rights rows
+IDENTICAL to the dump taken before the run

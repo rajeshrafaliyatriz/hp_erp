@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Mobility;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\Events\EventRecorder;
+use App\Support\Performance\PerformanceTeam;
+use App\Support\SubjectAuthority;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -83,7 +85,8 @@ class MobilityPromotionController extends Controller
             'current_designation' => 'nullable|string|max:191',
             'proposed_designation' => 'required|string|max:191',
             'effective_date' => 'required|date',
-            'status' => 'required|string|in:Pending,Approved,Completed,Cancelled',
+            // No `status`: a promotion is always CREATED Pending (like a transfer, see MobilityTransferController::store). It used to be accepted from the request, so a
+            // promotion could be created already 'Completed' and rewrote the person's grade and designation at once, with no review. Completing is update()'s job.
             'remarks' => 'nullable|string',
         ]);
 
@@ -113,13 +116,10 @@ class MobilityPromotionController extends Controller
         // tables describing one fact. Committing some of them is worse than none.
         $promo = DB::transaction(function () use ($validator, $subInstituteId, $actorId) {
             $promo = MobilityPromotion::create(array_merge($validator->validated(), [
+                'status' => 'Pending',
                 'sub_institute_id' => $subInstituteId,
                 'created_by' => $actorId,
             ]));
-
-            if ($promo->status === 'Completed') {
-                $this->completePromotionInProfile($promo);
-            }
 
             return $promo;
         });
@@ -237,6 +237,30 @@ class MobilityPromotionController extends Controller
 
         if (!$promo) {
             return $this->mobilityError('Promotion record not found', 404);
+        }
+
+        /*
+         * WHOSE GAPS THESE ARE (cold review, 23 Dec 2026).
+         *
+         * This read was tenant-only, so any employee could read a named colleague's competency gaps against the role they are proposed into by counting promotion ids. The gaps of a
+         * person are for that person, for the people who read the organisation's people records (administrator, HR, executive, auditor) and for the two line-management roles
+         * (reporting manager, department head): SubjectAuthority::RECORD_READERS is exactly those. Refused BEFORE anything about the promotion (its role, its designation) is looked up
+         * or said, and a promotion of another organisation is already a 404 above.
+         */
+        $verdict = SubjectAuthority::verdict((int) ($context['user_id'] ?? 0), (int) $promo->user_id, $sid, SubjectAuthority::RECORD_READERS);
+
+        if ($verdict === SubjectAuthority::NOT_FOUND) {
+            return $this->mobilityError('Promotion record not found', 404);
+        }
+
+        if ($verdict !== SubjectAuthority::OK) {
+            return $this->mobilityError('You may only view your own promotion readiness.', 403);
+        }
+
+        // A reporting manager or a department head reads the readiness of the people of their TEAM and of no other (23 Dec 2026, the owner's "team nu"); HR, executives and auditors
+        // read everybody's, and a person their own.
+        if (!PerformanceTeam::includes((int) ($context['user_id'] ?? 0), $sid, (int) $promo->user_id)) {
+            return $this->mobilityError('You can only open the records of the people in your team.', 403);
         }
 
         $jobroleId = DB::table('s_user_jobrole')

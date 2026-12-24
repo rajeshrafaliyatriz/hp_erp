@@ -43,14 +43,15 @@ class ProductMatchDecisionsMigrationTest extends TestCase
         ];
     }
 
-    public function test_the_file_sorts_after_the_newest_existing_migration_and_is_the_only_one_after_it(): void
+    public function test_the_file_sorts_after_every_migration_that_existed_when_it_was_added_and_shares_its_timestamp_with_none(): void
     {
         $names = array_map(fn ($f) => basename($f, '.php'), glob(base_path('database/migrations/*.php')));
         sort($names);
 
         $this->assertContains(self::FILE, $names);
-        $this->assertGreaterThan('2026_12_22_100000_add_import_details_to_gtm_accounts', self::FILE);   // origin/main's newest migration when this file was renamed (23 Nov 2026)
-        $this->assertSame(self::FILE, end($names), 'it is the newest file, so it runs last on every host');
+        // Later than the newest file there was when it was renamed (origin/main's newest then, 23 Nov 2026); other tracks add files after it, so "the very newest" is not asserted.
+        $this->assertGreaterThan('2026_12_22_100000_add_import_details_to_gtm_accounts', self::FILE);
+        $this->assertCount(1, array_filter($names, fn ($n) => substr($n, 0, 17) === substr(self::FILE, 0, 17)), 'nobody else uses its timestamp');
     }
 
     public function test_the_table_has_exactly_the_columns_of_the_brief_and_the_two_indexes(): void

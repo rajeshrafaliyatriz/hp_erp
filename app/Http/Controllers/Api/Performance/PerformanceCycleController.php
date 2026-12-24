@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCycle;
+use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Review cycles - the header cycle selector and the "Create / Launch" button.
@@ -51,11 +53,15 @@ class PerformanceCycleController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Participant counts for every cycle in one grouped query.
-        $counts = DB::table('s_performance_reviews')
+        // Participant counts for every cycle in one grouped query. A reporting manager or a department head is counted their TEAM's reviews (and the ones that name them as the
+        // manager), not the organisation's (23 Dec 2026, the owner's "team nu"); the cycles themselves are the organisation's.
+        $participants = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0])
+            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0]);
+        $this->narrowCycleCountsForLineManager($participants, $context);
+
+        $counts = $participants
             ->select('cycle_id', DB::raw('COUNT(*) as total'), DB::raw('SUM(stage = "completed") as completed'))
             ->groupBy('cycle_id')
             ->get()
@@ -86,12 +92,32 @@ class PerformanceCycleController extends Controller
             return $this->performanceError('Cycle not found', 404);
         }
 
-        $total = DB::table('s_performance_reviews')
-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->count();
-        $completed = DB::table('s_performance_reviews')
-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->where('stage', 'completed')->count();
+        $participants = fn () => $this->narrowCycleCountsForLineManager(
+            DB::table('s_performance_reviews')->where('cycle_id', $cycle->id)->whereNull('deleted_at'),
+            $context
+        );
+        $total = $participants()->count();
+        $completed = $participants()->where('stage', 'completed')->count();
 
         return $this->performanceResponse($this->presentCycle($cycle, $total, $completed));
+    }
+
+    /**
+     * The participant figures of a cycle for a reporting manager or a department head are about their TEAM (and the reviews that name them as the manager); for everybody else the
+     * query is returned as it came (23 Dec 2026, the owner's "team nu").
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query  a query over s_performance_reviews
+     * @return \Illuminate\Database\Query\Builder
+     */
+    private function narrowCycleCountsForLineManager($query, array $context)
+    {
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($query, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
+
+        return $query;
     }
 
     /** POST /api/performance/cycles */
@@ -121,7 +147,8 @@ class PerformanceCycleController extends Controller
             'sub_institute_id' => $context['sub_institute_id'],
             'cycle_type'       => $validated['cycle_type'] ?? 'annual',
             'status'           => $validated['status'] ?? 'draft',
-            'rating_scale_max' => $validated['rating_scale_max'] ?? 5,
+            // a cycle made without choosing a scale is rated on the organisation's default (Master Setup > Performance rating scale; 5 until one is saved)
+            'rating_scale_max' => $validated['rating_scale_max'] ?? app(RatingScale::class)->defaultPoints((int) $context['sub_institute_id']),
             'created_by'       => $context['user_id'],
             'updated_by'       => $context['user_id'],
         ]));
@@ -170,6 +197,12 @@ class PerformanceCycleController extends Controller
             'status'             => 'nullable|in:draft,active,calibration,closed',
             'rating_scale_max'   => 'nullable|integer|min:3|max:10',
         ]);
+
+        // A review that was already made keeps the scale it was made on (D19): once any review of this cycle holds a rating the scale cannot be changed. The same number sent again
+        // is not a change, and a cycle nobody has rated yet can still be moved to another scale.
+        if (array_key_exists('rating_scale_max', $validated) && (int) $validated['rating_scale_max'] !== (int) $cycle->rating_scale_max && $this->cycleHasRatings((int) $cycle->id)) {
+            throw ValidationException::withMessages(['rating_scale_max' => ['This cycle already has ratings, so its scale cannot be changed.']]);
+        }
 
         $before = $cycle->getOriginal();
         $changes = $this->diffPerformanceChanges($before, $validated, self::AUDIT_LABELS);
@@ -489,6 +522,29 @@ class PerformanceCycleController extends Controller
             'jobrole_id'    => null,
             'department_id' => null,
         ];
+    }
+
+    /**
+     * Whether anything in this cycle already holds a rating: a review that has any of its ratings filled in (the person's own, the manager's, the calibrated, the overall or the
+     * potential one), or an appraisal of the cycle with a final rating. A removed review or appraisal holds nothing; a goal's own rating is not a review's rating and is not counted.
+     */
+    private function cycleHasRatings(int $cycleId): bool
+    {
+        $reviews = DB::table('s_performance_reviews')
+            ->where('cycle_id', $cycleId)
+            ->whereNull('deleted_at')
+            ->where(function ($query) {
+                foreach (['self_rating', 'manager_rating', 'calibrated_rating', 'overall_rating', 'potential_rating'] as $column) {
+                    $query->orWhereNotNull($column);
+                }
+            })
+            ->exists();
+
+        return $reviews || DB::table('s_performance_appraisals')
+            ->where('cycle_id', $cycleId)
+            ->whereNull('deleted_at')
+            ->whereNotNull('final_rating')
+            ->exists();
     }
 
     private function presentCycle(PerformanceCycle $cycle, int $total, int $completed): array

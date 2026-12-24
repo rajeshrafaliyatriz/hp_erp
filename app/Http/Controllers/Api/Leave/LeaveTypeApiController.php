@@ -8,6 +8,8 @@ use App\Domain\Audit\ChangeSet;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveRequestEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -80,6 +82,8 @@ class LeaveTypeApiController extends Controller
             'status'  => 1,
             'message' => 'Leave types fetched successfully',
             'year'    => $context['year'],
+            // Master Setup, Track 1c. While the leave engine is on the days are set in Master Setup > Leave policy: the screen shows "Managed in Leave policy" and goes read-only for the quota and the carry-forward flag.
+            'engine'  => LeaveRequestEngine::engineInfo((int) $context['sub_institute_id']),
             'data'    => $data,
         ]);
     }
@@ -156,11 +160,22 @@ class LeaveTypeApiController extends Controller
             return response()->json(['status' => 0, 'message' => 'Leave type not found'], 404);
         }
 
+        // Master Setup, Track 1c. An organisation whose leave engine is on sets its leave days in Master Setup > Leave policy: the annual quota and the carry-forward flag are not written here
+        // (nothing would read them). The name, the order and the on/off of a leave type still are. A save that leaves the flag as it is goes through.
+        $engineOn = LeaveEngineSwitch::isOn((int) $context['sub_institute_id']);
+        $storedCarry = false;
+        if ($engineOn) {
+            $storedCarry = $id ? (bool) DB::table('hrms_leave_types')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->value('carry_forward') : false;
+            if ($request->filled('annual_quota') || ($request->has('carry_forward') && $request->boolean('carry_forward') !== $storedCarry)) {
+                return response()->json(['status' => 0, 'message' => LeaveRequestEngine::MANAGED_MESSAGE], 409);
+            }
+        }
+
         $payload = [
             'leave_type'       => $name,
             'sort_order'       => (int) $request->input('sort_order', 0),
             'status'           => $request->boolean('status', true) ? 1 : 0,
-            'carry_forward'    => $request->boolean('carry_forward') ? 1 : 0,
+            'carry_forward'    => $engineOn ? ($storedCarry ? 1 : 0) : ($request->boolean('carry_forward') ? 1 : 0),
             'sub_institute_id' => $context['sub_institute_id'],
             'deleted_at'       => null,
         ];
@@ -347,6 +362,11 @@ class LeaveTypeApiController extends Controller
      */
     private function syncAllocation(array $context, int $leaveTypeId, float $value, ?string $departmentId): void
     {
+        // Master Setup, Track 1c. store() refuses an annual quota while the leave engine is on; this is the second lock on the same door: nothing is written to the old allocation then.
+        if (LeaveEngineSwitch::isOn((int) $context['sub_institute_id'])) {
+            return;
+        }
+
         $departmentIds = $departmentId
             ? [(int) $departmentId]
             : DB::table('hrms_departments')

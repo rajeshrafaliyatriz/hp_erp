@@ -2,6 +2,8 @@
 
 namespace App\Support\Competency;
 
+use App\Services\Competency\CredentialWindows;
+
 /**
  * Whether a certification is compliant, and how it is described.
  *
@@ -33,7 +35,8 @@ final class CertificationCompliance
      *
      * Referenced by the list's compliance ladder, the Expiring Soon tab, the expiry_window filter options and the employee's own page, and, since QF14, by the capability
      * Dashboard's work queue, the HR Dashboard's Action Center, the home widget and the LMS certificate list - which each used to carry their own number (60, 30, 30, 90, 90).
-     * Changing it here changes all of them together, which is the point. The reminder thresholds (30 and 7 days, or a requirement's own) are a separate matter: they decide
+     * Changing it here changes all of them together, which is the point. It is the DEFAULT: an organisation may set its own number (Master Setup > Credential reminders), and every
+     * screen asks `expiringDays($tenant)`, which is this number until the organisation does. The reminder thresholds (30 and 7 days, or a requirement's own) are a separate matter: they decide
      * when someone is TOLD, not what a screen calls "expiring".
      */
     public const EXPIRING_WINDOW_DAYS = 90;
@@ -57,7 +60,30 @@ final class CertificationCompliance
      * @param  object  $row  Needs `status` and `expiry_date`.
      * @return array{key:string, label:string, reason:string}
      */
-    public static function state($row): array
+    public static function state($row, ?int $tenant = null): array
+    {
+        return self::ladder($row, self::expiringDays($tenant));
+    }
+
+    /**
+     * How many days before it lapses a credential reads as "Expiring Soon" for an organisation: the organisation's own number (Master Setup > Credential reminders,
+     * `CredentialWindows`), else EXPIRING_WINDOW_DAYS. A caller that has no organisation (null or 0) gets the default; it never reaches for the container.
+     *
+     * Every screen that words "expiring soon" asks HERE with the organisation it is showing, so no screen carries a number of its own.
+     */
+    public static function expiringDays(?int $tenant = null): int
+    {
+        return $tenant === null || $tenant <= 0 ? self::EXPIRING_WINDOW_DAYS : app(CredentialWindows::class)->expiringDays($tenant);
+    }
+
+    /**
+     * The ladder of `state`, for a window given as a number of days. `state` is this with the organisation's window; the Master Setup preview is this with the window being looked at,
+     * so what the screen shows is what the modules do.
+     *
+     * @param  object  $row  Needs `status` and `expiry_date`.
+     * @return array{key:string, label:string, reason:string}
+     */
+    public static function ladder($row, int $window): array
     {
         $expiry = $row->expiry_date ? strtotime((string) $row->expiry_date) : null;
         $today = strtotime(now()->toDateString());
@@ -68,11 +94,11 @@ final class CertificationCompliance
         if ($row->status === 'expired' || ($expiry !== null && $expiry < $today)) {
             return ['key' => 'non_compliant', 'label' => 'Non-Compliant', 'reason' => 'Credential has expired'];
         }
-        if ($expiry !== null && $expiry <= strtotime('+' . self::EXPIRING_WINDOW_DAYS . ' days', $today)) {
+        if ($expiry !== null && $expiry <= strtotime('+' . $window . ' days', $today)) {
             return [
                 'key'    => 'expiring',
                 'label'  => 'Expiring Soon',
-                'reason' => 'Expires within ' . self::EXPIRING_WINDOW_DAYS . ' days',
+                'reason' => 'Expires within ' . $window . ' days',
             ];
         }
 

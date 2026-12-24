@@ -1,0 +1,119 @@
+{
+  "label": "bulk-r7",
+  "steps": [
+    {
+      "name": "signed in",
+      "info": {
+        "at": "/dashboard"
+      }
+    },
+    {
+      "name": "recruitment screen",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actions\nCreate New\nOpen Requisitions\n3\nopen or awaiting approval\nOpen Positions\n3\n24 job postings\nApplications\n32\n1 newly applied\nIn Pipeline\n25\n1 interviewing\nOffers\n21\n4 accepted · 3 feedback pending\nRequisitions\nJob Openings\nCandidates\nCandidate assessments\nInterviews\nOffers\nSignals\nAll Jobs\nStage\nSource\nRecruiter\nLocation\nTag\nNo filters\nKanban\nTable\nCalendar\nApplied\n1\ntest Chandrakantbhai tst\nBack End Developer\n20 Mar 2026\nScreened\n8\nzeel . Tank\nFront End Developer\n05 Feb 2026\nzeel . Tank\nFront End Developer\n05 Feb 2026\nMoncey Chandrakantbhai Patel\nArtificial Intelligence / Machine Learning Engineer\n20 Mar 2026\nHarshit Pipaliya\nArtificial Intelligence / Machine Learning Engineer\n20 Mar 2026\nSonika Pansuriya\nBack End Developer\n20 Mar 2026\nDiya Patel\nData Analyst / Associate Data Engineer\n20 Mar 2026\nPriya Sharma & O'Neil\nAssociate Security Analyst\nRecruiter: Vivek Gajera\nJava\nGujarati speaker\n+1 more\n22 Dec 2026\nPriya Sharma & O'Neil\nAssociate Security Analyst\nRecruiter: Vivek Gajera\nPriority\nJava\n+1 more\n22 Dec 2026\nAssessment\n0\nNo candidates\nInterview\n1\npankaj seth\nCyber Risk Manager\n07 Sept 2026\nOffer\n15\nMoncy ChandrakantBhai Patel\nCyber Risk Manager\n05 Feb 2026\nHarshit Pipaliya\nArtificial Intelligence / Machine Learnin"
+    },
+    {
+      "name": "buttons on the screen",
+      "info": [
+        "G2G",
+        "Agent",
+        "SC Scholar Clone administrator",
+        "More Actions",
+        "Create New",
+        "No filters",
+        "Kanban",
+        "Table",
+        "Calendar",
+        "Move Stage",
+        "Assign Recruiter",
+        "Send Email",
+        "Add Tag",
+        "More",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "name": "rows after search",
+      "info": {
+        "rowCount": 4,
+        "firstRows": [
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Offer — VG Vivek Gajera Priority Java Gujarati speaker 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Offer — VG Vivek Gajera Priority Gujarati speaker 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Screened — VG Vivek Gajera Java Gujarati speaker Priority 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Screened — VG Vivek Gajera Priority Java Gujarati speaker 22 Dec 2026 22 Dec 2026 "
+        ]
+      }
+    },
+    {
+      "name": "bulk bar",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actions\nCreate New\nOpen Requisitions\n3\nopen or awaiting approval\nOpen Positions\n3\n24 job postings\nApplications\n32\n0 newly applied\nIn Pipeline\n25\n0 interviewing\nOffers\n21\n4 accepted · 3 feedback pending\nRequisitions\nJob Openings\nCandidates\nCandidate assessments\nInterviews\nOffers\nSignals\nAll Jobs\nStage\nSource\nRecruiter\nLocation\nTag\nClear 1 filte"
+    },
+    {
+      "name": "assign dialog",
+      "info": "Assign recruiter\n3 candidates selected.\nRecruiter\nChoose a recruiter\nCancel\nAssign recruiter\nClose"
+    },
+    {
+      "name": "assign confirm",
+      "info": "Assign Vivek Gajera to 3 candidates?\nAny recruiter they have now is replaced. You can change it again at any time.\nCancel\nAssign recruiter"
+    },
+    {
+      "name": "assign confirm button",
+      "info": "Assign recruiter"
+    },
+    {
+      "name": "assign result",
+      "info": "Assign recruiter\n3 candidates selected.\nVivek Gajera is now the recruiter for 3 candidates.\nClose\nClose"
+    },
+    {
+      "name": "after assign: selection text",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actio"
+    },
+    {
+      "name": "tag dialog",
+      "info": "Add or remove tags\n3 candidates selected.\nAdd a tag\nAdd\nUp to 40 characters: letters, numbers, spaces and - _ / & .\nWill be added\nPriority\nGujarati speaker\nTags already in use\nJava\n(3)\nRemove a tag\nGujarati speaker\n(3 of 3)\nPriority\n(3 of 3)\nJava\n(2 of 3)\nCancel\nApply tags\nClose"
+    },
+    {
+      "name": "tag after apply",
+      "info": "Add or remove tags\n3 candidates selected.\nTags changed for 3 candidates. Added: Priority, Gujarati speaker.\nClose\nClose"
+    },
+    {
+      "name": "tag result",
+      "info": "Add or remove tags\n3 candidates selected.\nTags changed for 3 candidates. Added: Priority, Gujarati speaker.\nClose\nClose"
+    },
+    {
+      "name": "table after tags",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actions\nCreate New\nOpen Requisitions\n3\nopen or awaiting approval\nOpen Positions\n3\n24 job postings\nApplications\n32\n0 newly applied\nIn Pipeline\n25\n0 interviewing\nOffers\n21\n4 accepted · 3 feedback pending\nRequisitions\nJob Openings\nCandidates\nCandidate assessments\nInterviews\nOffers\nSignals\nAll Jobs\nStage\nSource\nRecruiter\nLocation\nTag\nClear 1 filter\nKanban\nTable\nCalendar\n3 selected\nMove Stage\nAssign Recruiter\nSend Email\nAdd Tag\nMore\n1-4 of 4\n1\n CANDIDATE JOB OPENING CURRENT STAGE SOURCE RECRUITER TAGS APPLIED ON LAST UPDATED \n \nPS&O\nPriya Sharma & O'Neil\n Associate Security Analyst Offer — \nVG\nVivek Gajera\n \nPriority\nJava\nGujarati speaker\n 22 Dec 2026 22 Dec 2026 \n \nPS&O\nPriya Sharma & O'Neil\n Associate Security Analyst Offer — \nVG\nVivek Ga"
+    },
+    {
+      "name": "email dialog",
+      "info": "Send e-mail\n3 candidates selected.\nSubject\nMessage\nPlain text. A detail in curly brackets, like {candidate_name}, is filled in for each person. Each candidate gets their own e-mail.\nInsert a detail\nChoose a detail\nThis will go to 3 candidates.\nCancel\nReview and send\nClose"
+    },
+    {
+      "name": "email confirm",
+      "info": "Send this e-mail to 3 candidates?\nIt is sent to each candidate one by one, and it cannot be undone.\nCancel\nSend e-mail"
+    },
+    {
+      "name": "email confirm button",
+      "info": "Send e-mail"
+    },
+    {
+      "name": "email result",
+      "info": "Send e-mail\n3 candidates selected.\nSent to 0 of 3 candidates. 3 could not be sent.\nPriya Sharma & O'Neil\nCould not be sent: The mail server did not accept this message.\nPriya Sharma & O'Neil\nCould not be sent: The mail server did not accept this message.\nPriya Sharma & O'Neil\nCould not be sent: The mail server did not accept this message.\nClose\nClose"
+    }
+  ],
+  "requests": [
+    "GET http://127.0.0.1:8000/api/talent/recruiters ",
+    "GET http://127.0.0.1:8000/api/talent/recruiters ",
+    "POST http://127.0.0.1:8000/api/talent/applications/bulk/recruiter {\"application_ids\":[1018,1020,1017],\"recruiter_id\":29}",
+    "GET http://127.0.0.1:8000/api/talent/application-tags ",
+    "GET http://127.0.0.1:8000/api/talent/application-tags ",
+    "POST http://127.0.0.1:8000/api/talent/applications/bulk/tags {\"application_ids\":[1018,1020,1017],\"add\":[\"Priority\",\"Gujarati speaker\"]}",
+    "POST http://127.0.0.1:8000/api/talent/applications/bulk/email {\"application_ids\":[1018,1020,1017],\"subject\":\"About your application, {candidate_name}\",\"body\":\"Dear {candidate_name},\\n\\nThank you for applying for {position} at {company_name}. We will be in touch.\\n\\nRegards\"}"
+  ],
+  "problems": [
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ]
+}

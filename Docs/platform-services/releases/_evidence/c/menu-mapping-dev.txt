@@ -1,0 +1,63 @@
+== level-1 rows ==
+#1 Organizational Management                link='/module/organizational-management' status=1 tenant=NULL deleted=NULL
+#2 Capability Intelligence                  link='/module/capability-intelligence' status=1 tenant=NULL deleted=NULL
+#3 Talent Management                        link='/module/talent-management' status=1 tenant=NULL deleted=NULL
+#4 LMS                                      link='/module/lms' status=1 tenant=NULL deleted=NULL
+#5 HRIT Management                          link='/module/hrit-solutions' status=1 tenant=NULL deleted=NULL
+#6 Reports                                  link='/module/reports' status=0 tenant=NULL deleted=NULL
+#186 Agentic AI                               link='/module/agentic-ai' status=1 tenant=NULL deleted=NULL
+#199 Sales & Marketing Intelligence           link='/module/crm' status=1 tenant=NULL deleted=NULL
+#204 Task Management                          link='/module/task-management' status=1 tenant=NULL deleted=NULL
+#300 Main Dashboard                           link='/dashboard' status=1 tenant=NULL deleted=NULL
+#456 Support                                  link='/module/crm/support' status=1 tenant='6' deleted=NULL
+
+== rows matching 'Monthly Payroll' (name or link) ==
+#140 Monthly Payroll                        link=/module/hrit-solutions/payroll-management/monthly-payroll-report status=1 parent=95 root=#5 (/module/hrit-solutions)
+
+== rows matching 'Manage Employee Attendance' (name or link) ==
+#433 Manage Employee Attendance             link=/module/hrit-solutions/attendance-management/manage-employee-attendance status=1 parent=93 root=#5 (/module/hrit-solutions)
+
+== rows matching 'Projects & Workstreams' (name or link) ==
+#212 Projects & Workstreams                 link=/module/task-management/projects-and-workstreams   status=1 parent=204 root=#204 (/module/task-management)
+
+== rows matching 'Organization Setup' (name or link) ==
+#7 Organization Setup                     link=/module/organizational-management/organization-setup status=1 parent=1 root=#1 (/module/organizational-management)
+
+== rows matching 'Centers' (name or link) ==
+#502 Centers                                link=/module/organizational-management/organization-setup/centers status=1 parent=7 root=#1 (/module/organizational-management)
+
+== rows matching 'Capability Intelligence' (name or link) ==
+#2 Capability Intelligence                link=/module/capability-intelligence                    status=1 parent=0 root=#2 (/module/capability-intelligence)
+
+== rows matching 'Market Signals' (name or link) ==
+#476 Market Signals                         link=/signals                                           status=1 parent=438 root=#199 (/module/crm)
+#477 Market Signals                         link=/signals                                           status=1 parent=476 root=#199 (/module/crm)
+
+== rows matching 'Product Portfolio' (name or link) ==
+#479 Product Portfolio                      link=/portfolio                                         status=1 parent=476 root=#199 (/module/crm)
+
+== rows matching 'Sales Kit' (name or link) ==
+#501 Sales Kit                              link=/portfolio/sales-kit                               status=1 parent=476 root=#199 (/module/crm)
+
+== rows matching 'Outreach' (name or link) ==
+#445 Outreach                               link=/gtm/outreach                                      status=1 parent=200 root=#199 (/module/crm)
+#482 Outreach Approvals                     link=/module/crm/marketing/outreach-approvals           status=0 parent=199 root=#199 (/module/crm)
+
+== rows matching 'Run Log' (name or link) ==
+#190 Run Log                                link=/module/agentic-ai/run-log                         status=1 parent=186 root=#186 (/module/agentic-ai)
+
+== rows matching 'Course Builder' (name or link) ==
+#84 Course Builder                         link=/module/lms/administration/course-builder          status=1 parent=76 root=#4 (/module/lms)
+
+== rows matching 'My Learning' (name or link) ==
+#197 My Learning Report                     link=/module/reports/organization-management-report/my-learning-report status=1 parent=122 root=#6 (/module/reports)
+#209 My Learning                            link=/module/lms/learning/my-learning                   status=1 parent=74 root=#4 (/module/lms)
+
+== rows matching 'Role & Permissions' (name or link) ==
+#23 Role & Permissions                     link=/module/organizational-management/user-management/role-and-permissions status=1 parent=8 root=#1 (/module/organizational-management)
+
+== rows matching 'Task Calendar' (name or link) ==
+#214 Task Calendar                          link=/module/task-management/task-calendar              status=1 parent=204 root=#204 (/module/task-management)
+
+== rows matching 'My Tasks' (name or link) ==
+#211 My Tasks                               link=/module/task-management/my-tasks                   status=1 parent=204 root=#204 (/module/task-management)

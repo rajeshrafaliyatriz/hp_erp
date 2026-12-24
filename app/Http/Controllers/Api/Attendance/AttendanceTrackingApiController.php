@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Attendance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Attendance\Concerns\ResolvesAttendanceContext;
 use App\Models\HRMS\HrmsAttendance;
+use App\Services\Attendance\RosterTimeline;
 use App\Support\RoleKey;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -217,6 +218,9 @@ class AttendanceTrackingApiController extends Controller
         $leaveDates = $this->leaveDates($userId, $subInstituteId, $rangeStart, $rangeEnd);
         $holidayDates = $this->holidayDates($subInstituteId, $employee->department_id ?? null, $rangeStart, $rangeEnd);
 
+        // Shift / Attendance / Schedule merge: every day is scored by AttendanceDayStatus against the week this person was on THAT day.
+        $timeline = RosterTimeline::load((int) $subInstituteId, [(int) $userId], $rangeStart, $rangeEnd);
+
         $attendanceData = HrmsAttendance::with([
             'getUser' => function ($query) {
                 $query->select(
@@ -236,12 +240,12 @@ class AttendanceTrackingApiController extends Controller
             ->whereBetween('day', [$rangeStart, $rangeEnd])
             ->orderBy('day')
             ->get()
-            ->map(function ($item) use ($employee) {
+            ->map(function ($item) use ($timeline, $userId) {
                 $item->employee_name = $item->getUser ? $item->getUser->employee_name : '';
                 $item->department = $item->getDepartment ? $item->getDepartment->department : '';
                 unset($item->getUser);
                 unset($item->getDepartment);
-                $item->attendance_status = $this->punchStatus($item, $employee);
+                $item->attendance_status = $this->punchStatus($item, $timeline, (int) $userId);
 
                 return $item;
             });
@@ -251,16 +255,10 @@ class AttendanceTrackingApiController extends Controller
             $punchedDays[Carbon::parse($entry->day)->format('Y-m-d')] = $entry;
         }
 
-        // A day is scheduled from the employee's weekday roster. When no roster
-        // is configured, fall back to "every day except Sunday", which is what
-        // the department-wise report assumes.
-        $hasRoster = false;
-        foreach (self::WEEKDAY_NAMES as $weekdayName) {
-            if (!empty($employee->{$weekdayName})) {
-                $hasRoster = true;
-                break;
-            }
-        }
+        // A day is scheduled from the week the employee was on that day. A person nobody has set a week for (no working day and no recorded schedule) is NOT assumed
+        // to work Monday to Saturday any more (the old fallback made every elapsed day of theirs an absence, while the Monthly report called the same days weekend):
+        // their days stay unmarked and `has_roster` says why.
+        $hasRoster = $timeline->hasRoster((int) $userId) || $timeline->hasAssignment((int) $userId, $today->format('Y-m-d'));
 
         $calendar = [];
         $totalDays = $presentDays = $lateDays = $leaveDays = $absentDays = $holidayCount = $workingDays = 0;
@@ -269,7 +267,7 @@ class AttendanceTrackingApiController extends Controller
             $totalDays++;
             $key = $date->format('Y-m-d');
             $dayName = strtolower($date->format('l'));
-            $isWorkingDay = $hasRoster ? !empty($employee->{$dayName}) : !$date->isSunday();
+            $isWorkingDay = (bool) ($this->weekDay($timeline->week((int) $userId, $key), $dayName)['is_working'] ?? false);
             $isHoliday = isset($holidayDates[$key]);
             $status = null;
 
@@ -277,10 +275,10 @@ class AttendanceTrackingApiController extends Controller
                 $status = $punchedDays[$key]->attendance_status;
             } elseif (isset($leaveDates[$key])) {
                 $status = 'leave';
-            } elseif ($isWorkingDay && !$isHoliday && $date->lt($today)) {
+            } elseif ($timeline->evaluate((int) $userId, $key, null, null, ['is_holiday' => $isHoliday])['status'] === 'absent') {
                 // Only elapsed scheduled days can be marked absent. Today is
-                // still open, and future days, holidays and week-offs stay
-                // unmarked.
+                // still open, and future days, holidays, week-offs and a
+                // person with no schedule set stay unmarked.
                 $status = 'absent';
             }
 
@@ -337,6 +335,8 @@ class AttendanceTrackingApiController extends Controller
             'percentege' => $workingDays > 0
                 ? round((($presentDays + $lateDays) / $workingDays) * 100, 2)
                 : 0,
+            // false = nobody has set which days this person works: nothing is marked absent, and the screen can say "schedule not set".
+            'has_roster' => $hasRoster,
             'calendar' => $calendar,
             'attendanceData' => $attendanceData,
         ]);
@@ -509,18 +509,15 @@ class AttendanceTrackingApiController extends Controller
             ];
         }
 
-        // 3. Late arrivals against the employee's own roster, this month.
+        // 3. Late arrivals against the week the employee was on each day, this month (the same one rule as the calendar: to the minute, that weekday's own start).
+        $timeline = RosterTimeline::load($subInstituteId, [$userId], $windowStart, $today->toDateString());
         $lateCount = 0;
         foreach ($rows as $row) {
             $day = Carbon::parse($row->day);
             if (!$day->isSameMonth($today) || !$row->punchin_time) {
                 continue;
             }
-            $roster = $this->rosterForDay($employee, $day);
-            if ($roster['source'] !== 'roster') {
-                continue;
-            }
-            if (Carbon::parse($row->punchin_time)->format('H:i') > $roster['expected_in']) {
+            if ($timeline->evaluate($userId, $day->format('Y-m-d'), (string) $row->punchin_time, $row->punchout_time ? (string) $row->punchout_time : null)['is_late']) {
                 $lateCount++;
             }
         }
@@ -851,12 +848,16 @@ class AttendanceTrackingApiController extends Controller
      */
     private function leaveDates($userId, $subInstituteId, $rangeStart, $rangeEnd): array
     {
+        // Master Setup, Track 1c. An organisation whose leave engine is on also shows its unpaid leave (`approved_lwp`, the unpaid part of a request) as a leave day, labelled as unpaid:
+        // without this the day looked like an absence. Every other organisation: approved leave only, as ever.
+        $engineOn = \App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId);
+
         $leaves = DB::table('hrms_emp_leaves as hel')
             ->leftJoin('hrms_leave_types as hlt', 'hlt.id', '=', 'hel.leave_type_id')
-            ->select('hel.from_date', 'hel.to_date', 'hel.day_type', 'hlt.leave_type')
+            ->select('hel.from_date', 'hel.to_date', 'hel.day_type', 'hlt.leave_type', 'hel.status')
             ->where('hel.user_id', $userId)
             ->where('hel.sub_institute_id', $subInstituteId)
-            ->where('hel.status', 'approved')
+            ->when($engineOn, fn ($q) => $q->whereIn('hel.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hel.status', 'approved'))
             ->whereNull('hel.deleted_at')
             ->where('hel.from_date', '<=', $rangeEnd)
             ->where('hel.to_date', '>=', $rangeStart)
@@ -874,7 +875,7 @@ class AttendanceTrackingApiController extends Controller
 
             for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
                 $leaveDates[$date->format('Y-m-d')] = [
-                    'leave_type' => $leave->leave_type ?? null,
+                    'leave_type' => $leave->status === 'approved_lwp' ? trim(($leave->leave_type ?? 'Leave') . ' (unpaid)') : ($leave->leave_type ?? null),
                     'day_type' => $leave->day_type ?? null,
                 ];
             }
@@ -923,29 +924,38 @@ class AttendanceTrackingApiController extends Controller
     }
 
     /**
-     * Resolve a punched day as "late" or "present" against the employee's
-     * rostered start time for that weekday.
+     * Resolve a punched day as "late" or "present" against the week the employee was on THAT day (AttendanceDayStatus: to the minute, that weekday's own
+     * start time, the shift's grace only when the organisation switched it on). null when there is no punch-in. A person with no start time is never late.
      */
-    private function punchStatus($attendance, $employee): ?string
+    private function punchStatus($attendance, RosterTimeline $timeline, int $userId): ?string
     {
         if (empty($attendance->punchin_time)) {
             return null;
         }
 
-        $dayName = strtolower(Carbon::parse($attendance->day)->format('l'));
-        $shiftStart = $employee->{$dayName . '_in_date'} ?? null;
-
-        if (empty($shiftStart)) {
-            return 'present';
-        }
-
         try {
-            $punchIn = Carbon::parse($attendance->punchin_time);
-            $expected = Carbon::parse($attendance->day . ' ' . Carbon::parse($shiftStart)->format('H:i:s'));
+            $day = Carbon::parse($attendance->day)->format('Y-m-d');
+
+            return $timeline->evaluate(
+                $userId,
+                $day,
+                (string) $attendance->punchin_time,
+                !empty($attendance->punchout_time) ? (string) $attendance->punchout_time : null
+            )['is_late'] ? 'late' : 'present';
         } catch (\Exception $e) {
             return 'present';
         }
+    }
 
-        return $punchIn->gt($expected) ? 'late' : 'present';
+    /** One weekday's entry of a ShiftWeek-normalised week. */
+    private function weekDay(array $week, string $weekday): array
+    {
+        foreach ($week as $entry) {
+            if (($entry['weekday'] ?? null) === $weekday) {
+                return $entry;
+            }
+        }
+
+        return [];
     }
 }

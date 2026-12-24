@@ -4,6 +4,7 @@ namespace App\Domain\Crm\Sales;
 
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\ProductMaster\ProductMaster;
+use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -20,8 +21,8 @@ use Illuminate\Support\Facades\Schema;
  *                          business_fit and matched offer (LeadLinks::productForSignal, the rule a promotion uses).
  *                       Only a product the organisation may see (its own or a shared one) is ever linked.
  *   loss_reason_code    for a Closed Lost opportunity that has a free-text close_reason and no code: the code whose label or key IS that text, ignoring case,
- *                       surrounding spaces and the difference between "no budget" and "no_budget". An exact match only: "too expensive" is not guessed to be
- *                       "price"; the rest stays free text.
+ *                       surrounding spaces and the difference between "no budget" and "no_budget", in the ORGANISATION's own list of loss reasons (Master Setup >
+ *                       Loss reasons; the config's seven until it saves one). An exact match only: "too expensive" is not guessed to be "price"; the rest stays free text.
  *
  * The rules of every data update (Docs/agentic-crm/DB-RULES.md): dry run unless apply; one transaction per organisation; a filled value is NEVER overwritten (the
  * update itself says "where it is still NULL"); an opportunity's updated_at is not touched (this is not an edit by a person); no history row is written (nothing
@@ -106,11 +107,12 @@ final class OpportunityLinkBackfill
             $r['warnings'][] = 'crm_leads has no product link on this connection: the converted lead and its signal cannot be used.';
         }
 
-        $codes = $this->codesByText();
+        $codes = $this->codesByText($tenantId);
+        $outcomes = app(DealOutcomes::class);
         $signals = [];
         $plan = [];
 
-        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$plan, &$signals, $tenantId, $hasMaster, $hasTags, $hasLeads, $hasSignals, $codes) {
+        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$plan, &$signals, $tenantId, $hasMaster, $hasTags, $hasLeads, $hasSignals, $codes, $outcomes) {
             foreach ($opportunities as $opp) {
                 $r['opportunities']++;
                 $set = [];
@@ -130,7 +132,7 @@ final class OpportunityLinkBackfill
                     }
                 }
 
-                if (OpportunityRules::isClosedLost($opp->sales_stage)) {
+                if (OpportunityRules::isClosedLost($opp->sales_stage, $tenantId, $outcomes)) {
                     $r['lost']++;
                     if ($opp->loss_reason_code !== null) {
                         $r['reason_filled']++;
@@ -198,12 +200,12 @@ final class OpportunityLinkBackfill
         return [null, 'none'];
     }
 
-    /** @return array<string, string> normalised text => code, only where the text names ONE code (a label that two codes share maps to neither) */
-    private function codesByText(): array
+    /** @return array<string, string> normalised text => code, only where the text names ONE code (a label that two codes share maps to neither), in the ORGANISATION's own list of loss reasons */
+    private function codesByText(int $tenantId): array
     {
         $map = [];
         $clash = [];
-        foreach (OpportunityRules::lossReasons() as $code => $label) {
+        foreach (OpportunityRules::lossReasons($tenantId) as $code => $label) {
             foreach ([$this->normalise($label), $this->normalise($code)] as $text) {
                 if (isset($map[$text]) && $map[$text] !== $code) {
                     $clash[$text] = true;

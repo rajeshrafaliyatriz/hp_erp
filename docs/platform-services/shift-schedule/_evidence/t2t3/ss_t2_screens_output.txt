@@ -1,0 +1,169 @@
+today 2026-12-22 (Tuesday), month 2026-12; server http://127.0.0.1:8090
+PASS API server answers on 8090 with the 99904 admin token  [status 200 in 1208 ms]
+
+##### PART A: what each screen says about the shift name and the week (before any punch)
+PASS GET schedule-overview as admin -> 200  [status 200]
+
+--- hire (a), user 1651, expected shift 'ss4 Morning', brief week: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -
+schedule-overview                      | name: ss4 Morning              | week: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -  || kind=shift drift=false source=hire since=2026-12-22
+employees-management/{id}              | name: ss4 Morning              | week: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -  || legacy shift_name=ss4 Morning; schedule_summary.week=Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun - kind=shift
+my-office-hours (person)               | name: ss4 Morning              | week: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -  || kind=shift has_schedule=true current(21 col)=Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -
+self-summary (person, today only)      | name: (no name in this response) | week: (see extra)  || today 2026-12-22: is_working_day=true expected 06:00-14:00 source=roster
+admin/grid (admin)                     | name: (no name in this response) | week: Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -  || has_roster=true (shift_in/out sampled on 14-20 Dec)
+PASS (a) schedule-overview shift name = 'ss4 Morning'  [ss4 Morning]
+PASS (a) employees-management/{id} shift name = 'ss4 Morning'  [ss4 Morning]
+PASS (a) my-office-hours (person) shift name = 'ss4 Morning'  [ss4 Morning]
+PASS (a) schedule-overview week = the brief  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -]
+PASS (a) employees-management/{id} week = the brief  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -]
+PASS (a) my-office-hours (person) week = the brief  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -]
+PASS (a) admin/grid (admin) week = the brief  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun -]
+PASS (a) self-summary today's hours = the brief's Tuesday  [06:00-14:00]
+
+--- hire (c), user 1653, expected shift 'ss4 General', brief week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+schedule-overview                      | name: ss4 General              | week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -  || kind=shift drift=false source=hire since=2026-12-22
+employees-management/{id}              | name: ss4 General              | week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -  || legacy shift_name=ss4 General; schedule_summary.week=Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun - kind=shift
+my-office-hours (person)               | name: ss4 General              | week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -  || kind=shift has_schedule=true current(21 col)=Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+self-summary (person, today only)      | name: (no name in this response) | week: (see extra)  || today 2026-12-22: is_working_day=true expected 09:00-18:00 source=roster
+admin/grid (admin)                     | name: (no name in this response) | week: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -  || has_roster=true (shift_in/out sampled on 14-20 Dec)
+PASS (c) schedule-overview shift name = 'ss4 General'  [ss4 General]
+PASS (c) employees-management/{id} shift name = 'ss4 General'  [ss4 General]
+PASS (c) my-office-hours (person) shift name = 'ss4 General'  [ss4 General]
+PASS (c) schedule-overview week = the brief  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+PASS (c) employees-management/{id} week = the brief  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+PASS (c) my-office-hours (person) week = the brief  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+PASS (c) admin/grid (admin) week = the brief  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+PASS (c) self-summary today's hours = the brief's Tuesday  [09:00-18:00]
+
+##### PART B: punch in/out as the person over HTTP, then read the same day on three screens (grace OFF, the default)
+PASS punch-in (a) 2026-12-16 05:58 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (a) 2026-12-16 14:00 -> 200  [status 200]
+PASS punch-in (a) 2026-12-19 07:00 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (a) 2026-12-19 12:00 -> 200  [status 200]
+PASS punch-in (a) 2026-12-21 06:25 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (a) 2026-12-21 14:00 -> 200  [status 200]
+PASS punch-in (a) 2026-12-22 06:05 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-in (c) 2026-12-16 08:55 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (c) 2026-12-16 18:00 -> 200  [status 200]
+PASS punch-in (c) 2026-12-19 09:25 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (c) 2026-12-19 14:00 -> 200  [status 200]
+PASS punch-in (c) 2026-12-21 09:25 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-out (c) 2026-12-21 18:00 -> 200  [status 200]
+PASS punch-in (c) 2026-12-22 09:05 -> 200  [status 200 Attendance punch in saved successfully]
+PASS punch-in for a colleague -> 403  [status 403]
+
+--- grace OFF (default)
+who date punch        expected oracle        my-attendance   HR grid (late,min)      monthly report (late, shift_time, in)
+(a) 2026-12-16 05:58  06:00    not late      present         late=false min=0 st=presentlate=false shift_time='06:00:00' in=05:58:00 st=present   // Wed, 2 min early
+PASS [grace OFF (default)] (a) 2026-12-16 my-attendance says not late (status late/present)  [present]
+PASS [grace OFF (default)] (a) 2026-12-16 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace OFF (default)] (a) 2026-12-16 monthly report is_late=false  [{"is_late":false,"shift_time":"06:00:00"}]
+PASS [grace OFF (default)] (a) 2026-12-16 monthly report punchin_time - shift_time = 0 min (derived: the report has no late_minutes field)  [derived 0]
+(a) 2026-12-19 07:00  off      not late      present         late=false min=0 st=presentlate=false shift_time=NULL in=07:00:00 st=present   // Sat is a day off for Morning: no lateness
+PASS [grace OFF (default)] (a) 2026-12-19 my-attendance says not late (status late/present)  [present]
+PASS [grace OFF (default)] (a) 2026-12-19 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace OFF (default)] (a) 2026-12-19 monthly report is_late=false  [{"is_late":false,"shift_time":null}]
+(a) 2026-12-21 06:25  06:00    late 25       late            late=true min=25 st=presentlate=true shift_time='06:00:00' in=06:25:00 st=present   // Mon, 25 min late
+PASS [grace OFF (default)] (a) 2026-12-21 my-attendance says late (status late/present)  [late]
+PASS [grace OFF (default)] (a) 2026-12-21 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace OFF (default)] (a) 2026-12-21 monthly report is_late=true  [{"is_late":true,"shift_time":"06:00:00"}]
+PASS [grace OFF (default)] (a) 2026-12-21 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(a) 2026-12-22 06:05  06:00    late 5        late            late=true min=5 st=incompletelate=true shift_time='06:00:00' in=06:05:00 st=present   // today Tue, 5 min late, grace OFF
+PASS [grace OFF (default)] (a) 2026-12-22 my-attendance says late (status late/present)  [late]
+PASS [grace OFF (default)] (a) 2026-12-22 HR grid is_late=true late_minutes=5  [{"is_late":true,"late_minutes":5}]
+PASS [grace OFF (default)] (a) 2026-12-22 monthly report is_late=true  [{"is_late":true,"shift_time":"06:00:00"}]
+PASS [grace OFF (default)] (a) 2026-12-22 monthly report punchin_time - shift_time = 5 min (derived: the report has no late_minutes field)  [derived 5]
+(c) 2026-12-16 08:55  09:00    not late      present         late=false min=0 st=presentlate=false shift_time='09:00:00' in=08:55:00 st=present   // Wed, 5 min early
+PASS [grace OFF (default)] (c) 2026-12-16 my-attendance says not late (status late/present)  [present]
+PASS [grace OFF (default)] (c) 2026-12-16 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace OFF (default)] (c) 2026-12-16 monthly report is_late=false  [{"is_late":false,"shift_time":"09:00:00"}]
+PASS [grace OFF (default)] (c) 2026-12-16 monthly report punchin_time - shift_time = 0 min (derived: the report has no late_minutes field)  [derived 0]
+(c) 2026-12-19 09:25  09:00    late 25       late            late=true min=25 st=presentlate=true shift_time='09:00:00' in=09:25:00 st=present   // Sat (own start 09:00), 25 min late
+PASS [grace OFF (default)] (c) 2026-12-19 my-attendance says late (status late/present)  [late]
+PASS [grace OFF (default)] (c) 2026-12-19 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace OFF (default)] (c) 2026-12-19 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace OFF (default)] (c) 2026-12-19 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(c) 2026-12-21 09:25  09:00    late 25       late            late=true min=25 st=presentlate=true shift_time='09:00:00' in=09:25:00 st=present   // Mon, 25 min late
+PASS [grace OFF (default)] (c) 2026-12-21 my-attendance says late (status late/present)  [late]
+PASS [grace OFF (default)] (c) 2026-12-21 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace OFF (default)] (c) 2026-12-21 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace OFF (default)] (c) 2026-12-21 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(c) 2026-12-22 09:05  09:00    late 5        late            late=true min=5 st=incompletelate=true shift_time='09:00:00' in=09:05:00 st=present   // today Tue, 5 min late, grace OFF
+PASS [grace OFF (default)] (c) 2026-12-22 my-attendance says late (status late/present)  [late]
+PASS [grace OFF (default)] (c) 2026-12-22 HR grid is_late=true late_minutes=5  [{"is_late":true,"late_minutes":5}]
+PASS [grace OFF (default)] (c) 2026-12-22 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace OFF (default)] (c) 2026-12-22 monthly report punchin_time - shift_time = 5 min (derived: the report has no late_minutes field)  [derived 5]
+PASS [grace OFF (default)] (a) self-summary alert 'late arrivals this month' = 2  [2 late arrivals this month]
+PASS [grace OFF (default)] (c) self-summary alert 'late arrivals this month' = 3  [3 late arrivals this month]
+
+##### PART C: the grace switch is effective from NEXT month only
+GET schedule-settings (default): {"compliance_pack":"gujarat_shops","grace_enabled":false,"grace_from":null}
+PASS default settings: gujarat_shops, grace off, no start month  [{"compliance_pack":"gujarat_shops","grace_enabled":false,"grace_from":null}]
+PASS PUT grace_enabled=true grace_from=2026-12 (this month) is REFUSED (422)  [status 422 Grace can only start from next month (2027-01) or later, so no day already worked is re-scored.]
+PASS a refused PUT changed nothing  [{"compliance_pack":"gujarat_shops","grace_enabled":false,"grace_from":null}]
+PASS PUT grace_enabled=true grace_from=2027-01 -> 200  [status 200 {"compliance_pack":"gujarat_shops","grace_enabled":true,"grace_from":"2027-01"}]
+the shifts both carry grace_minutes=10, so if grace applied to December a 5-minute-late punch would read NOT late.
+
+--- grace switch ON (from 2027-01): December must read exactly as before
+who date punch        expected oracle        my-attendance   HR grid (late,min)      monthly report (late, shift_time, in)
+(a) 2026-12-16 05:58  06:00    not late      present         late=false min=0 st=presentlate=false shift_time='06:00:00' in=05:58:00 st=present   // Wed, 2 min early
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-16 my-attendance says not late (status late/present)  [present]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-16 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-16 monthly report is_late=false  [{"is_late":false,"shift_time":"06:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-16 monthly report punchin_time - shift_time = 0 min (derived: the report has no late_minutes field)  [derived 0]
+(a) 2026-12-19 07:00  off      not late      present         late=false min=0 st=presentlate=false shift_time=NULL in=07:00:00 st=present   // Sat is a day off for Morning: no lateness
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-19 my-attendance says not late (status late/present)  [present]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-19 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-19 monthly report is_late=false  [{"is_late":false,"shift_time":null}]
+(a) 2026-12-21 06:25  06:00    late 25       late            late=true min=25 st=presentlate=true shift_time='06:00:00' in=06:25:00 st=present   // Mon, 25 min late
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-21 my-attendance says late (status late/present)  [late]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-21 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-21 monthly report is_late=true  [{"is_late":true,"shift_time":"06:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-21 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(a) 2026-12-22 06:05  06:00    late 5        late            late=true min=5 st=incompletelate=true shift_time='06:00:00' in=06:05:00 st=present   // today Tue, 5 min late, grace OFF
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-22 my-attendance says late (status late/present)  [late]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-22 HR grid is_late=true late_minutes=5  [{"is_late":true,"late_minutes":5}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-22 monthly report is_late=true  [{"is_late":true,"shift_time":"06:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) 2026-12-22 monthly report punchin_time - shift_time = 5 min (derived: the report has no late_minutes field)  [derived 5]
+(c) 2026-12-16 08:55  09:00    not late      present         late=false min=0 st=presentlate=false shift_time='09:00:00' in=08:55:00 st=present   // Wed, 5 min early
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-16 my-attendance says not late (status late/present)  [present]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-16 HR grid is_late=false late_minutes=0  [{"is_late":false,"late_minutes":0}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-16 monthly report is_late=false  [{"is_late":false,"shift_time":"09:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-16 monthly report punchin_time - shift_time = 0 min (derived: the report has no late_minutes field)  [derived 0]
+(c) 2026-12-19 09:25  09:00    late 25       late            late=true min=25 st=presentlate=true shift_time='09:00:00' in=09:25:00 st=present   // Sat (own start 09:00), 25 min late
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-19 my-attendance says late (status late/present)  [late]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-19 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-19 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-19 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(c) 2026-12-21 09:25  09:00    late 25       late            late=true min=25 st=presentlate=true shift_time='09:00:00' in=09:25:00 st=present   // Mon, 25 min late
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-21 my-attendance says late (status late/present)  [late]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-21 HR grid is_late=true late_minutes=25  [{"is_late":true,"late_minutes":25}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-21 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-21 monthly report punchin_time - shift_time = 25 min (derived: the report has no late_minutes field)  [derived 25]
+(c) 2026-12-22 09:05  09:00    late 5        late            late=true min=5 st=incompletelate=true shift_time='09:00:00' in=09:05:00 st=present   // today Tue, 5 min late, grace OFF
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-22 my-attendance says late (status late/present)  [late]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-22 HR grid is_late=true late_minutes=5  [{"is_late":true,"late_minutes":5}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-22 monthly report is_late=true  [{"is_late":true,"shift_time":"09:00:00"}]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) 2026-12-22 monthly report punchin_time - shift_time = 5 min (derived: the report has no late_minutes field)  [derived 5]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (a) self-summary alert 'late arrivals this month' = 2  [2 late arrivals this month]
+PASS [grace switch ON (from 2027-01): December must read exactly as before] (c) self-summary alert 'late arrivals this month' = 3  [3 late arrivals this month]
+PASS (a) RosterTimeline grace minutes: 0 on 22 and 31 Dec, 10 on 1 and 12 Jan (unit-level, same class the readers use)  [dec [0,0] jan [10,10]]
+PASS (a) evaluate(today, 5 min after start) with the switch ON: still late, 5 minutes  [{"status":"late","is_late":true,"late_minutes":5,"expected_in":"06:00","expected_out":"14:00","worked_minutes":null,"overnight":false}]
+PASS (c) RosterTimeline grace minutes: 0 on 22 and 31 Dec, 10 on 1 and 12 Jan (unit-level, same class the readers use)  [dec [0,0] jan [10,10]]
+PASS (c) evaluate(today, 5 min after start) with the switch ON: still late, 5 minutes  [{"status":"late","is_late":true,"late_minutes":5,"expected_in":"09:00","expected_out":"18:00","worked_minutes":null,"overnight":false}]
+PASS PUT grace_enabled=false grace_from=null -> 200 (put back)  [status 200]
+audit events attendance.schedule_settings_saved for 99904: 2
+
+##### PART D: payroll-read column saturday_in_date of the people hired, as stored AFTER all of the above
+hire a (user 1651): saturday=0 saturday_in_date=NULL saturday_out_date=NULL
+hire b (user 1652): saturday=0 saturday_in_date=NULL saturday_out_date=NULL
+hire c (user 1653): saturday=1 saturday_in_date='09:00:00' saturday_out_date='14:00:00'
+hire d (user 1654): saturday=0 saturday_in_date=NULL saturday_out_date=NULL
+hrms_attendances rows for 99904 now: 8
+
+##### PART E (observation): hire (b) started on 2026-12-01, so the writer left a baseline "all off" period 1-21 Dec. What do the screens say about a punch on 15 Dec?
+punch-in status 200, punch-out status 200
+15 Dec (inside the baseline period): my-attendance status='present' is_working_day=false | grid status=present shift_in=NULL is_late=false | monthly status=present is_late=false shift_time=NULL
+22 Dec (today, open period): my-attendance is_working_day=true
+   (for the lead: a hire back-dated into the past gets an all-off baseline for the days before today, so those days read as "Schedule not set"/no lateness. By design of the baseline row; recorded, not asserted.)
+
+T2 screens: pass 108 fail 0

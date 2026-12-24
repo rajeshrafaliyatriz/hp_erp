@@ -1,0 +1,502 @@
+-- MeDashboardController::growth as employee
+select `id`, `first_name`, `last_name`, `email`, `jobtitle_id`, `allocated_standards`, `department_id`, `joined_date` from `tbluser` where `id` = ? and `sub_institute_id` = ? limit 1
+
+-- MeDashboardController::growth as employee
+select `id`, `jobrole`, `department` from `s_user_jobrole` where `id` = ? and `sub_institute_id` = ? and `deleted_at` is null limit 1
+
+-- MeDashboardController::growth as employee
+select `department` from `hrms_departments` where `id` = ? and `sub_institute_id` = ? limit 1
+
+-- MeDashboardController::growth as employee
+SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME IN (?, ?, ?, ?)
+
+-- MeDashboardController::growth as employee
+select `value`, `key` from `s_competency_settings` where `sub_institute_id` = ? and `scope` = ? and `scope_id` is null
+
+-- MeDashboardController::growth as employee
+select `id`, `approve_status` from `competency` where `sub_institute_id` = ? and LOWER(TRIM(approve_status)) = ?
+
+-- MeDashboardController::growth as employee
+select m.competency_id, c.name as competency_name, m.required_proficiency, m.is_mandatory,
+                         COUNT(DISTINCT k.id) as items_total,
+                         COUNT(DISTINCT r.id) as items_rated from `jobrole_competency_map` as `m` left join `competency` as `c` on `c`.`id` = `m`.`competency_id` left join `competency_kasba_item` as `k` on `k`.`competency_id` = `m`.`competency_id` and `k`.`sub_institute_id` = ? left join `competency_kasba_rating` as `r` on `r`.`kasba_item_id` = `k`.`id` and `r`.`user_id` = ? and `r`.`sub_institute_id` = ? and COALESCE(`r`.`is_test_data`, 0) = 0 where `m`.`sub_institute_id` = ? and `m`.`jobrole_id` = ? group by `m`.`competency_id`, `c`.`name`, `m`.`required_proficiency`, `m`.`is_mandatory` order by `c`.`name` asc
+
+-- MeDashboardController::growth as employee
+select `i`.`id`, `i`.`competency_id`, `i`.`kasba_type`, `i`.`item_id`, `i`.`item_label`, `i`.`weight`, `r`.`rating`, `r`.`rated_at` from `competency_kasba_item` as `i` left join `competency_kasba_rating` as `r` on `r`.`kasba_item_id` = `i`.`id` and `r`.`user_id` = ? and `r`.`sub_institute_id` = ? and COALESCE(`r`.`is_test_data`, 0) = 0 where `i`.`sub_institute_id` = ? and `i`.`competency_id` in (?, ?, ?, ?, ?)
+
+-- MeDashboardController::growth as employee
+select e.execution_mode_current as mode, e.risk_class, e.classification_status,
+                         COUNT(*) as n,
+                         SUM(COALESCE(e.human_effort_current_min,0)) as effort_current,
+                         SUM(COALESCE(e.human_effort_target_min,0)) as effort_target from `s_user_jobrole_task` as `ujt` inner join `jobrole_task_execution` as `e` on `e`.`user_jobrole_task_id` = `ujt`.`id` where `ujt`.`jobrole_id` = ? and `e`.`sub_institute_id` = ? and `ujt`.`deleted_at` is null group by `e`.`execution_mode_current`, `e`.`risk_class`, `e`.`classification_status`
+
+-- MeDashboardController::growth as employee
+select count(*) as aggregate from `eso` inner join `s_user_jobrole_task` as `ujt` on `ujt`.`id` = `eso`.`user_jobrole_task_id` where `eso`.`sub_institute_id` = ? and `eso`.`scope` = ? and `eso`.`deleted_at` is null and `ujt`.`jobrole_id` = ?
+
+-- MeDashboardController::growth as employee
+select `eso`.`id`, `eso`.`title`, `eso`.`status`, `eso`.`execution_mode`, `eso`.`version`, `ujt`.`task` from `eso` inner join `s_user_jobrole_task` as `ujt` on `ujt`.`id` = `eso`.`user_jobrole_task_id` where `eso`.`sub_institute_id` = ? and `eso`.`scope` = ? and `eso`.`deleted_at` is null and `ujt`.`jobrole_id` = ? order by `eso`.`updated_at` desc limit 5
+
+-- MeDashboardController::growth as employee
+select `e`.`id`, `e`.`status`, `e`.`start_date`, `e`.`end_date`, `c`.`display_name`, `c`.`subject_code`, `c`.`proficiency` from `lms_course_enroll` as `e` left join `sub_std_map` as `c` on `c`.`id` = `e`.`course_id` and `c`.`sub_institute_id` = ? where `e`.`sub_institute_id` = ? and `e`.`user_id` = ? and `e`.`deleted_at` is null order by `e`.`id` desc limit 8
+
+-- MeDashboardController::growth as employee
+select `course_id`, `competency_id`, `proficiency_level` from `course_competency_map` where `sub_institute_id` = ? and `competency_id` in (?)
+
+-- MeDashboardController::growth as employee
+select `c`.`id`, `c`.`display_name`, `c`.`subject_code`, `m`.`proficiency_level`, `k`.`name` as `competency_name` from `course_competency_map` as `m` inner join `sub_std_map` as `c` on `c`.`id` = `m`.`course_id` and `c`.`sub_institute_id` = ? left join `competency` as `k` on `k`.`id` = `m`.`competency_id` where `m`.`sub_institute_id` = ? and `m`.`competency_id` in (?) and `c`.`deleted_at` is null limit 8
+
+-- MeDashboardController::growth as employee
+select count(*) as aggregate from `sub_std_map` where `sub_institute_id` = ? and `deleted_at` is null
+
+-- MeDashboardController::growth as employee
+select `id`, `title`, `jobrole`, `status`, `due_date`, `completed_at`, `score` from `s_competency_assessments` where `sub_institute_id` = ? and `user_id` = ? and `deleted_at` is null order by `id` desc limit 6
+
+-- MeDashboardController::growth as employee
+select count(*) as aggregate from `s_competency_assessments` where `sub_institute_id` = ? and `user_id` = ? and `deleted_at` is null and LOWER(COALESCE(status,'')) NOT IN ('completed','cancelled')
+
+-- MeDashboardController::growth as employee
+select `id`, `stage`, `status`, `overall_rating`, `overall_rating_label`, `self_rating`, `manager_rating`, `due_date`, `finalized_at` from `s_performance_reviews` where `sub_institute_id` = ? and `user_id` = ? and `deleted_at` is null order by `id` desc limit 1
+
+-- MeDashboardController::growth as employee
+select count(*) as aggregate from `s_performance_goals` where `sub_institute_id` = ? and `user_id` = ? and `deleted_at` is null
+
+-- MeDashboardController::growth as employee
+select `id`, `name`, `issuing_body`, `status`, `issued_date`, `expiry_date` from `s_competency_certifications` where `sub_institute_id` = ? and `user_id` = ? and `deleted_at` is null order by `expiry_date` asc
+
+-- MeDashboardController::growth as employee
+select `setting_value` from `tenant_setting` where `sub_institute_id` = ? and `setting_key` = ? limit 1
+
+-- MobilityPromotionController::readiness as employee
+select * from `s_mobility_promotions` where `sub_institute_id` = ? and `s_mobility_promotions`.`id` = ? and `s_mobility_promotions`.`deleted_at` is null limit 1
+
+-- MobilityPromotionController::readiness as employee
+select exists(select * from `tbluser` where `id` = ? and `sub_institute_id` = ?) as `exists`
+
+-- MobilityPromotionController::readiness as employee
+select `id` from `s_user_jobrole` where `sub_institute_id` = ? and `deleted_at` is null and `jobrole` = ? limit 1
+
+-- PerformanceActivityController::attachments as employee
+select * from `s_performance_attachments` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ? order by `created_at` desc, `id` desc
+
+-- PerformanceActivityController::filters as admin
+select distinct `l`.`user_id`, `l`.`actor_name` from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and `l`.`user_id` is not null order by `l`.`actor_name` asc
+
+-- PerformanceActivityController::filters as admin
+select distinct `l`.`subject_type` from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and `l`.`subject_type` is not null
+
+-- PerformanceActivityController::filters as employee
+select distinct `l`.`user_id`, `l`.`actor_name` from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?)))) and `l`.`user_id` is not null order by `l`.`actor_name` asc
+
+-- PerformanceActivityController::filters as employee
+select distinct `l`.`subject_type` from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?)))) and `l`.`subject_type` is not null
+
+-- PerformanceActivityController::index as admin
+select count(*) as aggregate from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and `l`.`review_id` = ? and `l`.`changes` is not null
+
+-- PerformanceActivityController::index as admin
+select * from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and `l`.`review_id` = ? and `l`.`changes` is not null order by `l`.`created_at` desc, `l`.`id` desc limit 20 offset 0
+
+-- PerformanceActivityController::index as admin
+select count(*) as aggregate from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ?
+
+-- PerformanceActivityController::index as admin
+select * from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? order by `l`.`created_at` desc, `l`.`id` desc limit 20 offset 0
+
+-- PerformanceActivityController::index as employee
+select `id` from `s_performance_reviews` where `sub_institute_id` = ? and `user_id` = ? and `stage` <> ?
+
+-- PerformanceActivityController::index as employee
+select `id`, `changes` from `s_performance_activity_log` where `sub_institute_id` = ? and `review_id` in (?) and `changes` is not null
+
+-- PerformanceActivityController::index as employee
+select count(*) as aggregate from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?)))) and `l`.`review_id` = ? and `l`.`changes` is not null
+
+-- PerformanceActivityController::index as employee
+select * from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?)))) and `l`.`review_id` = ? and `l`.`changes` is not null order by `l`.`created_at` desc, `l`.`id` desc limit 20 offset 0
+
+-- PerformanceActivityController::index as employee
+select count(*) as aggregate from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?))))
+
+-- PerformanceActivityController::index as employee
+select * from `s_performance_activity_log` as `l` where `l`.`sub_institute_id` = ? and (`l`.`user_id` = ? or `l`.`review_id` in (select `id` from `s_performance_reviews` where `sub_institute_id` = ? and (`user_id` = ? or `manager_id` = ?))) and `l`.`id` not in (select `h`.`id` from `s_performance_activity_log` as `h` where `h`.`sub_institute_id` = ? and ((`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_appraisals` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?))) or (`h`.`subject_type` = ? and `h`.`subject_id` in (select `id` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `user_id` = ? and `status` not in (?, ?))) or (`h`.`subject_type` = ? and `h`.`review_id` in (?)))) order by `l`.`created_at` desc, `l`.`id` desc limit 20 offset 0
+
+-- PerformanceActivityController::notes as admin
+select `n`.*, `author`.`first_name` as `author_first_name`, `author`.`last_name` as `author_last_name`, `author`.`user_name` as `author_user_name` from `s_performance_notes` as `n` left join `tbluser` as `author` on `author`.`id` = `n`.`author_id` where `n`.`sub_institute_id` = ? and `n`.`deleted_at` is null and `n`.`review_id` = ? order by `n`.`created_at` desc, `n`.`id` desc
+
+-- PerformanceActivityController::notes as admin
+select `note_type`, COUNT(*) as total from `s_performance_notes` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ? group by `note_type`
+
+-- PerformanceActivityController::notes as employee
+select * from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `id` = ? limit 1
+
+-- PerformanceActivityController::notes as employee
+select `n`.*, `author`.`first_name` as `author_first_name`, `author`.`last_name` as `author_last_name`, `author`.`user_name` as `author_user_name` from `s_performance_notes` as `n` left join `tbluser` as `author` on `author`.`id` = `n`.`author_id` where `n`.`sub_institute_id` = ? and `n`.`deleted_at` is null and `n`.`review_id` = ? and (`n`.`visibility` in (?) or `n`.`author_id` = ?) order by `n`.`created_at` desc, `n`.`id` desc
+
+-- PerformanceActivityController::notes as employee
+select `note_type`, COUNT(*) as total from `s_performance_notes` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ? and (`visibility` in (?) or `author_id` = ?) group by `note_type`
+
+-- PerformanceAppraisalController::index as admin
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null
+
+-- PerformanceAppraisalController::index as admin
+select `a`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null order by `a`.`created_at` desc, `a`.`id` desc limit 50 offset 0
+
+-- PerformanceAppraisalController::index as admin
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`status` = ? limit 50 offset 0
+
+-- PerformanceAppraisalController::index as admin
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`recommendation` = ? limit 50 offset 0
+
+-- PerformanceAppraisalController::index as employee
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`user_id` = ? and (`a`.`user_id` <> ? or `a`.`status` in (?))
+
+-- PerformanceAppraisalController::index as employee
+select `a`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`user_id` = ? and (`a`.`user_id` <> ? or `a`.`status` in (?)) order by `a`.`created_at` desc, `a`.`id` desc limit 50 offset 0
+
+-- PerformanceAppraisalController::index as employee
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`user_id` = ? and (`a`.`user_id` <> ? or `a`.`status` in (?)) and `a`.`status` = ? limit 50 offset 0
+
+-- PerformanceAppraisalController::index as employee
+select count(`a`.`id`) as aggregate from `s_performance_appraisals` as `a` left join `tbluser` as `emp` on `emp`.`id` = `a`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `a`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `a`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `a`.`cycle_id` where `a`.`sub_institute_id` = ? and `a`.`deleted_at` is null and `a`.`user_id` = ? and (`a`.`user_id` <> ? or `a`.`status` in (?)) and `a`.`recommendation` = ? limit 50 offset 0
+
+-- PerformanceBonusController::index as admin
+select count(`b`.`id`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null
+
+-- PerformanceBonusController::index as admin
+select `b`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null order by `b`.`created_at` desc, `b`.`id` desc limit 50 offset 0
+
+-- PerformanceBonusController::index as admin
+select count(`b`.`id`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null and `b`.`status` = ? limit 50 offset 0
+
+-- PerformanceBonusController::index as admin
+select sum(`b`.`amount`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null limit 50 offset 0
+
+-- PerformanceBonusController::index as employee
+select count(`b`.`id`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null and `b`.`user_id` = ? and (`b`.`user_id` <> ? or `b`.`status` in (?, ?))
+
+-- PerformanceBonusController::index as employee
+select `b`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null and `b`.`user_id` = ? and (`b`.`user_id` <> ? or `b`.`status` in (?, ?)) order by `b`.`created_at` desc, `b`.`id` desc limit 50 offset 0
+
+-- PerformanceBonusController::index as employee
+select count(`b`.`id`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null and `b`.`user_id` = ? and (`b`.`user_id` <> ? or `b`.`status` in (?, ?)) and `b`.`status` = ? limit 50 offset 0
+
+-- PerformanceBonusController::index as employee
+select sum(`b`.`amount`) as aggregate from `s_performance_bonus_awards` as `b` left join `tbluser` as `emp` on `emp`.`id` = `b`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `b`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `b`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `b`.`cycle_id` where `b`.`sub_institute_id` = ? and `b`.`deleted_at` is null and `b`.`user_id` = ? and (`b`.`user_id` <> ? or `b`.`status` in (?, ?)) limit 50 offset 0
+
+-- PerformanceBonusController::index as employee
+select distinct `payout_month` from `s_performance_bonus_awards` where `sub_institute_id` = ? and `deleted_at` is null and `payout_month` is not null order by `payout_month` desc
+
+-- PerformanceCompensationController::index as admin
+select count(`cr`.`id`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null
+
+-- PerformanceCompensationController::index as admin
+select `cr`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null order by `cr`.`created_at` desc, `cr`.`id` desc limit 50 offset 0
+
+-- PerformanceCompensationController::index as admin
+select count(`cr`.`id`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`status` = ? limit 50 offset 0
+
+-- PerformanceCompensationController::index as admin
+select sum(`cr`.`increment_amount`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null limit 50 offset 0
+
+-- PerformanceCompensationController::index as admin
+select avg(`cr`.`increment_pct`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null limit 50 offset 0
+
+-- PerformanceCompensationController::index as employee
+select count(`cr`.`id`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`user_id` = ? and (`cr`.`user_id` <> ? or `cr`.`status` in (?))
+
+-- PerformanceCompensationController::index as employee
+select `cr`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `apr`.`first_name` as `apr_first_name`, `apr`.`last_name` as `apr_last_name`, `apr`.`user_name` as `apr_user_name`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name` from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`user_id` = ? and (`cr`.`user_id` <> ? or `cr`.`status` in (?)) order by `cr`.`created_at` desc, `cr`.`id` desc limit 50 offset 0
+
+-- PerformanceCompensationController::index as employee
+select count(`cr`.`id`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`user_id` = ? and (`cr`.`user_id` <> ? or `cr`.`status` in (?)) and `cr`.`status` = ? limit 50 offset 0
+
+-- PerformanceCompensationController::index as employee
+select sum(`cr`.`increment_amount`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`user_id` = ? and (`cr`.`user_id` <> ? or `cr`.`status` in (?)) limit 50 offset 0
+
+-- PerformanceCompensationController::index as employee
+select avg(`cr`.`increment_pct`) as aggregate from `s_performance_compensation_revisions` as `cr` left join `tbluser` as `emp` on `emp`.`id` = `cr`.`user_id` left join `tbluser` as `apr` on `apr`.`id` = `cr`.`approver_id` left join `hrms_departments` as `dept` on `dept`.`id` = `cr`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `cr`.`cycle_id` where `cr`.`sub_institute_id` = ? and `cr`.`deleted_at` is null and `cr`.`user_id` = ? and (`cr`.`user_id` <> ? or `cr`.`status` in (?)) limit 50 offset 0
+
+-- PerformanceGoalController::index as admin
+select count(`g`.`id`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null
+
+-- PerformanceGoalController::index as admin
+select `g`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name`, `rv`.`stage` as `review_stage` from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null order by `g`.`due_date` asc, `g`.`id` desc limit 50 offset 0
+
+-- PerformanceGoalController::index as admin
+select count(`g`.`id`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`status` = ?
+
+-- PerformanceGoalController::index as admin
+select avg(`g`.`progress`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null
+
+-- PerformanceGoalController::index as admin
+select sum(`g`.`weightage`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null
+
+-- PerformanceGoalController::index as employee
+select count(`g`.`id`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`user_id` = ?
+
+-- PerformanceGoalController::index as employee
+select `g`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `dept`.`department` as `department_name`, `c`.`name` as `cycle_name`, `rv`.`stage` as `review_stage` from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`user_id` = ? order by `g`.`due_date` asc, `g`.`id` desc limit 50 offset 0
+
+-- PerformanceGoalController::index as employee
+select count(`g`.`id`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`user_id` = ? and `g`.`status` = ?
+
+-- PerformanceGoalController::index as employee
+select avg(`g`.`progress`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`user_id` = ?
+
+-- PerformanceGoalController::index as employee
+select sum(`g`.`weightage`) as aggregate from `s_performance_goals` as `g` left join `tbluser` as `emp` on `emp`.`id` = `g`.`user_id` left join `hrms_departments` as `dept` on `dept`.`id` = `g`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `g`.`cycle_id` left join `s_performance_reviews` as `rv` on `rv`.`id` = `g`.`review_id` where `g`.`sub_institute_id` = ? and `g`.`deleted_at` is null and `g`.`user_id` = ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_cycles` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_cycles` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?) and `period_end` between ? and ?
+
+-- PerformanceOverviewController::index as employee
+select count(distinct `user_id`) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `tbluser` where `sub_institute_id` = ? and `deleted_at` is null
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `stage` = ? and `status` != ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `stage` = ? and `status` != ? and `due_date` is not null and `due_date` between ? and ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `stage` = ? and `status` != ? and `due_date` is not null and `due_date` < ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_calibration_sessions` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_calibration_sessions` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?) and `scheduled_at` is not null and `scheduled_at` between ? and ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `stage` = ?
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- PerformanceOverviewController::index as employee
+select count(*) as aggregate from `s_performance_bonus_awards` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- PerformanceOverviewController::teamComparison as admin
+select avg(`overall_rating`) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null
+
+-- PerformanceOverviewController::teamComparison as admin
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null and `overall_rating` >= ?
+
+-- PerformanceOverviewController::teamComparison as admin
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null and `overall_rating` < ?
+
+-- PerformanceOverviewController::teamComparison as admin
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null and `overall_rating` between ? and ?
+
+-- PerformanceOverviewController::teamComparison as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null
+
+-- PerformanceOverviewController::teamComparison as employee
+select count(distinct `user_id`) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? and `overall_rating` is not null
+
+-- PerformanceOverviewController::teamComparison as employee
+select `id`, `name`, `status`, `scheduled_at` from `s_performance_calibration_sessions` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ? order by `scheduled_at` desc limit 1
+
+-- PerformanceOverviewController::teamComparison as employee
+select `department` from `hrms_departments` where `id` = ? limit 1
+
+-- PerformanceOverviewController::teamComparison as employee
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `department_id` = ?
+
+-- PerformanceReviewController::board as admin
+select `r`.`stage`, COUNT(*) as total from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? group by `r`.`stage`
+
+-- PerformanceReviewController::board as admin
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`stage` = ? and `r`.`overall_rating` >= ? order by `r`.`due_date` asc, `r`.`id` desc limit 50
+
+-- PerformanceReviewController::board as employee
+select `r`.`stage`, COUNT(*) as total from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? and NOT (r.user_id = 63 AND r.stage <> 'completed') and `r`.`user_id` = ? group by `r`.`stage`
+
+-- PerformanceReviewController::board as employee
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`stage` = ? and `r`.`overall_rating` >= ? and NOT (r.user_id = 63 AND r.stage <> 'completed') and `r`.`user_id` = ? order by `r`.`due_date` asc, `r`.`id` desc limit 50
+
+-- PerformanceReviewController::index as admin
+select count(`r`.`id`) as aggregate from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null
+
+-- PerformanceReviewController::index as admin
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null order by `r`.`due_date` asc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::index as admin
+select count(`r`.`id`) as aggregate from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? and `r`.`overall_rating` <= ?
+
+-- PerformanceReviewController::index as admin
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? and `r`.`overall_rating` <= ? order by `r`.`due_date` asc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::index as admin
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null order by `r`.`overall_rating` desc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::index as employee
+select * from `personal_access_tokens` where `personal_access_tokens`.`id` = ? limit 1
+
+-- PerformanceReviewController::index as employee
+select * from `tbluser` where `tbluser`.`id` = ? limit 1
+
+-- PerformanceReviewController::index as employee
+select `user_profile_id` from `tbluser` where `id` = ? limit 1
+
+-- PerformanceReviewController::index as employee
+select `role_key`, `name` from `tbluserprofilemaster` where `id` = ? limit 1
+
+-- PerformanceReviewController::index as employee
+select count(`r`.`id`) as aggregate from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`user_id` = ?
+
+-- PerformanceReviewController::index as employee
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`user_id` = ? order by `r`.`due_date` asc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::index as employee
+select count(`r`.`id`) as aggregate from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? and `r`.`overall_rating` <= ? and NOT (r.user_id = 63 AND r.stage <> 'completed') and `r`.`user_id` = ?
+
+-- PerformanceReviewController::index as employee
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`overall_rating` >= ? and `r`.`overall_rating` <= ? and NOT (r.user_id = 63 AND r.stage <> 'completed') and `r`.`user_id` = ? order by `r`.`due_date` asc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::index as employee
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`user_id` = ? order by CASE WHEN (r.user_id = 63 AND r.stage <> 'completed') THEN NULL ELSE r.overall_rating END desc, `r`.`id` desc limit 50 offset 0
+
+-- PerformanceReviewController::show as admin
+select count(*) as aggregate from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `deleted_at` is null and `user_id` = ?
+
+-- PerformanceReviewController::show as admin
+select count(*) as aggregate from `s_performance_bonus_awards` where `sub_institute_id` = ? and `deleted_at` is null and `user_id` = ?
+
+-- PerformanceReviewController::show as admin
+select count(*) as aggregate from `s_performance_notes` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ? and `note_type` = ?
+
+-- PerformanceReviewController::show as employee
+select `r`.*, `emp`.`first_name` as `emp_first_name`, `emp`.`last_name` as `emp_last_name`, `emp`.`user_name` as `emp_user_name`, `emp`.`employee_no` as `emp_employee_no`, `emp`.`joined_date` as `emp_joined_date`, `emp`.`city` as `emp_city`, `emp`.`image` as `emp_image`, `mgr`.`first_name` as `mgr_first_name`, `mgr`.`last_name` as `mgr_last_name`, `mgr`.`user_name` as `mgr_user_name`, `dept`.`department` as `department_name`, `upd`.`first_name` as `upd_first_name`, `upd`.`last_name` as `upd_last_name`, `upd`.`user_name` as `upd_user_name`, `c`.`name` as `cycle_name`, `c`.`code` as `cycle_code`, `c`.`cycle_type` as `cycle_type`, `c`.`status` as `cycle_status`, `c`.`period_start` as `cycle_period_start`, `c`.`period_end` as `cycle_period_end`, `c`.`self_review_due` as `cycle_self_review_due`, `c`.`manager_review_due` as `cycle_manager_review_due`, `c`.`calibration_due` as `cycle_calibration_due`, `c`.`final_review_due` as `cycle_final_review_due` from `s_performance_reviews` as `r` left join `tbluser` as `emp` on `emp`.`id` = `r`.`user_id` left join `tbluser` as `mgr` on `mgr`.`id` = `r`.`manager_id` left join `hrms_departments` as `dept` on `dept`.`id` = `r`.`department_id` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` left join `tbluser` as `upd` on `upd`.`id` = `r`.`updated_by` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`id` = ? limit 1
+
+-- PerformanceReviewController::show as employee
+select count(*) as aggregate from `s_performance_goals` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ?
+
+-- PerformanceReviewController::show as employee
+select count(*) as aggregate from `s_performance_compensation_revisions` where `sub_institute_id` = ? and `deleted_at` is null and `user_id` = ? and (`user_id` <> ? or `status` in (?))
+
+-- PerformanceReviewController::show as employee
+select count(*) as aggregate from `s_performance_bonus_awards` where `sub_institute_id` = ? and `deleted_at` is null and `user_id` = ? and (`user_id` <> ? or `status` in (?, ?))
+
+-- PerformanceReviewController::show as employee
+select count(*) as aggregate from `s_performance_attachments` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ?
+
+-- PerformanceReviewController::show as employee
+select count(*) as aggregate from `s_performance_notes` where `sub_institute_id` = ? and `deleted_at` is null and `review_id` = ? and `note_type` = ? and (`visibility` in (?) or `author_id` = ?)
+
+-- PerformanceReviewController::show as employee
+select `r`.`id`, `r`.`stage`, `r`.`status`, `r`.`overall_rating`, `r`.`overall_rating_label`, `r`.`due_date`, `c`.`name` as `cycle_name`, `c`.`period_start` from `s_performance_reviews` as `r` left join `s_performance_cycles` as `c` on `c`.`id` = `r`.`cycle_id` where `r`.`sub_institute_id` = ? and `r`.`deleted_at` is null and `r`.`user_id` = ? order by `c`.`period_start` desc, `r`.`id` desc
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_postings` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ? and (`deadline` is null or date(`deadline`) >= ?)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_postings` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ? and `priority_level` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? and `a`.`created_at` between ? and ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_onboarding_journeys` where `sub_institute_id` = ? and `deleted_at` is null and `status` != ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_onboarding_journeys` where `sub_institute_id` = ? and `deleted_at` is null and `stage` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `s_mobility_transfers` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `s_mobility_promotions` where `sub_institute_id` = ? and `deleted_at` is null and `status` in (?, ?)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `s_mobility_applications` where `sub_institute_id` = ? and `deleted_at` is null
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_offboarding_cases` where `sub_institute_id` = ? and `deleted_at` is null and (`status` is null or `status` not in (?, ?, ?))
+
+-- TalentDashboardController::index as admin
+select * from `talent_offboarding_cases` where `sub_institute_id` = ? and `deleted_at` is null and `clearance_tasks` is not null and (`status` is null or `status` not in (?, ?, ?)) order by `id` asc limit 200 offset 0
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_postings` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? and `a`.`status` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_offers` as `o` left join `talent_job_postings` as `jp` on `jp`.`id` = `o`.`job_id` where `o`.`sub_institute_id` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_offers` as `o` left join `talent_job_postings` as `jp` on `jp`.`id` = `o`.`job_id` where `o`.`sub_institute_id` = ? and (`o`.`status` in (?, ?, ?) or exists (select 1 from `talent_offer_acceptances` as `x` where `x`.`offer_id` = `o`.`id` and `x`.`sub_institute_id` = ? and `x`.`decision` = ? and `x`.`deleted_at` is null))
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_offers` as `o` left join `talent_job_postings` as `jp` on `jp`.`id` = `o`.`job_id` where `o`.`sub_institute_id` = ? and exists (select 1 from `talent_offer_acceptances` as `x` where `x`.`offer_id` = `o`.`id` and `x`.`sub_institute_id` = ? and `x`.`decision` = ? and `x`.`deleted_at` is null)
+
+-- TalentDashboardController::index as admin
+select AVG(DATEDIFF(a.updated_at, a.created_at)) as days from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? and `a`.`status` = ? and `a`.`created_at` is not null and `a`.`updated_at` is not null limit 1
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? and `a`.`status` in (?, ?, ?)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? and `a`.`status` in (?)
+
+-- TalentDashboardController::index as admin
+select `id`, `name`, `period_start`, `period_end`, `status` from `s_performance_cycles` where `sub_institute_id` = ? and `deleted_at` is null order by FIELD(status, 'active', 'calibration', 'draft', 'closed'), `id` desc limit 1
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `s_performance_reviews` where `sub_institute_id` = ? and `deleted_at` is null and `cycle_id` = ? and `status` = ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_onboarding_journeys` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ?
+
+-- TalentDashboardController::index as admin
+select AVG(DATEDIFF(completed_at, joining_date)) as days from `talent_onboarding_journeys` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ? and `joining_date` is not null and `completed_at` is not null limit 1
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_job_postings` where `sub_institute_id` = ? and `deleted_at` is null and `status` = ? and `deadline` is not null and DATE(deadline) between ? and ?
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_interview_schedules` as `i` where `i`.`sub_institute_id` = ? and date(`i`.`interview_date`) <= ? and `i`.`status` not in (?) and not exists (select 1 from `talent_evaluation_form` as `f` where `f`.`candidate_id` = `i`.`applicant_id` and `f`.`job_id` = `i`.`job_id`)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_offers` as `o` where `o`.`sub_institute_id` = ? and `o`.`status` = ? and not exists (select 1 from `talent_offer_acceptances` as `x` where `x`.`offer_id` = `o`.`id` and `x`.`sub_institute_id` = ? and `x`.`decision` in (?, ?) and `x`.`deleted_at` is null)
+
+-- TalentDashboardController::index as admin
+select count(*) as aggregate from `talent_onboarding_tasks` as `t` inner join `talent_onboarding_journeys` as `j` on `j`.`id` = `t`.`journey_id` where `t`.`sub_institute_id` = ? and `t`.`deleted_at` is null and `j`.`deleted_at` is null and `t`.`status` in (?, ?)
+
+-- TalentDashboardController::index as admin
+select `a`.`id`, `a`.`status`, `a`.`updated_at`, `jp`.`title`, TRIM(CONCAT_WS(' ', a.first_name, a.middle_name, a.last_name)) as candidate_name from `talent_job_applications` as `a` left join `talent_job_postings` as `jp` on `jp`.`id` = `a`.`job_id` where `a`.`sub_institute_id` = ? order by `a`.`updated_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `id`, `position`, `status`, `updated_at` from `talent_offers` where `sub_institute_id` = ? order by `updated_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `id`, `description`, `action`, `actor_name`, `subject_name`, `created_at` from `s_performance_activity_log` where `sub_institute_id` = ? order by `created_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `j`.`id`, `j`.`stage`, `j`.`status`, `j`.`position`, `j`.`updated_at`, TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) as employee_name from `talent_onboarding_journeys` as `j` left join `tbluser` as `u` on `u`.`id` = `j`.`employee_id` where `j`.`sub_institute_id` = ? and `j`.`deleted_at` is null order by `j`.`updated_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `m`.`id`, `m`.`status`, `m`.`updated_at`, m.to_department as moved_to, TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) as employee_name from `s_mobility_transfers` as `m` left join `tbluser` as `u` on `u`.`id` = `m`.`user_id` where `m`.`sub_institute_id` = ? and `m`.`deleted_at` is null order by `m`.`updated_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `m`.`id`, `m`.`status`, `m`.`updated_at`, m.proposed_designation as moved_to, TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) as employee_name from `s_mobility_promotions` as `m` left join `tbluser` as `u` on `u`.`id` = `m`.`user_id` where `m`.`sub_institute_id` = ? and `m`.`deleted_at` is null order by `m`.`updated_at` desc limit 10
+
+-- TalentDashboardController::index as admin
+select `c`.`id`, `c`.`exit_type`, `c`.`created_at`, TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) as employee_name from `talent_offboarding_cases` as `c` left join `tbluser` as `u` on `u`.`id` = `c`.`employee_id` where `c`.`sub_institute_id` = ? and `c`.`deleted_at` is null and (`c`.`status` is null or `c`.`status` not in (?, ?, ?)) order by `c`.`created_at` desc limit 10

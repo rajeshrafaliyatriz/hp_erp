@@ -1,0 +1,16 @@
+# g2gv0 'npx tsc --noEmit' on branch milan1 at e17a082c, 23 Dec 2026, before any change by this build
+# 14 errors, all outside the Organisation Management files. The build must add none.
+components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx(227,32): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Error | ServerMe
+lib/intelligence-center/intelligence-components.test.tsx(4,31): error TS2307: Cannot find module '../signal-review/router-harness' or its corresponding type declarations.
+lib/intelligence-center/pages.test.tsx(4,31): error TS2307: Cannot find module '../signal-review/router-harness' or its corresponding type declarations.
+lib/signals/outreach-filters-companies.test.tsx(27,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_s
+lib/signals/outreach-filters-companies.test.tsx(27,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_s
+lib/signals/outreach-filters-model.test.ts(104,24): error TS2339: Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(105,24): error TS2339: Property 'region_state' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(264,30): error TS2353: Object literal may only specify known properties, and 'region' does not exist in type 'OutreachFilters'.
+lib/signals/outreach-filters-people.test.tsx(23,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_stat
+lib/signals/outreach-filters-people.test.tsx(23,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_stat
+lib/signals/outreach-model.ts(119,151): error TS2322: Type '"region_country"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,178): error TS2322: Type '"region_state"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,201): error TS2322: Type '"region_city"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/signal-parts.test.tsx(203,53): error TS2352: Conversion of type '{ evidence_quote: null; source_url: null; date_info: null; id?: number | undefined; title?: string | undefined; company_nam

@@ -1,0 +1,3 @@
+scan 'after' at 2026-12-22 07:54:55 UTC, host 202.47.117.220, tables scanned: 629, seconds: 5
+RESULT: 0 rows for 99904 and 99905 in every scanned table.
+personal_access_tokens for sentinel users: 0; password_reset_tokens like ss_9990x: 0; hrms_employee_schedule_request_days: 0

@@ -273,3 +273,195 @@ HR manager પેજ ખોલે તો ત્રણ વસ્તુ એક સ
 **જે નથી થયું:** આ તબક્કે **cold-review agent** ચલાવ્યો નથી (weekly limit બાકી ઓછી હતી); ગુજરાતી લખાણ ગુજરાતી વાચકે વાંચ્યું નથી; live પર deploy નથી.
 
 **S3, S4, S5 (મેં નક્કી કર્યું, `STAGE-B-PLAN.md` ભાગ ૯):** ૭ ApprovalEngine બિંદુ પહેલેથી એ જ engine અને એ જ ટેબલ વાપરે છે જે નવું approval step વાપરે છે (એક યાદી તમે જોઈ શકો છો); Agentic બહારના executor ને steps સોંપે છે (approval નથી); Competency ની મંજૂરી live skill ના રેકોર્ડમાં લખાય છે જે ૩૭ ફાઇલ વાંચે છે. એટલે **કશું ખસેડ્યું નથી**; તમે હા કહો તો આ બંધ.
+## ભાગ ૧૭. ૧૮ ડિસેમ્બર: Codex Card 0 — હાલની સ્થિતિ
+
+- `hp_erp` branch `Milan-2` અને `g2gv0` branch `milan1`ના Workflows paths clean છે. બીજા sessionsના files મેં touch કર્યા નથી. [ચકાસેલું]
+- PR `#656` **MERGED** છે અને `origin/main`માં `LOCK_SECONDS = 60` છે. [ચકાસેલું]
+- PHP wrapperથી automation tests **627/627** અને S2 tests **61/61** પાસ થયા. Frontend automation tests પણ **977/977** પાસ થયા. [ચકાસેલું]
+- MariaDB/Platform suiteમાં unrelated Field Settings test red છે: configમાં 26 records છે, જૂની test 15 અપેક્ષે છે. તેથી Card 0 હજી **NOT DONE** છે. [ચકાસેલું]
+- ઉદાહરણ: જેમ `Field Settings`માં જૂની test 15 tables કહે છે પણ હાલનું config 26 tables આપે છે, તેમ આ red Workflows bug નથી. [source વાંચેલું]
+
+મારે તમારી પાસે બે વાત confirm કરવી છે:
+
+1. PR `#656` merge થયેલું છે — શું તમે પણ આ સ્થિતિ confirm કરો છો? મારી ભલામણ: તેને ફરી ન ખોલીએ.
+2. 16 December પછી કોઈ નવી business decision છે? ઉદાહરણ તરીકે approval deadline, live clock cadence અથવા જૂના Leave approvals વિશે. મારી ભલામણ: નવી વાત હોય તો પહેલાં અહીં લખી દો; પછી જ Card 1 શરૂ કરું.
+
+## ભાગ ૧૮. ૧૮ ડિસેમ્બર: Card 1 triage recheck
+
+મેં ત્રણ findings ફરી read-only ચેક કર્યા અને પુરાવો `_evidence/codex/card1-recheck-20261218.md` માં રાખ્યો છે.
+
+- **WS-050 — A:** `POST /events/replay` હજુ `view` gateની અંદર છે, એટલે આ નાનું code fix છે. Recommendation: પહેલાં view-only user માટે 403 failing test, પછી edit/admin gate અને comment સુધારો.
+- **WS-083 — B:** engineમાં `everyMinute()` અને runbookમાં `* * * * *` છે, પણ અગાઉના live read-only પુરાવામાં clock 30 મિનિટે ચાલે છે. Recommendation: server person cronને દર મિનિટે કરે, જો 30-minute load decision જાણીને ન લેવાયો હોય.
+- **WS-040 — C:** જૂનું “Process commit નથી” કહેવું હવે ખોટું છે; `bf28467d` commit મળી ગયો. Process Builderની files બીજી sessionની છે, એટલે હું તેને touch નહીં કરું. Card 8 હવે જૂના empty-log કારણે blocked નથી.
+
+### Ownerના B decisions
+
+1. **Live clock (WS-083):** cron દર મિનિટે કરવો? **Recommendation:** હા, `* * * * *`, જ્યાં સુધી 30-minute cadence જાણીને રાખેલી ન હોય. ઉદાહરણ: 09:15નું schedule હાલ 09:30એ વાગે છે; minute clock હોય તો લગભગ 09:15–09:16માં ચાલશે.
+2. **Approval deadline:** કોઈ approver 3 દિવસ સુધી જવાબ ન આપે તો શું કરવું? **Recommendation:** `Overdue` દેખાડો અને managerને in-app notice આપો; automatic Approve/Reject ન કરો.
+3. **WS-081 Close X:** 390px mobile પર Close Xનું clickable area 40px કરવું? **Recommendation:** હા, દેખાવ 16px જ રાખીને hit-area 40px કરવી; આ shared `Sheet` primitive છે.
+4. **WS-002:** 6 Octoberથી રાહ જોતી 8 `documents` queue jobs માટે worker ચલાવવો કે obsolete માનીને remove કરવી? **Recommendation:** પહેલાં owner/Document Library person confirm કરે; confirmation વગર rows remove નહીં કરું.
+5. **WS-078:** `readiness:recompute`નું `Run now` એક જ દિવસે ત્રણ વાર દબાય તો ત્રણ દિવસ ગણવા? **Recommendation:** એક calendar dayમાં એક જ pass ગણવો.
+6. **Close/accept:** WS-001, WS-003, WS-004, WS-010, WS-016 અને WS-060ને current evidence પ્રમાણે closed-by-design ગણવા? **Recommendation:** live માટે close કરો; devની old historyને data change કર્યા વગર નોંધ તરીકે રાખો.
+7. **WS-030:** GTM engineમાં duplicate-key સિવાયના `QueryException` rethrow કરતો નાનો fix કરવાની મંજૂરી? **Recommendation:** નહીં—Agentic CRM session owner અને તેની rules મુજબ જ.
+
+## ભાગ ૧૯. ૧૮ ડિસેમ્બર: Card 2 — WS-050 પૂર્ણ
+
+`POST /events/replay` હવે `edit` right વગર ચાલતો નથી. `view-only` userને **403** મળે છે અને `edit` ધરાવતો user controller સુધી પહોંચે છે; reactor replay હજુ **422**થી સુરક્ષિત રીતે reject થાય છે.
+
+- Red-first test પહેલાં fail થયું: view-onlyને 403ની જગ્યાએ 422 મળ્યું.
+- Fix પછી targeted result: **OK (1 test, 7 assertions)**.
+- Neighbour route tests: **OK (5 tests, 28 assertions)**.
+- Mutation `QR-106`: `edit`ને પાછું `view` કરતાં test red થયું; **CAUGHT**, files byte-for-byte restore થઈ.
+- Wider suiteમાં માત્ર બીજા sessionનું known Field Settings red છે: **240 tests, 1644 assertions, 1 failure** — જૂની test 15 માંગે છે, હાલનું shared config 27 આપે છે. મેં તે files touch નથી કરી.
+
+નાનું ઉદાહરણ: જેમ `view-only` employeeને `Replay` button દેખાય તો પણ serverે POST રોકવો જોઈએ, તેમ હવે server 403 આપે છે; `edit` user આગળ જાય છે પણ `employee.hired` જેવા reactorને controller 422થી રોકે છે.
+
+આ cardમાં live DB, migration, deploy, browser અથવા બીજા sessionનું કામ બદલ્યું નથી. હવે આગળનું A finding **WS-079a** છે; તે અલગ cardમાં થશે.
+
+## ભાગ ૨૦. ૧૮ ડિસેમ્બર: Card 2 — WS-079a પૂર્ણ
+
+`SchedulerController::save()`માં હવે `disabled` field requestમાં હોય ત્યારે જ બદલાય છે. એટલે કોઈ admin taskને off કર્યા પછી માત્ર `schedule` save કરે તો task ફરી on નહીં થાય.
+
+- Red-first test: પહેલાં fail — `0` મળ્યું, `1` જોઈએ.
+- Fix પછી targeted: **OK (1 test, 5 assertions)**.
+- Scheduler neighbour tests: **OK (32 tests, 197 assertions)**.
+- Mutation `QR-107`: guard કાઢતાં test red થયું; **CAUGHT**, file restore byte-for-byte થયું.
+
+નાનું ઉદાહરણ: પહેલા `disabled: true`થી `readiness.recompute` off કર્યા પછી saveમાં `disabled` ન મોકલતાં તે પાછું on થતું. હવે omitted field એટલે જૂની સ્થિતિ જળવાય છે; નવી row માટે default `false` રહે છે.
+
+WS-079b (`--tenant=abc`) અને WS-079c (બે `Run now` એકસાથે)ને મેં touch નથી કર્યા. હવે આગળનું A finding **WS-079c** છે.
+
+## ભાગ ૨૧. ૧૮ ડિસેમ્બર: Card 2 — WS-079c પૂર્ણ
+
+`Run now` માટે હવે દરેક organisation અને task માટે cache lock છે. એટલે એક જ task પર બે લોકો એકસાથે `Run now` દબાવે તો પહેલો run ચાલશે અને બીજાને plain 422 message મળશે; બીજી organisationનો એ જ task અલગ lockથી ચાલી શકે છે.
+
+- Red-first test: old codeમાં expected 422ની જગ્યાએ **200** મળ્યું — `Tests: 1, Assertions: 5, Failures: 1`.
+- Fix પછી refusal અને release tests: **OK (2 tests, 12 assertions)**.
+- Scheduler neighbour tests: **OK (34 tests, 209 assertions)**.
+- Mutation `QR-108`: lock guard કાઢતાં test red થયું; **CAUGHT**, files byte-for-byte restore થઈ.
+
+નાનું ઉદાહરણ: Milan અને Asha બંને `Recompute readiness gates`નું `Run now` એક જ ક્ષણે દબાવે તો હવે બે readiness pass નહીં ચાલે; બીજાને “already running” કહેવામાં આવશે. `WS-079b`નું invalid `--tenant=abc` behavior હજી અલગ finding છે.
+
+મારી નાની ભૂલ: testના પહેલા draftમાં artisan command key `readiness:recompute` રાખી હતી; સાચી catalogue key `readiness.recompute` કરીને red ફરી ચલાવ્યો. આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. હવે આગળનું A finding **WS-080** છે.
+
+## ભાગ ૨૨. ૧૮ ડિસેમ્બર: Card 2 — WS-080 પૂર્ણ
+
+હવે `lms.enrol` stepમાં પસંદ કરેલો course `preview` અને **Save and switch on** પહેલાં જ ચકાસાય છે. Course એ જ organisationનો હોવો જોઈએ અને deleted course માન્ય નથી.
+
+- ખોટો અથવા બીજી organisationનો course હોય તો field પાસે સીધું વાક્ય આવે છે: *“That course does not exist in this organisation. Pick a course from the list.”*
+- જૂનું run-time વાક્ય — *“That course does not exist in this organisation, so nobody was put on it.”* — બદલ્યું નથી; validation ચૂકી જાય તો પણ run સુરક્ષિત રહે છે.
+- Red-first પછી targeted test **OK (2 tests, 6 assertions)** અને neighbour suite **OK (49 tests, 423 assertions)**.
+- Mutation `QR-109`માં નવો course-check guard કાઢતાં બંને tests red થયા; **CAUGHT**. Full automation baseline **OK (629 tests, 2857 assertions)** અને files byte-for-byte restore થઈ.
+
+નાનું ઉદાહરણ: organisation Aમાં course `987654321` નથી તો API callerને પણ workflow on નહીં કરી શકાય; organisation Bમાં એ જ નંબર હોય તો A માટે એ course માન્ય નહીં બને.
+
+આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. WS-080 fixed છે; હવે A-class fixes પૂરા થયા અને આગળના cards/owner decisions બાકી છે.
+
+## ભાગ ૨૩. ૧૮ ડિસેમ્બર: Card 3 — My approvals Unslop pass
+
+My approvals screenમાં મોટો explanatory intro હતો. Desktop પર તે ત્રણ line અને phone પર પાંચ line જેટલો દેખાતો હતો, એટલે વ્યક્તિને સીધું pending કામ જોવા પહેલાં વધારે લખાણ વાંચવું પડતું હતું. મેં તેને ટૂંકું કર્યું:
+
+**“Workflow questions are answered here; older requests open in their own screens”**
+
+- પહેલાં strict test fail: `19 tests, 18 pass, 1 fail`.
+- copy બદલ્યા પછી targeted screen suite: **19 tests, 19 pass, 0 fail**.
+- પછી copyને ઇરાદાપૂર્વક અધૂરી કરીને test ફરી red થયું: **19 માંથી 18 pass, 1 fail**; સાચું copy પાછું મૂકીને ફરી **19/19 green**.
+- Real Chromiumમાં 1440 અને 390 px પર list, empty state, `older_unavailable` notice અને reason ભરેલો decision — **8 માંથી 8 PASS**. axe sectionમાં 0 issue, overflow નહીં, console/request error નહીં.
+- Relevant frontend suite: **996 tests, 996 pass, 0 fail**. ESLint 0. Dead-controls: **No dead controls. 2 files scanned.** Full TypeScriptમાં માત્ર બીજા sessionsના LeaveTypes, Intelligence Center અને Signalsના જૂના errors આવ્યા; મારા ચાર filesમાં error નથી.
+- Unslop auditમાં એક જ finding મળ્યો અને fix કર્યો. Color, icons, spacing, type, layout, details, visuals, motion અને template માટે screenshot evidenceથી speculative change કર્યો નથી.
+
+Evidence: `_evidence/codex/card3-unslop-20261218.md`, `_evidence/design/unslop-my-approvals-audit.md`, અને 16 before/after screenshots. DEV sentinel organisations cleanup પછી final scanમાં 490 tablesમાંથી **0** sentinel rows, tokens **0**, automations **0**, runs **0**.
+
+નાનું ઉદાહરણ: પહેલાં employee ને “Everything that is waiting…” વાળો paragraph વાંચવો પડતો; હવે તે સીધું “My approvals” પછી કયા પ્રશ્નનો જવાબ અહીં આપવો અને જૂની request ક્યાં ખોલવી તે એક lineમાં સમજે છે. આ cardમાં behavior, rights અથવા API બદલ્યાં નથી.
+
+## ભાગ 24. 18 ડિસેમ્બર: Card 4 — builder approval અને Talent stepનું Unslop કામ
+
+આ cardમાં `New workflow` drawerના બે ભાગ ચકાસ્યા: approval stepનું **Who decides** અને Talentનું **Start onboarding for the new hire**.
+
+- Screenshot અને source auditમાં એક નાની copy સમસ્યા મળી: દરેક ready-made workflow cardમાં `Suits: ... . Reaches: ... .` બે તૂટેલા label જેવા લાગતા હતા અને છેલ્લે અનાવશ્યક full stop હતો.
+- તેને માત્ર builderમાં બદલીને `For ... · Reaches ...` કર્યું. ઉદાહરણ: `For HR and recruiters · Reaches the whole organisation`.
+- Approvalનું **Who decides** બદલ્યું નથી. તે server સ્વીકારી શકે તેવા બે શબ્દો જ બતાવે છે: **A specific person** અને **Everyone with a role**.
+- Talent stepમાં ભરવા માટે કોઈ parameter નથી: `fields: 0`. એટલે વ્યક્તિએ ખાલી form ભરવાની જરૂર નથી.
+
+**ચકાસાયેલું:** પહેલાં strict test `17 tests, 16 pass, 1 fail`; fix પછી `17 tests, 17 pass, 0 fail`; ખોટો `Audience` mutant મૂકતાં ફરી `17 માંથી 16 pass, 1 fail`; restore પછી green. Builder neighbour suite `500/500` pass. Real Chromiumમાં 1440 અને 390 px પર approval અને Talent — કુલ 4/4 pass, axe `0`, overflow `false`, console/request errors `0`.
+
+Cleanup પછી 490 tablesમાં sentinel rows `0`, tokens `0`, automations `0`, runs `0`. Live deploy કે migration કરવામાં આવ્યું નથી. સંપૂર્ણ evidence: `_evidence/codex/card4-unslop-20261218.md` અને `_evidence/design/unslop-builder-audit.md`.
+
+નાનું ઉદાહરણ: Milan **New workflow** ખોલે, Talent card નીચે `For HR and recruiters · Reaches the whole organisation` વાંચે, card પસંદ કરે અને પછી stepમાં કંઈ ભર્યા વગર **Save and switch on** કરી શકે.
+
+## ભાગ ૨૫. ૧૮ ડિસેમ્બર ૨૦૨૬: Card 6 — Web Interface Guidelines
+
+**ચકાસેલું:** My approvals અને workflow builderના approval/Talent screenનું Card 6 audit થયું. `wfb-conditions` અને `wfb-step-0-when` error-focus targetsમાં keyboard focus માટે visible `focus-visible:ring-2` ring ઉમેરાઈ. પહેલાં strict test `39 માંથી 37 pass, 2 fail`; fix પછી `39 માંથી 39 pass`; એક ring કાઢતાં `39 માંથી 38 pass, 1 fail`; restore પછી ફરી `39 માંથી 39 pass`. Builder neighbour suite `500 માંથી 500 pass`.
+
+Real Chromiumમાં My approvals desktop અને mobile બંને pass થયા (`2 pass, 0 fail`). Approval/Talent builder audit desktop અને mobile પર pass થયો (`4 pass, 0 fail`), scoped axe findings `0`, overflow `false`, અને browser console/page/request errors `0`. Shellના બે moderate findings `landmark-banner-is-top-level` અને `landmark-main-is-top-level` છે; તે shared shellના હોવાથી Card 6માં બદલાયા નથી.
+
+નાનું ઉદાહરણ: **Save and switch on** વખતે validation error આવે તો focus હવે `wfb-conditions` અથવા `wfb-step-0-when` પર જાય છે અને keyboard userને ring દેખાય છે.
+
+સંપૂર્ણ evidence: `_evidence/codex/card6-web-design-guidelines-20261218.md` અને `_evidence/design/web-guidelines-card6-audit.md`.
+
+## ભાગ ૨૬. ૧૮ ડિસેમ્બર ૨૦૨૬: Card 5 — Impeccable audit
+
+**ચકાસેલું:** My approvals અને workflow builderના approval/Talent screensનું Impeccable audit થયું. Local Impeccable launcher મળ્યો નહીં, એટલે audit degraded manual modeમાં થયું; છતાં source review અને real Chromium ચકાસણી થઈ. Empty My approvalsમાં પહેલાં `0 requests are waiting for you` અને પછી `Nothing is waiting for you.` બંને દેખાતા હતા. હવે redundant zero-count દૂર છે. Strict test પહેલાં `19 માંથી 18 pass, 1 fail`, fix પછી `19 માંથી 19 pass`, અને guard કાઢતાં ફરી `19 માંથી 18 pass, 1 fail` થયો.
+
+Real Chromium setup `14 pass`, My approvals strict audit `5 pass`, desktop/mobile capture `2 pass`, અને builder approval/Talent `4 pass` રહ્યો. Section axeમાં finding `0`, mobile overflow `false`, અને builder drawer axe `0` મળ્યા. Shared shellના `landmark-banner-is-top-level` અને `landmark-main-is-top-level` findings record કર્યા છે; shell Card 5માં બદલ્યો નથી. Shared drawer Close Xનું WS-081 પણ Card 9c માટે જ છે.
+
+નાનું ઉદાહરણ: કોઈ approval pending ન હોય ત્યારે હવે માત્ર **Nothing is waiting for you.** દેખાય છે; ખોટું `0 requests...` ફરીથી નથી દેખાતું.
+
+સંપૂર્ણ evidence: `_evidence/codex/card5-impeccable-20261218.md` અને `_evidence/design/impeccable-card5-audit.md`.
+
+
+## ભાગ ૨૭. ૨૧ ડિસેમ્બર ૨૦૨૬: Codex નું બાકી કામ Claude એ પૂરું કર્યું (module screens માં panel, Process ના બે પ્રસંગ, drawer નું Close)
+
+> આ લખાણ મૂળ ગુજરાતી વાચકે વાંચ્યું નથી.
+
+**પૃષ્ઠભૂમિ:** Codex નું Card ૦ થી ૬ ૧૮ ડિસેમ્બરે પૂરું થયું, પછી તેની મર્યાદા પૂરી થઈ. બાકીનું મેં પૂરું કર્યું. Codex ના ૪ સુધારા (replay ની પરવાનગી, `disabled` સાચવવું, Run now નું તાળું, course ની ચકાસણી) મેં કોડમાં જાતે વાંચ્યા: કોઈ ખામી મળી નથી.
+
+**શું બન્યું:**
+1. **Module ની પોતાની screen માં Workflows (Card 7):** Learning, HR, Capability Intelligence ના Dashboard માં નીચે, અને Talent > Performance માં નવો **Workflows** tab. એ જ panel, એ જ API, ફક્ત પોતાના module ના workflows. માર્ગદર્શિકા ભાગ ૧૮.
+2. **Process ના બે પ્રસંગ (Card 8):** **A process is finished** અને **A process step needs attention**. ઉદાહરણ: "Employee onboarding" પૂરી થાય એટલે HR ને સૂચના. માર્ગદર્શિકા ભાગ ૧૯.
+3. **Drawer નું Close (X) (WS-081):** દેખાવ એ જ, પણ ક્લિક કરવાની જગ્યા ૧૬ px ને બદલે ૪૦ px.
+
+**ચકાસણી (મેં ચલાવી):**
+| શું | પરિણામ |
+|---|---|
+| Automation ના બધા ટેસ્ટ | **૬૩૭ લીલા** (૨,૮૯૫ ચકાસણી) |
+| Process ના પ્રસંગો ની તોડફોડ | **૫ માંથી ૫ પકડાઈ** |
+| Module screens ના ટેસ્ટ | ૧૦ માંથી ૧૦; દરેક screen ની જોડ તોડી તો ટેસ્ટ લાલ થયો |
+| આજુબાજુના ટેસ્ટ (Competency, Drawer) | ૧૧૫ અને ૫૨ લીલા |
+| બાકીના (Platform, Leave, Talent, MariaDB 10.1) | **243 ટેસ્ટ, 1669 ચકાસણી) લીલા** |
+| Routes | આ કામે ઉમેરેલો કોઈ route દરવાજા વગરનો નથી |
+
+**જે નથી થયું, સીધું:**
+- **સાચા બ્રાઉઝરમાં** આ ચાર screens અને ફોન પરનું drawer જોયું નથી. (Module ની screens મેનુ-પંક્તિ વગર sentinel સંસ્થામાં ખુલતી નથી.) તમે એક વાર જોઈ લો.
+- **Performance માટે પ્રસંગો (triggers) નથી:** Performance વિભાગ કોઈ event લખતો જ નથી. Schedule વાળા અને "Run now" વાળા workflows ચાલે છે (દા.ત. દર સોમવારે "ટીમના goals જુઓ"). Triggers માટે Performance ના back end માં નવા events ઉમેરવા પડે: તમારા શબ્દ પછી.
+- **"Start a process" step નથી:** builder માં process પસંદ કરવાની યાદી અને Process builder ની ફાઇલમાં નાનું wrapper જોઈએ. તમે કહો તો કરીશ.
+- Cold review (નવા વાચક દ્વારા) નથી; ફક્ત મારી પોતાની સમીક્ષા.
+
+
+## ભાગ ૨૮. ૨૧ ડિસેમ્બર ૨૦૨૬ (પછીથી): Performance નો પ્રસંગ, સ્વતંત્ર સમીક્ષા, અને dev database ની સમસ્યા
+
+> આ લખાણ મૂળ ગુજરાતી વાચકે વાંચ્યું નથી.
+
+**શું બન્યું:**
+1. **Performance નો પ્રસંગ:** કોઈનો goal સાચવાય ત્યારે workflow શરૂ થાય (**A performance goal is saved**). Performance ના back end માં કશું બદલવું પડ્યું નથી, કારણ કે એ event પહેલેથી લખાતો હતો. માર્ગદર્શિકા ભાગ ૨૦.
+2. **સ્વતંત્ર સમીક્ષા (cold review):** એક નવા વાચકે (કોઈ પૂર્વ જાણકારી વગર) કોડ વાંચ્યો. **ગંભીર (High) ખામી નથી મળી;** ૧૨ નાની-મધ્યમ મળી. ૪ મેં તપાસીને સુધારી:
+   - Onboarding નું તાળું બીજા પાસે હોય તો step "નિષ્ફળ" થતું; હવે થોડી વાર પછી ફરી પ્રયત્ન કરે છે.
+   - Approval નો પ્રશ્ન ખુલ્યા પછી સૂચના ન પહોંચે તો approver ને ક્યારેય ખબર ન પડતી; હવે બીજી વારે પહોંચે છે (એક જ વાર).
+   - જેને workflows જોવાનો અધિકાર નથી તેને module screen પર ભૂલનું ખોખું અને "Try again" દેખાતું; હવે કશું દેખાતું જ નથી (માર્ગદર્શિકા ભાગ ૨૧).
+   - Process ના પ્રસંગમાં કોડ જેવો "કારણ" શબ્દ દેખાતો; કાઢી નાખ્યો.
+3. **બે જૂના ટેસ્ટ સુધાર્યા:** એક તારીખ બદલાતાં (૨૧ Dec પસાર થતાં) ફેલ થતો હતો, એક ૧૬-px વાળા જૂના drawer Close ની છૂટ રાખતો હતો.
+
+**ચકાસણી (મેં ચલાવી):**
+| શું | પરિણામ |
+|---|---|
+| Automation ના બધા ટેસ્ટ | **૬૪૪ લીલા** (૨,૯૩૬ ચકાસણી) |
+| બાકીના (Platform, Leave, Talent, MariaDB 10.1) | **૨૫૦ લીલા** (૧,૬૮૮) |
+| નવી તોડફોડ (Performance ૫, સમીક્ષાના સુધારા ૩) | **૮ માંથી ૮ પકડાઈ** |
+| Front end ના automation ટેસ્ટ | **૧,૦૪૪ લીલા** |
+
+**સમીક્ષામાં જે ખુલ્લું રહ્યું (નોંધ્યું, સુધાર્યું નથી):** recruiter ના "Start onboarding" બટન પર તાળું નથી (તેથી "એક offer ની એક journey" ફક્ત જૂના reactor અને workflow step માટે સાચું છે, બટન માટે નહીં); Scheduler નો દરવાજો કોઈ પણ module ની view-પરવાનગી ધરાવનારને બીજા module ના system jobs અડવા દે છે; બાકી નાની બાબતો રજિસ્ટરમાં (WS-088 થી WS-099).
+
+**જે નથી થયું / મુશ્કેલી:**
+- **Dev database ની disk ભરાઈ ગઈ છે** (બીજા યુઝરના કામ ૧૮ કલાકથી અટક્યા છે). એટલે સાચા બ્રાઉઝરમાં ચાર screens અને ફોન પરનું drawer જોઈ શકાયું નથી, અને ૨૩૧ sentinel પંક્તિઓ કાઢી શકાઈ નથી. Server વાળા વ્યક્તિએ disk ખાલી કરવી પડશે.
+- **Performance screen મેનુમાં છુપાયેલી છે** (મેનુ-પંક્તિ ૪૯, dev અને live બંને પર status ૦): જ્યાં સુધી ચાલુ ન થાય ત્યાં સુધી યુઝર તેનો Workflows tab પણ ખોલી શકતા નથી.
+- **"Start a process" નથી** (builder માં process પસંદ કરવાની યાદી + Process builder ની ફાઇલમાં wrapper જોઈએ), **WS-078 અને WS-030 નથી** (બીજા module નું તર્ક, તેમના ટેસ્ટ નથી અને database લખી શકાતું નથી). Cron (દર ૩૦ મિનિટ), queue jobs, deploy: કોડનું કામ નથી, તમારો અને server વ્યક્તિનો નિર્ણય.

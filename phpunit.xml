@@ -18,8 +18,9 @@
         </include>
     </source>
     <php>
-        <!-- The whole suite (2,000+ tests in one process) peaks near 660 MB; the 512 MB CLI default ends the run with a fatal error and no summary. -->
-        <ini name="memory_limit" value="3G"/>
+        <!-- The whole suite (about 12,500 tests in one process) keeps growing as it runs: GitHub's run on 21 Dec 2026 reached 3 GB at test 10,207 of 12,490 and ended with a fatal error and
+             no list of failures. A limit that is too low costs the whole summary, so it is set well above what the run needs (GitHub's Linux runner has 16 GB). -->
+        <ini name="memory_limit" value="8G"/>
         <env name="APP_ENV" value="testing"/>
         <env name="AI_PROVIDER" value="gemini"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

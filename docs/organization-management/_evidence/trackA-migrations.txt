@@ -1,0 +1,532 @@
+Track A - proof of the three Employee record migrations on the LOCAL scratch MariaDB (23 Dec 2026)
+
+Database: the integrator's scratch server on 127.0.0.1 port 3399, database hp_erp_om, user root, empty password. It holds nothing from dev or live.
+Nothing was applied to dev or live. Only the three migration files named below were run, each with --path, one at a time.
+The repo's own tbluser create migration (2025_04_30_083830) needs tbluserprofilemaster and school_setup, so a minimal stub of tbluser was created by hand instead (below).
+The mysql client is not installed on this machine, so the SQL statements below were run through a small PDO helper that is fixed to the scratch host and prints like the client.
+
+----- 0. The server and the empty database -----
+mysql> SELECT VERSION() AS version, @@sql_mode AS sql_mode, @@explicit_defaults_for_timestamp AS explicit_defaults_for_timestamp;
++------------------+------------------------------------------------------------------------------------------------------------------------+---------------------------------+
+| version          | sql_mode                                                                                                               | explicit_defaults_for_timestamp |
++------------------+------------------------------------------------------------------------------------------------------------------------+---------------------------------+
+| 10.11.19-MariaDB | STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION | 1                               |
++------------------+------------------------------------------------------------------------------------------------------------------------+---------------------------------+
+1 rows in set
+
+mysql> SHOW TABLES;
+Empty set
+
+
+----- 1. The minimal tbluser stub (the migration of the column needs a table to add it to) -----
+mysql> DROP TABLE IF EXISTS tbluser;
+OK (0 rows affected)
+
+mysql> CREATE TABLE tbluser (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, pincode VARCHAR(20) NULL);
+OK (0 rows affected)
+
+mysql> INSERT INTO tbluser (pincode) VALUES ('380001'), (NULL);
+OK (2 rows affected)
+
+mysql> SHOW COLUMNS FROM tbluser;
++---------+---------------------+------+-----+---------+----------------+
+| Field   | Type                | Null | Key | Default | Extra          |
++---------+---------------------+------+-----+---------+----------------+
+| id      | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode | varchar(20)         | YES  |     | NULL    |                |
++---------+---------------------+------+-----+---------+----------------+
+2 rows in set
+
+
+----- 2. 2027_01_27_100000_create_employee_emergency_contacts_table : --pretend first -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --pretend --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php
+
+   INFO  Preparing database.  
+
+  Creating migration table ............................................................................. 341.90ms DONE
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_create_employee_emergency_contacts_table .........................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_emergency_contacts' LIMIT 1  
+  ⇂ CREATE TABLE `employee_emergency_contacts` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `user_id` BIGINT UNSIGNED NOT NULL, `full_name` VARCHAR(150) NOT NULL, `relationship` VARCHAR(30) NOT NULL, `relationship_other` VARCHAR(60) NULL DEFAULT NULL, `phone_country_code` VARCHAR(6) NOT NULL, `phone_number` VARCHAR(20) NOT NULL, `alt_phone_country_code` VARCHAR(6) NULL DEFAULT NULL, `alt_phone_number` VARCHAR(20) NULL DEFAULT NULL, `email` VARCHAR(191) NULL DEFAULT NULL, `is_primary` TINYINT(1) NOT NULL DEFAULT 0, `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL, `deleted_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, `deleted_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `ix_employee_emergency_contacts_person` (`sub_institute_id`, `user_id`, `deleted_at`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+
+(exit: 0)
+
+----- 2. 2027_01_27_100100_create_employee_responsibilities_table : --pretend first -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --pretend --path=database/migrations/2027_01_27_100100_create_employee_responsibilities_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100100_create_employee_responsibilities_table ...........................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_responsibilities' LIMIT 1  
+  ⇂ CREATE TABLE `employee_responsibilities` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `user_id` BIGINT UNSIGNED NOT NULL, `level` TINYINT UNSIGNED NOT NULL, `title` VARCHAR(150) NOT NULL, `details` VARCHAR(500) NULL DEFAULT NULL, `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL, `deleted_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, `deleted_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `ix_employee_responsibilities_person` (`sub_institute_id`, `user_id`, `deleted_at`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+
+(exit: 0)
+
+----- 2. 2027_01_27_100200_add_country_code_to_tbluser : --pretend first -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --pretend --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100200_add_country_code_to_tbluser ......................................................................  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tbluser' AND COLUMN_NAME = 'country_code' LIMIT 1  
+  ⇂ ALTER TABLE `tbluser` ADD COLUMN `country_code` CHAR(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL AFTER `pincode`  
+
+(exit: 0)
+
+----- 3. SHOW TABLES after the three --pretend runs (nothing may have been created) -----
+mysql> SHOW TABLES;
++---------------------+
+| Tables_in_hp_erp_om |
++---------------------+
+| migrations          |
+| tbluser             |
++---------------------+
+2 rows in set
+
+mysql> SHOW COLUMNS FROM tbluser;
++---------+---------------------+------+-----+---------+----------------+
+| Field   | Type                | Null | Key | Default | Extra          |
++---------+---------------------+------+-----+---------+----------------+
+| id      | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode | varchar(20)         | YES  |     | NULL    |                |
++---------+---------------------+------+-----+---------+----------------+
+2 rows in set
+
+
+----- 4. 2027_01_27_100000_create_employee_emergency_contacts_table : for real, then SHOW COLUMNS / SHOW CREATE TABLE / SHOW INDEX -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_create_employee_emergency_contacts_table ............................................ 87.00ms DONE
+
+(exit: 0)
+mysql> SHOW COLUMNS FROM employee_emergency_contacts;
++------------------------+----------------------+------+-----+---------+----------------+
+| Field                  | Type                 | Null | Key | Default | Extra          |
++------------------------+----------------------+------+-----+---------+----------------+
+| id                     | bigint(20) unsigned  | NO   | PRI | NULL    | auto_increment |
+| sub_institute_id       | bigint(20) unsigned  | NO   | MUL | NULL    |                |
+| user_id                | bigint(20) unsigned  | NO   |     | NULL    |                |
+| full_name              | varchar(150)         | NO   |     | NULL    |                |
+| relationship           | varchar(30)          | NO   |     | NULL    |                |
+| relationship_other     | varchar(60)          | YES  |     | NULL    |                |
+| phone_country_code     | varchar(6)           | NO   |     | NULL    |                |
+| phone_number           | varchar(20)          | NO   |     | NULL    |                |
+| alt_phone_country_code | varchar(6)           | YES  |     | NULL    |                |
+| alt_phone_number       | varchar(20)          | YES  |     | NULL    |                |
+| email                  | varchar(191)         | YES  |     | NULL    |                |
+| is_primary             | tinyint(1)           | NO   |     | 0       |                |
+| sort_order             | smallint(5) unsigned | NO   |     | 0       |                |
+| created_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| updated_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| deleted_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| created_at             | timestamp            | YES  |     | NULL    |                |
+| updated_at             | timestamp            | YES  |     | NULL    |                |
+| deleted_at             | timestamp            | YES  |     | NULL    |                |
++------------------------+----------------------+------+-----+---------+----------------+
+19 rows in set
+
+mysql> SHOW CREATE TABLE employee_emergency_contacts;
+CREATE TABLE `employee_emergency_contacts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `full_name` varchar(150) NOT NULL,
+  `relationship` varchar(30) NOT NULL,
+  `relationship_other` varchar(60) DEFAULT NULL,
+  `phone_country_code` varchar(6) NOT NULL,
+  `phone_number` varchar(20) NOT NULL,
+  `alt_phone_country_code` varchar(6) DEFAULT NULL,
+  `alt_phone_number` varchar(20) DEFAULT NULL,
+  `email` varchar(191) DEFAULT NULL,
+  `is_primary` tinyint(1) NOT NULL DEFAULT 0,
+  `sort_order` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_employee_emergency_contacts_person` (`sub_institute_id`,`user_id`,`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+mysql> SHOW INDEX FROM employee_emergency_contacts;
++-----------------------------+------------+---------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| Table                       | Non_unique | Key_name                              | Seq_in_index | Column_name      | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Ignored |
++-----------------------------+------------+---------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| employee_emergency_contacts | 0          | PRIMARY                               | 1            | id               | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_emergency_contacts | 1          | ix_employee_emergency_contacts_person | 1            | sub_institute_id | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_emergency_contacts | 1          | ix_employee_emergency_contacts_person | 2            | user_id          | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_emergency_contacts | 1          | ix_employee_emergency_contacts_person | 3            | deleted_at       | A         | 0           | NULL     | NULL   | YES  | BTREE      |         |               | NO      |
++-----------------------------+------------+---------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+4 rows in set
+
+
+----- 5. 2027_01_27_100100_create_employee_responsibilities_table : for real, then SHOW COLUMNS / SHOW CREATE TABLE / SHOW INDEX -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100100_create_employee_responsibilities_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100100_create_employee_responsibilities_table .............................................. 17.61ms DONE
+
+(exit: 0)
+mysql> SHOW COLUMNS FROM employee_responsibilities;
++------------------+----------------------+------+-----+---------+----------------+
+| Field            | Type                 | Null | Key | Default | Extra          |
++------------------+----------------------+------+-----+---------+----------------+
+| id               | bigint(20) unsigned  | NO   | PRI | NULL    | auto_increment |
+| sub_institute_id | bigint(20) unsigned  | NO   | MUL | NULL    |                |
+| user_id          | bigint(20) unsigned  | NO   |     | NULL    |                |
+| level            | tinyint(3) unsigned  | NO   |     | NULL    |                |
+| title            | varchar(150)         | NO   |     | NULL    |                |
+| details          | varchar(500)         | YES  |     | NULL    |                |
+| sort_order       | smallint(5) unsigned | NO   |     | 0       |                |
+| created_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| updated_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| deleted_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| created_at       | timestamp            | YES  |     | NULL    |                |
+| updated_at       | timestamp            | YES  |     | NULL    |                |
+| deleted_at       | timestamp            | YES  |     | NULL    |                |
++------------------+----------------------+------+-----+---------+----------------+
+13 rows in set
+
+mysql> SHOW CREATE TABLE employee_responsibilities;
+CREATE TABLE `employee_responsibilities` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `level` tinyint(3) unsigned NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `details` varchar(500) DEFAULT NULL,
+  `sort_order` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_employee_responsibilities_person` (`sub_institute_id`,`user_id`,`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+mysql> SHOW INDEX FROM employee_responsibilities;
++---------------------------+------------+-------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| Table                     | Non_unique | Key_name                            | Seq_in_index | Column_name      | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Ignored |
++---------------------------+------------+-------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| employee_responsibilities | 0          | PRIMARY                             | 1            | id               | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_responsibilities | 1          | ix_employee_responsibilities_person | 1            | sub_institute_id | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_responsibilities | 1          | ix_employee_responsibilities_person | 2            | user_id          | A         | 0           | NULL     | NULL   |      | BTREE      |         |               | NO      |
+| employee_responsibilities | 1          | ix_employee_responsibilities_person | 3            | deleted_at       | A         | 0           | NULL     | NULL   | YES  | BTREE      |         |               | NO      |
++---------------------------+------------+-------------------------------------+--------------+------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+4 rows in set
+
+
+----- 6. 2027_01_27_100200_add_country_code_to_tbluser : for real, then SHOW COLUMNS / SHOW CREATE TABLE (the two existing rows stay NULL) -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100200_add_country_code_to_tbluser ......................................................... 47.47ms DONE
+
+(exit: 0)
+mysql> SHOW COLUMNS FROM tbluser;
++--------------+---------------------+------+-----+---------+----------------+
+| Field        | Type                | Null | Key | Default | Extra          |
++--------------+---------------------+------+-----+---------+----------------+
+| id           | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode      | varchar(20)         | YES  |     | NULL    |                |
+| country_code | char(2)             | YES  |     | NULL    |                |
++--------------+---------------------+------+-----+---------+----------------+
+3 rows in set
+
+mysql> SHOW CREATE TABLE tbluser;
+CREATE TABLE `tbluser` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pincode` varchar(20) DEFAULT NULL,
+  `country_code` char(2) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+mysql> SELECT id, pincode, country_code FROM tbluser;
++----+---------+--------------+
+| id | pincode | country_code |
++----+---------+--------------+
+| 1  | 380001  | NULL         |
+| 2  | NULL    | NULL         |
++----+---------+--------------+
+2 rows in set
+
+
+----- 7. Guard: running the same file again says there is nothing to migrate (it is recorded as run) -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php
+
+   INFO  Nothing to migrate.  
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php
+
+   INFO  Nothing to migrate.  
+
+(exit: 0)
+
+----- 8. Guard: forget the record of the run (the table and the column are still there) and run the files again - up() must change nothing and not fail -----
+mysql> DELETE FROM migrations WHERE migration IN ('2027_01_27_100000_create_employee_emergency_contacts_table','2027_01_27_100100_create_employee_responsibilities_table','2027_01_27_100200_add_country_code_to_tbluser');
+OK (3 rows affected)
+
+mysql> SELECT migration, batch FROM migrations;
+Empty set
+
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_create_employee_emergency_contacts_table ............................................. 2.07ms DONE
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100100_create_employee_responsibilities_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100100_create_employee_responsibilities_table ............................................... 1.24ms DONE
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100200_add_country_code_to_tbluser ......................................................... 13.42ms DONE
+
+(exit: 0)
+mysql> SHOW COLUMNS FROM tbluser;
++--------------+---------------------+------+-----+---------+----------------+
+| Field        | Type                | Null | Key | Default | Extra          |
++--------------+---------------------+------+-----+---------+----------------+
+| id           | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode      | varchar(20)         | YES  |     | NULL    |                |
+| country_code | char(2)             | YES  |     | NULL    |                |
++--------------+---------------------+------+-----+---------+----------------+
+3 rows in set
+
+
+----- 9. Rollback one file at a time: migrate:rollback --path=<file> --step=1 (the batch of each file is the last one run with that path) -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate:rollback --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php --step=1
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_100200_add_country_code_to_tbluser ......................................................... 32.59ms DONE
+
+(exit: 0)
+mysql> SHOW COLUMNS FROM tbluser;
++---------+---------------------+------+-----+---------+----------------+
+| Field   | Type                | Null | Key | Default | Extra          |
++---------+---------------------+------+-----+---------+----------------+
+| id      | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode | varchar(20)         | YES  |     | NULL    |                |
++---------+---------------------+------+-----+---------+----------------+
+2 rows in set
+
+mysql> SELECT id, pincode FROM tbluser;
++----+---------+
+| id | pincode |
++----+---------+
+| 1  | 380001  |
+| 2  | NULL    |
++----+---------+
+2 rows in set
+
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate:rollback --path=database/migrations/2027_01_27_100100_create_employee_responsibilities_table.php --step=1
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_100100_create_employee_responsibilities_table .............................................. 16.06ms DONE
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate:rollback --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php --step=1
+
+   INFO  Rolling back migrations.  
+
+  2027_01_27_100000_create_employee_emergency_contacts_table ............................................ 20.91ms DONE
+
+(exit: 0)
+mysql> SHOW TABLES;
++---------------------+
+| Tables_in_hp_erp_om |
++---------------------+
+| migrations          |
+| tbluser             |
++---------------------+
+2 rows in set
+
+
+----- 10. Guard of down(): a second rollback finds nothing to roll back -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate:rollback --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php --step=1
+
+   INFO  Nothing to rollback.  
+
+(exit: 0)
+
+----- 11. Repeatable: run each file again after its rollback -----
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100000_create_employee_emergency_contacts_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_create_employee_emergency_contacts_table ............................................ 22.38ms DONE
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100100_create_employee_responsibilities_table.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100100_create_employee_responsibilities_table .............................................. 18.78ms DONE
+
+(exit: 0)
+
+$ [scratch env: APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3399 DB_DATABASE=hp_erp_om DB_USERNAME=root DB_PASSWORD= (empty) CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync] php artisan migrate --path=database/migrations/2027_01_27_100200_add_country_code_to_tbluser.php
+
+   INFO  Running migrations.  
+
+  2027_01_27_100200_add_country_code_to_tbluser ......................................................... 40.31ms DONE
+
+(exit: 0)
+mysql> SHOW TABLES;
++-----------------------------+
+| Tables_in_hp_erp_om         |
++-----------------------------+
+| employee_emergency_contacts |
+| employee_responsibilities   |
+| migrations                  |
+| tbluser                     |
++-----------------------------+
+4 rows in set
+
+mysql> SHOW COLUMNS FROM employee_emergency_contacts;
++------------------------+----------------------+------+-----+---------+----------------+
+| Field                  | Type                 | Null | Key | Default | Extra          |
++------------------------+----------------------+------+-----+---------+----------------+
+| id                     | bigint(20) unsigned  | NO   | PRI | NULL    | auto_increment |
+| sub_institute_id       | bigint(20) unsigned  | NO   | MUL | NULL    |                |
+| user_id                | bigint(20) unsigned  | NO   |     | NULL    |                |
+| full_name              | varchar(150)         | NO   |     | NULL    |                |
+| relationship           | varchar(30)          | NO   |     | NULL    |                |
+| relationship_other     | varchar(60)          | YES  |     | NULL    |                |
+| phone_country_code     | varchar(6)           | NO   |     | NULL    |                |
+| phone_number           | varchar(20)          | NO   |     | NULL    |                |
+| alt_phone_country_code | varchar(6)           | YES  |     | NULL    |                |
+| alt_phone_number       | varchar(20)          | YES  |     | NULL    |                |
+| email                  | varchar(191)         | YES  |     | NULL    |                |
+| is_primary             | tinyint(1)           | NO   |     | 0       |                |
+| sort_order             | smallint(5) unsigned | NO   |     | 0       |                |
+| created_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| updated_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| deleted_by             | bigint(20) unsigned  | YES  |     | NULL    |                |
+| created_at             | timestamp            | YES  |     | NULL    |                |
+| updated_at             | timestamp            | YES  |     | NULL    |                |
+| deleted_at             | timestamp            | YES  |     | NULL    |                |
++------------------------+----------------------+------+-----+---------+----------------+
+19 rows in set
+
+mysql> SHOW COLUMNS FROM employee_responsibilities;
++------------------+----------------------+------+-----+---------+----------------+
+| Field            | Type                 | Null | Key | Default | Extra          |
++------------------+----------------------+------+-----+---------+----------------+
+| id               | bigint(20) unsigned  | NO   | PRI | NULL    | auto_increment |
+| sub_institute_id | bigint(20) unsigned  | NO   | MUL | NULL    |                |
+| user_id          | bigint(20) unsigned  | NO   |     | NULL    |                |
+| level            | tinyint(3) unsigned  | NO   |     | NULL    |                |
+| title            | varchar(150)         | NO   |     | NULL    |                |
+| details          | varchar(500)         | YES  |     | NULL    |                |
+| sort_order       | smallint(5) unsigned | NO   |     | 0       |                |
+| created_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| updated_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| deleted_by       | bigint(20) unsigned  | YES  |     | NULL    |                |
+| created_at       | timestamp            | YES  |     | NULL    |                |
+| updated_at       | timestamp            | YES  |     | NULL    |                |
+| deleted_at       | timestamp            | YES  |     | NULL    |                |
++------------------+----------------------+------+-----+---------+----------------+
+13 rows in set
+
+mysql> SHOW COLUMNS FROM tbluser;
++--------------+---------------------+------+-----+---------+----------------+
+| Field        | Type                | Null | Key | Default | Extra          |
++--------------+---------------------+------+-----+---------+----------------+
+| id           | bigint(20) unsigned | NO   | PRI | NULL    | auto_increment |
+| pincode      | varchar(20)         | YES  |     | NULL    |                |
+| country_code | char(2)             | YES  |     | NULL    |                |
++--------------+---------------------+------+-----+---------+----------------+
+3 rows in set
+
+mysql> SELECT migration, batch FROM migrations ORDER BY id;
++------------------------------------------------------------+-------+
+| migration                                                  | batch |
++------------------------------------------------------------+-------+
+| 2027_01_27_100000_create_employee_emergency_contacts_table | 1     |
+| 2027_01_27_100100_create_employee_responsibilities_table   | 2     |
+| 2027_01_27_100200_add_country_code_to_tbluser              | 3     |
++------------------------------------------------------------+-------+
+3 rows in set
+
+
+----- 12. Soft-delete / default behaviour of the new tables under the scratch server's strict mode (insert a row with only the required columns, read it back, remove it) -----
+mysql> INSERT INTO employee_emergency_contacts (sub_institute_id, user_id, full_name, relationship, phone_country_code, phone_number) VALUES (91001, 1, 'Test Person', 'friend', '+91', '9876543210');
+OK (1 rows affected)
+
+mysql> SELECT id, sub_institute_id, user_id, is_primary, sort_order, created_at, deleted_at FROM employee_emergency_contacts;
++----+------------------+---------+------------+------------+------------+------------+
+| id | sub_institute_id | user_id | is_primary | sort_order | created_at | deleted_at |
++----+------------------+---------+------------+------------+------------+------------+
+| 1  | 91001            | 1       | 0          | 0          | NULL       | NULL       |
++----+------------------+---------+------------+------------+------------+------------+
+1 rows in set
+
+mysql> DELETE FROM employee_emergency_contacts WHERE sub_institute_id = 91001;
+OK (1 rows affected)
+
+mysql> INSERT INTO employee_responsibilities (sub_institute_id, user_id, level, title) VALUES (91001, 1, 3, 'Test title');
+OK (1 rows affected)
+
+mysql> SELECT id, sub_institute_id, user_id, level, sort_order, created_at, deleted_at FROM employee_responsibilities;
++----+------------------+---------+-------+------------+------------+------------+
+| id | sub_institute_id | user_id | level | sort_order | created_at | deleted_at |
++----+------------------+---------+-------+------------+------------+------------+
+| 1  | 91001            | 1       | 3     | 0          | NULL       | NULL       |
++----+------------------+---------+-------+------------+------------+------------+
+1 rows in set
+
+mysql> DELETE FROM employee_responsibilities WHERE sub_institute_id = 91001;
+OK (1 rows affected)
+
+
+END OF PROOF
+
+----- 13. vendor/bin/phpunit --filter MariaDb101SafetyTest (run after the three files were written; the test's own scan covers older migrations and listed domains, so it is the baseline guard, not proof about these three files - their own check is tests/Feature/EmployeeRecord/EmployeeRecordMariaDb101SafetyTest.php) -----
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.5.13
+DDDDDDDDDDD......DDDDDDDDDDDDDDD                                  32 / 32 (100%)
+OK, but there were issues!
+Tests: 32, Assertions: 1504, Deprecations: 2, PHPUnit Deprecations: 22.
+(the same figures as before any change of mine: 32 tests, 1504 assertions)
+
+Notes
+- `migrate --pretend` on a fresh scratch database still creates Laravel's own `migrations` table (step 2, first run); that is Laravel's behaviour, not the files'. No feature table is created by a --pretend run (step 3).
+- The scratch database is left with the three files applied (step 11). They are removed again at the end of the build (see the report).

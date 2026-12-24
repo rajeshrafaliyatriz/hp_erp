@@ -2,6 +2,7 @@
 
 namespace App\Services\Group;
 
+use App\Domain\Audit\Audit;
 use App\Http\Middleware\TouchTokenActivity;
 use App\Models\auth\tbluserModel;
 use App\Support\DeviceLabel;
@@ -248,6 +249,13 @@ final class GroupDelegates
                 $tokens += self::deleteTokensOf([(int) $row->delegate_user_id]);
                 DB::table('group_delegates')->where('id', $row->id)->update(['revoked_at' => now(), 'updated_at' => now()]);
                 $revoked++;
+
+                // The audit trail of an access that was withdrawn by the system, in the group's own organisation. A failure to write it never stops the sweep.
+                if ((int) $row->parent_sub_institute_id > 0) {
+                    Audit::event('group.delegate_revoked')->tenant((int) $row->parent_sub_institute_id)->actor(null, 'schedule')
+                        ->subject('user', (int) $row->delegate_user_id)->subjectUser((int) $row->delegate_user_id)
+                        ->with(['why' => $actor === null ? 'their owner\'s grant or account no longer allows it' : 'their branch is no longer under the group grant'])->write();
+                }
             }
         }
 

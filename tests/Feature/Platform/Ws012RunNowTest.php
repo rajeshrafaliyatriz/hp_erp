@@ -8,6 +8,7 @@ use App\Services\Platform\ScheduleReader;
 use App\Services\Platform\TaskRunLedger;
 use App\Services\Readiness\ReadinessGateRecomputer;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -185,6 +186,33 @@ class Ws012RunNowTest extends TestCase
         $event->mutex->forget($event);
         $this->runNow('readiness.recompute')->assertOk();
         $this->assertSame([self::T], $this->recomputer->recomputed);
+    }
+
+    public function test_a_second_run_now_for_the_same_task_and_organisation_is_refused_while_the_first_holds_the_lock(): void
+    {
+        $lock = Cache::lock('platform:scheduler:run-now:' . self::T . ':readiness.recompute', 300);
+        $this->assertTrue($lock->get(), 'the first Run now request holds the manual-run lock');
+        $this->assertFalse(Cache::lock('platform:scheduler:run-now:' . self::T . ':readiness.recompute', 300)->get(), 'a second lock attempt for the same task is refused');
+
+        try {
+            $response = $this->runNow('readiness.recompute');
+            $response->assertStatus(422);
+
+            $this->assertStringStartsWith('This task is already running, started by another Run now request', $response->json('message'));
+            $this->assertSame([], $this->recomputer->recomputed);
+            $this->assertSame(0, $this->ledger()->count());
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_run_now_releases_the_manual_lock_after_the_command_finishes(): void
+    {
+        $this->runNow('readiness.recompute')->assertOk();
+
+        $lock = Cache::lock('platform:scheduler:run-now:' . self::T . ':readiness.recompute', 300);
+        $this->assertTrue($lock->get(), 'a completed Run now request releases its manual-run lock');
+        $lock->release();
     }
 
     // ─── (b) a manual run is the task's last run ───────────────────────────────────────────────────────────────────────────────────────

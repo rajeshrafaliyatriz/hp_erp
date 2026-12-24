@@ -2,6 +2,8 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Services\Crm\DocumentNumbers;
+use App\Services\Crm\SalesTerms;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -16,14 +18,15 @@ use Illuminate\Support\Str;
  *   the products are priced in different currencies (or the Opportunity names a currency they do not match);
  *   the Opportunity already has a live Quote (anything not Rejected or Expired) - so a retry never doubles it.
  * The line arithmetic is exactly CrmQuoteController::saveLineItems()'s (gross, discount, tax by rate, rounded), and a test
- * compares the two. The Quote is created at stage "Draft" with no discount; a person still reviews and sends it.
+ * compares the two. The Quote is created at stage "Draft" with no discount; a person still reviews and sends it. It has no valid-till date unless the organisation has saved a number of days
+ * for its quotes (Master Setup > Quote and invoice terms), and then it has today plus that many days.
  */
 final class QuoteBuilder
 {
     /** @return array{ok: bool, quote_id?: int, reason?: string} */
     public static function fromOpportunity(object $opp, int $tenant, int $actorId, ?int $assignedTo): array
     {
-        if (! OpportunityEvents::isOpen($opp->sales_stage)) {
+        if (! OpportunityEvents::isOpen($opp->sales_stage, $tenant)) {
             return ['ok' => false, 'reason' => "the Opportunity is already {$opp->sales_stage}"];
         }
         // No Organization is NOT a reason to refuse (27 Nov 2026): an opportunity has none until it is won, and a quote is part of winning it. The quote then has no
@@ -58,9 +61,13 @@ final class QuoteBuilder
             ->where('c.sub_institute_id', $tenant)->whereNull('c.deleted_at')->orderBy('oc.id')->value('c.id');
 
         $quoteId = DB::transaction(function () use ($opp, $tenant, $actorId, $assignedTo, $items, $rates, $currency, $contactId) {
+            // the number is claimed INSIDE this transaction: if the quote cannot be saved the number goes back (Master Setup > Document numbers; a random code until the organisation chooses a series)
             $id = (int) DB::table('crm_quotes')->insertGetId([
-                'quote_no' => 'QT-'.Str::upper(Str::random(8)), 'subject' => mb_substr($opp->name.' - Quote', 0, 191), 'organization_id' => $opp->organization_id, 'contact_id' => $contactId,
-                'opportunity_id' => $opp->id, 'quote_stage' => 'Draft', 'currency' => $currency, 'shipping_handling_amount' => 0, 'adjustment' => 0,
+                'quote_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::QUOTE, DocumentNumbers::dayOf(null, $tenant), fn () => 'QT-'.Str::upper(Str::random(8))), 'subject' => mb_substr($opp->name.' - Quote', 0, 191), 'organization_id' => $opp->organization_id, 'contact_id' => $contactId,
+                'opportunity_id' => $opp->id, 'quote_stage' => 'Draft',
+                // the organisation's valid-till date for a quote made today (Master Setup > Quote and invoice terms); none until the organisation saves a number of days
+                'valid_till' => app(SalesTerms::class)->quoteValidTill($tenant),
+                'currency' => $currency, 'shipping_handling_amount' => 0, 'adjustment' => 0,
                 'assigned_to' => $assignedTo ?? $opp->assigned_to ?? $actorId, 'sub_institute_id' => $tenant, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $subtotal = $discountTotal = $taxTotal = 0.0;

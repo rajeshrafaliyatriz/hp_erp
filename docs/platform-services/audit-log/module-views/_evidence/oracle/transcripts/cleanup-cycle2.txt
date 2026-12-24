@@ -1,0 +1,269 @@
+PLAN
+{
+    "tenant_tables": {
+        "academic_year": {
+            "rows_with_sentinel_id": 2,
+            "baseline_kept": 0,
+            "to_delete": 2
+        },
+        "document_folders": {
+            "rows_with_sentinel_id": 2,
+            "baseline_kept": 0,
+            "to_delete": 2
+        },
+        "g2g_audit_change": {
+            "rows_with_sentinel_id": 5,
+            "baseline_kept": 0,
+            "to_delete": 5
+        },
+        "g2g_event": {
+            "rows_with_sentinel_id": 6,
+            "baseline_kept": 0,
+            "to_delete": 6
+        },
+        "g2g_graph_outbox": {
+            "rows_with_sentinel_id": 42,
+            "baseline_kept": 26,
+            "to_delete": 16
+        },
+        "hrms_leave_types": {
+            "rows_with_sentinel_id": 1,
+            "baseline_kept": 0,
+            "to_delete": 1
+        },
+        "menu_right_shadow_log": {
+            "rows_with_sentinel_id": 1,
+            "baseline_kept": 0,
+            "to_delete": 1
+        },
+        "task_management_backlog_items": {
+            "rows_with_sentinel_id": 1,
+            "baseline_kept": 0,
+            "to_delete": 1
+        },
+        "tblgroupwise_rights_g2g": {
+            "rows_with_sentinel_id": 383,
+            "baseline_kept": 0,
+            "to_delete": 383
+        },
+        "tbluser": {
+            "rows_with_sentinel_id": 4,
+            "baseline_kept": 0,
+            "to_delete": 4
+        },
+        "tbluserprofilemaster": {
+            "rows_with_sentinel_id": 4,
+            "baseline_kept": 0,
+            "to_delete": 4
+        },
+        "school_setup": {
+            "rows_with_sentinel_id": 2,
+            "baseline_kept": 0,
+            "to_delete": 2
+        }
+    },
+    "recorded_inserts_in_tables_without_tenant_column": {
+        "personal_access_tokens": {
+            "id": 4
+        },
+        "cache": {
+            "key": 1
+        }
+    },
+    "tokens_of_sentinel_people": 4,
+    "delivery_rows_of_sentinel_events": 0,
+    "sentinel_profiles": 4,
+    "sentinel_people": 4,
+    "sentinel_events": 6,
+    "not_restorable_changes_to_shared_tables": []
+}
+
+RESULT
+{
+    "result": "BACK TO BASELINE",
+    "engine_net_balance": "NONZERO in g2g_graph_outbox: rows that carried a sentinel id but were not inserted by a recorded transaction of this track (a deliberate late-mark proof, or another session) were deleted by the sentinel sweep",
+    "sentinel_sweep": {
+        "before": {
+            "academic_year": 2,
+            "document_folders": 2,
+            "g2g_audit_change": 5,
+            "g2g_event": 6,
+            "g2g_graph_outbox": 42,
+            "hrms_leave_types": 1,
+            "menu_right_shadow_log": 1,
+            "task_management_backlog_items": 1,
+            "tblgroupwise_rights_g2g": 383,
+            "tbluser": 4,
+            "tbluserprofilemaster": 4,
+            "school_setup": 2
+        },
+        "after": {
+            "g2g_graph_outbox": 26
+        },
+        "tables_checked": 497,
+        "baseline_rows_not_ours_kept": {
+            "g2g_graph_outbox": 26
+        }
+    },
+    "rows_deleted_by_statement": {
+        "personal_access_tokens": 4,
+        "g2g_event_delivery": 0,
+        "tblgroupwise_rights_g2g": 383,
+        "academic_year": 2,
+        "document_folders": 2,
+        "g2g_audit_change": 5,
+        "g2g_event": 6,
+        "g2g_graph_outbox": 26,
+        "hrms_leave_types": 1,
+        "menu_right_shadow_log": 1,
+        "task_management_backlog_items": 1,
+        "tbluser": 4,
+        "tbluserprofilemaster": 4,
+        "school_setup": 2,
+        "cache": 1
+    },
+    "remaining_that_are_not_baseline": [],
+    "recorded_inserts_still_present": [],
+    "not_restorable_changes_to_shared_tables": [],
+    "engine_proof": {
+        "status": "ok",
+        "groups": 1,
+        "foreign_groups_in_slice": 2,
+        "warnings": [],
+        "cleanup_engine_totals": {
+            "personal_access_tokens": {
+                "DELETE": 4
+            },
+            "tblgroupwise_rights_g2g": {
+                "DELETE": 383
+            },
+            "academic_year": {
+                "DELETE": 2
+            },
+            "document_folders": {
+                "DELETE": 2
+            },
+            "g2g_audit_change": {
+                "DELETE": 5
+            },
+            "g2g_event": {
+                "DELETE": 6
+            },
+            "g2g_graph_outbox": {
+                "DELETE": 26,
+                "INSERT": 10
+            },
+            "hrms_leave_types": {
+                "DELETE": 1
+            },
+            "menu_right_shadow_log": {
+                "DELETE": 1
+            },
+            "task_management_backlog_items": {
+                "DELETE": 1
+            },
+            "tbluser": {
+                "DELETE": 4
+            },
+            "tbluserprofilemaster": {
+                "DELETE": 4
+            },
+            "school_setup": {
+                "DELETE": 2
+            },
+            "cache": {
+                "DELETE": 1
+            }
+        },
+        "session_balance_per_table": {
+            "academic_year": {
+                "inserted": 2,
+                "deleted": 2,
+                "net": 0,
+                "updated": 0
+            },
+            "cache": {
+                "inserted": 1,
+                "deleted": 1,
+                "net": 0,
+                "updated": 0
+            },
+            "document_folders": {
+                "inserted": 2,
+                "deleted": 2,
+                "net": 0,
+                "updated": 0
+            },
+            "g2g_audit_change": {
+                "inserted": 5,
+                "deleted": 5,
+                "net": 0,
+                "updated": 0
+            },
+            "g2g_event": {
+                "inserted": 6,
+                "deleted": 6,
+                "net": 0,
+                "updated": 0
+            },
+            "g2g_graph_outbox": {
+                "inserted": 23,
+                "deleted": 26,
+                "net": -3,
+                "updated": 0
+            },
+            "hrms_leave_types": {
+                "inserted": 1,
+                "deleted": 1,
+                "net": 0,
+                "updated": 3
+            },
+            "menu_right_shadow_log": {
+                "inserted": 1,
+                "deleted": 1,
+                "net": 0,
+                "updated": 4
+            },
+            "personal_access_tokens": {
+                "inserted": 4,
+                "deleted": 4,
+                "net": 0,
+                "updated": 6
+            },
+            "school_setup": {
+                "inserted": 2,
+                "deleted": 2,
+                "net": 0,
+                "updated": 3
+            },
+            "task_management_backlog_items": {
+                "inserted": 1,
+                "deleted": 1,
+                "net": 0,
+                "updated": 1
+            },
+            "tblgroupwise_rights_g2g": {
+                "inserted": 383,
+                "deleted": 383,
+                "net": 0,
+                "updated": 0
+            },
+            "tbluser": {
+                "inserted": 4,
+                "deleted": 4,
+                "net": 0,
+                "updated": 0
+            },
+            "tbluserprofilemaster": {
+                "inserted": 4,
+                "deleted": 4,
+                "net": 0,
+                "updated": 0
+            }
+        },
+        "tables_with_nonzero_net": [
+            "g2g_graph_outbox"
+        ],
+        "deleted_outside_plan": []
+    }
+}

@@ -50,6 +50,7 @@ class EmployeeOptionsScopeTest extends TestCase
             $t->string('employee_no')->nullable();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->unsignedInteger('status')->default(1);
+            $t->unsignedBigInteger('group_home_user_id')->nullable();   // the marker of a group delegate: the group administrator it belongs to (2026_12_31_090100)
             $t->unsignedBigInteger('user_profile_id')->nullable();
             $t->unsignedBigInteger('jobtitle_id')->nullable();
             $t->unsignedBigInteger('department_id')->nullable();
@@ -93,14 +94,17 @@ class EmployeeOptionsScopeTest extends TestCase
             ['id' => 2, 'sub_institute_id' => self::OTHER, 'jobrole' => 'Secret role of another organisation'],
         ]);
 
-        // the callers: one of each kind in T, a person of the other organisation, the parent's own user, and a delegate (status 0) a group administrator entered the branch with
+        // the callers: one of each kind in T, a person of the other organisation, the parent's own user, and a delegate (status 0, marked with the group administrator it belongs to) a group administrator entered the branch with.
+        // The marker matters: since 4e1877818 (11 Dec 2026) PersonalAccessTokenResolver refuses a token of ANY status-0 account except a marked delegate, so an unmarked status-0 row is no caller at all.
         $callers = [
             'employee' => [931, self::T, 1], 'recruiter' => [932, self::T, 1], 'hr' => [933, self::T, 1], 'admin' => [934, self::T, 1],
             'other' => [931, self::OTHER, 1], 'parent' => [934, self::PARENT, 1], 'delegate' => [934, self::T, 0],
         ];
+        $ids = [];
         foreach ($callers as $key => [$profile, $tenant, $status]) {
-            $id = DB::table('tbluser')->insertGetId(['user_name' => $key, 'first_name' => 'Caller', 'last_name' => ucfirst($key), 'sub_institute_id' => $tenant, 'status' => $status, 'user_profile_id' => $profile]);
-            $this->tokens[$key] = tbluserModel::findOrFail($id)->createToken('test')->plainTextToken;
+            $ids[$key] = DB::table('tbluser')->insertGetId(['user_name' => $key, 'first_name' => 'Caller', 'last_name' => ucfirst($key), 'sub_institute_id' => $tenant, 'status' => $status, 'user_profile_id' => $profile,
+                'group_home_user_id' => $key === 'delegate' ? $ids['parent'] : null]);
+            $this->tokens[$key] = tbluserModel::findOrFail($ids[$key])->createToken('test')->plainTextToken;
         }
     }
 

@@ -137,7 +137,7 @@ class MyCertificationsController extends Controller
 
         $documents = $this->documentsFor($rows->pluck('id')->all(), $sid);
 
-        $items = $rows->map(fn ($r) => $this->present($r, $documents[(int) $r->id] ?? [], $me))->values()->all();
+        $items = $rows->map(fn ($r) => $this->present($r, $documents[(int) $r->id] ?? [], $me, $sid))->values()->all();
 
         return response()->json([
             'status'  => 1,
@@ -149,8 +149,8 @@ class MyCertificationsController extends Controller
             'meta'    => [
                 'total'     => count($items),
                 'truncated' => $truncated,
-                // QF14: the "expiring soon" window the rows were classified with, so the screen never types a number into its own label.
-                'window_days' => CertificationCompliance::EXPIRING_WINDOW_DAYS,
+                // QF14: the "expiring soon" window the rows were classified with (the organisation's own number, else 90), so the screen never types a number into its own label.
+                'window_days' => CertificationCompliance::expiringDays($sid),
             ],
         ]);
     }
@@ -509,7 +509,7 @@ class MyCertificationsController extends Controller
     {
         $row = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $sid)->first();
 
-        return $row ? $this->present($row, $this->documentsFor([$id], $sid)[$id] ?? [], $me) : null;
+        return $row ? $this->present($row, $this->documentsFor([$id], $sid)[$id] ?? [], $me, $sid) : null;
     }
 
     /**
@@ -519,9 +519,9 @@ class MyCertificationsController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function present($r, array $documents, int $me): array
+    private function present($r, array $documents, int $me, int $sid): array
     {
-        $state = CertificationCompliance::state($r);
+        $state = CertificationCompliance::state($r, $sid);
 
         return [
             'id'                  => (int) $r->id,

@@ -1,0 +1,18 @@
+===== live 10.1.48-MariaDB | db hp_erp
+  table g2g_graph_outbox           absent
+  table g2g_graph_backfill_state   absent
+  table eb_crossref_sync_state     absent
+  table g2g_partners               EXISTS rows=0
+  menu row /ai/knowledge-graph/enterprise-brain: absent
+  parent row id 1: [{"id":1,"menu_name":"Organizational Management","access_link":"\/module\/organizational-management"}]
+  migrations table: max batch 549; recorded of the four: []
+  before-image of g2g_partners saved (SHOW CREATE TABLE)
+  foreign keys pointing at g2g_partners: []
+===== mysql 10.11.9-MariaDB-log | db hp_erp
+  table g2g_graph_outbox           EXISTS rows=3108
+  table g2g_graph_backfill_state   EXISTS rows=48
+  table eb_crossref_sync_state     EXISTS rows=0
+  table g2g_partners               absent
+  menu row /ai/knowledge-graph/enterprise-brain: [{"id":503,"menu_name":"Knowledge Graph \u2014 Enterprise Brain","status":1,"parent_id":1}]
+  parent row id 1: [{"id":1,"menu_name":"Organizational Management","access_link":"\/module\/organizational-management"}]
+  migrations table: max batch 551; recorded of the four: ["2026_12_28_110000_drop_g2g_partners_table","2026_12_09_000000_create_eb_crossref_sync_state","2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry"]

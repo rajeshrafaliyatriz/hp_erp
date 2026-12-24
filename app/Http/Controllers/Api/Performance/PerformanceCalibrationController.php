@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCalibrationSession;
 use App\Models\Performance\PerformanceReview;
+use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -266,7 +267,7 @@ class PerformanceCalibrationController extends Controller
             ->orderByDesc('r.overall_rating')
             ->orderBy('emp.first_name')
             ->get([
-                'r.id', 'r.user_id', 'r.jobrole', 'r.stage', 'r.status',
+                'r.id', 'r.user_id', 'r.cycle_id', 'r.jobrole', 'r.stage', 'r.status',
                 'r.self_rating', 'r.manager_rating', 'r.calibrated_rating',
                 'r.overall_rating', 'r.overall_rating_label', 'r.potential_rating',
                 'emp.first_name', 'emp.last_name', 'emp.user_name', 'emp.employee_no',
@@ -274,7 +275,14 @@ class PerformanceCalibrationController extends Controller
                 'dept.department as department_name',
             ]);
 
-        $participants = $rows->map(function ($row) {
+        // every rating is worded on the scale of the cycle its review belongs to (one query for all of them)
+        $scales = $this->ratingScalesOf($rows->pluck('cycle_id'));
+        $pointsOf = [];
+
+        $participants = $rows->map(function ($row) use ($scales, &$pointsOf) {
+            $points = $scales[(int) $row->cycle_id] ?? RatingScale::DEFAULT_POINTS;
+            $pointsOf[(int) $row->id] = $points;
+
             $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
             $name = $name !== '' ? $name : ($row->user_name ?? 'Unknown');
 
@@ -296,9 +304,9 @@ class PerformanceCalibrationController extends Controller
                 'self_rating'          => $row->self_rating !== null ? (float) $row->self_rating : null,
                 'manager_rating'       => $row->manager_rating !== null ? (float) $row->manager_rating : null,
                 'proposed_rating'      => $proposed !== null ? (float) $proposed : null,
-                'proposed_label'       => $this->ratingLabel($proposed !== null ? (float) $proposed : null),
+                'proposed_label'       => $this->ratingLabel($proposed !== null ? (float) $proposed : null, $points),
                 'calibrated_rating'    => $row->calibrated_rating !== null ? (float) $row->calibrated_rating : null,
-                'calibrated_label'     => $this->ratingLabel($row->calibrated_rating !== null ? (float) $row->calibrated_rating : null),
+                'calibrated_label'     => $this->ratingLabel($row->calibrated_rating !== null ? (float) $row->calibrated_rating : null, $points),
                 'overall_rating'       => $row->overall_rating !== null ? (float) $row->overall_rating : null,
                 'overall_rating_label' => $row->overall_rating_label,
                 'potential_rating'     => $row->potential_rating !== null ? (float) $row->potential_rating : null,
@@ -316,8 +324,9 @@ class PerformanceCalibrationController extends Controller
 
         $distribution = [];
         foreach ([5, 4, 3, 2, 1] as $band) {
+            // a band is a position on the five words; each rating falls in it on the scale of its own cycle (on the default 5 points: the rating rounded, as always)
             $count = $rated->filter(
-                fn ($p) => round($p['overall_rating']) == $band
+                fn ($p) => RatingScale::bandOf($p['overall_rating'], $pointsOf[$p['review_id']] ?? RatingScale::DEFAULT_POINTS) == $band
             )->count();
 
             $actualPct = $ratedCount > 0 ? round($count / $ratedCount * 100, 1) : 0.0;
@@ -373,6 +382,11 @@ class PerformanceCalibrationController extends Controller
             'ratings'              => 'nullable|array',
             'ratings.*.review_id'  => 'required_with:ratings|integer',
             'ratings.*.rating'     => 'required_with:ratings|numeric|min:0|max:10',
+        ], [
+            // the widest scale; a rating is then held to the scale of its own review's cycle below
+            'rating.max'           => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
+            'potential_rating.max' => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
+            'ratings.*.rating.max' => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.',
         ]);
 
         $pairs = $validated['ratings'] ?? null;
@@ -397,6 +411,24 @@ class PerformanceCalibrationController extends Controller
             ->get()
             ->keyBy('id');
 
+        // A rating is from 0 up to the scale of the cycle its review belongs to. The validation above only keeps it within the widest scale (10 points); here it is held to the
+        // cycle's own, and one rating outside it refuses the whole grid (all or none, as the write below), naming every wrong one.
+        $scales = $this->ratingScalesOf($reviews->pluck('cycle_id'));
+        $isGrid = !empty($validated['ratings']);
+        $checks = [];
+        foreach ($pairs as $index => $pair) {
+            $review = $reviews[(int) $pair['review_id']] ?? null;
+            if (!$review) {
+                continue;
+            }
+            $points = $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS;
+            $checks[$isGrid ? 'ratings.' . $index . '.rating' : 'rating'] = [$pair['rating'] ?? null, $points];
+            if (!$isGrid) {
+                $checks['potential_rating'] = [$pair['potential_rating'] ?? null, $points];
+            }
+        }
+        $this->refuseRatingOutsideScale($checks);
+
         $skipped = [];
         $now = now();
 
@@ -412,7 +444,7 @@ class PerformanceCalibrationController extends Controller
          * and are reported back rather than aborting: that is a bad request for
          * those ids, not a failure of the ones that are valid.
          */
-        $updated = DB::transaction(function () use ($pairs, $reviews, &$skipped, $now, $context, $tenant, $session) {
+        $updated = DB::transaction(function () use ($pairs, $reviews, &$skipped, $now, $context, $tenant, $session, $scales) {
             $updated = 0;
 
             foreach ($pairs as $pair) {
@@ -431,12 +463,13 @@ class PerformanceCalibrationController extends Controller
                 $review->calibrated_at = $now;
 
                 // The calibrated value becomes the rating the whole screen displays.
+                $points = $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS;
                 $review->overall_rating = $rating;
-                $review->overall_rating_label = $this->ratingLabel($rating);
+                $review->overall_rating_label = $this->ratingLabel($rating, $points);
 
                 if (isset($pair['potential_rating']) && $pair['potential_rating'] !== null) {
                     $review->potential_rating = (float) $pair['potential_rating'];
-                    $review->potential_rating_label = $this->ratingLabel((float) $pair['potential_rating']);
+                    $review->potential_rating_label = $this->ratingLabel((float) $pair['potential_rating'], $points);
                 }
 
                 $review->updated_by = $context['user_id'];

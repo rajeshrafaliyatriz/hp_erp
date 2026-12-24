@@ -1,0 +1,42 @@
+{
+  "name": "hrms-leave-attendance",
+  "about": "Track C, Leave and Attendance configuration (LA-12 sends in_time/out_time null on the off day: leaving the keys out makes the controller answer 500, 'Undefined array key in_time', a finding): holiday calendar (create, edit, delete) and the weekly-off pattern; shifts (create, edit, delete); an attendance-correction request created and withdrawn by a plain employee; a department's office hours saved. Leave requests/decisions are NOT run (they notify people); the apply step of office hours and the regularisation DECISION are not run either (they change attendance rows and already write their own events).",
+  "actions": [
+    {"id": "LA-01 holiday create", "module": "leave", "section": "leave", "actor": "a_admin", "method": "POST", "uri": "/api/leave/holidays",
+     "body": {"holiday_name": "AU holiday {{run}}", "from_date": "2027-03-14", "day_type": "full"}, "capture": {"holId": "data.id"},
+     "expect": {"audit_module": "leave", "types_any": ["leave.holiday_created"], "tables_written_any": ["hrms_holidays"]}},
+    {"id": "LA-02 holiday edit", "module": "leave", "section": "leave", "actor": "a_admin", "method": "PUT", "uri": "/api/leave/holidays/{{holId}}",
+     "body": {"holiday_name": "AU holiday {{run}} (two days)", "from_date": "2027-03-14", "to_date": "2027-03-15", "day_type": "half"},
+     "expect": {"audit_module": "leave", "types_any": ["leave.holiday_updated"], "tables_written_any": ["hrms_holidays"]}},
+    {"id": "LA-03 holiday delete", "module": "leave", "section": "leave", "actor": "a_admin", "method": "DELETE", "uri": "/api/leave/holidays/{{holId}}",
+     "expect": {"audit_module": "leave", "types_any": ["leave.holiday_deleted"], "tables_written_any": ["hrms_holidays"]}},
+    {"id": "LA-04 weekly-off pattern", "module": "leave", "section": "leave", "actor": "a_admin", "method": "POST", "uri": "/api/leave/weekdays",
+     "body": {"monday": "full", "tuesday": "full", "wednesday": "full", "thursday": "full", "friday": "full", "saturday": "half", "sunday": "weekend"},
+     "expect": {"audit_module": "leave", "types_any": ["leave.weekly_off_saved"], "tables_written_any": ["hrms_weekdays"]}},
+    {"id": "LA-05 holiday create refused (employee)", "module": "leave", "section": "leave", "actor": "a_employee", "method": "POST", "uri": "/api/leave/holidays",
+     "body": {"holiday_name": "Not allowed {{run}}", "from_date": "2027-04-01"},
+     "expect": {"audit_module": "leave", "verdict": "NO-WRITE"}},
+
+    {"id": "LA-06 shift create", "module": "attendance", "section": "attendance", "actor": "a_admin", "method": "POST", "uri": "/api/shifts",
+     "body": {"name": "AU shift {{run}}", "code": "AU1", "start_time": "09:00", "end_time": "18:00", "break_minutes": 30, "grace_minutes": 10, "status": 1}, "capture": {"shiftId": "data.id"},
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.shift_created"], "tables_written_any": ["hrms_shifts"]}},
+    {"id": "LA-07 shift edit", "module": "attendance", "section": "attendance", "actor": "a_admin", "method": "PUT", "uri": "/api/shifts/{{shiftId}}",
+     "body": {"name": "AU shift {{run}}", "code": "AU1", "start_time": "09:30", "end_time": "17:30", "break_minutes": 45, "grace_minutes": 5, "status": 0},
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.shift_updated"], "tables_written_any": ["hrms_shifts"]}},
+    {"id": "LA-08 shift delete", "module": "attendance", "section": "attendance", "actor": "a_admin", "method": "DELETE", "uri": "/api/shifts/{{shiftId}}",
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.shift_deleted"], "tables_written_any": ["hrms_shifts"]}},
+
+    {"id": "LA-09 correction request", "module": "attendance", "section": "attendance", "actor": "a_employee", "method": "POST", "uri": "/api/attendance/regularisations",
+     "body": {"day": "2026-12-15", "requested_in_time": "09:00", "requested_out_time": "18:00", "reason": "forgot to punch {{run}}"}, "capture": {"regId": "data.id"},
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.regularisation_requested"], "tables_written_any": ["hrms_attendance_regularisations"]}},
+    {"id": "LA-10 correction request withdrawn", "module": "attendance", "section": "attendance", "actor": "a_employee", "method": "DELETE", "uri": "/api/attendance/regularisations/{{regId}}",
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.regularisation_withdrawn"], "tables_written_any": ["hrms_attendance_regularisations"]}},
+
+    {"id": "LA-11 department (setup)", "module": "attendance", "section": "attendance", "actor": "a_admin", "method": "POST", "uri": "/api/departments-management",
+     "body": {"department": "AU hours dept {{run}}"}, "capture": {"hoursDeptId": "data.id"},
+     "expect": {"audit_module": "organization", "types_any": ["department.changed"], "tables_written_any": ["hrms_departments"]}},
+    {"id": "LA-12 office hours saved", "module": "attendance", "section": "attendance", "actor": "a_admin", "method": "POST", "uri": "/api/attendance/admin/schedules",
+     "body": {"department_id": "{{hoursDeptId}}", "week": [{"weekday": "monday", "is_working": true, "in_time": "09:00", "out_time": "18:00"}, {"weekday": "sunday", "is_working": false, "in_time": null, "out_time": null}]},
+     "expect": {"audit_module": "attendance", "types_any": ["attendance.department_hours_saved"], "tables_written_any": ["hrms_department_schedules"]}}
+  ]
+}

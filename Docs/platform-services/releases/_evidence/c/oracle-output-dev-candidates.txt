@@ -1,0 +1,41 @@
+# Track C oracle: which level-1 modules may a person open? (read-only)
+# connection: mysql | database version: 10.11.9-MariaDB-log
+# run at: 2026-12-23 08:49:50 (clock of this machine)
+#
+# SQL 1 (person):
+#   SELECT u.id, u.user_profile_id, u.sub_institute_id, u.status, u.deleted_at, u.email, p.name AS profile_name, p.role_key, s.SchoolName AS organisation_name, s.deleted_at AS organisation_deleted_at FROM tbluser u LEFT JOIN tbluserprofilemaster p ON p.id = u.user_profile_id LEFT JOIN school_setup s ON s.id = u.sub_institute_id WHERE u.id = ?
+# SQL 2 (platform owner):
+#   SELECT id, user_id, revoked_at FROM platform_owners WHERE user_id = ? ORDER BY id
+# SQL 3 (modules the person may open; bindings: organisation id as text, profile id, organisation id as text):
+#   SELECT m.id AS menu_id, m.menu_name, m.access_link, m.sort_order FROM tblmenumaster_g2g m WHERE m.parent_id = 0 AND m.status = 1 AND m.deleted_at IS NULL AND m.access_link IS NOT NULL AND m.access_link <> '' AND (m.sub_institute_id IS NULL OR m.sub_institute_id = '' OR FIND_IN_SET(?, m.sub_institute_id)) AND EXISTS ( SELECT 1 FROM tblgroupwise_rights_g2g r WHERE r.id = ( SELECT r2.id FROM tblgroupwise_rights_g2g r2 WHERE r2.menu_id = m.id AND r2.profile_id = ? ORDER BY (CAST(r2.sub_institute_id AS CHAR) = ?) DESC, r2.id ASC LIMIT 1) AND r.can_view = 1 AND (r.right_view IS NULL OR r.right_view <> 'deny')) ORDER BY m.sort_order, m.id
+# SQL 4 (why a module is not open; bindings: org, profile, profile, org, profile, org):
+#   SELECT m.id AS menu_id, m.menu_name, m.access_link, m.status, m.sub_institute_id AS menu_org, (m.sub_institute_id IS NULL OR m.sub_institute_id = '' OR FIND_IN_SET(?, m.sub_institute_id)) AS org_visible, (SELECT COUNT(*) FROM tblgroupwise_rights_g2g r WHERE r.menu_id = m.id AND r.profile_id = ?) AS right_rows, (SELECT r2.can_view FROM tblgroupwise_rights_g2g r2 WHERE r2.menu_id = m.id AND r2.profile_id = ? ORDER BY (CAST(r2.sub_institute_id AS CHAR) = ?) DESC, r2.id ASC LIMIT 1) AS can_view, (SELECT r3.right_view FROM tblgroupwise_rights_g2g r3 WHERE r3.menu_id = m.id AND r3.profile_id = ? ORDER BY (CAST(r3.sub_institute_id AS CHAR) = ?) DESC, r3.id ASC LIMIT 1) AS right_view FROM tblmenumaster_g2g m WHERE m.parent_id = 0 AND m.deleted_at IS NULL ORDER BY m.sort_order, m.id
+#
+## Platform owners (platform_owners.revoked_at IS NULL)
+user 28 | profile 16 (Admin) | org 6 | status 1 | deleted NULL | sch***@gmail.com
+user 49 | profile 17 (Employee) | org 6 | status 1 | deleted NULL | kal***@scholarclone.com
+user 849 | profile 275 (Admin) | org 99501 | status 1 | deleted NULL | fs_***@fs-test.invalid  [SENTINEL: excluded]
+
+## HR or manager profiles (role_key hr_manager, hr_executive, reporting_manager, department_head), active people of real organisations
+org 1 Triz High School | profile 2 HR (hr_manager) | 1 active people, e.g. users 382 | 8 level-1 links: /dashboard crm capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 3 Healthcare | profile 8 HR (hr_manager) | 12 active people, e.g. users 67, 76, 81 | 8 level-1 links: /dashboard crm capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 7 Muljibhai Mehta International School | profile 21 HR (hr_manager) | 1 active people, e.g. users 451 | 8 level-1 links: /dashboard crm capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 7 Muljibhai Mehta International School | profile 52 Reporting Manager (reporting_manager) | 1 active people, e.g. users 462 | 4 level-1 links: organizational-management crm capability-intelligence talent-management
+org 7 Muljibhai Mehta International School | profile 53 Department Head (department_head) | 13 active people, e.g. users 386, 430, 441 | 3 level-1 links: organizational-management capability-intelligence talent-management
+org 7 Muljibhai Mehta International School | profile 54 HR Executive (hr_executive) | 1 active people, e.g. users 453 | 6 level-1 links: organizational-management crm capability-intelligence talent-management lms hrit-solutions
+org 15 Future Varsity | profile 60 Department Head (department_head) | 1 active people, e.g. users 573 | 0 level-1 links: (none)
+
+## Ordinary employee profiles (role_key employee), active people of real organisations
+org 1 Triz High School | profile 3 Employee (employee) | 3 active people, e.g. users 2, 3, 383 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 2 Finance | profile 6 Employee (employee) | 40 active people, e.g. users 332, 333, 334 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 3 Healthcare | profile 9 Employee (employee) | 65 active people, e.g. users 7, 11, 12 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 4 SIDS HealthCare | profile 12 Employee (employee) | 1 active people, e.g. users 9 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 5 IT | profile 15 Employee (employee) | 1 active people, e.g. users 21 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 6 Scholar Clone | profile 17 Employee (employee) | 9 active people, e.g. users 29, 33, 34 | 9 level-1 links: /dashboard organizational-management crm capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 7 Muljibhai Mehta International School | profile 20 Employee (employee) | 72 active people, e.g. users 387, 388, 389 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 8 NPST | profile 23 Employee (employee) | 1 active people, e.g. users 53 | 7 level-1 links: /dashboard capability-intelligence talent-management lms hrit-solutions task-management agentic-ai
+org 13 Jainam Solutions | profile 38 Employee (employee) | 5 active people, e.g. users 376, 378, 379 | 1 level-1 links: organizational-management
+org 15 Future Varsity | profile 58 Employee (employee) | 12 active people, e.g. users 565, 566, 568 | 1 level-1 links: /dashboard
+org 19 G2G Demo Branch 1 (Main) | profile 88 Employee (employee) | 6 active people, e.g. users 585, 586, 587 | 1 level-1 links: /dashboard
+org 20 G2G Demo Branch 2 (Mumbai) | profile 97 Employee (employee) | 7 active people, e.g. users 592, 593, 594 | 1 level-1 links: /dashboard
+org 21 G2G Demo Branch 3 (Pune) | profile 106 Employee (employee) | 6 active people, e.g. users 599, 600, 601 | 1 level-1 links: /dashboard

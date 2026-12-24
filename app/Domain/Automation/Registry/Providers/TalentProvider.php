@@ -6,6 +6,10 @@ use App\Domain\Automation\Registry\ActionContext;
 use App\Domain\Automation\Registry\ActionDef;
 use App\Domain\Automation\Registry\ActionResult;
 use App\Domain\Automation\Registry\Contracts\AutomationModuleProvider;
+use App\Domain\Automation\Registry\FieldDef;
+use App\Domain\Automation\Registry\RetryableActionException;
+use App\Domain\Automation\Registry\TriggerDef;
+use App\Services\Talent\OnboardingBusyException;
 use App\Services\Talent\OnboardingJourneyFactory;
 
 /**
@@ -31,9 +35,19 @@ final class TalentProvider implements AutomationModuleProvider
         return 'talent';
     }
 
+    /**
+     * `performance_goal.changed`, already written by App\Http\Controllers\Api\Performance\PerformanceGoalController when a goal is saved (`action` upsert, with `user_id`,
+     * `title` and `status`) or removed (`action` remove, and nothing else about it). Nothing in the Performance back end was changed for this. A saved goal is about the
+     * person whose goal it is; a removal names nobody, so the trigger tells the builder to limit the workflow by the goal's status, which a removal never carries.
+     */
     public function triggers(): array
     {
-        return [];
+        return [
+            new TriggerDef('performance_goal.changed', 'A performance goal is saved', 'talent', [
+                new FieldDef('status', 'The goal\'s status', 'enum', ['draft', 'active', 'achieved', 'partially_achieved', 'missed', 'cancelled'], 'status'),
+                new FieldDef('title', 'The goal', 'string', [], 'title'),
+            ], 'user_id', 'A goal in the Performance centre was added or changed. The workflow is about the person whose goal it is. Every save counts, so a goal saved twice starts the workflow twice. A goal that is removed carries no status, so limit the workflow by status to leave removals alone.'),
+        ];
     }
 
     public function actions(): array
@@ -55,7 +69,12 @@ final class TalentProvider implements AutomationModuleProvider
         }
 
         // The department goes through as the hire event carried it, untouched, exactly as the reactor hands it over: the factory decides what counts as a department.
-        $result = app(OnboardingJourneyFactory::class)->fromHire($c->tenantId, $offerId, $c->facts['department_id'] ?? null);
+        // Another process is making this very journey (it holds the offer's lock): the engine is told to ask again a little later, which it does without counting a failure.
+        try {
+            $result = app(OnboardingJourneyFactory::class)->fromHire($c->tenantId, $offerId, $c->facts['department_id'] ?? null);
+        } catch (OnboardingBusyException $busy) {
+            throw new RetryableActionException($busy->getMessage());
+        }
 
         return match ($result['outcome']) {
             'created' => new ActionResult(1, 'Onboarding was started for the new hire.'),

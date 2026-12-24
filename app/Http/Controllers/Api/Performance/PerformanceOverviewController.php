@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Performance;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
+use App\Services\Performance\RatingScale;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\DB;
 class PerformanceOverviewController extends Controller
 {
     use ResolvesPerformanceContext;
+
+    /** A group of fewer rated people than this has no average to show to anybody who does not read the whole organisation (see teamComparison()). */
+    private const MIN_RATED_PEOPLE_TO_COMPARE = 3;
 
     /**
      * GET /api/performance/overview
@@ -36,6 +41,11 @@ class PerformanceOverviewController extends Controller
         $cycleId = $this->activePerfFilter($request->input('cycle_id'));
         $today = now()->startOfDay();
 
+        // A reporting manager or a department head is told the figures of their TEAM (and of the reviews that name them as the manager), not of the organisation (23 Dec 2026, the
+        // owner's "team nu"). Everybody else's figures are the organisation's, as before. The cycles and the calibration meetings are not about people and are the organisation's for all.
+        $team = $this->performanceLineManagerTeam($context);
+        $callerId = (int) ($context['user_id'] ?? 0);
+
         /* 1. Active Review Cycles ---------------------------------------- */
         $activeCycles = DB::table('s_performance_cycles')
             ->where('sub_institute_id', $tenant)
@@ -51,17 +61,33 @@ class PerformanceOverviewController extends Controller
             ->count();
 
         /* Shared review scope for cards 2, 3, 4, 6 ----------------------- */
-        $reviewScope = fn () => DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+        $reviewScope = function () use ($tenant, $cycleId, $team, $callerId) {
+            $query = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+
+            if ($team !== null) {
+                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
+            }
+
+            return $query;
+        };
 
         /* 2. Employees in Cycle ------------------------------------------ */
         $employeesInCycle = (clone $reviewScope())->distinct()->count('user_id');
 
+        // For a line manager the coverage is measured against the people the figures are about: their team and the people of the reviews that name them as the manager (so it never
+        // reads above 100%).
+        $peopleInReach = $team === null ? null : array_values(array_unique(array_merge(
+            $team,
+            DB::table('s_performance_reviews')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->where('manager_id', $callerId)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
+        )));
+
         $totalEmployees = DB::table('tbluser')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
+            ->when($peopleInReach !== null, fn ($q) => $q->whereIn('id', $peopleInReach))
             ->count();
 
         $coveragePct = $totalEmployees > 0 ? (int) round($employeesInCycle / $totalEmployees * 100) : 0;
@@ -108,6 +134,7 @@ class PerformanceOverviewController extends Controller
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
+            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
             ->count();
 
         $bonusPending = DB::table('s_performance_bonus_awards')
@@ -115,6 +142,7 @@ class PerformanceOverviewController extends Controller
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
+            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
             ->count();
 
         return $this->performanceResponse([
@@ -213,10 +241,24 @@ class PerformanceOverviewController extends Controller
             'period_label' => $this->periodLabel($cycle->period_start, $cycle->period_end),
         ])->all();
 
+        // A reporting manager or a department head is offered the people and the options of their TEAM (and of the reviews that name them as the manager), not of the organisation
+        // (23 Dec 2026, the owner's "team nu"); everybody else's options are the organisation's, as before.
+        $team = $this->performanceLineManagerTeam($context);
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $reviewsInReach = function () use ($tenant, $team, $callerId) {
+            $query = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at');
+
+            if ($team !== null) {
+                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
+            }
+
+            return $query;
+        };
+
         // Departments that appear on reviews, resolved against the department master.
-        $reviewDepartmentIds = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        $reviewDepartmentIds = $reviewsInReach()
             ->whereNotNull('department_id')
             ->distinct()
             ->pluck('department_id')
@@ -237,9 +279,7 @@ class PerformanceOverviewController extends Controller
             ->all();
 
         // Managers named on reviews.
-        $managerIds = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        $managerIds = $reviewsInReach()
             ->whereNotNull('manager_id')
             ->distinct()
             ->pluck('manager_id')
@@ -256,6 +296,7 @@ class PerformanceOverviewController extends Controller
         $employees = DB::table('tbluser')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
+            ->when($team !== null, fn ($q) => $q->whereIn('id', $team))
             ->orderBy('first_name')
             ->limit(500)
             ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id'])
@@ -272,9 +313,14 @@ class PerformanceOverviewController extends Controller
             })
             ->all();
 
-        $jobroles = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        // The pickers for Create / Launch and the filter bar name every manager and every employee of the organisation (with their employee numbers). An ordinary employee's own
+        // screen never draws them, and the list is a directory of colleagues: they get the cycles and the enum options, not the people (found 21 Dec 2026).
+        if ($this->performanceIsOrdinaryEmployee($context)) {
+            $managers = [];
+            $employees = [];
+        }
+
+        $jobroles = $reviewsInReach()
             ->whereNotNull('jobrole')
             ->where('jobrole', '!=', '')
             ->distinct()
@@ -343,6 +389,8 @@ class PerformanceOverviewController extends Controller
                 ['value' => 'probation', 'label' => 'Probation'],
                 ['value' => 'project', 'label' => 'Project'],
             ],
+            // the points the Create cycle form starts from: the organisation's default (Master Setup > Performance rating scale; 5 until one is saved)
+            'default_rating_scale_max' => app(RatingScale::class)->defaultPoints((int) $tenant),
         ]);
     }
 
@@ -375,14 +423,33 @@ class PerformanceOverviewController extends Controller
             ->where('department_id', $departmentId)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
 
+        // A reporting manager or a department head compares the people of their TEAM (and the reviews that name them as the manager) in that department, not the whole department
+        // (23 Dec 2026, the owner's "team nu"). The small-group rule below then applies to that group.
+        $team = $this->performanceLineManagerTeam($context);
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($scope, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
+
         $rated = (clone $scope)->whereNotNull('overall_rating');
         $ratedCount = (clone $rated)->count();
-        $average = $ratedCount > 0 ? round((float) (clone $rated)->avg('overall_rating'), 2) : null;
 
-        // Top performer = 4.0 and above; low performer = below 2.5. Bands follow
-        // the same 5-point scale ratingLabel() renders.
-        $topCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '>=', 4)->count() : 0;
-        $lowCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '<', 2.5)->count() : 0;
+        // A group of fewer than three rated people is not an average: for one person it is that person's rating, called "the average", "the lowest" or "the top" (cold review, 23 Dec
+        // 2026). Everybody but the people who read the whole organisation (HR_ELEVATED) is told how many reviews are rated and no figure that follows from them. People, not reviews: one
+        // person rated in three cycles is still one person.
+        $small = !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)
+            && (clone $rated)->distinct()->count('user_id') < self::MIN_RATED_PEOPLE_TO_COMPARE;
+        $shown = $ratedCount > 0 && !$small;
+
+        $average = $shown ? round((float) (clone $rated)->avg('overall_rating'), 2) : null;
+
+        // With a cycle chosen every rating is on that cycle's scale, and the shares, the five bands and the words below follow it. With no cycle the ratings of several cycles
+        // are counted together, each on its own scale, which has no single answer: the default 5 points apply, as they always did.
+        $points = $cycleId ? $this->ratingScaleOf((int) $cycleId) : RatingScale::DEFAULT_POINTS;
+
+        // Top performer = 4.0 and above; low performer = below 2.5 (on the default 5 points). On another scale the same two lines are moved along the straight line that maps its
+        // points to the five words (RatingScale::topFrom / lowBelow). Bands follow the same scale ratingLabel() renders.
+        $topCount = $shown ? (clone $rated)->where('overall_rating', '>=', RatingScale::topFrom($points))->count() : 0;
+        $lowCount = $shown ? (clone $rated)->where('overall_rating', '<', RatingScale::lowBelow($points))->count() : 0;
 
         $session = DB::table('s_performance_calibration_sessions')
             ->where('sub_institute_id', $tenant)
@@ -397,12 +464,29 @@ class PerformanceOverviewController extends Controller
         // Rating distribution, used by the "View Details" drill-down.
         $distribution = [];
         foreach ([5, 4, 3, 2, 1] as $band) {
+            $inBand = clone $rated;
+            if ($points === RatingScale::DEFAULT_POINTS) {
+                $inBand->whereBetween('overall_rating', [$band - 0.5, $band + 0.49]);
+            } else {
+                // the band is a position on the five words, and a rating is worded by RatingScale::bandFor: the ratings of a band are the ones whose whole point is called that word
+                // (on 10 points band 3 is 4.5 up to but not including 6.5). A band no point of the scale is called (3 points: "Exceeds") is empty.
+                $range = RatingScale::ratingRange($band, $points);
+                if ($range === null) {
+                    $inBand->whereRaw('1 = 0');
+                } else {
+                    if ($range[0] !== null) {
+                        $inBand->where('overall_rating', '>=', $range[0]);
+                    }
+                    if ($range[1] !== null) {
+                        $inBand->where('overall_rating', '<', $range[1]);
+                    }
+                }
+            }
+
             $distribution[] = [
                 'band'  => $band,
                 'label' => $this->ratingLabel((float) $band),
-                'count' => $ratedCount > 0
-                    ? (clone $rated)->whereBetween('overall_rating', [$band - 0.5, $band + 0.49])->count()
-                    : 0,
+                'count' => $shown ? $inBand->count() : 0,
             ];
         }
 
@@ -412,9 +496,9 @@ class PerformanceOverviewController extends Controller
             'total_reviews'      => (clone $scope)->count(),
             'rated_count'        => $ratedCount,
             'average_rating'     => $average,
-            'average_label'      => $average !== null ? $this->ratingBandName($average) : null,
-            'top_performer_pct'  => $ratedCount > 0 ? (int) round($topCount / $ratedCount * 100) : 0,
-            'low_performer_pct'  => $ratedCount > 0 ? (int) round($lowCount / $ratedCount * 100) : 0,
+            'average_label'      => $average !== null ? $this->ratingBandName($average, $points) : null,
+            'top_performer_pct'  => $shown ? (int) round($topCount / $ratedCount * 100) : 0,
+            'low_performer_pct'  => $shown ? (int) round($lowCount / $ratedCount * 100) : 0,
             'top_performers'     => $topCount,
             'low_performers'     => $lowCount,
             'distribution'       => $distribution,
@@ -457,11 +541,19 @@ class PerformanceOverviewController extends Controller
             return $this->performanceResponse([]);
         }
 
-        // One grouped count query for every cycle on screen, rather than N per stage.
-        $stageCounts = DB::table('s_performance_reviews')
+        // One grouped count query for every cycle on screen, rather than N per stage. A reporting manager or a department head is counted the reviews of their TEAM (and the ones
+        // that name them as the manager), not the organisation's (23 Dec 2026, the owner's "team nu").
+        $stageQuery = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->whereIn('cycle_id', $cycles->pluck('id')->all())
+            ->whereIn('cycle_id', $cycles->pluck('id')->all());
+
+        $team = $this->performanceLineManagerTeam($context);
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($stageQuery, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
+
+        $stageCounts = $stageQuery
             ->select('cycle_id', 'stage', DB::raw('COUNT(*) as total'))
             ->groupBy('cycle_id', 'stage')
             ->get()
@@ -530,9 +622,9 @@ class PerformanceOverviewController extends Controller
     }
 
     /** "Meets" - the bare band name shown next to the team average. */
-    private function ratingBandName(float $rating): string
+    private function ratingBandName(float $rating, int $points = RatingScale::DEFAULT_POINTS): string
     {
-        $label = $this->ratingLabel($rating) ?? '';
+        $label = $this->ratingLabel($rating, $points) ?? '';
         $parts = explode(' - ', $label, 2);
 
         return $parts[1] ?? '';

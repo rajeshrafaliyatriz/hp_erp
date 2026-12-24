@@ -1,0 +1,15 @@
+Support Projects into Project Management, release 1 (front end): one Gantt inside Project Management, with filters; the Support Projects screens are gone
+
+Project Management now carries what the Support Projects screens carried. A project can be a "Customer implementation" (a Customer and a "Part of" main project, set in the create and
+edit form), shows its customer, its parent and its customer implementations in the header, and has a Tickets tab when it has a customer. Every project's Timeline tab is the interactive
+Gantt, and the project list has a "Projects | Timeline" switch: the same Gantt across all projects the person may see, with one Filters button (Project, Workstream, Person, Type, Status,
+date range) and removable chips, kept in the address. It draws project tasks, tasks with no project grouped per person, assigned tasks, ticket tasks, milestones and project events (events
+are locked: the Task Calendar owns their dates). Drag, resize, keyboard moves, the unscheduled tray, expand and collapse and the 409 "Use mine / Keep theirs" are the Gantt of 16 Dec,
+unchanged, and every change still goes through the one schedule route, so My Tasks, the Task Calendar and the dashboard read the same dates.
+The Support Projects pages, list, panel, service and tests are removed; a click on the old menu row and the old addresses (/module/crm/support/projects and /:id) land on Projects &
+Workstreams. The menu row itself is retired in release 2 by a command, after this is live.
+
+Checked: narrow tsc 0 errors, eslint 0 problems on the 84 changed files, 1,150 tests (lib/gantt, lib/gantt-ui, lib/task, module-scope, ticket modal) pass, and next build --webpack of an
+isolated copy exits 0. Not looked at in a browser; not built with the default (Turbopack) bundler Vercel uses.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

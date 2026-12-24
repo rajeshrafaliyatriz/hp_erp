@@ -1,0 +1,26 @@
+{
+  "name": "task-private",
+  "about": "PRIVATE calendar entries and PRIVATE tasks are hidden by Task Management from everyone but their owner and the privileged tier. The Audit Log must say that something was done to one, by whom and when, but not name it or show its values (route declaration `confidential`). The SECRET word below must appear in NO audit row: the check after the run is `php au_private_check.php <results.json>`.",
+  "actions": [
+    {"id": "PV-1 private entry created", "module": "task", "section": "task", "actor": "a_admin", "method": "POST", "uri": "/api/task-management/calendar/events",
+     "body": {"title": "SECRETPLAN {{run}}", "description": "SECRETNOTE restructuring", "location": "SECRETROOM", "start_at": "2026-12-22 10:00:00", "end_at": "2026-12-22 11:00:00", "visibility": "PRIVATE", "syear": "2026"},
+     "capture": {"pv1": "data.id"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}},
+    {"id": "PV-2 private entry edited", "module": "task", "section": "task", "actor": "a_admin", "method": "PUT", "uri": "/api/task-management/calendar/events/{{pv1}}",
+     "body": {"title": "SECRETPLAN {{run}} v2", "location": "SECRETROOM 2", "start_at": "2026-12-22 10:30:00", "end_at": "2026-12-22 11:30:00", "visibility": "PRIVATE", "syear": "2026"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}},
+    {"id": "PV-3 private entry made public", "module": "task", "section": "task", "actor": "a_admin", "method": "PUT", "uri": "/api/task-management/calendar/events/{{pv1}}",
+     "body": {"title": "SECRETPLAN {{run}} v3", "location": "SECRETROOM 3", "start_at": "2026-12-22 10:30:00", "end_at": "2026-12-22 11:30:00", "visibility": "PUBLIC", "syear": "2026"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}},
+    {"id": "PV-4 public entry created, for contrast", "module": "task", "section": "task", "actor": "a_admin", "method": "POST", "uri": "/api/task-management/calendar/events",
+     "body": {"title": "OPENPLAN {{run}}", "description": "visible to all", "location": "Room 1", "start_at": "2026-12-23 10:00:00", "end_at": "2026-12-23 11:00:00", "visibility": "PUBLIC", "syear": "2026"},
+     "capture": {"pv4": "data.id"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}},
+    {"id": "PV-5 private entry deleted", "module": "task", "section": "task", "actor": "a_admin", "method": "POST", "uri": "/api/task-management/calendar/events",
+     "body": {"title": "SECRETGONE {{run}}", "start_at": "2026-12-24 10:00:00", "end_at": "2026-12-24 11:00:00", "visibility": "PRIVATE", "syear": "2026"},
+     "capture": {"pv5": "data.id"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}},
+    {"id": "PV-6 private entry removed", "module": "task", "section": "task", "actor": "a_admin", "method": "DELETE", "uri": "/api/task-management/calendar/events/{{pv5}}", "body": {"syear": "2026"},
+     "expect": {"audit_module": "task", "tables_written_any": ["task_management_calendar_events"]}}
+  ]
+}

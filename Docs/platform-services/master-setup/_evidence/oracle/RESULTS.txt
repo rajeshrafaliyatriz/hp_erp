@@ -1,0 +1,75 @@
+CASE     KIND           RESULT DESCRIPTION
+--------------------------------------------------------------------------------------------------------------
+YR-01    cycle_summary  PASS   Yearly 21 days, expire at year end, mid-cycle reading
+YR-02    cycle_summary  PASS   Yearly 21, day before the cycle ends: nothing has expired yet
+YR-03    cycle_summary  PASS   Yearly 21, as_of exactly on the last day of the cycle: end-of-day expiry is incl
+YR-04    cycle_summary  PASS   Yearly 21, as_of exactly on the first day of the next cycle
+MO-01    cycle_summary  PASS   Monthly 2 days, straight, expire at year end
+MO-02    cycle_summary  PASS   Monthly 2, keep_adding, max balance 24: a grant is clipped to what fits
+CC-01    cycle_summary  PASS   Yearly 21, carry cap 5: next cycle starts with 5 carried in
+CC-02    cycle_summary  PASS   Carry cap 5, as_of on the last day of the cycle: the 600 over the cap has expire
+CC-03    cycle_summary  PASS   Carry cap 5 but only 3 days unused: all 3 carried, nothing expires
+CE-01    cycle_summary  PASS   Carry cap 5 + carried days expire after 3 months; 150 left unused when they expi
+CE-02    cycle_summary  PASS   Carried-expiry as_of exactly on the expiry day: the usage of that day and the en
+CE-03    cycle_summary  PASS   Carried-expiry the day before the expiry day: nothing expired, the 30 Jun usage 
+CE-04    cycle_summary  PASS   Carried days are used before fresh days, so nothing is left to expire
+JN-01    cycle_summary  PASS   Joiner mid-cycle, by_month: 15 Jun 2026 -> Jun..Mar = 10 months
+JN-02    cycle_summary  PASS   Joiner mid-cycle, by_day, non-leap cycle (365 days)
+JN-03    cycle_summary  PASS   Joiner mid-cycle, by_day, LEAP cycle 2027-28 (366 days, contains 29 Feb 2028)
+JN-04    cycle_summary  PASS   Joiner by_month in the LEAP cycle: month count is unaffected by the extra day
+JN-05    cycle_summary  PASS   Joiner on the first day of the cycle, by_month: full grant (12 of 12 months)
+JN-06    cycle_summary  PASS   Joiner on the first day of the cycle, by_day: full grant (365 of 365 days)
+JN-07    cycle_summary  PASS   Monthly joiner on the 1st of a month (not cycle start), by_day: full month, no p
+JN-08    cycle_summary  PASS   Yearly joiner on 1 Oct (a 1st but not cycle start), by_day
+JN-09    cycle_summary  PASS   Yearly joiner on 1 Oct, by_month: Oct..Mar = 6 months = half
+JN-10    cycle_summary  PASS   Monthly joiner on 31 Jan, by_day: 1 day of 31 = 200/31 rounds down to 6
+JN-11    cycle_summary  PASS   Yearly joiner on 31 Jan, by_month: Jan, Feb, Mar = 3 months
+JN-12    cycle_summary  PASS   Yearly joiner on 31 Jan, by_day: 60 of 365 days
+JN-13    cycle_summary  PASS   Monthly joiner mid-Feb in a leap year (Feb 2028 has 29 days), by_day
+JN-14    cycle_summary  PASS   Monthly joiner on 29 Feb 2028 (leap day), by_day: 1 of 29 days
+JN-15    cycle_summary  PASS   Yearly joiner on 29 Feb 2028, by_day in a 366-day cycle
+JN-16    cycle_summary  PASS   Yearly joiner on 29 Feb 2028, by_month: Feb, Mar = 2 months
+RH-01    cycle_summary  PASS   Rehire, record A: employed 2024-05-01 to 2026-08-15; balance after exit
+RH-02    cycle_summary  PASS   Rehire, record B: same person rejoins 2 Nov 2026 as a NEW record; nothing carrie
+EL-01    cycle_summary  PASS   Monthly 2, eligibility 6 months, join on the 1st: grants Apr..Sep are lost, neve
+EL-02    cycle_summary  PASS   Monthly 2, eligibility 6 months, join mid-month 15 Apr: first eligible grant is 
+EL-03    cycle_summary  PASS   Yearly, eligibility 6, joiner 1 Oct 2026: the prorated first-cycle grant is lost
+EL-04    cycle_summary  PASS   Same joiner, next cycle: first full grant on 1 Apr 2027 once 6 months are comple
+EL-05    cycle_summary  PASS   Eligibility 1 month, joined 31 Jan 2027: month-end clamp makes 1 Mar the first e
+EX-01    cycle_summary  PASS   Exit mid-cycle (20 Aug 2026): grants stop, nothing is pro-rated for the exit
+EX-02    cycle_summary  PASS   Exit on a grant day: 'no grant on or after the exit date' - the 1 Aug grant is n
+EX-03    cycle_summary  PASS   Exit on the first day of a cycle: no new-cycle grant, but the earlier year-end c
+EX-04    cycle_summary  PASS   Exit mid-cycle, as_of at the end of the cycle: the year-end expiry still runs on
+RD-01    cycle_summary  PASS   Half-up rounding by_month: 150 x 1/12 = 12.5 -> 13 (banker's rounding would give
+RD-02    cycle_summary  PASS   Half-up rounding by_day: 25 x 3/30 = 2.5 -> 3
+MX-01    cycle_summary  PASS   Yearly with carry cap 15 and max balance 30: the new grant is clipped to what fi
+MX-02    cycle_summary  PASS   Monthly 2 with max balance 5 in expire mode: ceiling applies to any balance afte
+MX-03    cycle_summary  PASS   Monthly 2 keep_adding, no max: balance carries over in full, keeps accumulating
+MX-04    cycle_summary  PASS   Debt: taking 23 days from a 21-day grant leaves -2; the debt is carried into the
+MX-05    cycle_summary  PASS   As_of before the join date: all zeros, no events
+FB-01    cycle_summary  PASS   Feb 29 boundary: the day before the leap day - leap-day usage not yet counted
+FB-02    cycle_summary  PASS   Feb 29 boundary: as_of ON the leap day - that day's usage is included
+FB-03    cycle_summary  PASS   Feb 29 boundary: the day after the leap day - 1 Mar grant arrives
+FY-01    cycle_summary  PASS   FY start month 1 (calendar year): cycle is 1 Jan..31 Dec
+FY-02    cycle_summary  PASS   S=1, joiner 1 Jul 2026 by_day: 184 of 365 days
+FY-03    cycle_summary  PASS   S=1, joiner 1 Jul 2026 by_month: Jul..Dec = 6 months
+FY-04    cycle_summary  PASS   S=1, carry cap 5, as_of 31 Dec (last day): year-end rule has run
+FY-05    cycle_summary  PASS   S=1, same, as_of 1 Jan 2026 (first day of the next cycle)
+FY-06    cycle_summary  PASS   S=7 (July-June year), joiner 10 Feb 2026 by_day, as_of on the last day 30 Jun 20
+FY-07    cycle_summary  PASS   S=7, same record, as_of 1 Jul 2026 (first day of the next cycle): 811 carried + 
+FY-08    cycle_summary  PASS   S=7, monthly 2: cycle is 1 Jul..30 Jun, grants on the 1st
+RQ-01    apply_request  PASS   unpaid_extra: 25 days requested, 18 balance -> 18 paid + 7 loss-of-pay
+RQ-02    apply_request  PASS   unpaid_extra: request within balance -> all paid
+RQ-03    apply_request  PASS   unpaid_extra: zero balance -> everything is LOP
+RQ-04    apply_request  PASS   unpaid_extra: negative balance (debt) counts as nothing available
+RQ-05    apply_request  PASS   block: request larger than balance is blocked (nothing paid, no LOP)
+RQ-06    apply_request  PASS   block: request exactly equal to the balance is allowed
+RQ-07    apply_request  PASS   block: negative balance blocks any positive request
+RQ-08    apply_request  PASS   allow_negative limit 5: request 7 against balance 3 goes to -4 (inside the limit
+RQ-09    apply_request  PASS   allow_negative: request exactly at the limit (balance -> -5) is allowed
+RQ-10    apply_request  PASS   allow_negative: request beyond the limit is blocked (all or nothing)
+RQ-11    apply_request  PASS   allow_negative: already in debt (-2), request 301 vs room 300 -> blocked
+RQ-12    apply_request  PASS   allow_negative: already in debt (-2), request exactly the room 300 -> allowed
+RQ-13    apply_request  PASS   Unpaid leave type (paid=false): every day is loss-of-pay and never blocked, what
+--------------------------------------------------------------------------------------------------------------
+TOTAL 71   PASS 71   FAIL 0

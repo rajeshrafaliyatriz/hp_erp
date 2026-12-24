@@ -60,11 +60,11 @@ return [
         // ---- employees ------------------------------------------------------------------------------------------------------------------------------------------------------
         'employee-directory' => [
             'menu' => '/module/organizational-management/user-management/employee-directory',
-            'paths' => ['api/employees-management', 'api/employees-management/*', 'api/shifts/assign'],
+            'paths' => ['api/employees-management', 'api/employees-management/*'],
             // the task colour is the Task Calendar sidebar's; restoring a document is done from the Document Library
             'except' => ['api/employees-management/*/task-card-color', 'api/employees-management/*/documents/*/restore'],
             // POST on the collection creates; every other write is an action on one person (transfer, invite, documents, status) or a bulk action
-            'action_paths' => ['api/employees-management' => 'add', 'api/employees-management/*' => 'edit', 'api/shifts/assign' => 'edit'],
+            'action_paths' => ['api/employees-management' => 'add', 'api/employees-management/*' => 'edit'],
         ],
 
         // ---- compensation: payroll (one rule per screen, because each screen is its own menu row) -------------------------------------------------------------------
@@ -140,7 +140,9 @@ return [
         'attendance-admin' => [
             'menu' => '/module/hrit-solutions/attendance-management/manage-employee-attendance',
             // corrections, the weekly template and applying it to people (a payroll input); .../schedules/preview is a dry run and is not listed
-            'paths' => ['api/attendance/admin/corrections', 'api/attendance/admin/schedules', 'api/attendance/admin/schedules/apply'],
+            'paths' => ['api/attendance/admin/corrections', 'api/attendance/admin/schedules', 'api/attendance/admin/schedules/apply',
+                // Schedules tab (shift / attendance / schedule merge): resolving a shift-vs-hours mismatch, a department's default shift, the compliance and grace switches
+                'api/attendance/admin/schedule-drift/resolve', 'api/attendance/admin/department-defaults', 'api/attendance/admin/schedule-settings'],
             'actions' => ['POST' => ['edit']],
         ],
 
@@ -161,10 +163,18 @@ return [
             'except' => ['api/departments-management/*/employees'],   // its own rule just above: either screen's right will do
         ],
         'shift-master' => [
-            'menu' => '/module/organizational-management/organization-setup/shift-master',
+            // shifts are managed from HRIT only: the Organisation > Shift Master menu row was removed on 22 Dec 2026, so the right is the one on Manage Employee Attendance
+            'menu' => '/module/hrit-solutions/attendance-management/manage-employee-attendance',
             'paths' => ['api/shifts', 'api/shifts/*'],
-            'except' => ['api/shifts/assign'],   // sent from the Employee Directory's bulk bar: its own rule
-            'actions' => ['POST' => ['add']],
+            'except' => ['api/shifts/assign', 'api/shifts/check'],   // assign: its own rule below; check is a dry run (compliance hints for the editor) and writes nothing
+            // that desk has Add and Edit but no Delete right (nothing there deletes an attendance row), so deleting a shift needs Edit
+            'actions' => ['POST' => ['add'], 'DELETE' => ['edit']],
+        ],
+        'shift-assignment' => [
+            // putting people on a shift is sent from the Employee Directory's bulk bar AND from the Schedules tab of Manage Employee Attendance: the right on either screen is enough
+            'menu' => ['/module/organizational-management/user-management/employee-directory', '/module/hrit-solutions/attendance-management/manage-employee-attendance'],
+            'paths' => ['api/shifts/assign'],
+            'action_paths' => ['api/shifts/assign' => 'edit'],   // the dry run (`preview`) is sent to the same path and is judged too: it reads nothing the caller could not see on either screen
         ],
         'centers' => [
             'menu' => '/module/organizational-management/organization-setup/centers',

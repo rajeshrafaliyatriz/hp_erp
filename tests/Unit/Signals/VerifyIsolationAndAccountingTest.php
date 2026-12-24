@@ -335,10 +335,23 @@ class VerifyIsolationAndAccountingTest extends TestCase
 
     public function test_source_text_no_other_http_call_site_exists_in_the_research_path(): void
     {
+        // The data connectors (app/Domain/Signals/Connectors: the official-API adapters of the connector settings and the social sync, added from 4 Nov 2026) call the platforms'
+        // APIs for an account's own sync, not for a research run, so they are not part of this path. That is a boundary, and it is checked here: nothing that starts, runs or
+        // budgets a research run may reach into them.
+        $base = (string) realpath(__DIR__ . '/../../../app/Domain/Signals');
+        $connectors = str_replace('\\', '/', $base) . '/Connectors/';
+        $researchPath = array_merge(
+            [$base . '/Opportunities/OpportunityResearcher.php', __DIR__ . '/../../../app/Console/Commands/RunOpportunityResearch.php', __DIR__ . '/../../../app/Jobs/RunOpportunityResearchJob.php'],
+            glob($base . '/Run/*.php') ?: []
+        );
+        foreach ($researchPath as $path) {
+            $this->assertStringNotContainsString('Signals\\Connectors', (string) file_get_contents($path), basename($path) . ' must not use the data connectors');
+        }
+
         $found = [];
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(__DIR__ . '/../../../app/Domain/Signals', \FilesystemIterator::SKIP_DOTS));
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {
-            if ($f->getExtension() !== 'php') {
+            if ($f->getExtension() !== 'php' || str_starts_with(str_replace('\\', '/', $f->getPathname()), $connectors)) {
                 continue;
             }
             // Code only: a comment that mentions Http:: (for example in a note about where something could be wired) is not a call.
@@ -354,7 +367,43 @@ class VerifyIsolationAndAccountingTest extends TestCase
         }
         sort($found);
 
-        $this->assertSame(['BraveSearchProvider.php', 'SafeUrlFetcher.php', 'TavilySearchProvider.php'], $found, 'every outbound HTTP call in Signals is one of the three budgeted sites');
+        // The fourth site is the market-source adapters' shared base (YouTube, Reddit and Google CSE search, flag-gated and off by default, from 24 Nov 2026): it spends from
+        // the same search ceiling as the search providers, at the request itself, before the request is made.
+        $this->assertSame(['AbstractApiAdapter.php', 'BraveSearchProvider.php', 'SafeUrlFetcher.php', 'TavilySearchProvider.php'], $found, 'every outbound HTTP call in Signals is one of the four budgeted sites');
+        $adapter = $this->source('app/Domain/Signals/Sources/Adapters/AbstractApiAdapter.php');
+        $this->assertSame(1, substr_count($adapter, '$call($this->client())'), 'the one place an adapter makes its request');
+        $spend = strpos($adapter, 'RunBudget::take(\App\Domain\Signals\Run\RunBudget::SEARCH)');
+        $this->assertNotFalse($spend, 'adapters spend from the search ceiling');
+        $this->assertLessThan(strpos($adapter, '$call($this->client())'), $spend, 'adapters: the spend precedes the request');
+    }
+
+    public function test_a_market_source_adapter_stops_at_the_search_ceiling_and_is_untouched_when_nothing_is_armed(): void
+    {
+        $make = fn () => new class([], new \Illuminate\Http\Client\Factory()) extends \App\Domain\Signals\Sources\Adapters\AbstractApiAdapter {
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function go(): ?array
+            {
+                return $this->call(fn () => new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(200, [], '{"ok":true}')));
+            }
+        };
+
+        RunBudget::arm(['search_calls' => 1]);
+        $adapter = $make();
+        $this->assertSame(['ok' => true], $adapter->go());
+        $this->assertNull($adapter->go(), 'the second call is over the ceiling');
+        $this->assertSame('request_cap', $adapter->lastError());
+        $this->assertSame(1, $adapter->requestsMade(), 'the refused call made no request');
+        $this->assertSame(1, RunBudget::report()['refused']['search_calls']);
+
+        RunBudget::disarm();
+        $free = $make();
+        $this->assertSame(['ok' => true], $free->go());
+        $this->assertSame(['ok' => true], $free->go(), 'an ordinary run is untouched');
+        $this->assertSame(2, $free->requestsMade());
     }
 
     // ── port and account pinned ────────────────────────────────────────────────────

@@ -80,6 +80,9 @@ final class ApprovalSteps
 
         switch ((string) $row->status) {
             case 'pending':
+                // Looking again is safe: the notice has one idempotency key per step, so it is recorded once. It is asked for here too because the first look may have died
+                // between opening the question and recording the notice, and then nobody would ever have been told.
+                $this->tell($c, $row, $params, 'requested');
                 if ($row->reminded_at !== null) {
                     $this->tell($c, $row, $params, 'reminder');   // the notice is recorded once per step, so looking again never repeats it
                 }

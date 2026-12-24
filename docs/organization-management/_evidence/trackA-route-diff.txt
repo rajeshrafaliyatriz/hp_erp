@@ -1,0 +1,20 @@
+before 3151 after 3167
+NEW:
+GET|HEAD api/employee-record/options
+GET|HEAD api/employee-record/{id}/certificates
+GET|HEAD api/employee-record/{id}/emergency-contacts
+POST api/employee-record/{id}/emergency-contacts
+PUT api/employee-record/{id}/emergency-contacts/{contactId}
+DELETE api/employee-record/{id}/emergency-contacts/{contactId}
+GET|HEAD api/employee-record/{id}/history
+PUT api/employee-record/{id}/level
+GET|HEAD api/employee-record/{id}/reporting
+POST api/employee-record/{id}/responsibilities
+PUT api/employee-record/{id}/responsibilities/{rid}
+DELETE api/employee-record/{id}/responsibilities/{rid}
+GET|HEAD api/employee-record/{id}/responsibility
+POST api/organization/sister-companies
+POST api/organization/sister-companies/{id}
+DELETE api/organization/sister-companies/{id}
+REMOVED:
+

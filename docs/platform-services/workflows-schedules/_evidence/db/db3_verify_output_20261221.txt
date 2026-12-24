@@ -1,0 +1,25 @@
+db3 10.1.48-MariaDB now 2026-12-21 11:50:25
+--- eb_crossref_sync_state ---
+  id bigint(20) unsigned NOT NULL PRI
+  touchpoint varchar(64) NOT NULL UNI
+  last_cursor varchar(191) NULL 
+  total_rows_seen bigint(20) unsigned NOT NULL 
+  processed_rows bigint(20) unsigned NOT NULL 
+  failed_rows bigint(20) unsigned NOT NULL 
+  status enum('pending','running','completed','failed') NOT NULL 
+  last_error text NULL 
+  started_at datetime NULL 
+  completed_at datetime NULL 
+  updated_at datetime NULL 
+  rows: 0
+--- menu row ---
+  [{"id":516,"menu_name":"Knowledge Graph — Enterprise Brain","parent_id":1,"level":2,"status":1,"sub_institute_id":null,"deleted_at":null}]
+  rights rows for it: 25; profiles named: ["Admin"]
+  any rights row for a profile that is not an administrator: []
+--- migrations table ---
+  [{"migration":"2026_12_09_000000_create_eb_crossref_sync_state","batch":550},{"migration":"2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry","batch":551}]
+--- not run, still as before ---
+  g2g_partners: exists, rows 0
+  g2g_graph_outbox: absent
+  g2g_graph_backfill_state: absent
+  triggers named g2g_kg_%: 0

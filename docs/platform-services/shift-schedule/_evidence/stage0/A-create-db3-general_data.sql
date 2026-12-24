@@ -1,0 +1,28 @@
+-- host: db3, table: general_data, captured 2026-12-22 (read-only SHOW CREATE TABLE) [verified]
+CREATE TABLE `general_data` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `type` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fieldname` text COLLATE utf8mb4_unicode_ci,
+  `fieldvalue` text COLLATE utf8mb4_unicode_ci,
+  `extra_field1` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `client_id` bigint(20) unsigned DEFAULT NULL,
+  `created_on` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `general_data_sub_institute_id_index` (`sub_institute_id`),
+  KEY `general_data_client_id_index` (`client_id`),
+  KEY `general_data_created_by_index` (`created_by`),
+  KEY `general_data_updated_by_index` (`updated_by`),
+  KEY `general_data_deleted_by_index` (`deleted_by`),
+  CONSTRAINT `general_data_client_id_foreign` FOREIGN KEY (`client_id`) REFERENCES `tblclient` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `general_data_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `general_data_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `general_data_sub_institute_id_foreign` FOREIGN KEY (`sub_institute_id`) REFERENCES `school_setup` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `general_data_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,17 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 01:00.505, Memory: 108.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\Onboarding\LifecycleTest::test_a_person_with_no_role_gets_no_journeys_and_the_one_notice_and_is_never_guessed_at
+Failed asserting that null is identical to 'no_role'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Onboarding\LifecycleTest.php:178
+
+FAILURES!
+Tests: 78, Assertions: 739, Failures: 1.
+exit 1

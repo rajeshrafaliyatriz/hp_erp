@@ -1,0 +1,126 @@
+{
+    "6": {
+        "called_as_user_id": 28,
+        "http": 200,
+        "role_count": 9,
+        "roles": [
+            {
+                "id": 16,
+                "name": "Admin",
+                "user_count": 2,
+                "granted_screens": 182
+            },
+            {
+                "id": 17,
+                "name": "Employee",
+                "user_count": 9,
+                "granted_screens": 93
+            },
+            {
+                "id": 18,
+                "name": "HR",
+                "user_count": 0,
+                "granted_screens": 115
+            },
+            {
+                "id": 46,
+                "name": "Reporting Manager",
+                "user_count": 0,
+                "granted_screens": 45
+            },
+            {
+                "id": 47,
+                "name": "Department Head",
+                "user_count": 0,
+                "granted_screens": 36
+            },
+            {
+                "id": 48,
+                "name": "HR Executive",
+                "user_count": 0,
+                "granted_screens": 63
+            },
+            {
+                "id": 49,
+                "name": "Executive",
+                "user_count": 0,
+                "granted_screens": 42
+            },
+            {
+                "id": 50,
+                "name": "Auditor",
+                "user_count": 0,
+                "granted_screens": 26
+            },
+            {
+                "id": 51,
+                "name": "Recruiter",
+                "user_count": 0,
+                "granted_screens": 19
+            }
+        ],
+        "message": null
+    },
+    "7": {
+        "called_as_user_id": 44,
+        "http": 200,
+        "role_count": 9,
+        "roles": [
+            {
+                "id": 19,
+                "name": "Admin",
+                "user_count": 1,
+                "granted_screens": 158
+            },
+            {
+                "id": 20,
+                "name": "Employee",
+                "user_count": 72,
+                "granted_screens": 82
+            },
+            {
+                "id": 21,
+                "name": "HR",
+                "user_count": 1,
+                "granted_screens": 111
+            },
+            {
+                "id": 52,
+                "name": "Reporting Manager",
+                "user_count": 1,
+                "granted_screens": 33
+            },
+            {
+                "id": 53,
+                "name": "Department Head",
+                "user_count": 13,
+                "granted_screens": 25
+            },
+            {
+                "id": 54,
+                "name": "HR Executive",
+                "user_count": 1,
+                "granted_screens": 50
+            },
+            {
+                "id": 55,
+                "name": "Executive",
+                "user_count": 3,
+                "granted_screens": 24
+            },
+            {
+                "id": 56,
+                "name": "Auditor",
+                "user_count": 1,
+                "granted_screens": 15
+            },
+            {
+                "id": 57,
+                "name": "Recruiter",
+                "user_count": 1,
+                "granted_screens": 12
+            }
+        ],
+        "message": null
+    }
+}

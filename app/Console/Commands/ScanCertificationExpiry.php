@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Competency\CredentialWindows;
 use App\Services\Events\EventRecorder;
 use App\Support\Competency\CredentialExpired;
 use Illuminate\Console\Command;
@@ -64,6 +65,11 @@ use Illuminate\Support\Facades\Log;
  * (the idempotency key carries the window), and a requirement's own `renewal_reminder_days` still wins.
  * The old 7-day last call is gone; add `--windows=90,60,30,7` to the schedule line to bring it back.
  *
+ * 22 Dec 2026 (owner's answer D22): an ORGANISATION may change its own reminder days (Master Setup > Credential reminders; `CredentialWindows` holds them and the one function that
+ * says which window a credential is in). Each credential uses ITS organisation's days, which are 90, 60 and 30 until the organisation saves its own, so a database with nothing
+ * saved behaves exactly as above. What a credential is measured against, first match wins: its requirement's own `renewal_reminder_days` (as it always was), then `--windows` when
+ * the operator typed it for this run, then its organisation's days.
+ *
  * DORMANT UNTIL THE SCHEDULER RUNS (owner's answer DEC17, 5 Dec: "I do not know" whether it does). The command works
  * when run by hand; in production it does nothing until someone sets up `php artisan schedule:run` every minute.
  *
@@ -87,7 +93,7 @@ use Illuminate\Support\Facades\Log;
 class ScanCertificationExpiry extends Command
 {
     protected $signature = 'certifications:scan-expiry
-                            {--windows=90,60,30 : Comma-separated day thresholds, used when a requirement names none}
+                            {--windows=90,60,30 : Comma-separated day thresholds, used when a requirement names none; left out, the reminder days each organisation has set apply (90,60,30 until it sets them)}
                             {--limit=1000 : Maximum certifications examined per run}
                             {--tenant= : Only this organisation (sub_institute_id); omit for all}
                             {--expired-within=30 : Announce credentials that lapsed in the last N days only (default 30, so a first real run is not a backlog); 0 means every lapsed credential}
@@ -122,6 +128,11 @@ class ScanCertificationExpiry extends Command
         $today   = now()->toDateString();
         $limit   = max(1, (int) $this->option('limit'));
         $default = $this->windows((string) $this->option('windows'));
+
+        // An operator who types `--windows` has decided for this run and beats every organisation's own reminder days; without it each credential uses its organisation's
+        // (Master Setup > Credential reminders, 90 / 60 / 30 until the organisation saves its own). The option's own default cannot tell the two apart, the input can.
+        $operatorWindows = $this->input->hasParameterOption('--windows');
+        $organisations   = app(CredentialWindows::class);
 
         if ($default === []) {
             $this->error('No valid windows given.');
@@ -194,16 +205,15 @@ class ScanCertificationExpiry extends Command
 
             $windows = $row->renewal_reminder_days !== null && (int) $row->renewal_reminder_days > 0
                 ? [(int) $row->renewal_reminder_days]
-                : $default;
+                : ($operatorWindows ? $default : $organisations->reminderDays($tenant));
 
             // Tightest window this certificate has already crossed.
-            $applicable = array_filter($windows, fn ($w) => $days <= $w);
+            $window = CredentialWindows::reminderFor($days, $windows);
 
-            if ($applicable === []) {
+            if ($window === null) {
                 continue;
             }
 
-            $window = min($applicable);
             $key    = 'certification.expiring:' . $tenant . ':' . (int) $row->id . ':' . $window;
 
             if ($dry) {

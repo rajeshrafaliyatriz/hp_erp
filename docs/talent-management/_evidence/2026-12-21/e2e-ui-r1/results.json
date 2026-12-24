@@ -1,0 +1,53 @@
+[
+  {
+    "step": "1 open Recruitment",
+    "ok": true,
+    "seconds": 61,
+    "detail": {
+      "role": "Associate Security Analyst",
+      "dept": "Development"
+    }
+  },
+  {
+    "step": "2 create the requisition (selectors only, incl. reporting manager)",
+    "ok": true,
+    "seconds": 24,
+    "detail": {
+      "chosen": {
+        "department": "Development",
+        "jobRole": "Associate Security Analyst",
+        "employment": "Full-Time",
+        "workMode": "On-site",
+        "experience": "Entry Level (0-2 years)",
+        "education": "High School Diploma",
+        "priority": "High",
+        "manager": "Milan Baldaniya"
+      },
+      "posting": "375",
+      "row": "117\t63\tActive\t4282"
+    }
+  },
+  {
+    "step": "3 candidate applies (HR form, résumé uploaded, AI screening blocked)",
+    "ok": true,
+    "seconds": 114,
+    "detail": {
+      "application": "1016",
+      "status": "Pending Review"
+    }
+  },
+  {
+    "step": "4 shortlist from the Candidates table (confirm dialog)",
+    "ok": true,
+    "seconds": 56,
+    "detail": {
+      "status": "Shortlisted"
+    }
+  },
+  {
+    "step": "5 schedule an interview",
+    "ok": false,
+    "seconds": 52,
+    "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[role=\"dialog\"]').last().getByRole('button', { name: /Pick a date/ }).first()\u001b[22m\n"
+  }
+]

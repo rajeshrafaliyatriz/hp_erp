@@ -1,0 +1,71 @@
+### 3. migrate with ORG_SIDEBAR_ACCEPT_REVEALS=1 (the owner has read the dry run and accepts that roles 14 and 15 will newly see an entry)
+
+   INFO  Running migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows   5 role and organisation pair(s) will newly see a page (accepted by ORG_SIDEBAR_ACCEPT_REVEALS=1).
+  Moved 11 Organization row(s); checked 13 role and organisation pair(s): no entry lost. Before-image: docs/organization-management/_evidence/sidebar/image\organisation-sidebar-before-image.json
+................................................... 23.61ms DONE
+
+exit code: 0
+
+### 3b. the Administrator's tree after (served by the replay over the rows now in the database)
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=tree (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+
+Module row: id 501 'Organization' level 1  /module/organizational-management
+Served to role 11 of organisation 6
+
+AS SERVED NOW
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   10   Organization Profile                                                  /module/organizational-management/organization-setup/organization-profile
+   20   Department Management                                                 /module/organizational-management/organization-setup/department-management
+   30   Centers                                                               /module/organizational-management/organization-setup/centers
+   40   My Department Documents                                               /module/organizational-management/organization-setup/my-department-documents
+   50   Employee Directory                                                    /module/organizational-management/user-management/employee-directory
+   60   Role and Permissions                                                  /module/organizational-management/user-management/role-and-permissions
+   70   Compliance Library                                                    /module/organizational-management/compliance-and-discipline/compliance-library
+   80   Disciplinary Library                                                  /module/organizational-management/compliance-and-discipline/disciplinary-library
+   95   Org Chart                                                             /module/organizational-management/org-chart
+   900  Organization Setup                                                    /module/organizational-management/organization-setup
+   910  User Management                                                       /module/organizational-management/user-management
+   920  Compliance and Discipline                                             /module/organizational-management/compliance-and-discipline
+
+READ-ONLY: nothing was written.
+
+### 3c. a role that newly sees an entry (role 14, organisation 7)
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=tree (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+
+Module row: id 501 'Organization' level 1  /module/organizational-management
+Served to role 14 of organisation 7
+
+AS SERVED NOW
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   30   Centers                                                               /module/organizational-management/organization-setup/centers
+
+READ-ONLY: nothing was written.
+
+### 3d. verify against the before-image the migration saved: rows as planned, status/address/name untouched, everything else and every right identical
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=verify (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+image of 11 row(s), taken 2026-12-23T13:24:46+00:00 on mysql
+touched rows as planned: yes | status, address and name of every touched row unchanged: yes | every other menu row identical: yes | every right identical: yes
+VERIFY PASS
+exit code: 0
+
+### 3e. a second plan on the migrated rows: nothing left to change (the migration is repeatable)
+PLAN: 0 row(s) change, 11 already in place, 0 link(s) not on this host
+  already in place: /module/organizational-management/organization-setup/organization-profile
+  already in place: /module/organizational-management/organization-setup/department-management
+  already in place: /module/organizational-management/organization-setup/centers
+  already in place: /module/organizational-management/organization-setup/my-department-documents
+  already in place: /module/organizational-management/user-management/employee-directory
+  already in place: /module/organizational-management/user-management/role-and-permissions
+  already in place: /module/organizational-management/compliance-and-discipline/compliance-library
+
+### 3f. dump after up
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+saved rehearsal-dump-2-after-up.json: 16 menu rows, 45 rights rows
+total 24
+-rw-r--r-- 1 vivek 197609 24553 Dec 23 18:54 organisation-sidebar-before-image.json

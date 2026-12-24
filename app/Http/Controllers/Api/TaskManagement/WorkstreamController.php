@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesWorkstreamScope;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\LinkedTaskService;
-use App\Services\TaskManagement\ProjectVisibility;
 use App\Services\TaskManagement\WorkstreamHealth;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Http\Request;
@@ -37,33 +36,7 @@ use App\Support\TaskManagement\ApiTime;
 class WorkstreamController extends Controller
 {
     use ResolvesTaskContext;
-    use ResolvesWorkstreamScope {
-        projectScope as private tenantProjectScope;
-        workstreamScope as private tenantWorkstreamScope;
-    }
-
-    /**
-     * THE TENANT BOUNDARY AND THE VISIBILITY BOUNDARY ARE ONE ANSWER (CONTRACT D12). Every route of this controller resolves its project or workstream through these two, so a Support
-     * Project the viewer may not see is "not found" on the list, the detail, the editors and the links alike, exactly like a project of another organisation.
-     */
-    protected function projectScope(array $context, int $projectId): ?object
-    {
-        $project = $this->tenantProjectScope($context, $projectId);
-
-        return $project !== null && ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSee($project) ? $project : null;
-    }
-
-    protected function workstreamScope(array $context, int $workstreamId): ?object
-    {
-        $scope = $this->tenantWorkstreamScope($context, $workstreamId);
-        if ($scope === null) {
-            return null;
-        }
-
-        $project = (object) ['id' => $scope->project_id, 'created_by' => $scope->project_created_by, 'manager_id' => $scope->manager_id, 'sponsor_id' => $scope->sponsor_id];
-
-        return ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSee($project) ? $scope : null;
-    }
+    use ResolvesWorkstreamScope;
 
     /**
      * The lifecycle vocabularies, owned by the server.

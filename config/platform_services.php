@@ -650,10 +650,29 @@ return [
         // for the matching tenant-ownership check this table needed.
         'hrms_emp_leaves' => ['label' => 'Leave request', 'module' => 'hrms'],
         'hrms_leave_types' => ['label' => 'Leave type', 'module' => 'hrms'],
+        'hrms_holidays' => ['label' => 'Holiday', 'module' => 'hrms'],
+        'hrms_expense_categories' => ['label' => 'Expense category', 'module' => 'hrms'],
+        'lms_virtual_classroom' => ['label' => 'Training session', 'module' => 'lms'],
         'g2g_integration_credentials' => ['label' => 'Integration credential', 'module' => 'organization'],
+        'org_locations' => ['label' => 'Center', 'module' => 'organization'],
+        'org_details' => ['label' => 'Organization profile', 'module' => 'organization'],
+        'hrms_shifts' => ['label' => 'Shift', 'module' => 'organization'],
+        'hrms_departments' => ['label' => 'Department', 'module' => 'organization'],
+        'department_policies' => ['label' => 'Department policy', 'module' => 'organization'],
+        'department_rules' => ['label' => 'Department rule', 'module' => 'organization'],
+        'department_sops' => ['label' => 'Department SOP', 'module' => 'organization'],
+        'document_folders' => ['label' => 'Document folder', 'module' => 'organization'],
         's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
         'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],
+        'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
+        'gtm_segments' => ['label' => 'Segment', 'module' => 'crm'],
+        'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
+        'gtm_renewals' => ['label' => 'Renewal', 'module' => 'crm'],
+        's_competency_frameworks' => ['label' => 'Competency framework', 'module' => 'competency'],
+        's_competency_assessment_cycles' => ['label' => 'Review cycle', 'module' => 'competency'],
+        's_performance_goals' => ['label' => 'Performance goal', 'module' => 'talent'],
+        's_performance_appraisals' => ['label' => 'Performance appraisal', 'module' => 'talent'],
         // CRM Marketing migration. The system fields confirmed from the
         // legacy CRM (Lead Status, Account Type, Campaign Status, etc.) are
         // real columns on these tables, not custom fields - this entry only
@@ -678,12 +697,20 @@ return [
         'crm_faqs' => ['label' => 'FAQ', 'module' => 'crm'],
         'crm_service_contracts' => ['label' => 'Service Contract', 'module' => 'crm'],
         'crm_assets' => ['label' => 'Asset', 'module' => 'crm'],
+        'crm_email_templates' => ['label' => 'Email Template', 'module' => 'crm'],
+        'task_management_backlog_items' => ['label' => 'Backlog item', 'module' => 'task'],
+        'talent_team_members' => ['label' => 'Hiring team member', 'module' => 'talent'],
     ],
 
     /*
     |--------------------------------------------------------------------------
     | Integrations — every third-party connection this platform declares
     |--------------------------------------------------------------------------
+    |
+    | NOTE (21 Dec 2026): the Integrations page and its API (`/api/platform/integrations`, IntegrationController) were removed by owner decision, and so was the
+    | `webhook` provider that stood in this list (nothing in the product sent to it). This list is now read by one place only: Communication's accounts (`AccountDirectory::otherConnections`
+    | names the entries that are not mail, SMS, WhatsApp or push, as one read-only line). The vault table `g2g_integration_credentials` and the SMTP/SMS/WhatsApp
+    | testers stay: Communication > Accounts saves and tests through them.
     |
     | Round 2. Before this, "Integration" was four unrelated surfaces: a read-only env
     | check on the task-management session endpoint (Gemini/n8n/FCM), an honest 501 stub
@@ -692,7 +719,7 @@ return [
     | This is the one registry naming all of them, plus the two genuinely new providers
     | this round adds.
     |
-    | `kind` decides how IntegrationController presents and handles a provider:
+    | `kind` described how the removed IntegrationController presented and handled a provider; it still tells a reader what each entry is:
     |
     |   readonly_env    a flag read from config()/env(), same as SessionController's
     |                    existing check — status only, nothing to save or test here.
@@ -703,10 +730,10 @@ return [
     |                    that did not exist before this round. `fields` describes the
     |                    form; a `type: password` field is never echoed back once saved.
     |
-    | SMTP and webhook are the two `credential` providers chosen deliberately: both are
-    | "bring your own endpoint" — genuinely testable with a real handshake or a real
-    | signed POST — without requiring a Razorpay/WhatsApp-style vendor account this
-    | environment does not have. See SmtpIntegrationTester and WebhookIntegrationTester.
+    | SMTP was chosen as a `credential` provider deliberately: it is "bring your own
+    | endpoint" — genuinely testable with a real handshake — without requiring a
+    | Razorpay/WhatsApp-style vendor account this environment does not have. See
+    | SmtpIntegrationTester.
     */
     'integrations' => [
         'gemini' => [
@@ -759,30 +786,19 @@ return [
                 ['key' => 'from_address', 'label' => 'From address', 'type' => 'text', 'required' => true],
             ],
         ],
-        'webhook' => [
-            'label' => 'Outbound webhook',
-            'description' => 'Posts a signed test payload to an endpoint this organisation controls.',
-            'module' => 'events',
-            'kind' => 'credential',
-            'fields' => [
-                ['key' => 'name', 'label' => 'Name', 'type' => 'text', 'required' => true],
-                ['key' => 'url', 'label' => 'URL', 'type' => 'text', 'required' => true],
-                ['key' => 'secret', 'label' => 'Signing secret (HMAC-SHA256)', 'type' => 'password', 'required' => false],
-            ],
-        ],
         // CRM Sales migration. hp_erp already has a real, working SMS gateway
         // mechanism (`sms_api_details` / authController::sendSMS()) — a
         // generic, per-tenant, URL-template HTTP gateway, used today only for
         // login OTP, with no admin screen to configure it. Rather than build
         // a bespoke CRM-specific admin screen, this one registry entry gives
-        // it the same encrypted-vault treatment SMTP/Webhook already have.
+        // it the same encrypted-vault treatment SMTP has.
         // Fields mirror `sms_api_details`'s real columns exactly. The CRM
         // "Send SMS" action reads from this vault first, falling back to the
         // legacy `sms_api_details` row if a tenant has not re-saved here yet
         // — see SmsIntegrationTester and the CRM SMS adapter.
         //
         // A real "Test Connection" here would send an actual priced text,
-        // unlike SMTP/Webhook's free connectivity checks — SmsIntegrationTester
+        // unlike SMTP's free connectivity check — SmsIntegrationTester
         // does a reachability-only check and never sends to a live number.
         'sms' => [
             'label' => 'SMS gateway',

@@ -86,6 +86,7 @@ class EvidenceBackfill
         }
 
         $settings = $this->settings->for($tenant);
+        $scale = app(CapabilityScale::class)->for($tenant);
 
         // ── passed attempts ──
         if (EvidenceSchema::hasTable('lms_quiz_attempt')) {
@@ -95,7 +96,7 @@ class EvidenceBackfill
                 ->orderBy('id')->get();
 
             foreach ($attempts as $attempt) {
-                $row = $this->attemptRow($tenant, $attempt, $settings);
+                $row = $this->attemptRow($tenant, $attempt, $settings, $scale);
                 $plan['attempts'][] = $row;
                 $plan['totals']['attempts']++;
                 $plan['totals']['attempt_rows_to_write'] += $row['to_write'];
@@ -213,8 +214,11 @@ class EvidenceBackfill
         return $out;
     }
 
-    /** @return array<string, mixed> */
-    private function attemptRow(int $tenant, object $attempt, array $settings): array
+    /**
+     * @param  array{bands: array<int, float>, min_questions: int, source: string}  $scale  CapabilityScale::for(): the same bands and minimum the live rule uses
+     * @return array<string, mixed>
+     */
+    private function attemptRow(int $tenant, object $attempt, array $settings, array $scale): array
     {
         $courseId = (int) $attempt->course_id;
         $row = [
@@ -247,6 +251,7 @@ class EvidenceBackfill
                 'passed' => true, 'awaiting_review' => (int) $attempt->awaiting_review, 'pass_mark' => $attempt->passing_score !== null ? (int) $attempt->passing_score : null,
                 'percent' => $attempt->percent !== null ? (float) $attempt->percent : null, 'questions' => (int) $attempt->questions,
                 'course_level' => $mapping->proficiency_level !== null ? (int) $mapping->proficiency_level : null, 'course_auto_apply' => $autoApply, 'competency_usable' => ! isset($hidden[$competencyId]),
+                'min_questions' => $scale['min_questions'], 'bands' => $scale['bands'],
             ]);
             $there = $this->factExists($tenant, (int) $attempt->user_id, 'lms_assessment', (int) $attempt->id, $competencyId);
             $row['competencies'][] = [

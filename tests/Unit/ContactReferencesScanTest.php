@@ -37,6 +37,14 @@ class ContactReferencesScanTest extends TestCase
             foreach ($m[1] as [$name, $offset]) {
                 $tables[] = [$offset, $name];
             }
+            // a table named through a class constant (Schema::create(self::TABLE, ...) with `private const TABLE = 'g2g_audit_legacy';` in the same file): read the constant, so the
+            // columns that follow belong to that table instead of "(no table found)"
+            preg_match_all('/Schema::(?:create|table)\(\s*(?:self|static)::([A-Z0-9_]+)/', $source, $m, PREG_OFFSET_CAPTURE);
+            foreach ($m[1] as [$constant, $offset]) {
+                if (preg_match('/\bconst\s+' . preg_quote($constant, '/') . '\s*=\s*[\'"]([a-z0-9_]+)[\'"]/', $source, $c)) {
+                    $tables[] = [$offset, $c[1]];
+                }
+            }
             preg_match_all('/(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE)\s+`?([a-z0-9_]+)`?/i', $source, $m, PREG_OFFSET_CAPTURE);
             foreach ($m[1] as [$name, $offset]) {
                 $tables[] = [$offset, $name];

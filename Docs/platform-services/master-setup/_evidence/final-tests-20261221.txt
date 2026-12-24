@@ -1,0 +1,12 @@
+Final test runs of 21 Dec 2026 (I ran each; nothing here is an agent's word).
+
+PHP (in-memory sqlite, `bash /d/g2g-wpa1-work/phpunit-lock.sh tests/Unit/MasterSetup tests/Feature/MasterSetup tests/Feature/Leave tests/Unit/Payroll tests/Feature/Payroll`):
+  OK (591 tests, 318427 assertions), 3 min 5 s, exit 0.   (includes WiringLedgerTest 20 tests and MasterSetupMariaDb101SafetyTest 6 tests, both added today)
+  Mutation runs (each restores the file byte for byte, checked by hash): wiring flips 5 of 5 caught; MariaDB 10.1 safety scan 3 of 3 caught.
+
+g2gv0 (node --import tsx --test components/domain/master-setup/copy.test.ts lib/master-setup/*.test.ts* lib/leave-door/*.test.ts*):
+  tests 208, pass 208, fail 0.   eslint (node node_modules/eslint/bin/eslint.js) clean on every Master Setup and door file.
+  lib/ui-regression/platform-launcher-panel.test.tsx: 18 pass.   scripts/dead-controls.mjs: 0 in 18 files, --self-test passes.
+  Pre-existing and NOT mine: eslint react-hooks/set-state-in-effect at EntitlementsTab.tsx:109 (the same `useEffect(() => { load() }, [load])` is in HEAD).
+
+Golden master (php ms_golden_master.php --tenants=3,6,7 --compare=golden/gm-dev-20261221.json): compared 232 rows: IDENTICAL.

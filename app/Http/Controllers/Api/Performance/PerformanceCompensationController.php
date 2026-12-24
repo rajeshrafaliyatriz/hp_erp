@@ -49,6 +49,12 @@ class PerformanceCompensationController extends Controller
         [$sortBy, $sortDir] = $this->performanceSort($request, self::SORTABLE, 'created_at');
 
         $query = $this->baseQuery($tenant, $filters);
+        // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
+        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
+        $this->scopePerformanceToSelf($query, $context, 'cr.user_id');
+        // ...and only the ones that are decided: a proposed pay cut is not for the person it is about to read before it is approved (cold review, 23 Dec 2026). The totals above the
+        // list are counted from this same query.
+        $this->leaveOutOwnUndecidedRows($query, $context, 'cr.user_id', 'cr.status', self::DECIDED_STATUSES['compensation']);
         $total = (clone $query)->count('cr.id');
 
         $rows = $query

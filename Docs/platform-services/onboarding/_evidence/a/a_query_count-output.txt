@@ -1,0 +1,6 @@
+administrator t3     old 23 queries    232 ms   new 52 queries   1389 ms   (2nd call 42 queries)
+hr_manager t3        old 17 queries     64 ms   new 34 queries    206 ms   (2nd call 34 queries)
+employee t3          old 10 queries     27 ms   new 19 queries    138 ms   (2nd call 19 queries)
+recruiter t7         old  8 queries     46 ms   new 20 queries     78 ms   (2nd call 20 queries)
+executive t7         old  8 queries     31 ms   new 14 queries     41 ms   (2nd call 14 queries)
+administrator t15    old 17 queries    130 ms   new 70 queries    781 ms   (2nd call 58 queries)

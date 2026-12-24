@@ -1,0 +1,79 @@
+TAP version 13
+# Subtest: review cycle custom fields
+    # Subtest: shows the shared custom section in the existing New review cycle dialog and sends its answer with the cycle
+    not ok 1 - shows the shared custom section in the existing New review cycle dialog and sends its answer with the cycle
+      ---
+      duration_ms: 7996.211
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\competency\\assessment-cycle-custom-fields.test.tsx:2:5740'
+      failureType: 'testCodeFailure'
+      error: 'Timed out waiting for the review cycle custom field'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\screen-access\harness.ts:47:9)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\competency\assessment-cycle-custom-fields.test.tsx:114:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: does not send a review cycle while a required custom answer is empty
+    not ok 2 - does not send a review cycle while a required custom answer is empty
+      ---
+      duration_ms: 1782.2977
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\competency\\assessment-cycle-custom-fields.test.tsx:2:6605'
+      failureType: 'testCodeFailure'
+      error: 'Timed out waiting for the review cycle custom field'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\screen-access\harness.ts:47:9)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\competency\assessment-cycle-custom-fields.test.tsx:129:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: says so on the screen when the cycle was made but its answers could not be saved
+    not ok 3 - says so on the screen when the cycle was made but its answers could not be saved
+      ---
+      duration_ms: 5956.1892
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\competency\\assessment-cycle-custom-fields.test.tsx:2:7206'
+      failureType: 'testCodeFailure'
+      error: 'Timed out waiting for the review cycle custom field'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\screen-access\harness.ts:47:9)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\competency\assessment-cycle-custom-fields.test.tsx:141:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: hides the Field settings link from a person who may not manage fields
+    not ok 4 - hides the Field settings link from a person who may not manage fields
+      ---
+      duration_ms: 5416.9884
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\competency\\assessment-cycle-custom-fields.test.tsx:2:7933'
+      failureType: 'testCodeFailure'
+      error: 'Timed out waiting for the review cycle custom field'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\screen-access\harness.ts:47:9)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\competency\assessment-cycle-custom-fields.test.tsx:152:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..4
+not ok 1 - review cycle custom fields
+  ---
+  duration_ms: 21161.1719
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\competency\\assessment-cycle-custom-fields.test.tsx:2:5682'
+  failureType: 'subtestsFailed'
+  error: '4 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 4
+# suites 1
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32528.6615

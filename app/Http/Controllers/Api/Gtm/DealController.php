@@ -322,7 +322,8 @@ class DealController extends Controller
         if (! $deal) {
             return $this->notFound();
         }
-        $salesStage = OpportunityGtmSyncBridge::mapGtmStageToSalesStage($deal->stage);
+        // a won GTM deal becomes an opportunity in the organisation's own won stage, a lost one in its own lost stage (Master Setup > Won and lost stages; `Closed Won` / `Closed Lost` until it chooses)
+        $salesStage = OpportunityGtmSyncBridge::mapGtmStageToSalesStage($deal->stage, $t);
         $prob = match ($deal->stage) {
             'won' => 100,
             'lost' => 0,

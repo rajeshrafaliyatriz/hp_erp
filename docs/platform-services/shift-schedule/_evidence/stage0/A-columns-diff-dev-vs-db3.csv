@@ -1,0 +1,285 @@
+table,column,status,dev_type,dev_null,dev_default,dev_extra,db3_type,db3_null,db3_default,db3_extra,dev_collation,db3_collation
+hrms_shifts,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_shifts,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_shifts,name,same,varchar(100),NO,(none),,varchar(100),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_shifts,code,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_shifts,start_time,same,time,NO,(none),,time,NO,(none),,,
+hrms_shifts,end_time,same,time,NO,(none),,time,NO,(none),,,
+hrms_shifts,is_overnight,same,tinyint(1),NO,0,,tinyint(1),NO,0,,,
+hrms_shifts,break_minutes,same,"smallint(5) unsigned",NO,0,,"smallint(5) unsigned",NO,0,,,
+hrms_shifts,grace_minutes,same,"smallint(5) unsigned",NO,0,,"smallint(5) unsigned",NO,0,,,
+hrms_shifts,color,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_shifts,description,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_shifts,status,same,tinyint(4),NO,1,,tinyint(4),NO,1,,,
+hrms_shifts,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_shifts,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_shifts,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_shifts,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_shifts,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendances,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_attendances,user_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendances,employee_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,day,same,date,NO,(none),,date,NO,(none),,,
+hrms_attendances,punchin_time,same,datetime,YES,(none),,datetime,YES,(none),,,
+hrms_attendances,punchout_time,same,datetime,YES,(none),,datetime,YES,(none),,,
+hrms_attendances,work_mode,same,varchar(20),NO,office,,varchar(20),NO,office,,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,in_note,same,tinyint(1),NO,0,,tinyint(1),NO,0,,,
+hrms_attendances,out_note,same,tinyint(1),NO,0,,tinyint(1),NO,0,,,
+hrms_attendances,timestamp_diff,same,time,YES,(none),,time,YES,(none),,,
+hrms_attendances,status,same,tinyint(1),NO,1,,tinyint(1),NO,1,,,
+hrms_attendances,ipaddress_in,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,ipaddress_out,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,attendance_log_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,client_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,photo_in,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,photo_out,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendances,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendances,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendances,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendances,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_regularisations,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_attendance_regularisations,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendance_regularisations,user_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendance_regularisations,day,same,date,NO,(none),,date,NO,(none),,,
+hrms_attendance_regularisations,requested_in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_attendance_regularisations,requested_out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_attendance_regularisations,original_in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_attendance_regularisations,original_out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_attendance_regularisations,reason,same,varchar(255),NO,(none),,varchar(255),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_regularisations,status,same,varchar(20),NO,pending,,varchar(20),NO,pending,,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_regularisations,reviewer_comment,same,varchar(255),YES,(none),,varchar(255),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_regularisations,reviewed_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_regularisations,reviewed_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_regularisations,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_regularisations,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_regularisations,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_regularisations,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_regularisations,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_regularisations,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_edits,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_attendance_edits,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendance_edits,user_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendance_edits,day,same,date,NO,(none),,date,NO,(none),,,
+hrms_attendance_edits,attendance_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_edits,regularisation_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_attendance_edits,before_in_time,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,before_out_time,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,before_duration,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,after_in_time,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,after_out_time,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,after_duration,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,created_row,same,tinyint(1),NO,0,,tinyint(1),NO,0,,,
+hrms_attendance_edits,reason,same,varchar(255),NO,(none),,varchar(255),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,source,same,varchar(32),NO,admin,,varchar(32),NO,admin,,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_attendance_edits,created_by,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_attendance_edits,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_attendance_edits,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_weekdays,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_weekdays,day,same,varchar(50),YES,(none),,varchar(50),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_weekdays,day_type,same,varchar(50),YES,(none),,varchar(50),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_weekdays,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_weekdays,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_weekdays,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_weekdays,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_weekdays,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_weekdays,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_weekdays,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_holidays,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_holidays,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_holidays,holiday_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_holidays,description,same,tinytext,YES,(none),,tinytext,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_holidays,day_type,same,"enum('full','half')",YES,(none),,"enum('full','half')",YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_holidays,department,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_holidays,from_date,same,date,YES,(none),,date,YES,(none),,,
+hrms_holidays,to_date,same,date,YES,(none),,date,YES,(none),,,
+hrms_holidays,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_holidays,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_holidays,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_holidays,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_holidays,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_holidays,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_department_schedules,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_department_schedules,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_department_schedules,department_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_department_schedules,weekday,same,varchar(9),NO,(none),,varchar(9),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_department_schedules,is_working,same,tinyint(1),NO,1,,tinyint(1),NO,1,,,
+hrms_department_schedules,in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_department_schedules,out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_department_schedules,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_department_schedules,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_department_schedules,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_requests,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_employee_schedule_requests,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_employee_schedule_requests,user_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_employee_schedule_requests,department_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_schedule_requests,reason,same,varchar(255),NO,(none),,varchar(255),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_schedule_requests,status,same,varchar(20),NO,pending,,varchar(20),NO,pending,,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_schedule_requests,reviewer_comment,same,varchar(255),YES,(none),,varchar(255),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_schedule_requests,reviewed_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_schedule_requests,reviewed_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_requests,applied_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_requests,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_schedule_requests,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_schedule_requests,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_schedule_requests,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_requests,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_requests,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_request_days,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_employee_schedule_request_days,request_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_employee_schedule_request_days,weekday,same,varchar(9),NO,(none),,varchar(9),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_schedule_request_days,is_working,same,tinyint(1),NO,1,,tinyint(1),NO,1,,,
+hrms_employee_schedule_request_days,in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_employee_schedule_request_days,out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_employee_schedule_request_days,current_is_working,same,tinyint(4),YES,(none),,tinyint(4),YES,(none),,,
+hrms_employee_schedule_request_days,current_in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_employee_schedule_request_days,current_out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_employee_schedule_request_days,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_schedule_request_days,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_roster_provenance,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_employee_roster_provenance,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_employee_roster_provenance,user_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+hrms_employee_roster_provenance,weekday,same,varchar(9),NO,(none),,varchar(9),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_roster_provenance,source,same,varchar(24),NO,(none),,varchar(24),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+hrms_employee_roster_provenance,source_ref_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_roster_provenance,set_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_employee_roster_provenance,set_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_roster_provenance,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_employee_roster_provenance,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_in_out_times,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+hrms_in_out_times,day,same,date,YES,(none),,date,YES,(none),,,
+hrms_in_out_times,user_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,in_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_in_out_times,out_time,same,time,YES,(none),,time,YES,(none),,,
+hrms_in_out_times,client_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+hrms_in_out_times,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_in_out_times,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+hrms_in_out_times,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+general_data,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+general_data,type,same,varchar(10),YES,(none),,varchar(10),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+general_data,fieldname,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+general_data,fieldvalue,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+general_data,extra_field1,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+general_data,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+general_data,client_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+general_data,created_on,same,timestamp,YES,CURRENT_TIMESTAMP,,timestamp,YES,CURRENT_TIMESTAMP,,,
+general_data,created_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+general_data,updated_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+general_data,deleted_by,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+general_data,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+general_data,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+general_data,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tenant_setting,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+tenant_setting,sub_institute_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+tenant_setting,setting_key,same,varchar(96),NO,(none),,varchar(96),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tenant_setting,setting_value,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tenant_setting,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tenant_setting,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tbluser,id,same,"bigint(20) unsigned",NO,(none),auto_increment,"bigint(20) unsigned",NO,(none),auto_increment,,
+tbluser,user_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,password,same,varchar(191),NO,(none),,varchar(191),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,name_suffix,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,first_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,middle_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,last_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,email,same,varchar(191),NO,(none),,varchar(191),NO,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,mobile,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,gender,same,varchar(1),YES,(none),,varchar(1),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,birthdate,same,date,YES,(none),,date,YES,(none),,,
+tbluser,address,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,city,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,state,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,pincode,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,otp,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,user_profile_id,same,"bigint(20) unsigned",NO,(none),,"bigint(20) unsigned",NO,(none),,,
+tbluser,join_year,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,image,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,plain_password,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,sub_institute_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,client_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,is_admin,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,portal_user,same,varchar(5),YES,(none),,varchar(5),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,status,same,tinyint(1),YES,1,,tinyint(1),YES,1,,,
+tbluser,last_login,same,varchar(20),YES,(none),,varchar(20),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,login_ip,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,landmark,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,address_2,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,expire_date,same,date,YES,(none),,date,YES,(none),,,
+tbluser,total_lecture,same,int(11),YES,(none),,int(11),YES,(none),,,
+tbluser,subject_ids,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,allocated_standards,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,bank_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,branch_name,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,amount,same,"decimal(10,2)",YES,(none),,"decimal(10,2)",YES,(none),,,
+tbluser,transfer_type,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,account_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,ifsc_code,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,jobtitle_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,department_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,employee_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,qualification,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,occupation,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,pan_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,aadhar_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,pf_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,esic_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,uan_no,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,tds_deduction,same,char(191),YES,(none),,char(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,pf_deduction,same,char(191),YES,(none),,char(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,pt_deduction,same,char(191),YES,(none),,char(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,joined_date,same,date,YES,(none),,date,YES,(none),,,
+tbluser,probation_period_from,same,date,YES,(none),,date,YES,(none),,,
+tbluser,probation_period_to,same,date,YES,(none),,date,YES,(none),,,
+tbluser,terminated_date,same,date,YES,(none),,date,YES,(none),,,
+tbluser,termination_reason,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,notice_fromdate,same,date,YES,(none),,date,YES,(none),,,
+tbluser,notice_todate,same,date,YES,(none),,date,YES,(none),,,
+tbluser,noticereason,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,openingleave,same,int(11),YES,(none),,int(11),YES,(none),,,
+tbluser,relieving_date,same,date,YES,(none),,date,YES,(none),,,
+tbluser,relieving_reason,same,text,YES,(none),,text,YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,CL_opening_leave,same,int(11),YES,(none),,int(11),YES,(none),,,
+tbluser,supervisor_opt,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,employee_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,load,same,int(11),YES,(none),,int(11),YES,(none),,,
+tbluser,reporting_method,same,varchar(191),YES,(none),,varchar(191),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,monday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,tuesday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,wednesday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,thursday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,friday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,saturday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,sunday,same,tinyint(1),YES,0,,tinyint(1),YES,0,,,
+tbluser,monday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,monday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,tuesday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,tuesday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,wednesday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,wednesday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,thursday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,thursday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,friday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,friday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,saturday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,saturday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,sunday_in_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,sunday_out_date,same,time,YES,(none),,time,YES,(none),,,
+tbluser,total_experience,same,varchar(10),YES,(none),,varchar(10),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,employee_deposite,same,"decimal(10,2)",YES,(none),,"decimal(10,2)",YES,(none),,,
+tbluser,created_by,same,bigint(20),YES,(none),,bigint(20),YES,(none),,,
+tbluser,updated_by,same,bigint(20),YES,(none),,bigint(20),YES,(none),,,
+tbluser,deleted_by,same,bigint(20),YES,(none),,bigint(20),YES,(none),,,
+tbluser,deleted_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tbluser,created_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tbluser,updated_at,same,timestamp,YES,(none),,timestamp,YES,(none),,,
+tbluser,fcm_token,same,varchar(255),YES,(none),,varchar(255),YES,(none),,utf8mb4_unicode_ci,utf8mb4_unicode_ci
+tbluser,reporting_manager_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,shift_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,group_home_user_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,
+tbluser,location_id,same,"bigint(20) unsigned",YES,(none),,"bigint(20) unsigned",YES,(none),,,

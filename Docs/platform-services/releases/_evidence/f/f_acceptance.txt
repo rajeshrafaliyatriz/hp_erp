@@ -1,0 +1,1391 @@
+TAP version 13
+# Subtest: changeStatus
+    # Subtest: sends the revision when it is given one, and the reason trimmed, and nothing it was not given
+    ok 1 - sends the revision when it is given one, and the reason trimmed, and nothing it was not given
+      ---
+      duration_ms: 401.2988
+      ...
+    # Subtest: reads the answer, revision included
+    ok 2 - reads the answer, revision included
+      ---
+      duration_ms: 17.7404
+      ...
+    1..2
+ok 1 - changeStatus
+  ---
+  duration_ms: 422.0888
+  type: 'suite'
+  ...
+# Subtest: the status changes the editor offers
+    # Subtest: offers what the server allows from each status, and nothing else
+    ok 1 - offers what the server allows from each status, and nothing else
+      ---
+      duration_ms: 4.0941
+      ...
+    # Subtest: knows which changes need a date and which need a reason, and what each moves to
+    ok 2 - knows which changes need a date and which need a reason, and what each moves to
+      ---
+      duration_ms: 0.6885
+      ...
+    # Subtest: says in one sentence who will see each change, in plain words
+    ok 3 - says in one sentence who will see each change, in plain words
+      ---
+      duration_ms: 2.1907
+      ...
+    1..3
+ok 2 - the status changes the editor offers
+  ---
+  duration_ms: 9.6439
+  type: 'suite'
+  ...
+# Subtest: turning the form into a request
+    # Subtest: sends the revision, and only the lists that changed: changing the title does not rewrite the docs
+    ok 1 - sends the revision, and only the lists that changed: changing the title does not rewrite the docs
+      ---
+      duration_ms: 3.7547
+      ...
+    # Subtest: sends the whole new list, in the order shown, when a list changed, and ids only for rows that exist
+    ok 2 - sends the whole new list, in the order shown, when a list changed, and ids only for rows that exist
+      ---
+      duration_ms: 1.0617
+      ...
+    # Subtest: keeps a doc's address when it is renamed, and gives a new doc none
+    ok 3 - keeps a doc's address when it is renamed, and gives a new doc none
+      ---
+      duration_ms: 0.8457
+      ...
+    # Subtest: sends the number when it changed
+    ok 4 - sends the number when it changed
+      ---
+      duration_ms: 0.8145
+      ...
+    # Subtest: writes pull request numbers the way the server stores them: single spaces, none twice
+    ok 5 - writes pull request numbers the way the server stores them: single spaces, none twice
+      ---
+      duration_ms: 1.4972
+      ...
+    # Subtest: makes a new release from its details, and copies docs only when asked
+    ok 6 - makes a new release from its details, and copies docs only when asked
+      ---
+      duration_ms: 2.1777
+      ...
+    # Subtest: knows when the form differs from what it was opened with, and ignores the spaces around text
+    ok 7 - knows when the form differs from what it was opened with, and ignores the spaces around text
+      ---
+      duration_ms: 1.9385
+      ...
+    1..7
+ok 3 - turning the form into a request
+  ---
+  duration_ms: 13.4461
+  type: 'suite'
+  ...
+# Subtest: what is checked before a request is sent
+    # Subtest: asks for a version, a title and a real date, and says what is wrong in plain words
+    ok 1 - asks for a version, a title and a real date, and says what is wrong in plain words
+      ---
+      duration_ms: 1.5239
+      ...
+    # Subtest: holds every limit the contract states
+    ok 2 - holds every limit the contract states
+      ---
+      duration_ms: 51.2664
+      ...
+    # Subtest: wants a title on every change and a title and some text on every doc
+    ok 3 - wants a title on every change and a title and some text on every doc
+      ---
+      duration_ms: 0.896
+      ...
+    # Subtest: reads the server's field errors by the same paths, first message each
+    ok 4 - reads the server's field errors by the same paths, first message each
+      ---
+      duration_ms: 1.9683
+      ...
+    1..4
+ok 4 - what is checked before a request is sent
+  ---
+  duration_ms: 56.2201
+  type: 'suite'
+  ...
+# Subtest: the modules a change can be filed under
+    # Subtest: adds a module the form uses that the list no longer has, so a retired module keeps its name
+    ok 1 - adds a module the form uses that the list no longer has, so a retired module keeps its name
+      ---
+      duration_ms: 1.7539
+      ...
+    1..1
+ok 5 - the modules a change can be filed under
+  ---
+  duration_ms: 2.1961
+  type: 'suite'
+  ...
+# Subtest: rows that fold
+    # Subtest: says in words what a folded change still holds, in the order detail, action, pull requests
+    ok 1 - says in words what a folded change still holds, in the order detail, action, pull requests
+      ---
+      duration_ms: 1.0618
+      ...
+    # Subtest: says nothing for a change that holds nothing, and counts spaces as nothing
+    ok 2 - says nothing for a change that holds nothing, and counts spaces as nothing
+      ---
+      duration_ms: 0.4121
+      ...
+    # Subtest: names the rows whose error is in a part a folded row hides, by position, and no others
+    ok 3 - names the rows whose error is in a part a folded row hides, by position, and no others
+      ---
+      duration_ms: 1.0171
+      ...
+    1..3
+ok 6 - rows that fold
+  ---
+  duration_ms: 2.9364
+  type: 'suite'
+  ...
+# Subtest: the words and the order of kinds
+    # Subtest: lists new features first and removals last, whatever order the lines came in
+    ok 1 - lists new features first and removals last, whatever order the lines came in
+      ---
+      duration_ms: 4.4372
+      ...
+    # Subtest: gives a group only to a kind that has lines
+    ok 2 - gives a group only to a kind that has lines
+      ---
+      duration_ms: 1.0474
+      ...
+    # Subtest: counts lines by kind
+    ok 3 - counts lines by kind
+      ---
+      duration_ms: 1.0114
+      ...
+    1..3
+ok 7 - the words and the order of kinds
+  ---
+  duration_ms: 10.266
+  type: 'suite'
+  ...
+# Subtest: the one-line tally
+    # Subtest: writes "6 new features, 9 improvements, 4 fixes" and leaves out what is zero
+    ok 1 - writes "6 new features, 9 improvements, 4 fixes" and leaves out what is zero
+      ---
+      duration_ms: 0.9755
+      ...
+    # Subtest: counts the actions for administrators in the singular and the plural, and says nothing for none
+    ok 2 - counts the actions for administrators in the singular and the plural, and says nothing for none
+      ---
+      duration_ms: 0.6576
+      ...
+    # Subtest: says how many changes are on screen out of how many there are
+    ok 3 - says how many changes are on screen out of how many there are
+      ---
+      duration_ms: 0.4701
+      ...
+    1..3
+ok 8 - the one-line tally
+  ---
+  duration_ms: 2.7247
+  type: 'suite'
+  ...
+# Subtest: the filters
+    # Subtest: narrows by module, by kind, or by both, and a filter of none changes nothing
+    ok 1 - narrows by module, by kind, or by both, and a filter of none changes nothing
+      ---
+      duration_ms: 1.5177
+      ...
+    # Subtest: offers the modules the release has lines for, in the menu order the summary gives, and one the address asks for even when it has none
+    ok 2 - offers the modules the release has lines for, in the menu order the summary gives, and one the address asks for even when it has none
+      ---
+      duration_ms: 28.0604
+      ...
+    # Subtest: offers the kinds a release has, and the one asked for
+    ok 3 - offers the kinds a release has, and the one asked for
+      ---
+      duration_ms: 1.6007
+      ...
+    1..3
+ok 9 - the filters
+  ---
+  duration_ms: 33.1246
+  type: 'suite'
+  ...
+# Subtest: the docs list
+    # Subtest: groups by the name of the module with General first, then in the order modules first appear
+    ok 1 - groups by the name of the module with General first, then in the order modules first appear
+      ---
+      duration_ms: 4.0891
+      ...
+    # Subtest: has no General group when every doc has a module
+    ok 2 - has no General group when every doc has a module
+      ---
+      duration_ms: 0.5341
+      ...
+    # Subtest: finds the doc the address names, or the first one when it names none or one that is not there
+    ok 3 - finds the doc the address names, or the first one when it names none or one that is not there
+      ---
+      duration_ms: 0.4422
+      ...
+    1..3
+ok 10 - the docs list
+  ---
+  duration_ms: 6.0462
+  type: 'suite'
+  ...
+# Subtest: the version rail
+    # Subtest: shows Upcoming (soonest first), then Drafts, then Published newest version first, then Withdrawn
+    ok 1 - shows Upcoming (soonest first), then Drafts, then Published newest version first, then Withdrawn
+      ---
+      duration_ms: 2.2432
+      ...
+    # Subtest: gives a reader two sections at most, and leaves out any section with nothing in it
+    ok 2 - gives a reader two sections at most, and leaves out any section with nothing in it
+      ---
+      duration_ms: 1.8507
+      ...
+    # Subtest: does not depend on the order the server sent, and does not change the list it was given
+    ok 3 - does not depend on the order the server sent, and does not change the list it was given
+      ---
+      duration_ms: 0.9504
+      ...
+    1..3
+ok 11 - the version rail
+  ---
+  duration_ms: 5.8374
+  type: 'suite'
+  ...
+# Subtest: dates
+    # Subtest: writes a day without the year in the clock's year and with it in any other, in one format
+    ok 1 - writes a day without the year in the clock's year and with it in any other, in one format
+      ---
+      duration_ms: 1.0673
+      ...
+    # Subtest: writes nothing for no date, or for text that is not one
+    ok 2 - writes nothing for no date, or for text that is not one
+      ---
+      duration_ms: 0.5771
+      ...
+    # Subtest: writes the day an instant falls on in the zone it is asked in
+    ok 3 - writes the day an instant falls on in the zone it is asked in
+      ---
+      duration_ms: 22.1376
+      ...
+    # Subtest: says "Released" for a published release and "Planned for" for one that has not been, and "Updated" only when it was revised
+    ok 4 - says "Released" for a published release and "Planned for" for one that has not been, and "Updated" only when it was revised
+      ---
+      duration_ms: 1.766
+      ...
+    1..4
+ok 12 - dates
+  ---
+  duration_ms: 26.2867
+  type: 'suite'
+  ...
+# Subtest: what it reads
+    # Subtest: draws \# to \#\#\#\# as h2 to h5 with ids that are the same each time, and numbers a repeated heading
+    ok 1 - draws \# to \#\#\#\# as h2 to h5 with ids that are the same each time, and numbers a repeated heading
+      ---
+      duration_ms: 9.1775
+      ...
+    # Subtest: lists the headings for "On this page" from the first two levels
+    ok 2 - lists the headings for "On this page" from the first two levels
+      ---
+      duration_ms: 1.5275
+      ...
+    # Subtest: reads paragraphs, joining the lines of one, and ends a paragraph at a blank line
+    ok 3 - reads paragraphs, joining the lines of one, and ends a paragraph at a blank line
+      ---
+      duration_ms: 0.657
+      ...
+    # Subtest: reads bullet and numbered lists, nested lists, and lets a list interrupt a paragraph
+    ok 4 - reads bullet and numbered lists, nested lists, and lets a list interrupt a paragraph
+      ---
+      duration_ms: 7.7864
+      ...
+    # Subtest: reads a quote (which may hold other blocks), a rule, and fenced code, closed or not
+    ok 5 - reads a quote (which may hold other blocks), a rule, and fenced code, closed or not
+      ---
+      duration_ms: 2.9595
+      ...
+    # Subtest: reads a pipe table with alignment, and pads or cuts rows to the header
+    ok 6 - reads a pipe table with alignment, and pads or cuts rows to the header
+      ---
+      duration_ms: 2.2001
+      ...
+    # Subtest: reads bold, italic and code, escapes, and leaves intraword underscores and lone stars alone
+    ok 7 - reads bold, italic and code, escapes, and leaves intraword underscores and lone stars alone
+      ---
+      duration_ms: 3.1141
+      ...
+    # Subtest: reads a link as a link only when its address is allowed, and keeps what the author typed otherwise
+    ok 8 - reads a link as a link only when its address is allowed, and keeps what the author typed otherwise
+      ---
+      duration_ms: 2.6777
+      ...
+    # Subtest: draws the elements and attributes it promises, and an anchor link is pointed at the heading ids
+    ok 9 - draws the elements and attributes it promises, and an anchor link is pointed at the heading ids
+      ---
+      duration_ms: 260.0998
+      ...
+    1..9
+ok 13 - what it reads
+  ---
+  duration_ms: 294.6784
+  type: 'suite'
+  ...
+# Subtest: which addresses may be followed
+    # Subtest: allows http, https, mailto, a path with one slash, and an anchor
+    ok 1 - allows http, https, mailto, a path with one slash, and an anchor
+      ---
+      duration_ms: 0.7116
+      ...
+    # Subtest: refuses everything else, including every way of hiding a scheme
+    ok 2 - refuses everything else, including every way of hiding a scheme
+      ---
+      duration_ms: 1.0197
+      ...
+    1..2
+ok 14 - which addresses may be followed
+  ---
+  duration_ms: 2.3657
+  type: 'suite'
+  ...
+# Subtest: the hostile corpus
+    # Subtest: has at least twenty-five pieces, each with its own name
+    ok 1 - has at least twenty-five pieces, each with its own name
+      ---
+      duration_ms: 1.9194
+      ...
+    # Subtest: makes nothing unsafe of: script element
+    ok 2 - makes nothing unsafe of: script element
+      ---
+      duration_ms: 19.3335
+      ...
+    # Subtest: makes nothing unsafe of: image with an error handler
+    ok 3 - makes nothing unsafe of: image with an error handler
+      ---
+      duration_ms: 19.3515
+      ...
+    # Subtest: makes nothing unsafe of: javascript link
+    ok 4 - makes nothing unsafe of: javascript link
+      ---
+      duration_ms: 16.5498
+      ...
+    # Subtest: makes nothing unsafe of: javascript link, mixed case
+    ok 5 - makes nothing unsafe of: javascript link, mixed case
+      ---
+      duration_ms: 18.1133
+      ...
+    # Subtest: makes nothing unsafe of: data link
+    ok 6 - makes nothing unsafe of: data link
+      ---
+      duration_ms: 19.1692
+      ...
+    # Subtest: makes nothing unsafe of: vbscript link
+    ok 7 - makes nothing unsafe of: vbscript link
+      ---
+      duration_ms: 19.0902
+      ...
+    # Subtest: makes nothing unsafe of: image with a javascript address
+    ok 8 - makes nothing unsafe of: image with a javascript address
+      ---
+      duration_ms: 15.003
+      ...
+    # Subtest: makes nothing unsafe of: image from another site
+    ok 9 - makes nothing unsafe of: image from another site
+      ---
+      duration_ms: 30.0399
+      ...
+    # Subtest: makes nothing unsafe of: image whose alt text holds a link
+    ok 10 - makes nothing unsafe of: image whose alt text holds a link
+      ---
+      duration_ms: 19.6178
+      ...
+    # Subtest: makes nothing unsafe of: anchor element with a javascript address
+    ok 11 - makes nothing unsafe of: anchor element with a javascript address
+      ---
+      duration_ms: 22.5974
+      ...
+    # Subtest: makes nothing unsafe of: nested html with a handler
+    ok 12 - makes nothing unsafe of: nested html with a handler
+      ---
+      duration_ms: 13.0069
+      ...
+    # Subtest: makes nothing unsafe of: svg with onload
+    ok 13 - makes nothing unsafe of: svg with onload
+      ---
+      duration_ms: 11.7279
+      ...
+    # Subtest: makes nothing unsafe of: iframe
+    ok 14 - makes nothing unsafe of: iframe
+      ---
+      duration_ms: 11.9898
+      ...
+    # Subtest: makes nothing unsafe of: style element
+    ok 15 - makes nothing unsafe of: style element
+      ---
+      duration_ms: 10.6121
+      ...
+    # Subtest: makes nothing unsafe of: tab inside the scheme
+    ok 16 - makes nothing unsafe of: tab inside the scheme
+      ---
+      duration_ms: 9.5842
+      ...
+    # Subtest: makes nothing unsafe of: newline inside the scheme
+    ok 17 - makes nothing unsafe of: newline inside the scheme
+      ---
+      duration_ms: 10.7667
+      ...
+    # Subtest: makes nothing unsafe of: entity for the first letter
+    ok 18 - makes nothing unsafe of: entity for the first letter
+      ---
+      duration_ms: 10.9015
+      ...
+    # Subtest: makes nothing unsafe of: percent-encoded first letter
+    ok 19 - makes nothing unsafe of: percent-encoded first letter
+      ---
+      duration_ms: 9.3504
+      ...
+    # Subtest: makes nothing unsafe of: protocol-relative address
+    ok 20 - makes nothing unsafe of: protocol-relative address
+      ---
+      duration_ms: 19.8544
+      ...
+    # Subtest: makes nothing unsafe of: backslash host
+    ok 21 - makes nothing unsafe of: backslash host
+      ---
+      duration_ms: 11.1309
+      ...
+    # Subtest: makes nothing unsafe of: space before the scheme
+    ok 22 - makes nothing unsafe of: space before the scheme
+      ---
+      duration_ms: 10.0582
+      ...
+    # Subtest: makes nothing unsafe of: zero-width character before the scheme
+    ok 23 - makes nothing unsafe of: zero-width character before the scheme
+      ---
+      duration_ms: 8.4543
+      ...
+    # Subtest: makes nothing unsafe of: fullwidth scheme
+    ok 24 - makes nothing unsafe of: fullwidth scheme
+      ---
+      duration_ms: 13.7092
+      ...
+    # Subtest: makes nothing unsafe of: colon as an entity
+    ok 25 - makes nothing unsafe of: colon as an entity
+      ---
+      duration_ms: 11.1494
+      ...
+    # Subtest: makes nothing unsafe of: script in an unclosed fence
+    ok 26 - makes nothing unsafe of: script in an unclosed fence
+      ---
+      duration_ms: 12.4508
+      ...
+    # Subtest: makes nothing unsafe of: image handler in a closed fence
+    ok 27 - makes nothing unsafe of: image handler in a closed fence
+      ---
+      duration_ms: 12.3132
+      ...
+    # Subtest: makes nothing unsafe of: script in bold
+    ok 28 - makes nothing unsafe of: script in bold
+      ---
+      duration_ms: 12.0305
+      ...
+    # Subtest: makes nothing unsafe of: handler in a heading
+    ok 29 - makes nothing unsafe of: handler in a heading
+      ---
+      duration_ms: 11.4274
+      ...
+    # Subtest: makes nothing unsafe of: script in a table cell
+    ok 30 - makes nothing unsafe of: script in a table cell
+      ---
+      duration_ms: 24.376
+      ...
+    # Subtest: makes nothing unsafe of: script in a quote
+    ok 31 - makes nothing unsafe of: script in a quote
+      ---
+      duration_ms: 13.6471
+      ...
+    # Subtest: makes nothing unsafe of: handler in a list item
+    ok 32 - makes nothing unsafe of: handler in a list item
+      ---
+      duration_ms: 16.6321
+      ...
+    # Subtest: makes nothing unsafe of: html in the text of a good link
+    ok 33 - makes nothing unsafe of: html in the text of a good link
+      ---
+      duration_ms: 12.1163
+      ...
+    # Subtest: makes nothing unsafe of: quotes in an address, to break out of the attribute
+    ok 34 - makes nothing unsafe of: quotes in an address, to break out of the attribute
+      ---
+      duration_ms: 13.5427
+      ...
+    # Subtest: makes nothing unsafe of: doubled tag to survive a filter
+    ok 35 - makes nothing unsafe of: doubled tag to survive a filter
+      ---
+      duration_ms: 11.9122
+      ...
+    # Subtest: makes nothing unsafe of: html comment around a script
+    ok 36 - makes nothing unsafe of: html comment around a script
+      ---
+      duration_ms: 10.6056
+      ...
+    # Subtest: makes nothing unsafe of: mixed
+    ok 37 - makes nothing unsafe of: mixed
+      ---
+      duration_ms: 11.6855
+      ...
+    # Subtest: makes nothing unsafe of: escaped angle brackets
+    ok 38 - makes nothing unsafe of: escaped angle brackets
+      ---
+      duration_ms: 11.557
+      ...
+    # Subtest: makes nothing unsafe of: reference definition
+    ok 39 - makes nothing unsafe of: reference definition
+      ---
+      duration_ms: 14.6179
+      ...
+    # Subtest: makes nothing unsafe of: autolink
+    ok 40 - makes nothing unsafe of: autolink
+      ---
+      duration_ms: 21.0934
+      ...
+    # Subtest: makes nothing unsafe of: bare address
+    ok 41 - makes nothing unsafe of: bare address
+      ---
+      duration_ms: 12.678
+      ...
+    # Subtest: makes nothing unsafe of: object and embed
+    ok 42 - makes nothing unsafe of: object and embed
+      ---
+      duration_ms: 12.1485
+      ...
+    # Subtest: makes nothing unsafe of: form with a button
+    ok 43 - makes nothing unsafe of: form with a button
+      ---
+      duration_ms: 10.8398
+      ...
+    # Subtest: makes nothing unsafe of: meta refresh
+    ok 44 - makes nothing unsafe of: meta refresh
+      ---
+      duration_ms: 12.4554
+      ...
+    # Subtest: makes nothing unsafe of: base element
+    ok 45 - makes nothing unsafe of: base element
+      ---
+      duration_ms: 11.3494
+      ...
+    # Subtest: makes nothing unsafe of: math with a handler
+    ok 46 - makes nothing unsafe of: math with a handler
+      ---
+      duration_ms: 10.4979
+      ...
+    # Subtest: makes nothing unsafe of: link text that looks like an address
+    ok 47 - makes nothing unsafe of: link text that looks like an address
+      ---
+      duration_ms: 12.4826
+      ...
+    # Subtest: makes nothing unsafe of: link inside a link
+    ok 48 - makes nothing unsafe of: link inside a link
+      ---
+      duration_ms: 13.0201
+      ...
+    # Subtest: makes nothing unsafe of: alert in a table header
+    ok 49 - makes nothing unsafe of: alert in a table header
+      ---
+      duration_ms: 13.1973
+      ...
+    # Subtest: turns the one good link into a link, and not the hostile ones beside it
+    ok 50 - turns the one good link into a link, and not the hostile ones beside it
+      ---
+      duration_ms: 23.1104
+      ...
+    # Subtest: shows a link whose text looks like an address as the address it really goes to
+    ok 51 - shows a link whose text looks like an address as the address it really goes to
+      ---
+      duration_ms: 15.2414
+      ...
+    1..51
+ok 15 - the hostile corpus
+  ---
+  duration_ms: 725.3435
+  type: 'suite'
+  ...
+# Subtest: it never runs long and never throws
+    # Subtest: finishes quickly on a hundred thousand open brackets
+    ok 1 - finishes quickly on a hundred thousand open brackets
+      ---
+      duration_ms: 22.428
+      ...
+    # Subtest: finishes quickly on thirty thousand brackets with text
+    ok 2 - finishes quickly on thirty thousand brackets with text
+      ---
+      duration_ms: 9.3895
+      ...
+    # Subtest: finishes quickly on fifty thousand stars
+    ok 3 - finishes quickly on fifty thousand stars
+      ---
+      duration_ms: 3.502
+      ...
+    # Subtest: finishes quickly on stars that have no partner
+    ok 4 - finishes quickly on stars that have no partner
+      ---
+      duration_ms: 23.5355
+      ...
+    # Subtest: finishes quickly on underscores that have no partner
+    ok 5 - finishes quickly on underscores that have no partner
+      ---
+      duration_ms: 15.0905
+      ...
+    # Subtest: finishes quickly on backticks that have no partner
+    ok 6 - finishes quickly on backticks that have no partner
+      ---
+      duration_ms: 23.6209
+      ...
+    # Subtest: finishes quickly on links that never close
+    ok 7 - finishes quickly on links that never close
+      ---
+      duration_ms: 6.1181
+      ...
+    # Subtest: finishes quickly on nested brackets
+    ok 8 - finishes quickly on nested brackets
+      ---
+      duration_ms: 3.0595
+      ...
+    # Subtest: finishes quickly on five thousand nested quotes
+    ok 9 - finishes quickly on five thousand nested quotes
+      ---
+      duration_ms: 0.7168
+      ...
+    # Subtest: finishes quickly on two thousand nested list levels
+    ok 10 - finishes quickly on two thousand nested list levels
+      ---
+      duration_ms: 308.1763
+      ...
+    # Subtest: finishes quickly on a hundred thousand hashes
+    ok 11 - finishes quickly on a hundred thousand hashes
+      ---
+      duration_ms: 113.1185
+      ...
+    # Subtest: finishes quickly on a hundred thousand pipes
+    ok 12 - finishes quickly on a hundred thousand pipes
+      ---
+      duration_ms: 3.9194
+      ...
+    # Subtest: finishes quickly on fifty thousand blank lines
+    ok 13 - finishes quickly on fifty thousand blank lines
+      ---
+      duration_ms: 9.3224
+      ...
+    # Subtest: finishes quickly on spaces inside a heading
+    ok 14 - finishes quickly on spaces inside a heading
+      ---
+      duration_ms: 5.19
+      ...
+    # Subtest: finishes quickly on unclosed fences
+    ok 15 - finishes quickly on unclosed fences
+      ---
+      duration_ms: 10.6214
+      ...
+    # Subtest: finishes quickly on a wide table
+    ok 16 - finishes quickly on a wide table
+      ---
+      duration_ms: 28.4236
+      ...
+    # Subtest: reads an empty text and text that is only spaces as no blocks
+    ok 17 - reads an empty text and text that is only spaces as no blocks
+      ---
+      duration_ms: 0.5711
+      ...
+    # Subtest: reads the longest doc the server accepts (200,000 characters) in well under a second
+    ok 18 - reads the longest doc the server accepts (200,000 characters) in well under a second
+      ---
+      duration_ms: 73.0922
+      ...
+    1..18
+ok 16 - it never runs long and never throws
+  ---
+  duration_ms: 661.8401
+  type: 'suite'
+  ...
+# Subtest: no file of the Releases screen can turn text into markup
+    # Subtest: reads the whole screen: its page, its components, its logic and its tests
+    ok 1 - reads the whole screen: its page, its components, its logic and its tests
+      ---
+      duration_ms: 3.1629
+      ...
+    # Subtest: finds every kind of needle in text that holds one, so a pass below means something
+    ok 2 - finds every kind of needle in text that holds one, so a pass below means something
+      ---
+      duration_ms: 3.751
+      ...
+    # Subtest: components/domain/releases/editor-changes.tsx holds none of them
+    ok 3 - components/domain/releases/editor-changes.tsx holds none of them
+      ---
+      duration_ms: 1.4125
+      ...
+    # Subtest: components/domain/releases/editor-docs.tsx holds none of them
+    ok 4 - components/domain/releases/editor-docs.tsx holds none of them
+      ---
+      duration_ms: 0.8197
+      ...
+    # Subtest: components/domain/releases/editor-parts.tsx holds none of them
+    ok 5 - components/domain/releases/editor-parts.tsx holds none of them
+      ---
+      duration_ms: 0.8265
+      ...
+    # Subtest: components/domain/releases/release-docs.tsx holds none of them
+    ok 6 - components/domain/releases/release-docs.tsx holds none of them
+      ---
+      duration_ms: 1.6011
+      ...
+    # Subtest: components/domain/releases/release-editor.tsx holds none of them
+    ok 7 - components/domain/releases/release-editor.tsx holds none of them
+      ---
+      duration_ms: 1.8945
+      ...
+    # Subtest: components/domain/releases/release-notes.tsx holds none of them
+    ok 8 - components/domain/releases/release-notes.tsx holds none of them
+      ---
+      duration_ms: 1.1011
+      ...
+    # Subtest: components/domain/releases/release-parts.tsx holds none of them
+    ok 9 - components/domain/releases/release-parts.tsx holds none of them
+      ---
+      duration_ms: 1.1183
+      ...
+    # Subtest: components/domain/releases/release-rail.tsx holds none of them
+    ok 10 - components/domain/releases/release-rail.tsx holds none of them
+      ---
+      duration_ms: 1.3262
+      ...
+    # Subtest: components/domain/releases/release-strip.tsx holds none of them
+    ok 11 - components/domain/releases/release-strip.tsx holds none of them
+      ---
+      duration_ms: 0.9402
+      ...
+    # Subtest: components/domain/releases/releases-screen.tsx holds none of them
+    ok 12 - components/domain/releases/releases-screen.tsx holds none of them
+      ---
+      duration_ms: 0.8767
+      ...
+    # Subtest: components/domain/releases/safe-markdown.tsx holds none of them
+    ok 13 - components/domain/releases/safe-markdown.tsx holds none of them
+      ---
+      duration_ms: 0.8911
+      ...
+    # Subtest: components/domain/releases/search-dialog.tsx holds none of them
+    ok 14 - components/domain/releases/search-dialog.tsx holds none of them
+      ---
+      duration_ms: 1.1214
+      ...
+    # Subtest: components/domain/releases/styles.ts holds none of them
+    ok 15 - components/domain/releases/styles.ts holds none of them
+      ---
+      duration_ms: 0.6808
+      ...
+    # Subtest: components/domain/releases/use-release-params.ts holds none of them
+    ok 16 - components/domain/releases/use-release-params.ts holds none of them
+      ---
+      duration_ms: 0.8224
+      ...
+    # Subtest: app/platform-services/releases/page.tsx holds none of them
+    ok 17 - app/platform-services/releases/page.tsx holds none of them
+      ---
+      duration_ms: 0.7537
+      ...
+    # Subtest: lib/releases/api.test.ts holds none of them
+    ok 18 - lib/releases/api.test.ts holds none of them
+      ---
+      duration_ms: 0.6698
+      ...
+    # Subtest: lib/releases/editor.test.ts holds none of them
+    ok 19 - lib/releases/editor.test.ts holds none of them
+      ---
+      duration_ms: 0.7621
+      ...
+    # Subtest: lib/releases/editor.ts holds none of them
+    ok 20 - lib/releases/editor.ts holds none of them
+      ---
+      duration_ms: 0.9183
+      ...
+    # Subtest: lib/releases/errors.ts holds none of them
+    ok 21 - lib/releases/errors.ts holds none of them
+      ---
+      duration_ms: 0.7077
+      ...
+    # Subtest: lib/releases/fixtures.ts holds none of them
+    ok 22 - lib/releases/fixtures.ts holds none of them
+      ---
+      duration_ms: 0.6798
+      ...
+    # Subtest: lib/releases/group.test.ts holds none of them
+    ok 23 - lib/releases/group.test.ts holds none of them
+      ---
+      duration_ms: 0.666
+      ...
+    # Subtest: lib/releases/group.ts holds none of them
+    ok 24 - lib/releases/group.ts holds none of them
+      ---
+      duration_ms: 0.8164
+      ...
+    # Subtest: lib/releases/markdown.test.ts holds none of them
+    ok 25 - lib/releases/markdown.test.ts holds none of them
+      ---
+      duration_ms: 3.8876
+      ...
+    # Subtest: lib/releases/markdown.ts holds none of them
+    ok 26 - lib/releases/markdown.ts holds none of them
+      ---
+      duration_ms: 1.3885
+      ...
+    # Subtest: lib/releases/no-raw-html.test.ts holds none of them
+    ok 27 - lib/releases/no-raw-html.test.ts holds none of them
+      ---
+      duration_ms: 0.9455
+      ...
+    # Subtest: lib/releases/normalise.test.ts holds none of them
+    ok 28 - lib/releases/normalise.test.ts holds none of them
+      ---
+      duration_ms: 0.9161
+      ...
+    # Subtest: lib/releases/normalise.ts holds none of them
+    ok 29 - lib/releases/normalise.ts holds none of them
+      ---
+      duration_ms: 23.359
+      ...
+    # Subtest: lib/releases/ok.ts holds none of them
+    ok 30 - lib/releases/ok.ts holds none of them
+      ---
+      duration_ms: 7.9367
+      ...
+    # Subtest: lib/releases/registry.test.ts holds none of them
+    ok 31 - lib/releases/registry.test.ts holds none of them
+      ---
+      duration_ms: 0.9364
+      ...
+    # Subtest: lib/releases/releases-screen.test.tsx holds none of them
+    ok 32 - lib/releases/releases-screen.test.tsx holds none of them
+      ---
+      duration_ms: 1.7416
+      ...
+    # Subtest: lib/releases/test-kit.ts holds none of them
+    ok 33 - lib/releases/test-kit.ts holds none of them
+      ---
+      duration_ms: 0.8597
+      ...
+    # Subtest: lib/releases/version.test.ts holds none of them
+    ok 34 - lib/releases/version.test.ts holds none of them
+      ---
+      duration_ms: 0.7912
+      ...
+    # Subtest: lib/releases/version.ts holds none of them
+    ok 35 - lib/releases/version.ts holds none of them
+      ---
+      duration_ms: 0.7195
+      ...
+    1..35
+ok 17 - no file of the Releases screen can turn text into markup
+  ---
+  duration_ms: 80.6443
+  type: 'suite'
+  ...
+# Subtest: reading what the server sends
+    # Subtest: keeps a complete release exactly as the contract shapes it
+    ok 1 - keeps a complete release exactly as the contract shapes it
+      ---
+      duration_ms: 7.9474
+      ...
+    # Subtest: fills what is missing with a quiet value and never with a value that says something: a release with no status is not published
+    ok 2 - fills what is missing with a quiet value and never with a value that says something: a release with no status is not published
+      ---
+      duration_ms: 1.1748
+      ...
+    # Subtest: reads the docs of a detail as a list, and as a number on a row of the list
+    ok 3 - reads the docs of a detail as a list, and as a number on a row of the list
+      ---
+      duration_ms: 1.9132
+      ...
+    # Subtest: leaves out a change whose kind the screen has no word for, rather than drawing it under the wrong heading
+    ok 4 - leaves out a change whose kind the screen has no word for, rather than drawing it under the wrong heading
+      ---
+      duration_ms: 2.2211
+      ...
+    # Subtest: keeps the body of every doc for the editor, and the revision
+    ok 5 - keeps the body of every doc for the editor, and the revision
+      ---
+      duration_ms: 0.7045
+      ...
+    # Subtest: reads the summary, a page of releases, one doc and a search
+    ok 6 - reads the summary, a page of releases, one doc and a search
+      ---
+      duration_ms: 2.4439
+      ...
+    1..6
+ok 18 - reading what the server sends
+  ---
+  duration_ms: 21.3501
+  type: 'suite'
+  ...
+# Subtest: the Releases registry entry
+    # Subtest: is an own route in Setup and configuration that is live, belongs to no module strip, and has nothing left to build
+    ok 1 - is an own route in Setup and configuration that is live, belongs to no module strip, and has nothing left to build
+      ---
+      duration_ms: 4.0568
+      ...
+    # Subtest: sits immediately before What's coming, and is in the Setup column of the nine-grid and in no other
+    ok 2 - sits immediately before What's coming, and is in the Setup column of the nine-grid and in no other
+      ---
+      duration_ms: 1.0474
+      ...
+    # Subtest: has a glyph the nine-grid and the page header can draw
+    ok 3 - has a glyph the nine-grid and the page header can draw
+      ---
+      duration_ms: 0.4844
+      ...
+    # Subtest: is written in plain words: one sentence for the purpose, and none of the words kept out of screens, no table or address names, no exclamation marks
+    ok 4 - is written in plain words: one sentence for the purpose, and none of the words kept out of screens, no table or address names, no exclamation marks
+      ---
+      duration_ms: 2.2296
+      ...
+    1..4
+ok 19 - the Releases registry entry
+  ---
+  duration_ms: 10.8259
+  type: 'suite'
+  ...
+# Subtest: the launcher tile of Releases
+    # Subtest: is drawn for a person with no Platform Services right at all, because reading needs none
+    ok 1 - is drawn for a person with no Platform Services right at all, because reading needs none
+      ---
+      duration_ms: 727.2806
+      ...
+    1..1
+ok 20 - the launcher tile of Releases
+  ---
+  duration_ms: 727.9063
+  type: 'suite'
+  ...
+# Subtest: the states of the screen
+    # Subtest: shows placeholder blocks and says "Loading releases" while the first answer is out
+    ok 1 - shows placeholder blocks and says "Loading releases" while the first answer is out
+      ---
+      duration_ms: 4129.8786
+      ...
+    # Subtest: tells a reader there is nothing yet, in one sentence, with no button to make one
+    ok 2 - tells a reader there is nothing yet, in one sentence, with no button to make one
+      ---
+      duration_ms: 285.8172
+      ...
+    # Subtest: gives a platform owner the same moment with the one button that starts the first release
+    ok 3 - gives a platform owner the same moment with the one button that starts the first release
+      ---
+      duration_ms: 502.1784
+      ...
+    # Subtest: says "Releases are not available right now" when the server has no such screen (404), with one way to try again
+    ok 4 - says "Releases are not available right now" when the server has no such screen (404), with one way to try again
+      ---
+      duration_ms: 487.3313
+      ...
+    # Subtest: says the same when there is no connection at all, and says something else for a failure of the server itself
+    ok 5 - says the same when there is no connection at all, and says something else for a failure of the server itself
+      ---
+      duration_ms: 594.4172
+      ...
+    1..5
+ok 21 - the states of the screen
+  ---
+  duration_ms: 6003.9381
+  type: 'suite'
+  ...
+# Subtest: a release with changes of several kinds
+    # Subtest: groups them by kind in the fixed order, only kinds that have changes, one change to a line
+    ok 1 - groups them by kind in the fixed order, only kinds that have changes, one change to a line
+      ---
+      duration_ms: 419.389
+      ...
+    # Subtest: puts the module of each change in the left column and "General" for a change with none
+    ok 2 - puts the module of each change in the left column and "General" for a change with none
+      ---
+      duration_ms: 504.6006
+      ...
+    # Subtest: says what an administrator must do in one quiet line, and shows pull requests to nobody who is not a platform owner
+    ok 3 - says what an administrator must do in one quiet line, and shows pull requests to nobody who is not a platform owner
+      ---
+      duration_ms: 321.2313
+      ...
+    # Subtest: shows platform owners the pull requests of each change, and the way into the editor
+    ok 4 - shows platform owners the pull requests of each change, and the way into the editor
+      ---
+      duration_ms: 327.4227
+      ...
+    # Subtest: writes the strip: the version in figures, its title, its dates and one plain line of what is in it
+    ok 5 - writes the strip: the version in figures, its title, its dates and one plain line of what is in it
+      ---
+      duration_ms: 350.9803
+      ...
+    # Subtest: narrows by module and by type from the address, says how many of how many, and clears
+    ok 6 - narrows by module and by type from the address, says how many of how many, and clears
+      ---
+      duration_ms: 837.8223
+      ...
+    # Subtest: offers only the modules this release has changes for, and only the types it has
+    ok 7 - offers only the modules this release has changes for, and only the types it has
+      ---
+      duration_ms: 358.3372
+      ...
+    # Subtest: draws the rail with the current version marked in words and the chosen one named for a screen reader, and opens another version from it
+    ok 8 - draws the rail with the current version marked in words and the chosen one named for a screen reader, and opens another version from it
+      ---
+      duration_ms: 676.6178
+      ...
+    # Subtest: has a native select for the same versions, for a narrow window
+    ok 9 - has a native select for the same versions, for a narrow window
+      ---
+      duration_ms: 366.0994
+      ...
+    # Subtest: opens the current version, and says so in one sentence, when the address names a version that is not there
+    ok 10 - opens the current version, and says so in one sentence, when the address names a version that is not there
+      ---
+      duration_ms: 791.4623
+      ...
+    1..10
+ok 22 - a release with changes of several kinds
+  ---
+  duration_ms: 4957.7852
+  type: 'suite'
+  ...
+# Subtest: the docs of a version
+    # Subtest: lists them grouped by module with General first, reads the chosen one with its headings as headings, and has previous and next
+    ok 1 - lists them grouped by module with General first, reads the chosen one with its headings as headings, and has previous and next
+      ---
+      duration_ms: 524.5215
+      ...
+    # Subtest: names the number of docs on the tab, and says so when there are none
+    ok 2 - names the number of docs on the tab, and says so when there are none
+      ---
+      duration_ms: 317.9017
+      ...
+    # Subtest: says a page is not available, rather than showing nothing, when the server will not give it
+    ok 3 - says a page is not available, rather than showing nothing, when the server will not give it
+      ---
+      duration_ms: 788.9293
+      ...
+    1..3
+ok 23 - the docs of a version
+  ---
+  duration_ms: 1632.3132
+  type: 'suite'
+  ...
+# Subtest: the search
+    # Subtest: opens with Ctrl+K and with "/", not with "/" while typing, and shows a dialog that holds the keyboard
+    ok 1 - opens with Ctrl+K and with "/", not with "/" while typing, and shows a dialog that holds the keyboard
+      ---
+      duration_ms: 1876.962
+      ...
+    # Subtest: searches after a pause, announces how many it found, moves with the arrow keys and Enter, and opens the doc it found in the address
+    ok 2 - searches after a pause, announces how many it found, moves with the arrow keys and Enter, and opens the doc it found in the address
+      ---
+      duration_ms: 2264.9856
+      ...
+    # Subtest: can be narrowed to the version on screen, and says when nothing matches
+    ok 3 - can be narrowed to the version on screen, and says when nothing matches
+      ---
+      duration_ms: 1552.0625
+      ...
+    # Subtest: hands focus back to the button that opened it
+    ok 4 - hands focus back to the button that opened it
+      ---
+      duration_ms: 1183.9337
+      ...
+    1..4
+ok 24 - the search
+  ---
+  duration_ms: 6878.8954
+  type: 'suite'
+  ...
+# Subtest: the editor of a platform owner
+    # Subtest: replaces the reader's view with Details, Changes and Docs and one bar with Save, the status changes it can go through, and Close
+    ok 1 - replaces the reader's view with Details, Changes and Docs and one bar with Save, the status changes it can go through, and Close
+      ---
+      duration_ms: 878.9882
+      ...
+    # Subtest: saves the revision it read and only what changed, then reads again and shows what the server holds
+    ok 2 - saves the revision it read and only what changed, then reads again and shows what the server holds
+      ---
+      duration_ms: 1242.4501
+      ...
+    # Subtest: sends the whole list of changes, in the order shown, when a change is added
+    ok 3 - sends the whole list of changes, in the order shown, when a change is added
+      ---
+      duration_ms: 1235.8162
+      ...
+    # Subtest: says what is wrong, in the server's words and at the field, when a save is refused (422)
+    ok 4 - says what is wrong, in the server's words and at the field, when a save is refused (422)
+      ---
+      duration_ms: 916.1338
+      ...
+    # Subtest: checks the lengths the server will check before it sends anything
+    ok 5 - checks the lengths the server will check before it sends anything
+      ---
+      duration_ms: 865.7045
+      ...
+    # Subtest: answers a stale revision (409) in plain words with a Reload button, and Reload reads the release again
+    ok 6 - answers a stale revision (409) in plain words with a Reload button, and Reload reads the release again
+      ---
+      duration_ms: 1091.5675
+      ...
+    # Subtest: asks before publishing, in one sentence that says who will see it, and publishes only when told to
+    ok 7 - asks before publishing, in one sentence that says who will see it, and publishes only when told to
+      ---
+      duration_ms: 1539.6671
+      ...
+    # Subtest: offers only the changes a draft can go through, and not Schedule without a date
+    ok 8 - offers only the changes a draft can go through, and not Schedule without a date
+      ---
+      duration_ms: 770.9656
+      ...
+    # Subtest: asks before leaving unsaved changes behind, and leaves when told to
+    ok 9 - asks before leaving unsaved changes behind, and leaves when told to
+      ---
+      duration_ms: 1300.8133
+      ...
+    # Subtest: asks for a reason before withdrawing, and sends it
+    ok 10 - asks for a reason before withdrawing, and sends it
+      ---
+      duration_ms: 1088.9083
+      ...
+    # Subtest: shows the server's own sentence in the question, and keeps it open, when a status change is refused
+    ok 11 - shows the server's own sentence in the question, and keeps it open, when a status change is refused
+      ---
+      duration_ms: 999.9941
+      ...
+    # Subtest: creates a draft from its details and then opens it for editing, copying the docs of a version when asked
+    ok 12 - creates a draft from its details and then opens it for editing, copying the docs of a version when asked
+      ---
+      duration_ms: 1411.2815
+      ...
+    1..12
+ok 25 - the editor of a platform owner
+  ---
+  duration_ms: 13345.7563
+  type: 'suite'
+  ...
+# Subtest: the changes of the editor are one line each
+    # Subtest: shows a change as its type, module and title with the buttons that move it, and keeps the rest behind "Details"
+    ok 1 - shows a change as its type, module and title with the buttons that move it, and keeps the rest behind "Details"
+      ---
+      duration_ms: 758.2214
+      ...
+    # Subtest: says in words what a folded row holds, and nothing on a row that holds nothing
+    ok 2 - says in words what a folded row holds, and nothing on a row that holds nothing
+      ---
+      duration_ms: 841.9458
+      ...
+    # Subtest: opens the part behind "Details" on the same row, with the three fields, and folds it again without losing a word
+    ok 3 - opens the part behind "Details" on the same row, with the three fields, and folds it again without losing a word
+      ---
+      duration_ms: 1259.3172
+      ...
+    # Subtest: opens a new row, because it is about to be written, and puts the keyboard in its title
+    ok 4 - opens a new row, because it is about to be written, and puts the keyboard in its title
+      ---
+      duration_ms: 925.8741
+      ...
+    # Subtest: saves a folded row with all of its text: changing its title sends the detail, the action and the pull requests with it, and what the server then holds reads back the same
+    ok 5 - saves a folded row with all of its text: changing its title sends the detail, the action and the pull requests with it, and what the server then holds reads back the same
+      ---
+      duration_ms: 1283.7359
+      ...
+    # Subtest: saves text typed into a row that was then folded
+    ok 6 - saves text typed into a row that was then folded
+      ---
+      duration_ms: 2132.0916
+      ...
+    # Subtest: opens a row by itself, and moves the keyboard to the field, when its error is in the folded part
+    ok 7 - opens a row by itself, and moves the keyboard to the field, when its error is in the folded part
+      ---
+      duration_ms: 1689.0057
+      ...
+    # Subtest: writes an error in a part that is on the folded row under the row, and puts the keyboard in that field
+    ok 8 - writes an error in a part that is on the folded row under the row, and puts the keyboard in that field
+      ---
+      duration_ms: 815.0854
+      ...
+    # Subtest: puts the keyboard in the first field that is wrong, in the order of the page, and sends the server's own field errors to the same place
+    ok 9 - puts the keyboard in the first field that is wrong, in the order of the page, and sends the server's own field errors to the same place
+      ---
+      duration_ms: 894.6235
+      ...
+    # Subtest: draws thirty changes as thirty lines with nothing open: no text box, and a note on each row that holds text
+    ok 10 - draws thirty changes as thirty lines with nothing open: no text box, and a note on each row that holds text
+      ---
+      duration_ms: 1167.4012
+      ...
+    1..10
+ok 26 - the changes of the editor are one line each
+  ---
+  duration_ms: 11771.2693
+  type: 'suite'
+  ...
+# Subtest: the docs of the editor are one line each
+    # Subtest: shows a doc as its title, its module and "Edit", and shows the text and "Preview" only when it is open
+    ok 1 - shows a doc as its title, its module and "Edit", and shows the text and "Preview" only when it is open
+      ---
+      duration_ms: 1294.0287
+      ...
+    # Subtest: opens a new doc, and opens a doc by itself, with the keyboard in its text, when the text is what is wrong
+    ok 2 - opens a new doc, and opens a doc by itself, with the keyboard in its text, when the text is what is wrong
+      ---
+      duration_ms: 1552.9066
+      ...
+    # Subtest: saves a doc that is folded, with its text
+    ok 3 - saves a doc that is folded, with its text
+      ---
+      duration_ms: 851.9543
+      ...
+    1..3
+ok 27 - the docs of the editor are one line each
+  ---
+  duration_ms: 3699.6151
+  type: 'suite'
+  ...
+# Subtest: a status change and the revision
+    # Subtest: sends the revision the editor read, and after a save the new one, so a Save followed by Publish and a Withdraw never meet themselves
+    ok 1 - sends the revision the editor read, and after a save the new one, so a Save followed by Publish and a Withdraw never meet themselves
+      ---
+      duration_ms: 2457.1175
+      ...
+    # Subtest: holds the revision the server answered a save with even when the read that follows the save fails, so Publish after Save still does not meet itself
+    ok 2 - holds the revision the server answered a save with even when the read that follows the save fails, so Publish after Save still does not meet itself
+      ---
+      duration_ms: 1879.9881
+      ...
+    # Subtest: tells a 409 on a status change in the words of a stale save, with Reload, changes nothing on screen, and keeps what was typed and not saved
+    ok 3 - tells a 409 on a status change in the words of a stale save, with Reload, changes nothing on screen, and keeps what was typed and not saved
+      ---
+      duration_ms: 1434.4592
+      ...
+    # Subtest: keeps unsaved text through a status change that succeeds, and holds the revision it was answered with
+    ok 4 - keeps unsaved text through a status change that succeeds, and holds the revision it was answered with
+      ---
+      duration_ms: 2509.6033
+      ...
+    # Subtest: does not send a revision when the editor holds none, so a server without the check is not asked for it
+    ok 5 - does not send a revision when the editor holds none, so a server without the check is not asked for it
+      ---
+      duration_ms: 1139.8065
+      ...
+    1..5
+ok 28 - a status change and the revision
+  ---
+  duration_ms: 9423.4868
+  type: 'suite'
+  ...
+# Subtest: the words on the screen
+    # Subtest: uses none of them, no exclamation marks and no emoji, for a reader in every part of the screen
+    ok 1 - uses none of them, no exclamation marks and no emoji, for a reader in every part of the screen
+      ---
+      duration_ms: 1405.3096
+      ...
+    # Subtest: uses none of them for a platform owner in the editor, in the question before a change, and in the form for a new release
+    ok 2 - uses none of them for a platform owner in the editor, in the question before a change, and in the form for a new release
+      ---
+      duration_ms: 1032.9701
+      ...
+    1..2
+ok 29 - the words on the screen
+  ---
+  duration_ms: 2438.8029
+  type: 'suite'
+  ...
+# Subtest: what a person never sees in the source of the page
+    # Subtest: draws a doc's hostile text as text and gives the page no script, frame or image of the author's
+    ok 1 - draws a doc's hostile text as text and gives the page no script, frame or image of the author's
+      ---
+      duration_ms: 206.1557
+      ...
+    1..1
+ok 30 - what a person never sees in the source of the page
+  ---
+  duration_ms: 206.7353
+  type: 'suite'
+  ...
+# Subtest: what a version is
+    # Subtest: accepts the corpus and reads its three parts
+    ok 1 - accepts the corpus and reads its three parts
+      ---
+      duration_ms: 4.2606
+      ...
+    # Subtest: refuses everything the contract refuses, including text that only looks right
+    ok 2 - refuses everything the contract refuses, including text that only looks right
+      ---
+      duration_ms: 0.9459
+      ...
+    1..2
+ok 31 - what a version is
+  ---
+  duration_ms: 7.8785
+  type: 'suite'
+  ...
+# Subtest: the order of versions
+    # Subtest: puts 1.10.0 above 1.9.0 and agrees with version_compare over every pair of the corpus
+    ok 1 - puts 1.10.0 above 1.9.0 and agrees with version_compare over every pair of the corpus
+      ---
+      duration_ms: 1.6506
+      ...
+    # Subtest: sorts newest first and keeps rows that share a number in the order they came
+    ok 2 - sorts newest first and keeps rows that share a number in the order they came
+      ---
+      duration_ms: 0.6317
+      ...
+    # Subtest: never throws on text that is not a version: it sorts below every real version
+    ok 3 - never throws on text that is not a version: it sorts below every real version
+      ---
+      duration_ms: 0.5333
+      ...
+    1..3
+ok 32 - the order of versions
+  ---
+  duration_ms: 3.6104
+  type: 'suite'
+  ...
+# Subtest: the next number
+    # Subtest: bumps the patch, the minor (which resets the patch) and the major (which resets both)
+    ok 1 - bumps the patch, the minor (which resets the patch) and the major (which resets both)
+      ---
+      duration_ms: 1.6927
+      ...
+    # Subtest: has no next number after a part that is already six nines, and none for text that is not a version
+    ok 2 - has no next number after a part that is already six nines, and none for text that is not a version
+      ---
+      duration_ms: 3.4123
+      ...
+    # Subtest: suggests patch, minor and major after the highest version there is, and 1.0.0 when there is none
+    ok 3 - suggests patch, minor and major after the highest version there is, and 1.0.0 when there is none
+      ---
+      duration_ms: 1.3431
+      ...
+    # Subtest: suggests only numbers that no existing version has (each is above the highest)
+    ok 4 - suggests only numbers that no existing version has (each is above the highest)
+      ---
+      duration_ms: 0.676
+      ...
+    # Subtest: drops a suggestion that would need a seventh digit
+    ok 5 - drops a suggestion that would need a seventh digit
+      ---
+      duration_ms: 0.7675
+      ...
+    1..5
+ok 33 - the next number
+  ---
+  duration_ms: 9.0863
+  type: 'suite'
+  ...
+1..33
+# tests 230
+# suites 33
+# pass 230
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67798.5037

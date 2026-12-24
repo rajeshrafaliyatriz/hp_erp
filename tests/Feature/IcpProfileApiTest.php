@@ -179,17 +179,27 @@ class IcpProfileApiTest extends TestCase
 
     // ── create, validate, edit ───────────────────────────────────────────────
 
-    public function test_an_icp_is_created_from_a_template_as_a_draft_and_the_template_itself_stays_untouched(): void
+    public function test_an_icp_is_created_as_a_draft_and_a_built_in_product_template_is_refused_and_stays_untouched(): void
     {
-        $r = $this->postJson('/api/signals/icp/profiles', ['key' => 'scholar-k12', 'name' => 'Scholar K-12', 'template' => 'scholar_k12'], $this->h())->assertCreated();
+        // The one template (scholar_k12) is ScholarClone's own, and a product has no ICP of its own since the sub-product ICP ownership (tested in SubProductIcpOwnershipTest,
+        // "copying a built-in product template is the same thing"): the copy is refused, nothing is created and the template stays as it was. It used to be created as a draft.
+        $template = config('signals_icp.scholar_k12');
+        $this->postJson('/api/signals/icp/profiles', ['key' => 'scholar-k12', 'name' => 'Scholar K-12', 'template' => 'scholar_k12'], $this->h())
+            ->assertStatus(422)->assertJsonPath('code', 'product_level_icp_not_supported');
+        $this->assertSame(0, IcpProfile::count());
+        $this->assertSame($template, config('signals_icp.scholar_k12'));
+
+        // An ICP that is not a product's (here a hospital's) is created as a draft, version 1, with that first version kept.
+        $r = $this->postJson('/api/signals/icp/profiles', ['key' => 'hospitals', 'name' => 'Hospitals', 'config' => $this->hospital()], $this->h())->assertCreated();
 
         $this->assertSame('draft', $r->json('data.status'));
         $this->assertSame(1, $r->json('data.version'));
-        $this->assertSame('private K-12 schools and school groups', $r->json('data.config.industry_label'));
+        $this->assertSame('hospitals', $r->json('data.config.industry_label'));
         $this->assertSame(1, IcpProfileVersion::count());
 
-        $this->postJson('/api/signals/icp/profiles', ['key' => 'scholar-k12', 'name' => 'Again', 'template' => 'scholar_k12'], $this->h())->assertStatus(422);
-        $this->postJson('/api/signals/icp/profiles', ['key' => 'Bad Key!', 'name' => 'x', 'template' => 'scholar_k12'], $this->h())->assertStatus(422);
+        $this->postJson('/api/signals/icp/profiles', ['key' => 'hospitals', 'name' => 'Again', 'config' => $this->hospital()], $this->h())->assertStatus(422);
+        $this->postJson('/api/signals/icp/profiles', ['key' => 'Bad Key!', 'name' => 'x', 'config' => $this->hospital()], $this->h())->assertStatus(422);
+        $this->assertSame(1, IcpProfile::count(), 'neither refused request created anything');
     }
 
     public function test_an_organisation_can_create_a_completely_different_icp_from_its_own_configuration(): void

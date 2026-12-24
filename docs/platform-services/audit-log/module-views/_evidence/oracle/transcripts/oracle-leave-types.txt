@@ -1,0 +1,19 @@
+
+ORACLE  spec=leave-types  run=7e9f47  server_id_tag=2099701000  binlog=ROW/FULL
+action                      http verdict      ok  business tables changed (engine)                        audit rows (module / type / quality)  |  timing
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+LT-1 create                 201  EXPLAINED    ok  hrms_leave_types Ix1                                    leave / leave.type_created / full  |  in the SAME transaction as the business write (1) [during-request]
+LT-2 edit                   200  EXPLAINED    ok  hrms_leave_types Ux1                                    leave / leave.type_updated / partial  |  in the SAME transaction as the business write (1) [during-request]
+LT-3 switch off             200  EXPLAINED    ok  hrms_leave_types Ux1                                    leave / leave.type_status_changed / full  |  in the SAME transaction as the business write (1) [during-request]
+LT-4 delete                 200  EXPLAINED    ok  hrms_leave_types Ux1                                    leave / leave.type_deleted / full  |  in the SAME transaction as the business write (1) [during-request]
+LT-5 refused (employee)     403  NO-WRITE     ok  -                                                       -  |  nothing written
+
+REASONS
+  LT-1 create => EXPLAINED: one domain event leave.type_created (module leave, data_quality full, 4 field change rows)
+  LT-2 edit => EXPLAINED: one domain event leave.type_updated (module leave, data_quality partial, 0 field change rows)
+  LT-3 switch off => EXPLAINED: one domain event leave.type_status_changed (module leave, data_quality full, 1 field change rows)
+  LT-4 delete => EXPLAINED: one domain event leave.type_deleted (module leave, data_quality full, 0 field change rows)
+  LT-5 refused (employee) => NO-WRITE: the engine saw no business table change (technical tables only: cache, personal_access_tokens, menu_right_shadow_log); HTTP 403
+
+SUMMARY {"EXPLAINED":4,"NO-WRITE":1}  actions=5  gaps(verdict not the expected one)=0  oracle_errors=0
+results file: C:/Users/MILAN/Downloads/hp_erp/Docs/platform-services/audit-log/module-views/_evidence/oracle/results-leave-types.json

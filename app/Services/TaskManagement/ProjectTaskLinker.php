@@ -70,12 +70,6 @@ class ProjectTaskLinker
             return $this->refuse(422, 'That workstream does not belong to this project.');
         }
 
-        // A task has one home (CONTRACT D2): a Support Project takes only a task that is filed nowhere else, and a task that lives in one is not filed in a second project.
-        $home = $this->homeRefusal($tenantId, $projectId, $taskId);
-        if ($home !== null) {
-            return $this->refuse(422, $home);
-        }
-
         $existing = DB::table('task_management_project_tasks')->where('project_id', $projectId)->where('task_id', $taskId)->first(['id']);
         if ($existing) {
             DB::table('task_management_project_tasks')->where('id', $existing->id)->update(['workstream_id' => $workstreamId, 'updated_at' => now()]);
@@ -92,40 +86,6 @@ class ProjectTaskLinker
             'message' => 'Task added to the project.',
             'data' => ['task_id' => (string) $taskId, 'project_id' => (string) $projectId, 'workstream_id' => $workstreamId !== null ? (string) $workstreamId : null],
         ];
-    }
-
-    /**
-     * THE ONE-HOME RULE (Docs/support-projects/CONTRACT.md D2), asked before any write by every writer of a project link.
-     *
-     * `task_management_project_tasks` allows a task in several projects, but its readers label such a task with the LOWER project id (`MIN(project_id)`) and the report builder's join
-     * repeats its row: a task in a Support Project and in its main project would be counted twice and named after the wrong one. So, when a Support Project is involved on either side:
-     *   - filing a task INTO a Support Project is refused while the task is filed in another project ("This task already belongs to <project>.");
-     *   - filing a task into another project is refused while the task lives in a Support Project ("This task belongs to the Support Project <name>.").
-     * Between two ordinary projects nothing changes (the one real two-project task keeps working). Filing a task into the project it is already in is not "a second home": it moves it
-     * between workstreams and is allowed. Null = no objection (and always null while the Support Projects migration has not run).
-     */
-    public function homeRefusal(int $tenantId, int $projectId, int $taskId): ?string
-    {
-        if (! SupportProjects::ready()) {
-            return null;
-        }
-
-        $others = DB::table('task_management_project_tasks as pt')
-            ->join('task_management_projects as p', 'p.id', '=', 'pt.project_id')
-            ->where('pt.task_id', $taskId)->where('pt.project_id', '<>', $projectId)->where('p.sub_institute_id', $tenantId)
-            ->orderBy('p.id')->get(['p.id', 'p.name', 'p.project_kind']);
-        if ($others->isEmpty()) {
-            return null;
-        }
-
-        $target = DB::table('task_management_projects')->where('id', $projectId)->where('sub_institute_id', $tenantId)->first(['id', 'project_kind']);
-        if (SupportProjects::isSupport($target)) {
-            return 'This task already belongs to ' . $others->first()->name . '.';
-        }
-
-        $support = $others->first(fn ($project) => SupportProjects::isSupport($project));
-
-        return $support ? 'This task belongs to the Support Project ' . $support->name . '.' : null;
     }
 
     /** @return array{ok: bool, code: int, message: string} */

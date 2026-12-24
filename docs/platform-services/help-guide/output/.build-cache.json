@@ -1,0 +1,170 @@
+{
+ "draft:org-departments": {
+  "inputHash": "2e058943867ad6c10502fd32ee7c32a6fdac5c03ae6358d639c2c3c7b911b6af",
+  "height": 1251
+ },
+ "draft:org-employees": {
+  "inputHash": "3201c158ecb5f825e2a1b50d1549648b9972e0afcead7be394bd28c16e66609d",
+  "height": 1327
+ },
+ "draft:org-guided-setup": {
+  "inputHash": "e9bec13e4216f73367e6c31ab52c43acdefda52edcd08edd331149d5094e68c1",
+  "height": 1035
+ },
+ "draft:org-profile": {
+  "inputHash": "702003b62790202dd6158ba6c4fda1326cce28e8afa977dd228b0c8e23d9b529",
+  "height": 2760
+ },
+ "draft:org-roles-permissions": {
+  "inputHash": "62c72e3a1d75675794011219b91dbacbd42ed8db0c9dee0f43df5c5a0e0ad156",
+  "height": 1065
+ },
+ "draft:org-start-here": {
+  "inputHash": "bc0294f5b59a54966fc1081fe83fa481ce1db3d500c26717f0912ba985b30709",
+  "height": 1183
+ },
+ "draft:task-create-assign": {
+  "inputHash": "66b401287eec443f35f60f0a2f8b1921478f05d1a38aea5e75c08d2228d2728a",
+  "height": 3096
+ },
+ "draft:task-projects": {
+  "inputHash": "b4994538210af8bf400220ae766def50ac109c08dc4ffd63b2714b5b5f49d131",
+  "height": 1269
+ },
+ "draft:task-start-here": {
+  "inputHash": "dd516f2610212d4d97f6c4d74b48f96bf2b0697da1a3a4429823e7c519bb3797",
+  "height": 882
+ },
+ "org-profile": {
+  "inputHash": "eff8a60c03d31fdd7f8b0d64d273d08ae2911395b4daac85e453d7b9214e18c3",
+  "height": 3102
+ },
+ "org-departments": {
+  "inputHash": "1bb484d0423cda39914a904ffadee09867df69a74d77d86c170af7cdf430b38e",
+  "height": 2661
+ },
+ "org-roles-permissions": {
+  "inputHash": "d6059072243b1c8763373410e7fef5566babc00147c9ab4eb215f0c06fff9445",
+  "height": 2436
+ },
+ "org-centers": {
+  "inputHash": "e1b22d04e519a20186976509f1fa4a7542532a13c342e7c21dd03e439fe636d8",
+  "height": 1757
+ },
+ "org-guided-setup": {
+  "inputHash": "3a9e00f34481e9ae1a83ae213e7b42de246a824b832622a66a0f53737aa34f35",
+  "height": 1936
+ },
+ "org-start-here": {
+  "inputHash": "61eab98fc1e71bf461b4a4b5a74ec9f52d7ed8a844a2abb850ddac6b0e282656",
+  "height": 3518
+ },
+ "task-start-here": {
+  "inputHash": "0b7a32d440f6fef892e25282f4e4c9d3e063e3a44810f45adb9f2d09254c7ee2",
+  "height": 2513
+ },
+ "org-employees": {
+  "inputHash": "25eb24743e94e8643574da30df34c6f588a1b1c7a82fecd4778bbaa7d114956d",
+  "height": 3992
+ },
+ "task-projects": {
+  "inputHash": "6140f8fad6b4a327503fc1604489736fb2582c133387722690b678870dd2d25b",
+  "height": 2930
+ },
+ "talent-requisition": {
+  "inputHash": "0c52f3f36fb7236d7aff95389523cfc59b2e56652bb9eb3f34142452fe07c3a7",
+  "height": 3003
+ },
+ "task-calendar": {
+  "inputHash": "17e6136c17d6e42ecc8713073b4809cc1c4983f27db6f63e82d79ac00ae69ffb",
+  "height": 2114
+ },
+ "task-my-tasks": {
+  "inputHash": "f492a1c111bf42e9f797646b032b03a25e353ebc571f26f68ed2c3b555520ae9",
+  "height": 4279
+ },
+ "cap-start-here": {
+  "inputHash": "721f62653d4f622e53f778b4df12bdd2aff55f657cdcd9b67a3b61255d90e791",
+  "height": 2989
+ },
+ "talent-candidates": {
+  "inputHash": "6a55c10736882f25cdc55ddcf31af4fd620d69f5e49ae1c8c1141b7dff6f4252",
+  "height": 4599
+ },
+ "hrms-start-here": {
+  "inputHash": "30371e2545fd29e28a3ca882e5a621d781dd885171beddb57419fe6e51aa31ea",
+  "height": 2803
+ },
+ "docs-add-help-guide": {
+  "inputHash": "d4342320225604e78a0edbf7c53b9ae9bded98b93f89c086da849523a4cb4925",
+  "height": 5090
+ },
+ "talent-start-here": {
+  "inputHash": "084ee3802dc8b981490fd365ebf7a6aa80abd541c371d4f589b15778228801ca",
+  "height": 3418
+ },
+ "task-create-assign": {
+  "inputHash": "52b293df4f8eba5d5d38caabe0c55249d71e263230e7d361ad0ba1c8d35d41d5",
+  "height": 2608
+ },
+ "general-help": {
+  "inputHash": "293d91eaae26b4e31a1a7daada703c65f268b47eb640ee4345f784558ca76cad",
+  "height": 3622
+ },
+ "talent-onboarding": {
+  "inputHash": "cab612f6f2988f910af990675d1e18319e7233ecbbf1bb28b4d28f066a41a876",
+  "height": 5375
+ },
+ "draft:hrms-attendance": {
+  "inputHash": "8e0576f7618ef7c06e48330ce4a3e13da7116f0e47a27470237d047a46ad19d5",
+  "height": 2610
+ },
+ "talent-offer": {
+  "inputHash": "d6a18bfb4764f19282e6b9efaf170bd6df15ca9a3373865b409a68c20a76d87f",
+  "height": 3287
+ },
+ "docs-upload-organise": {
+  "inputHash": "20f210708bfd33134874462a606f49cef56e0d12473f1a9b04be82e9317de02c",
+  "height": 5991
+ },
+ "platform-start-here": {
+  "inputHash": "41613b78c8a91afdce4f269bf389468e67c8598c48fede075c1529034322da52",
+  "height": 3755
+ },
+ "docs-start-here": {
+  "inputHash": "9f0ba367da561de8c12fef149f9bdfc2948568a9f8926bebff51775d40d6d8ce",
+  "height": 2839
+ },
+ "hrms-attendance": {
+  "inputHash": "50b08773329c1abcc25167cb58f42725b0d7f47a9588785cbc234805f560007c",
+  "height": 3113
+ },
+ "hrms-leave-request": {
+  "inputHash": "2faea1edc565df443629fc6d082f3ac3a64db780889126b9dc60701e53c672da",
+  "height": 5111
+ },
+ "agentic-start-here": {
+  "inputHash": "435fa32b94e13b0851a68d7ad129c22590dfed7c81b42b902dcf01039575d219",
+  "height": 2812
+ },
+ "lms-start-here": {
+  "inputHash": "fe55e99ddd27774c402d0438ce1b729e4749c8c72e5f02fc96f99463b4e4aed8",
+  "height": 4289
+ },
+ "crm-start-here": {
+  "inputHash": "654cd423dc0bfb30f5d5d5d0f7ad3683908d3c07c337760ebaad570fdeba56f3",
+  "height": 5266
+ },
+ "cap-roles-skills": {
+  "inputHash": "604de69a6e874bc4bcf231518150162e8cdcd2b0e557dd800870ec015e1a5d7a",
+  "height": 4571
+ },
+ "draft:task-my-tasks": {
+  "inputHash": "c672b1efb82ededcb0869f57d218a32c15cb6f51ab38b779b433437b100399fc",
+  "height": 4279
+ },
+ "general-dashboard": {
+  "inputHash": "a4754fc9a4b8241c77bb3ff02628c974dd0d40d341e82c23760ebdc2d312f144",
+  "height": 2572
+ }
+}

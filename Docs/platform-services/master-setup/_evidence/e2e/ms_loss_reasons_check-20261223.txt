@@ -1,0 +1,41 @@
+# Loss reasons through the REAL routes, sentinel organisations C (99803) and D (99804), dev, 23 Dec 2026 (verbatim output of: python ms_loss_reasons_check.py c_admin d_admin c_priya)
+== 1. nothing saved: the standard seven and today's rules
+PASS the pipeline lists the standard seven in their order
+     labels: ['Price too high', 'No budget', 'No decision made', 'Chose a competitor', 'Timing was wrong', 'Stopped responding', 'Other']
+PASS lost with no reason at all is refused
+      {"status": 0, "code": "reason_required", "message": "Say why this opportunity was lost - it is the only way the pipeline learns from it."}
+PASS a written reason alone is enough while the switch is off
+PASS a code of the standard list is accepted and fills the written reason with its label
+PASS an invented code is refused
+== 2. refusals (nothing saved)
+PASS refused: an empty words box
+      {"reasons.1.label": "Write the reason, or remove this row."}
+PASS refused: a label of 61 characters
+      {"reasons.0.label": "Use at most 60 characters."}
+PASS refused: a label with <
+      {"reasons.0.label": "Do not use < or > in a reason."}
+PASS refused: the same words twice (capitals do not count)
+      {"reasons.1.label": "Two reasons cannot have the same words."}
+PASS refused: 21 reasons
+      {"reasons": "A deal can be lost for at most 20 reasons."}
+PASS refused: an invented code
+      {"reasons.0.label": "This reason is no longer available. Remove it and add it again."}
+== 3. the preview gives each new reason its code
+PASS preview: the standard code is kept, new words get a code, Gujarati-only words get `reason`
+PASS preview: the switch
+== 4. save the organisation's own list and the switch through the real API
+PASS save accepted
+PASS the pipeline now lists exactly the organisation's list, in its order
+PASS with the switch on, a deal cannot be lost without a code
+      {"status": 0, "code": "loss_reason_required", "message": "Choose why this opportunity was lost.", "errors": {"lossReasonCode": ["Required for Closed Lost."]}}
+PASS a written reason alone is no longer enough
+PASS a code of the organisation's list is accepted and fills the written reason
+PASS a standard code that is NOT in the organisation's list is refused
+PASS the Gujarati reason's code works
+PASS the list shows each deal's reason by the organisation's words (old deal: price)
+== 5. another organisation, the switch off again, rights
+PASS another organisation still has the standard seven
+PASS the switch turned off again is accepted
+PASS with the switch off a written reason alone is enough again
+PASS an Employee may not save
+ALL PASS

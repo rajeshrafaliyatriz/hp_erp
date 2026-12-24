@@ -139,6 +139,16 @@ class AppServiceProvider extends ServiceProvider
 
             return new \App\Domain\Graph\Health\LlmGraphRecommendationAdvisor($completer);
         });
+        // Centralized AI Orchestration singletons.
+        $this->app->singleton(\App\Domain\AI\Orchestration\CentralAgentRegistry::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\OrchestrationGraphService::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\ConditionEvaluator::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\AgentSelector::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\TaskDecomposer::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\AgentHandoffBus::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\ExistingAgentExecutor::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\OrchestrationRunStore::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\WorkflowOrchestrator::class);
     }
 
     /**

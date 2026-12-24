@@ -1,0 +1,8 @@
+
+components/domain/competency/cm-assessment-workspace.tsx  (1)
+    622  no-handler        
+
+components/domain/competency/cm-candidate-assessments.tsx  (1)
+    512  no-handler        
+
+2 dead control(s) across 2 file(s), 139 scanned.

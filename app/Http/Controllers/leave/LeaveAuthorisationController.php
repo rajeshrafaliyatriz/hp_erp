@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\leave;
 
+use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Imports\LeaveImport;
 use App\Models\HrmsDepartment;
@@ -18,6 +19,47 @@ use DB;
 class LeaveAuthorisationController extends Controller
 {
     /**
+     * Master Setup, Track 2. THE CALLER, NOT THE REQUEST, SAYS WHICH ORGANISATION.
+     *
+     * Three methods here used to read `sub_institute_id` from request input whenever `type=API`, so anybody holding any valid token could list
+     * another organisation's leave and decide it by naming the organisation. The organisation (and the acting user) now come from what the
+     * server established: the Sanctum token's owner (`ResolvesApiIdentity`, whose organisation is the one on the owner's own `tbluser` row, so a
+     * group delegate acts in the branch it was minted for) or the web session. For a `type=API` request the token is asked first, for a web
+     * request the session first, as the other legacy leave controllers do (G-SEC-27). The request body is never a source.
+     */
+    use ResolvesApiIdentity;
+
+    /** What an approver may set. The same list as `LeaveRequestApiController::DECISION_STATUSES`: a status this list does not name is not a decision. */
+    private const DECISION_STATUSES = ['approved', 'rejected', 'sent_back', 'cancelled', 'approved_lwp'];
+
+    /** @return array{user_id:int, sub_institute_id:int}|null null when nobody is signed in or the account has no organisation */
+    private function caller(Request $request): ?array
+    {
+        $fromSession = function () use ($request): ?array {
+            if (! $request->hasSession()) {
+                return null;
+            }
+
+            $user = (int) $request->session()->get('user_id');
+            $tenant = (int) $request->session()->get('sub_institute_id');
+
+            return $user > 0 && $tenant > 0 ? ['user_id' => $user, 'sub_institute_id' => $tenant] : null;
+        };
+
+        $fromToken = function () use ($request): ?array {
+            $identity = $this->resolveApiIdentity($request);
+
+            return is_array($identity)
+                ? ['user_id' => (int) $identity['user_id'], 'sub_institute_id' => (int) $identity['sub_institute_id']]
+                : null;
+        };
+
+        return $request->input('type') === 'API'
+            ? ($fromToken() ?? $fromSession())
+            : ($fromSession() ?? $fromToken());
+    }
+
+    /**
      * Display a listing of the resource.
      *
      * @return \Illuminate\Http\Response
@@ -25,14 +67,11 @@ class LeaveAuthorisationController extends Controller
     public function index(Request $request)
     {
         $type = $request->input('type');
-        if ($type == 'API') 
-        {
-            $sub_institute_id = $request->input('sub_institute_id');
-        } 
-        else 
-        {
-            $sub_institute_id = $request->session()->get('sub_institute_id');
+        $caller = $this->caller($request);
+        if ($caller === null) {
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
+        $sub_institute_id = $caller['sub_institute_id'];
 
         $from_date_formatted = Carbon::now()->subMonth()->format('Y-m-d');
         $to_date_formatted = Carbon::now()->format('Y-m-d');
@@ -68,11 +107,11 @@ class LeaveAuthorisationController extends Controller
     public function leaveAuthorisation(Request $request)
     {
         $type = $request->input('type');
-        if ($type == 'API') {
-            $sub_institute_id = $request->input('sub_institute_id');
-        } else {
-            $sub_institute_id = $request->session()->get('sub_institute_id');
+        $caller = $this->caller($request);
+        if ($caller === null) {
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
+        $sub_institute_id = $caller['sub_institute_id'];
 
         $from_date = $request->get('from_date');
         $to_date = $request->get('to_date');
@@ -110,68 +149,101 @@ class LeaveAuthorisationController extends Controller
         return is_mobile($type, "leave/leave_authorisation", $res, "view");
     }
 
+    /**
+     * Decide the selected leave requests (the legacy and mobile "approve / reject" door).
+     *
+     * Master Setup, Track 2. This used to
+     *   - take the organisation from request input when `type=API`, and update `hrms_emp_leaves` by `id` ALONE (no organisation, no status),
+     *   - let any status string through, including none (`'status' => ''`),
+     *   - name the approver from a `user_id` the CALLER typed (a null lookup, for an approver who is not an active member of the organisation, was a 500),
+     *   - and `return` inside its own loop, so only the first selected request was ever processed.
+     *
+     * Now: the organisation and the approver are the signed-in caller's (see `caller()`); every selected request must carry a real decision or the whole call is refused
+     * before anything is written; each update is limited to a live, still-`pending` request of the caller's organisation; all selected requests are processed, in one
+     * transaction. The approver's name is looked up by the caller's id alone, the way `LeaveRequestApiController::applyDecision` does, so a group delegate (whose own row
+     * is in the branch but is not an active member) can decide the branch's requests.
+     *
+     * The response for a call that updates something is exactly what it always was: `{"message": "Leave updated successfully"}`, 200.
+     *
+     * NOT CHANGED, on purpose, and reported: this door still does not ask `hrms_leave_role_permissions` (`approve_leave`, scope), still lets a person decide their own
+     * request, and still does not walk the approval chain (`hrms_leave_approval_steps`). Enforcing the matrix here would refuse every approver of an organisation whose matrix
+     * has no rows (an unconfigured role is "deny" there) and every group delegate in such a branch; that needs the owner's word and a count of who it would refuse first.
+     */
     public function leaveAuthorisationStore(Request $request)
     {
-        $type = $request->input('type');
-        if ($type == 'API') {
-            $sub_institute_id = $request->input('sub_institute_id');
-        } else {
-            $sub_institute_id = $request->session()->get('sub_institute_id');
+        $caller = $this->caller($request);
+        if ($caller === null) {
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
-        $user_id = $request->session()->get('user_id');
-        $res_user_id = $request->get('user_id');
-        $hodComments = $request->get('hod_comment');
-        $hrRemarks = $request->get('hr_remarks');
-        $leaveStatuses = $request->get('single_leave_status');
-        $employee_ids = $request->get('employee_id');
-        $checkedEmp = $request->checkedEmp;
-        $leave_id = $request->get('id');
-        // echo 
-        
-        // echo "<pre>";print_r($request->all());exit;
 
-        // if($type == 'API')
-        // {
-        //     $user_name = DB::table('tbluser')
-        //     ->selectRaw("CONCAT_WS(' ',first_name,last_name) AS employee_name")
-        //     ->where('sub_institute_id', $sub_institute_id)
-        //     ->where('status',1)  // 23-04-24 by uma
-        //     ->where('id', $res_user_id)->first();
-        // }
-        // else
-        // {
-            $user_name = DB::table('tbluser')
-            ->selectRaw("CONCAT_WS(' ',first_name,last_name) AS employee_name")
-            ->where('sub_institute_id', $sub_institute_id)
-            ->where('status',1)  // 23-04-24 by uma
-            ->where('id', $res_user_id)->first();
-        
+        $sub_institute_id = $caller['sub_institute_id'];
+        $hodComments = (array) $request->input('hod_comment');
+        $hrRemarks = (array) $request->input('hr_remarks');
+        $leaveStatuses = (array) $request->input('single_leave_status');
+        $checkedEmp = $request->input('checkedEmp');
 
-            $i=0;
-            foreach($checkedEmp as $id => $value)
-            {
-                DB::table('hrms_emp_leaves')
-                    ->where('id', $id)
-                    ->update([
-                        'hod_comment' => $hodComments[$id],
-                        'hod_comment_date' => now(),
-                        'hr_remarks' => $hrRemarks[$id],
-                        'hr_remark_date' => now(),
-                        'approved_by' => $user_name->employee_name,
-                        'status' => $leaveStatuses[$id] ?? '',
-                    ]);
-
-                    $i++;
-                    if ($i > 0) {
-                    return response()->json(['message' => 'Leave updated successfully',], 200); } 
-                        else {
-                    return response()->json(['message' => 'No leave updated'], 400);}
-
-
+        $ids = [];
+        foreach (is_array($checkedEmp) ? array_keys($checkedEmp) : [] as $id) {
+            if (ctype_digit((string) $id) && (int) $id > 0) {
+                $ids[(int) $id] = (int) $id;
             }
-        return "1";
-        // $request->session()->flash('success', 'Leave update successfully');
-        return is_mobile($type, "leave-authorisation.index", null, "redirect");
-        // }
+        }
+
+        if ($ids === []) {
+            return response()->json(['message' => 'No leave updated'], 400);
+        }
+
+        // A decision for every selected request, or nothing is written. 'Approved' from an older client is the same enum value as 'approved'.
+        $decisions = [];
+        foreach ($ids as $id) {
+            $status = strtolower(trim((string) ($leaveStatuses[$id] ?? '')));
+            if (! in_array($status, self::DECISION_STATUSES, true)) {
+                return response()->json([
+                    'message' => 'Choose a decision (' . implode(', ', self::DECISION_STATUSES) . ') for every selected leave.',
+                ], 422);
+            }
+            $decisions[$id] = $status;
+        }
+
+        $approver = DB::table('tbluser')->where('id', $caller['user_id'])->first(['first_name', 'last_name']);
+        $approverName = trim(implode(' ', array_filter([$approver->first_name ?? null, $approver->last_name ?? null], fn ($part) => $part !== null && $part !== '')));
+        $approverName = $approverName !== '' ? $approverName : 'User #' . $caller['user_id'];
+
+        $updated = 0;
+
+        DB::transaction(function () use ($decisions, $hodComments, $hrRemarks, $sub_institute_id, $caller, $approverName, &$updated) {
+            foreach ($decisions as $id => $status) {
+                $payload = [
+                    'status' => $status,
+                    'approved_by' => $approverName,
+                    'updated_at' => now(),
+                    'updated_by' => $caller['user_id'],
+                ];
+
+                if (($hodComments[$id] ?? '') !== '') {
+                    $payload['hod_comment'] = $hodComments[$id];
+                    $payload['hod_comment_date'] = now();
+                }
+
+                if (($hrRemarks[$id] ?? '') !== '') {
+                    $payload['hr_remarks'] = $hrRemarks[$id];
+                    $payload['hr_remark_date'] = now();
+                }
+
+                // the organisation is the caller's, the request is live, and it is still waiting: a finished request is not decided a second time
+                $updated += DB::table('hrms_emp_leaves')
+                    ->where('id', $id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->whereNull('deleted_at')
+                    ->where('status', 'pending')
+                    ->update($payload);
+            }
+        });
+
+        if ($updated > 0) {
+            return response()->json(['message' => 'Leave updated successfully'], 200);
+        }
+
+        return response()->json(['message' => 'No leave updated'], 400);
     }
 }

@@ -14,7 +14,7 @@ use App\Domain\Intelligence\Taxonomy;
  * Integrations whose saved status is `error`, or saved but not configured, or configured and not tested for a long time. Needs `view` on a Platform Services
  * module row (PlatformAccess).
  *
- * SOURCE (verified: the 2026_09_28 migration and IntegrationController): `g2g_integration_credentials` (provider_key, status configured|not_configured|error|
+ * SOURCE (verified: the 2026_09_28 migration; the rows are written by Communication > Accounts): `g2g_integration_credentials` (provider_key, status configured|not_configured|error|
  * unknown, last_tested_at). A provider that was never saved has no row, and providers read from the environment or other tables are not in this table, so this
  * detector reports on SAVED rows only and says so; it never claims that an unlisted provider is "not connected".
  *
@@ -25,7 +25,8 @@ use App\Domain\Intelligence\Taxonomy;
 final class IntegrationStatusDetector extends PlatformDetector
 {
     private const TABLE = 'g2g_integration_credentials';
-    private const LINK = '/platform-services/integration';
+    /** Where the person is sent: Communication, whose first tab (Accounts) is where the saved connections are fixed and tested. (The Integrations page this used to name was removed on 21 Dec 2026.) */
+    private const LINK = '/platform-services/communication';
     private const MAX_ROWS = 200;
     private const MAX_NAMED = 8;
     /** The only columns this detector may select. */

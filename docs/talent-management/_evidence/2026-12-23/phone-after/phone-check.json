@@ -1,0 +1,66 @@
+{
+ "label": "phone-after",
+ "viewport": "390x844",
+ "checks": [
+  {
+   "name": "Templates sheet",
+   "count": 0,
+   "items": [],
+   "scrollW": 390,
+   "innerW": 390,
+   "preview": {
+    "paneWidth": 338,
+    "frameVisibleWidth": 336,
+    "transform": "matrix(0.423174, 0, 0, 0.423174, 0, 0)"
+   },
+   "ok": true
+  },
+  {
+   "name": "Recruitment bulk bar",
+   "found": [
+    {
+     "name": "Move Stage",
+     "left": 113,
+     "right": 207,
+     "top": 304,
+     "height": 24,
+     "insideScreen": true
+    },
+    {
+     "name": "Assign Recruiter",
+     "left": 219,
+     "right": 340,
+     "top": 304,
+     "height": 24,
+     "insideScreen": true
+    },
+    {
+     "name": "Send Email",
+     "left": 28,
+     "right": 118,
+     "top": 332,
+     "height": 24,
+     "insideScreen": true
+    },
+    {
+     "name": "Add Tag",
+     "left": 130,
+     "right": 202,
+     "top": 332,
+     "height": 24,
+     "insideScreen": true
+    },
+    {
+     "name": "More",
+     "left": 214,
+     "right": 270,
+     "top": 332,
+     "height": 24,
+     "insideScreen": true
+    }
+   ],
+   "rows": 2,
+   "ok": true
+  }
+ ]
+}

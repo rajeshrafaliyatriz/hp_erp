@@ -1,0 +1,14 @@
+Command:
+node --import tsx --test lib/automation/builder/builder-parts.test.tsx
+
+Expected red output (real run on 2026-12-18):
+TAP version 13
+not ok 1 - is folded away behind "Add a condition" until she uses it
+error: 'the workflow conditions focus target needs a visible focus ring'
+not ok 10 - puts a condition on one step alone, behind a button, and sends it with that step
+error: 'the step condition focus target needs a visible focus ring'
+# tests 39
+# pass 37
+# fail 2
+
+The failures are the two new strict WS-086 assertions; no unrelated test failed.

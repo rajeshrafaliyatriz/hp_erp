@@ -63,6 +63,18 @@ class GroupDelegateGatesTest extends TestCase
         return $this->homeToken(90);
     }
 
+    /** An ordinary ACTIVE administrator of branch A: the same row as the one above, but switched on. */
+    private function plainStatusOneAdmin(): string
+    {
+        DB::table('tbluser')->insert([
+            'id' => 91, 'user_name' => 'plain1', 'first_name' => 'Plain', 'last_name' => 'One', 'email' => 'plain1@example.test', 'password' => 'x',
+            'sub_institute_id' => self::BRANCH_A, 'user_profile_id' => self::BRANCH_A * 10 + 1, 'is_admin' => 1, 'status' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $this->homeToken(91);
+    }
+
     // ── the Intelligence gate ────────────────────────────────────────────
 
     public function test_the_intelligence_gate_admits_a_marked_delegate_but_still_refuses_an_ordinary_status_zero_account(): void
@@ -101,17 +113,24 @@ class GroupDelegateGatesTest extends TestCase
         $this->getJson('/api/group/me', $this->bearer($delegateToken))->assertOk()->assertJsonPath('data.is_inside_branch', true);
     }
 
-    public function test_the_two_factor_gate_is_unchanged_for_an_ordinary_status_zero_administrator(): void
+    public function test_an_ordinary_status_zero_administrator_is_refused_at_the_token_and_the_two_factor_gate_is_unchanged_for_an_ordinary_one(): void
     {
         $this->requireTwoFactorInBranchA();
-        $plain = $this->plainStatusZeroAdmin();
+        $zero = $this->plainStatusZeroAdmin();
+        $one = $this->plainStatusOneAdmin();
 
-        $this->getJson('/api/group/me', $this->bearer($plain))->assertStatus(403)->assertJsonPath('two_factor_setup_required', true);
+        // Since 4e1877818 (11 Dec 2026) PersonalAccessTokenResolver refuses the token of any status-0 account that carries no delegate marker, so it never reaches the second-factor gate
+        // (before that it did, and was held at 403 there). The marked delegate above still does.
+        $this->getJson('/api/group/me', $this->bearer($zero))->assertStatus(401)->assertJsonPath('message', 'Invalid token');
 
-        // enrolling the group admin must not rescue an unrelated account
+        // An ordinary active administrator of the branch is held at the second-factor gate, as before
+        $this->getJson('/api/group/me', $this->bearer($one))->assertStatus(403)->assertJsonPath('two_factor_setup_required', true);
+
+        // enrolling the group admin must not rescue an unrelated account, whichever of the two it is
         DB::table('user_two_factor')->insert(['user_id' => self::GROUP_ADMIN, 'secret' => 'x', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         $this->resetTwoFactorMemo();
-        $this->getJson('/api/group/me', $this->bearer($plain))->assertStatus(403);
+        $this->getJson('/api/group/me', $this->bearer($zero))->assertStatus(401);
+        $this->getJson('/api/group/me', $this->bearer($one))->assertStatus(403)->assertJsonPath('two_factor_setup_required', true);
     }
 
     private function resetTwoFactorMemo(): void

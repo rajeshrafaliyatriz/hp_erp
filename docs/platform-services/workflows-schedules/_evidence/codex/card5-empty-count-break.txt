@@ -1,0 +1,11 @@
+Card 5 deliberate break result
+
+The condition `items.length > 0` was deliberately removed from `ApprovalsInbox.tsx`. The same strict test went red:
+
+not ok 3 - says plainly that nothing is waiting, and does not offer buttons that have nothing to act on
+error: the empty state should not repeat its count
+# tests 19
+# pass 18
+# fail 1
+
+The correct condition was restored byte-for-byte before the neighbouring suites and browser audit.

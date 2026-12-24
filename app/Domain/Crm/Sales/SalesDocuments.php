@@ -3,6 +3,8 @@
 namespace App\Domain\Crm\Sales;
 
 use App\Domain\Gtm\GtmAudit;
+use App\Services\Crm\DocumentNumbers;
+use App\Services\Crm\SalesTerms;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,7 +24,8 @@ final class SalesDocuments
     {
         $id = DB::transaction(function () use ($quote, $tenant, $actorId, $assignedTo, $subject) {
             $soId = DB::table('crm_sales_orders')->insertGetId([
-                'so_no' => 'SO-'.Str::upper(Str::random(8)),
+                // the number is claimed INSIDE this transaction: if the order cannot be saved the number goes back (Master Setup > Document numbers; a random code until the organisation chooses a series)
+                'so_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::ORDER, DocumentNumbers::dayOf(null, $tenant), fn () => 'SO-'.Str::upper(Str::random(8))),
                 'subject' => $subject !== null && $subject !== '' ? $subject : $quote->subject,
                 'organization_id' => $quote->organization_id,
                 'contact_id' => $quote->contact_id,
@@ -107,6 +110,7 @@ final class SalesDocuments
     {
         $salesOrderId = (int) $salesOrder->id;
         $id = DB::transaction(function () use ($salesOrder, $salesOrderId, $tenant, $actorId, $assignedTo) {
+            $invoiceDate = now()->toDateString();
             $invoiceData = [
                 'subject' => $salesOrder->subject,
                 'sales_order_id' => $salesOrder->id,
@@ -128,8 +132,12 @@ final class SalesDocuments
                 'terms_conditions' => $salesOrder->terms_conditions,
                 'shipping_handling_amount' => (float) ($salesOrder->shipping_handling_amount ?? 0),
                 'adjustment' => (float) ($salesOrder->adjustment ?? 0),
-                'invoice_date' => now()->toDateString(),
-                'invoice_no' => 'INV-'.Str::upper(Str::random(8)),
+                'invoice_date' => $invoiceDate,
+                // the organisation's due date for this invoice date (Master Setup > Quote and invoice terms); none until the organisation saves a number of days, and an automation that
+                // names its own number of days (WorkflowActions::createInvoice) replaces it afterwards
+                'due_date' => app(SalesTerms::class)->invoiceDueDate($tenant, $invoiceDate),
+                // claimed INSIDE this transaction, in the financial year of the invoice's own date (Master Setup > Document numbers; a random code until the organisation chooses a series)
+                'invoice_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::INVOICE, DocumentNumbers::dayOf($invoiceDate, $tenant), fn () => 'INV-'.Str::upper(Str::random(8))),
                 'assigned_to' => $assignedTo ?? $actorId,
                 'sub_institute_id' => $tenant,
                 'created_by' => $actorId,

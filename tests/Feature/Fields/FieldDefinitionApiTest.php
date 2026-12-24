@@ -41,14 +41,14 @@ class FieldDefinitionApiTest extends TestCase
         $this->assertTrue($data['can_manage']);
         $this->assertFalse($data['can_offer'], 'only a platform owner may offer a field to everybody');
 
-        $this->assertSame(['organization', 'hrms', 'crm'], array_column($data['modules'], 'key'), 'a module is keyed by the Platform Services module key, which is what ?module= and the editor match on');
-        $this->assertSame('Sales, marketing and support', $data['modules'][2]['label']);
+        $this->assertEqualsCanonicalizing(['organization', 'hrms', 'lms', 'competency', 'crm', 'talent', 'task'], array_column($data['modules'], 'key'), 'a module is keyed by the Platform Services module key, which is what ?module= and the editor match on');
+        $this->assertSame('Sales, marketing and support', collect($data['modules'])->firstWhere('key', 'crm')['label']);
         $crmOnly = $this->fapi('GET', '/catalogue?module=crm', $admin)->assertOk()->json('data.modules');
         $this->assertSame(['crm'], array_column($crmOnly, 'key'));
-        $this->assertCount(13, $crmOnly[0]['entities']);
+        $this->assertCount(collect(config('platform_services.custom_field_tables'))->where('module', 'crm')->count(), $crmOnly[0]['entities'], 'every allowlisted crm record is offered, no more and no fewer');
 
         $entities = collect($data['modules'])->flatMap(fn ($m) => $m['entities'])->keyBy('key');
-        $this->assertCount(15, $entities, 'the fifteen records that could carry a field before, and no more');
+        $this->assertCount(collect(config('platform_services.custom_field_tables'))->count(), $entities, 'every allowlisted record is offered, no more and no fewer');
         $this->assertSame(['create', 'edit'], array_column($entities['tbluser']['surfaces'], 'key'), 'the tabs of the editor are the two forms: the registry also declares detail, list, filter and export, but a tab for those would be a screen with nothing to set');
         $this->assertSame('Add employee', $entities['tbluser']['surfaces'][0]['label']);
         $this->assertSame(['personal', 'employment', 'address', 'reporting_bank', 'attendance', 'additional'], array_column($entities['tbluser']['sections'], 'key'));
@@ -56,6 +56,8 @@ class FieldDefinitionApiTest extends TestCase
 
     public function test_every_screen_the_catalogue_advertises_opens_a_form_so_no_tab_of_the_editor_is_a_card_that_cannot_load(): void
     {
+        // One request per record and screen: far more than the Platform Services bucket allows a person a minute, and this test is not about the limit.
+        $this->withoutMiddleware(\App\Http\Middleware\AiRateLimit::class);
         $admin = $this->fieldsAdmin(self::A);
         $modules = $this->fapi('GET', '/catalogue', $admin)->assertOk()->json('data.modules');
         $opened = 0;
@@ -72,7 +74,7 @@ class FieldDefinitionApiTest extends TestCase
             }
         }
 
-        $this->assertGreaterThanOrEqual(30, $opened, 'fifteen records, a screen to add and a screen to change each');
+        $this->assertGreaterThanOrEqual(30, $opened, 'every registered record has a screen to add and a screen to change');
     }
 
     public function test_a_person_with_no_field_settings_right_cannot_open_or_use_it(): void

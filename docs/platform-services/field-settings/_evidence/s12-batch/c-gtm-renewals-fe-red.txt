@@ -1,0 +1,87 @@
+TAP version 13
+# Subtest: GTM renewal custom fields
+    # Subtest: renders the shared custom section in the existing renewal dialog and sends its answer with create
+    not ok 1 - renders the shared custom section in the existing renewal dialog and sends its answer with create
+      ---
+      duration_ms: 13760.8402
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\gtm\\renewal-custom-fields.test.tsx:2:5705'
+      failureType: 'testCodeFailure'
+      error: 'timed out waiting for the renewal custom field'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      operator: 'fail'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:39:35)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:97:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: does not send a renewal while a required custom answer is empty
+    not ok 2 - does not send a renewal while a required custom answer is empty
+      ---
+      duration_ms: 5560.426
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\gtm\\renewal-custom-fields.test.tsx:2:6827'
+      failureType: 'testCodeFailure'
+      error: 'timed out waiting for the renewal custom field'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      operator: 'fail'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:39:35)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:115:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: sends a changed answer with the edit and says so when the answers could not be saved
+    not ok 3 - sends a changed answer with the edit and says so when the answers could not be saved
+      ---
+      duration_ms: 4982.2804
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\gtm\\renewal-custom-fields.test.tsx:2:7553'
+      failureType: 'testCodeFailure'
+      error: 'timed out waiting for the stored answer'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      operator: 'fail'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:39:35)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:129:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: hides the Field settings link from a person who may not manage fields
+    not ok 4 - hides the Field settings link from a person who may not manage fields
+      ---
+      duration_ms: 4435.7294
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\gtm\\renewal-custom-fields.test.tsx:2:8601'
+      failureType: 'testCodeFailure'
+      error: 'timed out waiting for the renewal custom field'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      operator: 'fail'
+      stack: |-
+        waitFor (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:39:35)
+        async TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\gtm\renewal-custom-fields.test.tsx:144:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..4
+not ok 1 - GTM renewal custom fields
+  ---
+  duration_ms: 28768.5863
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\gtm\\renewal-custom-fields.test.tsx:2:5563'
+  failureType: 'subtestsFailed'
+  error: '4 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 4
+# suites 1
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35128.9736

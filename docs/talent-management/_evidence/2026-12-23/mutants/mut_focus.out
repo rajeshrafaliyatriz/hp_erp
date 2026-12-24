@@ -1,0 +1,8 @@
+KILLED    0 the bar button is not remembered -> ['Assign Recruiter: Escape closes the dialog and focus is on "Assign Recruiter" again', 'Add Tag: Escape closes the dialog and focus is on "Add Tag" again']
+KILLED    1 the bulk dialog frame does not hand the hook to Radix -> ['Assign Recruiter: Escape closes the dialog and focus is on "Assign Recruiter" again', 'Add Tag: Escape closes the dialog and focus is on "Add Tag" again']
+KILLED    2 the e-mail question forgets its opener -> ['"Send e-mail" asks "Send this e-mail?" inside the dialog: Escape closes only the question ']
+Traceback (most recent call last):
+  File "C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\a7b0d76c-1334-4a45-9b3a-938e9587fe71\scratchpad\mut_focus.py", line 60, in <module>
+    assert cur.count(n) == 1, ('cannot revert', name, cur.count(n))
+           ^^^^^^^^^^^^^^^^^
+AssertionError: ('cannot revert', 'the e-mail question forgets its opener', 13078)

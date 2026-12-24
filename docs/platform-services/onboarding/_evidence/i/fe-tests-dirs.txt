@@ -1,0 +1,1485 @@
+TAP version 13
+# Subtest: the Communication files
+    # Subtest: has files to check
+    ok 1 - has files to check
+      ---
+      duration_ms: 2.5633
+      ...
+    # Subtest: never call toast(): the helper dispatches an event nobody listens to, so nothing would be shown
+    ok 2 - never call toast(): the helper dispatches an event nobody listens to, so nothing would be shown
+      ---
+      duration_ms: 271.8116
+      ...
+    # Subtest: put no technical word in what a person reads
+    ok 3 - put no technical word in what a person reads
+      ---
+      duration_ms: 141.0976
+      ...
+    # Subtest: hold no mock data and no placeholder text
+    ok 4 - hold no mock data and no placeholder text
+      ---
+      duration_ms: 81.1591
+      ...
+    # Subtest: format no instant with the browser: times arrive already formatted
+    ok 5 - format no instant with the browser: times arrive already formatted
+      ---
+      duration_ms: 8.3168
+      ...
+    1..5
+ok 1 - the Communication files
+  ---
+  duration_ms: 507.8536
+  type: 'suite'
+  ...
+# Subtest: the wiring of the template editor
+    # Subtest: has a Reset to default button that runs the reset, and the reset calls the server to remove the override
+    ok 1 - has a Reset to default button that runs the reset, and the reset calls the server to remove the override
+      ---
+      duration_ms: 0.8431
+      ...
+    # Subtest: asks before it resets, and saves, tests and previews through the services
+    ok 2 - asks before it resets, and saves, tests and previews through the services
+      ---
+      duration_ms: 0.6569
+      ...
+    # Subtest: locks a mandatory type with the sentence the server uses
+    ok 3 - locks a mandatory type with the sentence the server uses
+      ---
+      duration_ms: 0.9655
+      ...
+    1..3
+ok 2 - the wiring of the template editor
+  ---
+  duration_ms: 3.5412
+  type: 'suite'
+  ...
+# Subtest: putting a variable at the cursor
+    # Subtest: writes variables the way the server reads them
+    ok 1 - writes variables the way the server reads them
+      ---
+      duration_ms: 2.0517
+      ...
+    # Subtest: inserts at the cursor and puts the cursor after the inserted text
+    ok 2 - inserts at the cursor and puts the cursor after the inserted text
+      ---
+      duration_ms: 1.536
+      ...
+    # Subtest: replaces what is selected
+    ok 3 - replaces what is selected
+      ---
+      duration_ms: 0.4257
+      ...
+    # Subtest: appends when the box never had focus, and never throws on an out-of-range selection
+    ok 4 - appends when the box never had focus, and never throws on an out-of-range selection
+      ---
+      duration_ms: 0.3944
+      ...
+    1..4
+ok 3 - putting a variable at the cursor
+  ---
+  duration_ms: 7.1446
+  type: 'suite'
+  ...
+# Subtest: holding the preview back until typing pauses
+    # Subtest: runs only the last of a burst of calls
+    ok 1 - runs only the last of a burst of calls
+      ---
+      duration_ms: 2.7025
+      ...
+    # Subtest: runs nothing after cancel, so a closed editor makes no request
+    ok 2 - runs nothing after cancel, so a closed editor makes no request
+      ---
+      duration_ms: 0.4327
+      ...
+    # Subtest: can be used again after it ran
+    ok 3 - can be used again after it ran
+      ---
+      duration_ms: 0.7055
+      ...
+    1..3
+ok 4 - holding the preview back until typing pauses
+  ---
+  duration_ms: 4.875
+  type: 'suite'
+  ...
+# Subtest: the preview line for text messages
+    # Subtest: says how many text messages the text costs, in plain words
+    ok 1 - says how many text messages the text costs, in plain words
+      ---
+      duration_ms: 0.8084
+      ...
+    1..1
+ok 5 - the preview line for text messages
+  ---
+  duration_ms: 1.3704
+  type: 'suite'
+  ...
+# Subtest: the mail provider presets
+    # Subtest: fill only the server and the port
+    ok 1 - fill only the server and the port
+      ---
+      duration_ms: 0.899
+      ...
+    # Subtest: leave what was typed alone for Other
+    ok 2 - leave what was typed alone for Other
+      ---
+      duration_ms: 0.7619
+      ...
+    # Subtest: tell the person that Gmail needs an app password
+    ok 3 - tell the person that Gmail needs an app password
+      ---
+      duration_ms: 0.5026
+      ...
+    1..3
+ok 6 - the mail provider presets
+  ---
+  duration_ms: 2.5929
+  type: 'suite'
+  ...
+# Subtest: the account forms
+    # Subtest: send every filled box on create, with the port as a number
+    ok 1 - send every filled box on create, with the port as a number
+      ---
+      duration_ms: 1.1097
+      ...
+    # Subtest: send only what was typed on edit: an untouched box is left out, so the server keeps what it has
+    ok 2 - send only what was typed on edit: an untouched box is left out, so the server keeps what it has
+      ---
+      duration_ms: 0.7322
+      ...
+    # Subtest: never send the module of a mailbox on edit, and never an empty secret
+    ok 3 - never send the module of a mailbox on edit, and never an empty secret
+      ---
+      duration_ms: 0.4678
+      ...
+    # Subtest: build the SMS and WhatsApp bodies from their own field names
+    ok 4 - build the SMS and WhatsApp bodies from their own field names
+      ---
+      duration_ms: 0.8201
+      ...
+    # Subtest: open an edit with what the list returned, never with a secret, and send only what changed
+    ok 5 - open an edit with what the list returned, never with a secret, and send only what changed
+      ---
+      duration_ms: 2.0223
+      ...
+    # Subtest: send a new name and a replaced secret on an edit, and nothing else
+    ok 6 - send a new name and a replaced secret on an edit, and nothing else
+      ---
+      duration_ms: 0.9724
+      ...
+    # Subtest: know whether anything was typed
+    ok 7 - know whether anything was typed
+      ---
+      duration_ms: 0.723
+      ...
+    1..7
+ok 7 - the account forms
+  ---
+  duration_ms: 10.8769
+  type: 'suite'
+  ...
+# Subtest: what the sentence from the server allows
+    # Subtest: lets Send be pressed for a send, a captured message and a held one, and not for a refusal
+    ok 1 - lets Send be pressed for a send, a captured message and a held one, and not for a refusal
+      ---
+      duration_ms: 9.8291
+      ...
+    # Subtest: gives each outcome its own heading, so a refusal is never headed as ready
+    ok 2 - gives each outcome its own heading, so a refusal is never headed as ready
+      ---
+      duration_ms: 0.7188
+      ...
+    # Subtest: treats an outcome it does not know as a refusal
+    ok 3 - treats an outcome it does not know as a refusal
+      ---
+      duration_ms: 0.3637
+      ...
+    # Subtest: allows Send when at least one of several recipients can be sent, and not before any answer
+    ok 4 - allows Send when at least one of several recipients can be sent, and not before any answer
+      ---
+      duration_ms: 0.9071
+      ...
+    1..4
+ok 8 - what the sentence from the server allows
+  ---
+  duration_ms: 17.2549
+  type: 'suite'
+  ...
+# Subtest: the outcome of a send, in words
+    # Subtest: keeps the server's sentence and gives one line per recipient
+    ok 1 - keeps the server's sentence and gives one line per recipient
+      ---
+      duration_ms: 1.1868
+      ...
+    # Subtest: never reports an e-mail as delivered, even if the result says so
+    ok 2 - never reports an e-mail as delivered, even if the result says so
+      ---
+      duration_ms: 1.1716
+      ...
+    # Subtest: shows a failure as a failure
+    ok 3 - shows a failure as a failure
+      ---
+      duration_ms: 3.6416
+      ...
+    1..3
+ok 9 - the outcome of a send, in words
+  ---
+  duration_ms: 8.0339
+  type: 'suite'
+  ...
+# Subtest: the key that makes one send one send
+    # Subtest: is new for each dialog, and not empty
+    ok 1 - is new for each dialog, and not empty
+      ---
+      duration_ms: 9.4941
+      ...
+    # Subtest: takes its randomness from the caller, so a test can fix it
+    ok 2 - takes its randomness from the caller, so a test can fix it
+      ---
+      duration_ms: 0.5567
+      ...
+    1..2
+ok 10 - the key that makes one send one send
+  ---
+  duration_ms: 10.9871
+  type: 'suite'
+  ...
+# Subtest: the body of Save rules
+    # Subtest: is empty when nothing changed, so the button has nothing to save
+    ok 1 - is empty when nothing changed, so the button has nothing to save
+      ---
+      duration_ms: 6.0422
+      ...
+    # Subtest: carries only what changed
+    ok 2 - carries only what changed
+      ---
+      duration_ms: 2.6383
+      ...
+    # Subtest: turns an emptied limit into "no limit" (null), not into zero
+    ok 3 - turns an emptied limit into "no limit" (null), not into zero
+      ---
+      duration_ms: 17.7343
+      ...
+    # Subtest: sends the confirmation with a change to live, and only with that
+    ok 4 - sends the confirmation with a change to live, and only with that
+      ---
+      duration_ms: 2.1085
+      ...
+    # Subtest: asks before going live, and only when it is a change to live
+    ok 5 - asks before going live, and only when it is a change to live
+      ---
+      duration_ms: 0.7187
+      ...
+    # Subtest: switches quiet hours off by sending enabled false
+    ok 6 - switches quiet hours off by sending enabled false
+      ---
+      duration_ms: 0.7423
+      ...
+    # Subtest: refuses a limit that is not a whole number and a time that is not a time
+    ok 7 - refuses a limit that is not a whole number and a time that is not a time
+      ---
+      duration_ms: 1.354
+      ...
+    1..7
+ok 11 - the body of Save rules
+  ---
+  duration_ms: 34.8685
+  type: 'suite'
+  ...
+# Subtest: the message types list
+    # Subtest: groups types under the name of their module, modules in order of those names
+    ok 1 - groups types under the name of their module, modules in order of those names
+      ---
+      duration_ms: 104.6879
+      ...
+    # Subtest: shows a module it does not know as a readable word rather than dropping it
+    ok 2 - shows a module it does not know as a readable word rather than dropping it
+      ---
+      duration_ms: 0.8153
+      ...
+    1..2
+ok 12 - the message types list
+  ---
+  duration_ms: 106.8426
+  type: 'suite'
+  ...
+# Subtest: My Profile > Notifications by channel
+    # Subtest: draws a locked row disabled, with the reason, and a fallback reason when the server sent none
+    ok 1 - draws a locked row disabled, with the reason, and a fallback reason when the server sent none
+      ---
+      duration_ms: 2.1758
+      ...
+    # Subtest: draws a free row enabled with no reason, and nothing for a channel the category does not offer
+    ok 2 - draws a free row enabled with no reason, and nothing for a channel the category does not offer
+      ---
+      duration_ms: 0.3958
+      ...
+    # Subtest: has a column only for a channel some category offers
+    ok 3 - has a column only for a channel some category offers
+      ---
+      duration_ms: 2.2132
+      ...
+    # Subtest: sets one cell and leaves every other cell, and the original, alone
+    ok 4 - sets one cell and leaves every other cell, and the original, alone
+      ---
+      duration_ms: 0.677
+      ...
+    # Subtest: never invents a channel for a category that does not offer it
+    ok 5 - never invents a channel for a category that does not offer it
+      ---
+      duration_ms: 0.3171
+      ...
+    1..5
+ok 13 - My Profile > Notifications by channel
+  ---
+  duration_ms: 7.4813
+  type: 'suite'
+  ...
+# Subtest: the chip of a message row
+    # Subtest: never draws Delivered or Read for an e-mail, SMS or push row, even when the API sent it
+    ok 1 - never draws Delivered or Read for an e-mail, SMS or push row, even when the API sent it
+      ---
+      duration_ms: 5.2589
+      ...
+    # Subtest: draws Delivered and Read for WhatsApp and the in-app inbox, which can report them
+    ok 2 - draws Delivered and Read for WhatsApp and the in-app inbox, which can report them
+      ---
+      duration_ms: 0.4735
+      ...
+    # Subtest: never softens or hides a failure, a bounce, an unknown outcome or a refusal, on any channel
+    ok 3 - never softens or hides a failure, a bounce, an unknown outcome or a refusal, on any channel
+      ---
+      duration_ms: 0.8359
+      ...
+    # Subtest: uses the API's own words, and its own default when the API sent none
+    ok 4 - uses the API's own words, and its own default when the API sent none
+      ---
+      duration_ms: 0.3176
+      ...
+    # Subtest: offers every one of the nine states as a filter, once
+    ok 5 - offers every one of the nine states as a filter, once
+      ---
+      duration_ms: 1.6211
+      ...
+    1..5
+ok 14 - the chip of a message row
+  ---
+  duration_ms: 16.452
+  type: 'suite'
+  ...
+# Subtest: the chip of an account
+    # Subtest: uses the four words of the closed list and an icon for each, so it is never colour alone
+    ok 1 - uses the four words of the closed list and an icon for each, so it is never colour alone
+      ---
+      duration_ms: 0.5875
+      ...
+    # Subtest: draws a state outside the list as needing attention, not as nothing
+    ok 2 - draws a state outside the list as needing attention, not as nothing
+      ---
+      duration_ms: 1.1029
+      ...
+    1..2
+ok 15 - the chip of an account
+  ---
+  duration_ms: 3.1579
+  type: 'suite'
+  ...
+# Subtest: the accounts list
+    # Subtest: recognises the Google card by its driver, whatever its channel
+    ok 1 - recognises the Google card by its driver, whatever its channel
+      ---
+      duration_ms: 0.8991
+      ...
+    # Subtest: always lists the three channels a person can add to, and lists push and Google only when an account exists
+    ok 2 - always lists the three channels a person can add to, and lists push and Google only when an account exists
+      ---
+      duration_ms: 1.2038
+      ...
+    # Subtest: has no add action for push or Google
+    ok 3 - has no add action for push or Google
+      ---
+      duration_ms: 0.8479
+      ...
+    # Subtest: says the status of another connection in plain words
+    ok 4 - says the status of another connection in plain words
+      ---
+      duration_ms: 0.3977
+      ...
+    1..4
+ok 16 - the accounts list
+  ---
+  duration_ms: 4.1587
+  type: 'suite'
+  ...
+# Subtest: the strip above the tabs
+    # Subtest: shows the clock in the API's own sentence and never words it itself
+    ok 1 - shows the clock in the API's own sentence and never words it itself
+      ---
+      duration_ms: 0.5482
+      ...
+    # Subtest: shows no banner when the floor is not enforcing and the organisation is live
+    ok 2 - shows no banner when the floor is not enforcing and the organisation is live
+      ---
+      duration_ms: 0.3441
+      ...
+    # Subtest: shows the floor when it enforces and the mode when the organisation is not live, each as one sentence
+    ok 3 - shows the floor when it enforces and the mode when the organisation is not live, each as one sentence
+      ---
+      duration_ms: 0.4135
+      ...
+    1..3
+ok 17 - the strip above the tabs
+  ---
+  duration_ms: 1.5808
+  type: 'suite'
+  ...
+# Subtest: the way of sending in a sentence
+    # Subtest: reads as the end of a sentence, never as a capitalised label
+    ok 1 - reads as the end of a sentence, never as a capitalised label
+      ---
+      duration_ms: 0.3828
+      ...
+    1..1
+ok 18 - the way of sending in a sentence
+  ---
+  duration_ms: 0.726
+  type: 'suite'
+  ...
+# Subtest: the coverage registry reconciles with the matrix
+    # Subtest: lists all 132 functionalities, once each, with the matrix row counts per module
+    ok 1 - lists all 132 functionalities, once each, with the matrix row counts per module
+      ---
+      duration_ms: 6.0292
+      ...
+    # Subtest: splits as 36 partial + 12 excluded + 84 not yet assessed (29 + 7 platform/agentic partial rows by contract; 29/12/91 before the new detectors report)
+    ok 2 - splits as 36 partial + 12 excluded + 84 not yet assessed (29 + 7 platform/agentic partial rows by contract; 29/12/91 before the new detectors report)
+      ---
+      duration_ms: 2.3509
+      ...
+    # Subtest: per-module totals match the matrix section 3.10 (with the platform/agentic rows counted as not yet assessed until they report)
+    ok 3 - per-module totals match the matrix section 3.10 (with the platform/agentic rows counted as not yet assessed until they report)
+      ---
+      duration_ms: 2.1105
+      ...
+    # Subtest: every route is a verified one, and a row is never invented a route
+    ok 4 - every route is a verified one, and a row is never invented a route
+      ---
+      duration_ms: 19.0959
+      ...
+    # Subtest: every partial row names real detectors, and only partial rows name any
+    ok 5 - every partial row names real detectors, and only partial rows name any
+      ---
+      duration_ms: 1.1375
+      ...
+    1..5
+ok 19 - the coverage registry reconciles with the matrix
+  ---
+  duration_ms: 34.4048
+  type: 'suite'
+  ...
+# Subtest: excluded domains (decision D2) never produce metrics or links
+    # Subtest: exactly the twelve payroll, compensation, performance, disciplinary, offboarding and My HR pay rows are excluded
+    ok 1 - exactly the twelve payroll, compensation, performance, disciplinary, offboarding and My HR pay rows are excluded
+      ---
+      duration_ms: 1.4556
+      ...
+    # Subtest: an excluded row has no route, no detector, and is never reported under another module
+    ok 2 - an excluded row has no route, no detector, and is never reported under another module
+      ---
+      duration_ms: 3.2929
+      ...
+    # Subtest: no detector, area, module link or entity link points at an excluded screen
+    ok 3 - no detector, area, module link or entity link points at an excluded screen
+      ---
+      duration_ms: 3.0934
+      ...
+    # Subtest: an excluded module still yields no metric: a view built from a snapshot with every detector ok shows no finding for it
+    ok 4 - an excluded module still yields no metric: a view built from a snapshot with every detector ok shows no finding for it
+      ---
+      duration_ms: 65.3454
+      ...
+    1..4
+ok 20 - excluded domains (decision D2) never produce metrics or links
+  ---
+  duration_ms: 75.9516
+  type: 'suite'
+  ...
+# Subtest: ownership: one area, one module; functionality lists are disjoint (decision D4)
+    # Subtest: every area appears under at most one module
+    ok 1 - every area appears under at most one module
+      ---
+      duration_ms: 2.5816
+      ...
+    # Subtest: every detector-backed area is owned by exactly one module (none is orphaned)
+    ok 2 - every detector-backed area is owned by exactly one module (none is orphaned)
+      ---
+      duration_ms: 1.1465
+      ...
+    # Subtest: each module functionality list is disjoint, and every row belongs to a registered module
+    ok 3 - each module functionality list is disjoint, and every row belongs to a registered module
+      ---
+      duration_ms: 1.9061
+      ...
+    # Subtest: capability development moved to Talent; Capability Intelligence owns only its eight not-yet-assessed screens
+    ok 4 - capability development moved to Talent; Capability Intelligence owns only its eight not-yet-assessed screens
+      ---
+      duration_ms: 0.867
+      ...
+    # Subtest: a row whose detector is reported under another module says so rather than claiming it
+    ok 5 - a row whose detector is reported under another module says so rather than claiming it
+      ---
+      duration_ms: 1.241
+      ...
+    # Subtest: Agentic AI and Platform Services are separate modules with separate areas
+    ok 6 - Agentic AI and Platform Services are separate modules with separate areas
+      ---
+      duration_ms: 0.6548
+      ...
+    1..6
+ok 21 - ownership: one area, one module; functionality lists are disjoint (decision D4)
+  ---
+  duration_ms: 9.3689
+  type: 'suite'
+  ...
+# Subtest: condition of a unit
+    # Subtest: critical or high -> Needs attention
+    ok 1 - critical or high -> Needs attention
+      ---
+      duration_ms: 3.0373
+      ...
+    # Subtest: attention or info only -> Watch
+    ok 2 - attention or info only -> Watch
+      ---
+      duration_ms: 1.4362
+      ...
+    # Subtest: every authorised check ok and no findings -> Healthy
+    ok 3 - every authorised check ok and no findings -> Healthy
+      ---
+      duration_ms: 0.6371
+      ...
+    # Subtest: every check insufficient_data -> Not enough data
+    ok 4 - every check insufficient_data -> Not enough data
+      ---
+      duration_ms: 1.0352
+      ...
+    # Subtest: never says Healthy when any check could not assess (a mix, or an error)
+    ok 5 - never says Healthy when any check could not assess (a mix, or an error)
+      ---
+      duration_ms: 1.2749
+      ...
+    # Subtest: no authorised check (or only not-applicable ones) -> Not available, distinct from Not connected
+    ok 6 - no authorised check (or only not-applicable ones) -> Not available, distinct from Not connected
+      ---
+      duration_ms: 2.0556
+      ...
+    1..6
+ok 22 - condition of a unit
+  ---
+  duration_ms: 16.3022
+  type: 'suite'
+  ...
+# Subtest: domain and area views
+    # Subtest: derives counts, attention, condition and top finding from the loaded insights
+    ok 1 - derives counts, attention, condition and top finding from the loaded insights
+      ---
+      duration_ms: 68.5942
+      ...
+    # Subtest: parent-module views
+        # Subtest: combines every configured HRIT submodule rather than only the current screen
+        ok 1 - combines every configured HRIT submodule rather than only the current screen
+          ---
+          duration_ms: 4.4937
+          ...
+        # Subtest: never calls an incomplete parent module healthy, and retains detector errors as coverage gaps
+        ok 2 - never calls an incomplete parent module healthy, and retains detector errors as coverage gaps
+          ---
+          duration_ms: 2.476
+          ...
+        1..2
+    ok 2 - parent-module views
+      ---
+      duration_ms: 11.1472
+      type: 'suite'
+      ...
+    # Subtest: a domain with no detector at all stays not connected whatever the data says (conditionOf, not connected)
+    ok 3 - a domain with no detector at all stays not connected whatever the data says (conditionOf, not connected)
+      ---
+      duration_ms: 0.5626
+      ...
+    # Subtest: Platform, AI & Governance is Not Yet Assessed (not Not Connected) until its new detectors report, then derived from their states
+    ok 4 - Platform, AI & Governance is Not Yet Assessed (not Not Connected) until its new detectors report, then derived from their states
+      ---
+      duration_ms: 2.31
+      ...
+    # Subtest: Agentic AI is Not Yet Assessed until agentic.run_health reports, then derived from its state
+    ok 5 - Agentic AI is Not Yet Assessed until agentic.run_health reports, then derived from its state
+      ---
+      duration_ms: 1.3034
+      ...
+    # Subtest: Capability Intelligence has no detector: Not Yet Assessed, not Not Connected
+    ok 6 - Capability Intelligence has no detector: Not Yet Assessed, not Not Connected
+      ---
+      duration_ms: 0.4029
+      ...
+    # Subtest: a domain whose detectors are defined but none is in the viewer list is Not available for the role
+    ok 7 - a domain whose detectors are defined but none is in the viewer list is Not available for the role
+      ---
+      duration_ms: 4.1531
+      ...
+    # Subtest: splits deal health between CRM opportunities and GTM deals by surface, and keeps the two areas independent
+    ok 8 - splits deal health between CRM opportunities and GTM deals by surface, and keeps the two areas independent
+      ---
+      duration_ms: 59.7208
+      ...
+    # Subtest: an insight from an unknown detector is kept under Other findings, never dropped
+    ok 9 - an insight from an unknown detector is kept under Other findings, never dropped
+      ---
+      duration_ms: 14.9901
+      ...
+    # Subtest: carries the server reason when the condition is Not enough data
+    ok 10 - carries the server reason when the condition is Not enough data
+      ---
+      duration_ms: 0.8848
+      ...
+    1..10
+ok 23 - domain and area views
+  ---
+  duration_ms: 166.4766
+  type: 'suite'
+  ...
+# Subtest: Healthy is never said when something may be missing
+    # Subtest: an empty result of ok checks is Healthy when nothing is in doubt
+    ok 1 - an empty result of ok checks is Healthy when nothing is in doubt
+      ---
+      duration_ms: 1.5888
+      ...
+    # Subtest: suppressed_count above zero: No findings shown, with a note, never Healthy (domain, area and overview list)
+    ok 2 - suppressed_count above zero: No findings shown, with a note, never Healthy (domain, area and overview list)
+      ---
+      duration_ms: 7.5156
+      ...
+    # Subtest: a suppression note (small-group viewer) is enough, even with a null count
+    ok 3 - a suppression note (small-group viewer) is enough, even with a null count
+      ---
+      duration_ms: 1.2503
+      ...
+    # Subtest: a truncated load is never Healthy
+    ok 4 - a truncated load is never Healthy
+      ---
+      duration_ms: 0.8784
+      ...
+    # Subtest: a check that reports more findings than were loaded is never Healthy (may be incomplete)
+    ok 5 - a check that reports more findings than were loaded is never Healthy (may be incomplete)
+      ---
+      duration_ms: 1.3564
+      ...
+    # Subtest: an area fed by a detector it shares with another area says so, and is not Healthy
+    ok 6 - an area fed by a detector it shares with another area says so, and is not Healthy
+      ---
+      duration_ms: 3.2623
+      ...
+    # Subtest: findings and real gaps still win over the caveat
+    ok 7 - findings and real gaps still win over the caveat
+      ---
+      duration_ms: 1.1848
+      ...
+    # Subtest: emptyText names each case
+    ok 8 - emptyText names each case
+      ---
+      duration_ms: 0.885
+      ...
+    1..8
+ok 24 - Healthy is never said when something may be missing
+  ---
+  duration_ms: 20.171
+  type: 'suite'
+  ...
+# Subtest: priorities
+    # Subtest: ranks critical > high > attention > info, then newest, across all domains, and caps at 6
+    ok 1 - ranks critical > high > attention > info, then newest, across all domains, and caps at 6
+      ---
+      duration_ms: 1.1987
+      ...
+    1..1
+ok 25 - priorities
+  ---
+  duration_ms: 1.6596
+  type: 'suite'
+  ...
+# Subtest: coverage aggregation
+    # Subtest: counts the checks that had enough data, and leaves not-applicable ones out
+    ok 1 - counts the checks that had enough data, and leaves not-applicable ones out
+      ---
+      duration_ms: 0.6924
+      ...
+    # Subtest: never adds figures across checks, even with the same basis: each check keeps its own figure
+    ok 2 - never adds figures across checks, even with the same basis: each check keeps its own figure
+      ---
+      duration_ms: 0.8529
+      ...
+    # Subtest: differing bases and withheld figures (small-group viewers) are also listed one by one
+    ok 3 - differing bases and withheld figures (small-group viewers) are also listed one by one
+      ---
+      duration_ms: 0.9482
+      ...
+    # Subtest: never invents a figure for a check with insufficient data
+    ok 4 - never invents a figure for a check with insufficient data
+      ---
+      duration_ms: 0.4929
+      ...
+    # Subtest: the overview says what the whole picture rests on, without a percentage the server did not send
+    ok 5 - the overview says what the whole picture rests on, without a percentage the server did not send
+      ---
+      duration_ms: 5.2955
+      ...
+    1..5
+ok 26 - coverage aggregation
+  ---
+  duration_ms: 9.2125
+  type: 'suite'
+  ...
+# Subtest: overview
+    # Subtest: counts findings by severity and domains by condition
+    ok 1 - counts findings by severity and domains by condition
+      ---
+      duration_ms: 6.7646
+      ...
+    # Subtest: lists "checked, nothing to flag" ONLY from ok checks with no findings
+    ok 2 - lists "checked, nothing to flag" ONLY from ok checks with no findings
+      ---
+      duration_ms: 2.3993
+      ...
+    # Subtest: last updated is the server generated_at, else the newest as_of
+    ok 3 - last updated is the server generated_at, else the newest as_of
+      ---
+      duration_ms: 9.0793
+      ...
+    1..3
+ok 27 - overview
+  ---
+  duration_ms: 18.6748
+  type: 'suite'
+  ...
+# Subtest: narrative, composed only from the insights own words
+    # Subtest: uses what_happened and why_it_matters verbatim, once each
+    ok 1 - uses what_happened and why_it_matters verbatim, once each
+      ---
+      duration_ms: 1.2131
+      ...
+    # Subtest: meansSentence is honest about none
+    ok 2 - meansSentence is honest about none
+      ---
+      duration_ms: 0.3231
+      ...
+    # Subtest: recommended actions are distinct and most urgent first
+    ok 3 - recommended actions are distinct and most urgent first
+      ---
+      duration_ms: 2.0177
+      ...
+    1..3
+ok 28 - narrative, composed only from the insights own words
+  ---
+  duration_ms: 3.9043
+  type: 'suite'
+  ...
+# Subtest: loading every page
+    # Subtest: follows the pagination until total_pages, 50 per page, and answers the detectors too
+    ok 1 - follows the pagination until total_pages, 50 per page, and answers the detectors too
+      ---
+      duration_ms: 3.3704
+      ...
+    # Subtest: stops at the 10 page cap and says the list was cut
+    ok 2 - stops at the 10 page cap and says the list was cut
+      ---
+      duration_ms: 3.5651
+      ...
+    # Subtest: does not list one finding twice if a page overlaps
+    ok 3 - does not list one finding twice if a page overlaps
+      ---
+      duration_ms: 1.2983
+      ...
+    # Subtest: a failure on any request rejects, so the screen shows an error state
+    ok 4 - a failure on any request rejects, so the screen shows an error state
+      ---
+      duration_ms: 3.2093
+      ...
+    1..4
+ok 29 - loading every page
+  ---
+  duration_ms: 12.134
+  type: 'suite'
+  ...
+# Subtest: fixtures
+    # Subtest: the 15 detector ids the backend registers are the ones used in tests
+    ok 1 - the 15 detector ids the backend registers are the ones used in tests
+      ---
+      duration_ms: 0.4069
+      ...
+    1..1
+ok 30 - fixtures
+  ---
+  duration_ms: 0.6864
+  type: 'suite'
+  ...
+# Subtest: availability states are distinct and never confused
+    # Subtest: each of the seven has its own wording, meaning, border and icon
+    ok 1 - each of the seven has its own wording, meaning, border and icon
+      ---
+      duration_ms: 0.822
+      ...
+    # Subtest: the API states map to their own conditions: restricted, unavailable and error are never zero, healthy or "not enough data"
+    ok 2 - the API states map to their own conditions: restricted, unavailable and error are never zero, healthy or "not enough data"
+      ---
+      duration_ms: 0.5352
+      ...
+    # Subtest: a state this screen does not know is never healthy and never crashes the rollup
+    ok 3 - a state this screen does not know is never healthy and never crashes the rollup
+      ---
+      duration_ms: 0.3707
+      ...
+    # Subtest: findings still win over an availability state
+    ok 4 - findings still win over an availability state
+      ---
+      duration_ms: 0.3188
+      ...
+    1..4
+ok 31 - availability states are distinct and never confused
+  ---
+  duration_ms: 2.4438
+  type: 'suite'
+  ...
+# Subtest: the domain taxonomy
+    # Subtest: has the seven domains, each with a title, a one-sentence purpose and an icon
+    ok 1 - has the seven domains, each with a title, a one-sentence purpose and an icon
+      ---
+      duration_ms: 8.193
+      ...
+    # Subtest: places every known detector, each in exactly one DOMAIN (deal health is split across two areas of one domain, by surface)
+    ok 2 - places every known detector, each in exactly one DOMAIN (deal health is split across two areas of one domain, by surface)
+      ---
+      duration_ms: 3.2237
+      ...
+    # Subtest: maps the areas to the detectors the brief names
+    ok 3 - maps the areas to the detectors the brief names
+      ---
+      duration_ms: 2.4592
+      ...
+    # Subtest: Platform, AI & Governance maps the six platform/agentic detectors into six pending areas and lists what has no detector
+    ok 4 - Platform, AI & Governance maps the six platform/agentic detectors into six pending areas and lists what has no detector
+      ---
+      duration_ms: 2.3507
+      ...
+    # Subtest: classifies by detector id first
+    ok 5 - classifies by detector id first
+      ---
+      duration_ms: 1.1765
+      ...
+    # Subtest: splits deal health by surface: CRM opportunities when the insight carries crm_opportunities, GTM deals otherwise
+    ok 6 - splits deal health by surface: CRM opportunities when the insight carries crm_opportunities, GTM deals otherwise
+      ---
+      duration_ms: 1.4106
+      ...
+    # Subtest: uses the surface second, for a detector it does not know, and puts what fits nowhere under Other findings (never dropped)
+    ok 7 - uses the surface second, for a detector it does not know, and puts what fits nowhere under Other findings (never dropped)
+      ---
+      duration_ms: 1.0212
+      ...
+    # Subtest: every area of every domain has a unique id and real feeds or surfaces
+    ok 8 - every area of every domain has a unique id and real feeds or surfaces
+      ---
+      duration_ms: 0.9678
+      ...
+    # Subtest: the connected views name only areas that exist
+    ok 9 - the connected views name only areas that exist
+      ---
+      duration_ms: 0.9363
+      ...
+    1..9
+ok 32 - the domain taxonomy
+  ---
+  duration_ms: 28.7263
+  type: 'suite'
+  ...
+# Subtest: stable finding keys
+    # Subtest: removes the tenant segment and the trailing date, and keeps everything else
+    ok 1 - removes the tenant segment and the trailing date, and keeps everything else
+      ---
+      duration_ms: 1.4221
+      ...
+    # Subtest: the generated href never carries the tenant segment or the date
+    ok 2 - the generated href never carries the tenant segment or the date
+      ---
+      duration_ms: 0.8216
+      ...
+    # Subtest: the same finding on another day has the same address (a bookmark survives midnight)
+    ok 3 - the same finding on another day has the same address (a bookmark survives midnight)
+      ---
+      duration_ms: 0.4821
+      ...
+    1..3
+ok 33 - stable finding keys
+  ---
+  duration_ms: 4.3012
+  type: 'suite'
+  ...
+# Subtest: links
+    # Subtest: builds Intelligence addresses and encodes the finding key
+    ok 1 - builds Intelligence addresses and encodes the finding key
+      ---
+      duration_ms: 0.7501
+      ...
+    # Subtest: every Intelligence page the taxonomy can link to exists as a route under app/intelligence
+    ok 2 - every Intelligence page the taxonomy can link to exists as a route under app/intelligence
+      ---
+      duration_ms: 6.8083
+      ...
+    # Subtest: every registered parent module has a dedicated Intelligence route and detector-backed submodule map
+    ok 3 - every registered parent module has a dedicated Intelligence route and detector-backed submodule map
+      ---
+      duration_ms: 3.839
+      ...
+    # Subtest: every module link is a real screen: a page under app/, or an access link a module content map serves
+    ok 4 - every module link is a real screen: a page under app/, or an access link a module content map serves
+      ---
+      duration_ms: 20.0649
+      ...
+    # Subtest: every record link the entity map can build points at a page that exists, and every unlinked kind has a verified module to find it in
+    ok 5 - every record link the entity map can build points at a page that exists, and every unlinked kind has a verified module to find it in
+      ---
+      duration_ms: 2.0914
+      ...
+    1..5
+ok 34 - links
+  ---
+  duration_ms: 34.1238
+  type: 'suite'
+  ...
+# Subtest: record links
+    # Subtest: links ONLY the kinds whose detail page is verified: opportunities, invoices, departments
+    ok 1 - links ONLY the kinds whose detail page is verified: opportunities, invoices, departments
+      ---
+      duration_ms: 3.6117
+      ...
+    # Subtest: never builds a URL for any other kind, known or not
+    ok 2 - never builds a URL for any other kind, known or not
+      ---
+      duration_ms: 1.2908
+      ...
+    # Subtest: refuses an id that is not a plain positive whole number, so nothing but digits reaches a path
+    ok 3 - refuses an id that is not a plain positive whole number, so nothing but digits reaches a path
+      ---
+      duration_ms: 1.1348
+      ...
+    # Subtest: folds eleven repeated records into ONE line: the count, the first three as links, and "and N more"
+    ok 4 - folds eleven repeated records into ONE line: the count, the first three as links, and "and N more"
+      ---
+      duration_ms: 3.4521
+      ...
+    # Subtest: a kind without a page says so and names the module to find it in
+    ok 5 - a kind without a page says so and names the module to find it in
+      ---
+      duration_ms: 0.9327
+      ...
+    # Subtest: groups mixed kinds separately and treats an unknown kind gracefully
+    ok 6 - groups mixed kinds separately and treats an unknown kind gracefully
+      ---
+      duration_ms: 2.717
+      ...
+    # Subtest: no evidence of records gives no groups
+    ok 7 - no evidence of records gives no groups
+      ---
+      duration_ms: 0.5077
+      ...
+    1..7
+ok 35 - record links
+  ---
+  duration_ms: 17.1663
+  type: 'suite'
+  ...
+# node:internal/modules/cjs/loader:1225
+#   const err = new Error(message);
+#               ^
+# Error: Cannot find module '../signal-review/router-harness'
+# Require stack:
+# - C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center\\intelligence-components.test.tsx
+#     at node:internal/modules/cjs/loader:1225:15
+#     at T._resolveFilename (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:15301)
+#     at nextResolveSimple (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:1017)
+#     at C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:9:4613
+#     at C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:9:3894
+#     at resolveTsPaths (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:770)
+#     at Function._resolveFilename (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:1171)
+#     at Function._load (node:internal/modules/cjs/loader:1055:27)
+#     at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:220:24) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     'C:\\\\Users\\\\MILAN\\\\Downloads\\\\g2gv0\\\\lib\\\\intelligence-center\\\\intelligence-components.test.tsx'
+#   ]
+# }
+# Node.js v22.14.0
+# Subtest: lib\\intelligence-center\\intelligence-components.test.tsx
+not ok 10 - lib\\intelligence-center\\intelligence-components.test.tsx
+  ---
+  duration_ms: 14579.5144
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center\\intelligence-components.test.tsx:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: safeDeepLink (an insight can only ever link inside the app)
+    # Subtest: accepts in-app paths, with a query or a hash
+    ok 1 - accepts in-app paths, with a query or a hash
+      ---
+      duration_ms: 3.235
+      ...
+    # Subtest: refuses absolute URLs, protocol-relative URLs, scripts, backslashes, whitespace and control characters
+    ok 2 - refuses absolute URLs, protocol-relative URLs, scripts, backslashes, whitespace and control characters
+      ---
+      duration_ms: 1.2131
+      ...
+    # Subtest: refuses a missing or non-string value
+    ok 3 - refuses a missing or non-string value
+      ---
+      duration_ms: 0.4367
+      ...
+    1..3
+ok 37 - safeDeepLink (an insight can only ever link inside the app)
+  ---
+  duration_ms: 9.1644
+  type: 'suite'
+  ...
+# Subtest: confidence labels (measured, rule-based and estimate are different statements)
+    # Subtest: names each kind and says an estimate is not a measured fact
+    ok 1 - names each kind and says an estimate is not a measured fact
+      ---
+      duration_ms: 3.5142
+      ...
+    # Subtest: treats an unknown value as Unclassified: never measured, and never an AI estimate either
+    ok 2 - treats an unknown value as Unclassified: never measured, and never an AI estimate either
+      ---
+      duration_ms: 1.5857
+      ...
+    # Subtest: looks different without relying on colour: the estimate is dashed, the measured one is not
+    ok 3 - looks different without relying on colour: the estimate is dashed, the measured one is not
+      ---
+      duration_ms: 0.8383
+      ...
+    1..3
+ok 38 - confidence labels (measured, rule-based and estimate are different statements)
+  ---
+  duration_ms: 6.8095
+  type: 'suite'
+  ...
+# Subtest: coverage wording (never a zero for "not enough data")
+    # Subtest: says "Based on N of M" with the percentage when the data is enough
+    ok 1 - says "Based on N of M" with the percentage when the data is enough
+      ---
+      duration_ms: 54.5359
+      ...
+    # Subtest: drops "of M" when the expectation is unknown, and never invents one
+    ok 2 - drops "of M" when the expectation is unknown, and never invents one
+      ---
+      duration_ms: 2.1669
+      ...
+    # Subtest: answers "Not enough data to assess" with the server reason, and does not print the thin figure as a result
+    ok 3 - answers "Not enough data to assess" with the server reason, and does not print the thin figure as a result
+      ---
+      duration_ms: 1.1867
+      ...
+    # Subtest: gives a plain reason when the server gave none
+    ok 4 - gives a plain reason when the server gave none
+      ---
+      duration_ms: 1.7109
+      ...
+    1..4
+ok 39 - coverage wording (never a zero for "not enough data")
+  ---
+  duration_ms: 61.6269
+  type: 'suite'
+  ...
+# Subtest: severity
+    # Subtest: orders info < attention < high < critical and labels each with words
+    ok 1 - orders info < attention < high < critical and labels each with words
+      ---
+      duration_ms: 0.6557
+      ...
+    # Subtest: sorts most urgent first, then newest, then by title
+    ok 2 - sorts most urgent first, then newest, then by title
+      ---
+      duration_ms: 10.9494
+      ...
+    # Subtest: "needs attention" is high and critical only
+    ok 3 - "needs attention" is high and critical only
+      ---
+      duration_ms: 0.7819
+      ...
+    # Subtest: every severity chip carries a word-bearing, solid surface (no status colour as text)
+    ok 4 - every severity chip carries a word-bearing, solid surface (no status colour as text)
+      ---
+      duration_ms: 1.5079
+      ...
+    1..4
+ok 40 - severity
+  ---
+  duration_ms: 14.4021
+  type: 'suite'
+  ...
+# Subtest: time
+    # Subtest: formats the server UTC time and says UTC
+    ok 1 - formats the server UTC time and says UTC
+      ---
+      duration_ms: 50.326
+      ...
+    # Subtest: says "Time not recorded" instead of inventing one
+    ok 2 - says "Time not recorded" instead of inventing one
+      ---
+      duration_ms: 0.6301
+      ...
+    1..2
+ok 41 - time
+  ---
+  duration_ms: 51.2809
+  type: 'suite'
+  ...
+# Subtest: evidence
+    # Subtest: writes metrics, windows and record references as plain lines
+    ok 1 - writes metrics, windows and record references as plain lines
+      ---
+      duration_ms: 0.7328
+      ...
+    # Subtest: never turns a missing value into zero
+    ok 2 - never turns a missing value into zero
+      ---
+      duration_ms: 0.3598
+      ...
+    # Subtest: lists each source once
+    ok 3 - lists each source once
+      ---
+      duration_ms: 63.9569
+      ...
+    1..3
+ok 42 - evidence
+  ---
+  duration_ms: 65.3908
+  type: 'suite'
+  ...
+# Subtest: empty states (an all-clear is only claimed when the checks ran)
+    # Subtest: reads both shapes of states and ignores "not applicable"
+    ok 1 - reads both shapes of states and ignores "not applicable"
+      ---
+      duration_ms: 4.5125
+      ...
+    # Subtest: says "Nothing needs attention" only when every relevant check ran
+    ok 2 - says "Nothing needs attention" only when every relevant check ran
+      ---
+      duration_ms: 0.7109
+      ...
+    # Subtest: says "Not enough data to assess yet" when none could
+    ok 3 - says "Not enough data to assess yet" when none could
+      ---
+      duration_ms: 0.3303
+      ...
+    # Subtest: does not claim an all-clear for a mix, for errors, or when it was not told
+    ok 4 - does not claim an all-clear for a mix, for errors, or when it was not told
+      ---
+      duration_ms: 0.4296
+      ...
+    # Subtest: lists the checks that could not assess first
+    ok 5 - lists the checks that could not assess first
+      ---
+      duration_ms: 0.9603
+      ...
+    1..5
+ok 43 - empty states (an all-clear is only claimed when the checks ran)
+  ---
+  duration_ms: 102.0492
+  type: 'suite'
+  ...
+# Subtest: links, notices, queries
+    # Subtest: names the module a link opens, or says "the record"
+    ok 1 - names the module a link opens, or says "the record"
+      ---
+      duration_ms: 1.4432
+      ...
+    # Subtest: always carries the provisional notice, preferring the server wording
+    ok 2 - always carries the provisional notice, preferring the server wording
+      ---
+      duration_ms: 1.0147
+      ...
+    # Subtest: mentions withheld insights without saying how many or which
+    ok 3 - mentions withheld insights without saying how many or which
+      ---
+      duration_ms: 2.273
+      ...
+    1..3
+ok 44 - links, notices, queries
+  ---
+  duration_ms: 5.3445
+  type: 'suite'
+  ...
+# Subtest: service helpers
+    # Subtest: leaves empty values out of the query string entirely
+    ok 1 - leaves empty values out of the query string entirely
+      ---
+      duration_ms: 1.5491
+      ...
+    # Subtest: never puts a tenant, user or role into a request
+    ok 2 - never puts a tenant, user or role into a request
+      ---
+      duration_ms: 0.7445
+      ...
+    # Subtest: maps failures to fixed, friendly meanings and never echoes the server text
+    ok 3 - maps failures to fixed, friendly meanings and never echoes the server text
+      ---
+      duration_ms: 0.7735
+      ...
+    1..3
+ok 45 - service helpers
+  ---
+  duration_ms: 3.6256
+  type: 'suite'
+  ...
+# Subtest: source scan: the Intelligence components never use the colour patterns that failed contrast before
+    # Subtest: has components to scan
+    ok 1 - has components to scan
+      ---
+      duration_ms: 2.3791
+      ...
+    # Subtest: area-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 2 - area-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 70.276
+      ...
+    # Subtest: area-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 3 - area-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 1.3152
+      ...
+    # Subtest: contextual-insights.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 4 - contextual-insights.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 4.5961
+      ...
+    # Subtest: contextual-insights.tsx: never builds an href from server text except through safeDeepLink
+    ok 5 - contextual-insights.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.8164
+      ...
+    # Subtest: coverage-block.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 6 - coverage-block.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.3986
+      ...
+    # Subtest: coverage-block.tsx: never builds an href from server text except through safeDeepLink
+    ok 7 - coverage-block.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.5871
+      ...
+    # Subtest: coverage-by-functionality.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 8 - coverage-by-functionality.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.4045
+      ...
+    # Subtest: coverage-by-functionality.tsx: never builds an href from server text except through safeDeepLink
+    ok 9 - coverage-by-functionality.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.7495
+      ...
+    # Subtest: cross-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 10 - cross-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 2.5252
+      ...
+    # Subtest: cross-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 11 - cross-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.608
+      ...
+    # Subtest: domain-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 12 - domain-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.5904
+      ...
+    # Subtest: domain-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 13 - domain-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.6152
+      ...
+    # Subtest: evidence.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 14 - evidence.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.0531
+      ...
+    # Subtest: evidence.tsx: never builds an href from server text except through safeDeepLink
+    ok 15 - evidence.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 1.5815
+      ...
+    # Subtest: home-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 16 - home-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 4.6505
+      ...
+    # Subtest: home-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 17 - home-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 86.1228
+      ...
+    # Subtest: insight-card.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 18 - insight-card.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.9835
+      ...
+    # Subtest: insight-card.tsx: never builds an href from server text except through safeDeepLink
+    ok 19 - insight-card.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.8188
+      ...
+    # Subtest: insight-detail-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 20 - insight-detail-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 2.7823
+      ...
+    # Subtest: insight-detail-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 21 - insight-detail-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.7604
+      ...
+    # Subtest: insight-list.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 22 - insight-list.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 4.961
+      ...
+    # Subtest: insight-list.tsx: never builds an href from server text except through safeDeepLink
+    ok 23 - insight-list.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.7917
+      ...
+    # Subtest: intelligence-provider.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 24 - intelligence-provider.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 2.1372
+      ...
+    # Subtest: intelligence-provider.tsx: never builds an href from server text except through safeDeepLink
+    ok 25 - intelligence-provider.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.9022
+      ...
+    # Subtest: module-view.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 26 - module-view.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 1.4741
+      ...
+    # Subtest: module-view.tsx: never builds an href from server text except through safeDeepLink
+    ok 27 - module-view.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 0.6477
+      ...
+    # Subtest: ui.tsx: no status colour as text, no tinted status surface, no raw hex
+    ok 28 - ui.tsx: no status colour as text, no tinted status surface, no raw hex
+      ---
+      duration_ms: 4.2614
+      ...
+    # Subtest: ui.tsx: never builds an href from server text except through safeDeepLink
+    ok 29 - ui.tsx: never builds an href from server text except through safeDeepLink
+      ---
+      duration_ms: 2.2604
+      ...
+    1..29
+ok 46 - source scan: the Intelligence components never use the colour patterns that failed contrast before
+  ---
+  duration_ms: 210.1192
+  type: 'suite'
+  ...
+# Subtest: where Intelligence is reached from
+    # Subtest: is current for /intelligence and every page below it, and nothing else
+    ok 1 - is current for /intelligence and every page below it, and nothing else
+      ---
+      duration_ms: 6.9816
+      ...
+    # Subtest: is NOT added to the sidebar: the sidebar hook is exactly what the server sent
+    ok 2 - is NOT added to the sidebar: the sidebar hook is exactly what the server sent
+      ---
+      duration_ms: 2.7363
+      ...
+    # Subtest: shows exactly one Intelligence item: Global only with no module scope, otherwise only the active module’s
+    ok 3 - shows exactly one Intelligence item: Global only with no module scope, otherwise only the active module’s
+      ---
+      duration_ms: 2.3351
+      ...
+    # Subtest: under /platform-services with no other module scope the single link is Platform Services Intelligence, never Global
+    ok 4 - under /platform-services with no other module scope the single link is Platform Services Intelligence, never Global
+      ---
+      duration_ms: 1.9457
+      ...
+    # Subtest: the Main Dashboard (no module scope, not under /platform-services) shows Global Intelligence only
+    ok 5 - the Main Dashboard (no module scope, not under /platform-services) shows Global Intelligence only
+      ---
+      duration_ms: 5.8714
+      ...
+    # Subtest: module Intelligence pages do not link back to Global Intelligence
+    ok 6 - module Intelligence pages do not link back to Global Intelligence
+      ---
+      duration_ms: 1.2586
+      ...
+    # Subtest: does not resolve Intelligence URLs as the first menu module or render its root breadcrumb
+    ok 7 - does not resolve Intelligence URLs as the first menu module or render its root breadcrumb
+      ---
+      duration_ms: 3.367
+      ...
+    # Subtest: keeps module deep links direct and uses Next links so browser history is preserved
+    ok 8 - keeps module deep links direct and uses Next links so browser history is preserved
+      ---
+      duration_ms: 1.957
+      ...
+    1..8
+ok 47 - where Intelligence is reached from
+  ---
+  duration_ms: 30.8427
+  type: 'suite'
+  ...
+# node:internal/modules/cjs/loader:1225
+#   const err = new Error(message);
+#               ^
+# Error: Cannot find module '../signal-review/router-harness'
+# Require stack:
+# - C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center\\pages.test.tsx
+#     at node:internal/modules/cjs/loader:1225:15
+#     at T._resolveFilename (file:///C:/Users/MILAN/Downloads/g2gv0/node_modules/tsx/dist/register-zZ7SWseA.mjs:2:15301)
+#     at nextResolveSimple (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:1017)
+#     at C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:9:4613
+#     at C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:9:3894
+#     at resolveTsPaths (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:770)
+#     at Function._resolveFilename (C:\\Users\\MILAN\\Downloads\\g2gv0\\node_modules\\tsx\\dist\\register-BoI6-WNn.cjs:10:1171)
+#     at Function._load (node:internal/modules/cjs/loader:1055:27)
+#     at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:220:24) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     'C:\\\\Users\\\\MILAN\\\\Downloads\\\\g2gv0\\\\lib\\\\intelligence-center\\\\pages.test.tsx'
+#   ]
+# }
+# Node.js v22.14.0
+# Subtest: lib\\intelligence-center\\pages.test.tsx
+not ok 13 - lib\\intelligence-center\\pages.test.tsx
+  ---
+  duration_ms: 16834.828
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\intelligence-center\\pages.test.tsx:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..48
+# tests 218
+# suites 47
+# pass 216
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19607.2906

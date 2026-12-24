@@ -87,6 +87,14 @@ class AiGenerationController extends AiController
                 array_filter([
                     'temperature' => $template->temperature === null ? 0.3 : (float) $template->temperature,
                     'max_tokens' => $template->max_tokens === null ? null : (int) $template->max_tokens,
+                    // A thinking model (gemini-3.6-flash) spends its whole 2048-token output budget on reasoning and answers with 0 tokens
+                    // (seen in ai_usage_events: 397 in / 0 out, STOP), which the field assistant reports as "no content". A small, fixed
+                    // thinking budget leaves the rest for the text. 0 is refused by some models, so 512.
+                    'thinking_budget' => 512,
+                    // gemini-3.6-flash is slow (17-28 s) and often 503s or answers with nothing; a one-field edit is low-stakes, so it goes
+                    // to the lite model that answers in seconds (the same choice the course agent makes). Same provider and credential.
+                    'model' => (string) config('ai.field_edit_model', 'gemini-3.1-flash-lite'),
+                    'timeout' => 40,
                     'related_type' => 'ai_templates',
                     'related_id' => (int) $template->id,
                     'user_id' => $scope->userId,

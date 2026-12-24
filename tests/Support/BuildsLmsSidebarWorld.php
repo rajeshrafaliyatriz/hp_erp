@@ -201,8 +201,12 @@ trait BuildsLmsSidebarWorld
         $profile('t7_legacy_null_stamp', 116, 'Employee', 'employee', 7);
         $this->givePrivileges(116, [4, 75, 82, 83], null);                // 89% of live's rows carry no stamp at all
 
-        // one user per profile of tenant 6 / 7, so the real sidebar can be asked for a profile
-        foreach (['u6' => [6, 102], 'u7' => [7, 115]] as $label => [$tenant, $profileId]) {
+        // The sidebar answers for ANOTHER profile than the caller's own only when the caller is an administrator and that profile is a live one of the caller's organisation
+        // (tblmenumasterG2gController::sidebarProfileId, since 1d1f3dd99): so the person who asks in tenant 7 is that organisation's administrator, as u6 (profile 102) is tenant 6's.
+        $profile('t7_admin', 117, 'Administrator', 'administrator', 7);
+
+        // one user per tenant, so the real sidebar can be asked for any profile of it
+        foreach (['u6' => [6, 102], 'u7' => [7, 117]] as $label => [$tenant, $profileId]) {
             $this->u[$label] = DB::table('tbluser')->insertGetId(['user_name' => $label, 'first_name' => $label, 'email' => $label . '@x.test', 'sub_institute_id' => $tenant, 'user_profile_id' => $profileId, 'status' => 1]);
         }
     }

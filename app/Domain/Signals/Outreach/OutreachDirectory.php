@@ -27,7 +27,7 @@ final class OutreachDirectory
     {
         try {
             return Schema::hasTable('g2g_companies') && Schema::hasTable('g2g_signal_contacts')
-                && Schema::hasColumn('g2g_companies', 'source') && Schema::hasColumn('g2g_signal_contacts', 'consent_status');
+                && \App\Support\ColumnExists::has('g2g_companies', 'source') && \App\Support\ColumnExists::has('g2g_signal_contacts', 'consent_status');
         } catch (\Throwable) {
             return false;
         }

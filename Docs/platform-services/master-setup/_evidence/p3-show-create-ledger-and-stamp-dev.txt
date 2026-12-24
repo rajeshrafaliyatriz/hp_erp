@@ -1,0 +1,30 @@
+﻿CREATE TABLE `hrms_leave_ledger` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `leave_type_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(12) NOT NULL,
+  `effective_on` date NOT NULL,
+  `hundredths` int(11) NOT NULL,
+  `ref_key` varchar(64) NOT NULL,
+  `policy_version_id` bigint(20) unsigned DEFAULT NULL,
+  `note` varchar(255) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_hrms_leave_ledger` (`sub_institute_id`,`user_id`,`leave_type_id`,`kind`,`ref_key`),
+  KEY `ix_hrms_leave_ledger_person` (`sub_institute_id`,`user_id`,`leave_type_id`,`effective_on`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `g2g_ms_leave_stamp` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `leave_id` bigint(20) unsigned NOT NULL,
+  `policy_version_id` bigint(20) unsigned DEFAULT NULL,
+  `paid_hundredths` int(11) NOT NULL,
+  `lop_hundredths` int(11) NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ms_leave_stamp` (`sub_institute_id`,`leave_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+

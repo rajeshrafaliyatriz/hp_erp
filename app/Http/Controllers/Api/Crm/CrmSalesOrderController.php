@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\DocumentNumbers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,13 +165,20 @@ class CrmSalesOrderController extends Controller
          */
         $data['shipping_handling_amount'] = $data['shipping_handling_amount'] ?? 0;
         $data['adjustment'] = $data['adjustment'] ?? 0;
-        $data['so_no'] = 'SO-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
-        $id = DB::table('crm_sales_orders')->insertGetId($data);
+        // The number and the row are saved TOGETHER: a save that fails gives the number back (Master Setup > Document numbers; a random code until the organisation chooses a series).
+        // A sales order carries no date of its own (due_date is when it is due), so it counts as made today on the organisation's clock.
+        $id = DB::transaction(function () use ($data, $identity) {
+            $data['so_no'] = app(DocumentNumbers::class)->claim(
+                $identity['sub_institute_id'], DocumentNumbers::ORDER, DocumentNumbers::dayOf(null, $identity['sub_institute_id']), fn () => 'SO-' . Str::upper(Str::random(8)),
+            );
+
+            return DB::table('crm_sales_orders')->insertGetId($data);
+        });
         $this->recomputeTotal($id);
         SalesEvents::salesOrderCreated($identity['sub_institute_id'], $id, $identity['user_id'], isset($data['quote_id']) ? (int) $data['quote_id'] : null, isset($data['opportunity_id']) ? (int) $data['opportunity_id'] : null);
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
@@ -524,6 +532,7 @@ class CrmSalesOrderController extends Controller
 
         $created = 0;
         $results = [];
+        $numbers = app(DocumentNumbers::class);
 
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
@@ -547,13 +556,19 @@ class CrmSalesOrderController extends Controller
             $data = $this->payload($rowRequest);
             $data['shipping_handling_amount'] = $data['shipping_handling_amount'] ?? 0;
             $data['adjustment'] = $data['adjustment'] ?? 0;
-            $data['so_no'] = 'SO-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
             $data['created_at'] = now();
             $data['updated_at'] = now();
 
-            DB::table('crm_sales_orders')->insert($data);
+            // each row's number and row are saved together (Master Setup > Document numbers; a random code until the organisation chooses a series)
+            DB::transaction(function () use ($data, $identity, $numbers) {
+                $data['so_no'] = $numbers->claim(
+                    $identity['sub_institute_id'], DocumentNumbers::ORDER, DocumentNumbers::dayOf(null, $identity['sub_institute_id']), fn () => 'SO-' . Str::upper(Str::random(8)),
+                );
+
+                DB::table('crm_sales_orders')->insert($data);
+            });
             $created++;
             $results[] = ['row' => $index + 1, 'ok' => true];
         }

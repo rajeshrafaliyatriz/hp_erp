@@ -36,8 +36,8 @@ final class LeadFollowUp
 
     public const WAITING_STATUS = 'Attempted to Contact';
 
-    /** refusals that mean "not now" - the same Queued email is retried once the cause is fixed */
-    private const RETRYABLE = ['sending_disabled', 'mail_disabled', 'unsubscribe_unreachable', 'mailer_not_delivering', 'daily_cap'];
+    /** refusals that mean "not now" - the same Queued email is retried once the cause is fixed (quiet hours end, the contact's week moves on: Master Setup > Outreach limits) */
+    private const RETRYABLE = ['sending_disabled', 'mail_disabled', 'unsubscribe_unreachable', 'mailer_not_delivering', 'daily_cap', 'quiet_hours', 'contact_cap'];
 
     /**
      * Why this lead may not be emailed automatically, or null when it may.

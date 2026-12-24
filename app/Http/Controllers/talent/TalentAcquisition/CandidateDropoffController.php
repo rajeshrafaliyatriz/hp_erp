@@ -4,9 +4,9 @@ namespace App\Http\Controllers\talent\TalentAcquisition;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Talent\HiringStages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class CandidateDropoffController extends Controller
 {
@@ -29,79 +29,49 @@ class CandidateDropoffController extends Controller
     public function getDropoff(Request $request)
     {
         try {
+            $identity = $this->resolveApiIdentity($request);
+            if (!is_array($identity)) {
+                return $identity;
+            }
+
             // Log request safely (payload masked)
             \Illuminate\Support\Facades\Log::info('Talent Acquisition Dropoff request', [
                 'payload' => $this->maskSensitiveData($request->all()),
             ]);
 
-            $type = $request->input('type');
-
-            if ($type == 'API') {
-                $token = $request->bearerToken();
-                if (! $token) {
-                    return response()->json(['message' => 'Token not provided'], 401);
-                }
-
-                $accessToken = PersonalAccessToken::findToken($token);
-                if (! $accessToken) {
-                    return response()->json(['message' => 'Invalid token'], 401);
-                }
-            }
-
-            $subInstituteId = $this->apiTenantId($request);
+            $subInstituteId = $identity['sub_institute_id'];
             $departmentId = $request->input('department_id');
             $experience = $request->input('experience');
 
-            // Fetch aggregated drop-off data filtered by sub_institute_id and optionally department_id and experience
-            $data = DB::table('talent_job_applications as a')
+            // One count for each STORED status, filtered by sub_institute_id and optionally department_id and experience. Which stage a status is in, and what the stage is called, is not decided
+            // here: it is HiringStages' (Master Setup > Hiring stages), the same answer the Recruitment board and the dashboards use.
+            $counts = DB::table('talent_job_applications as a')
                 ->join('talent_job_postings as jp', 'a.job_id', '=', 'jp.id')
-                ->select(
-                    DB::raw("CASE
-                        WHEN a.status = 'Pending Review' THEN 'Application'
-                        WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                        WHEN a.status = 'Completed' THEN 'Interview'
-                        WHEN a.status = 'Hired' THEN 'Offer'
-                        WHEN a.status = 'Rejected' THEN 'Rejected'
-                        ELSE a.status
-                    END as stage"),
-                    DB::raw('0 as voluntary'),
-                    DB::raw('COUNT(*) as involuntary')
-                )
+                ->select('a.status', DB::raw('COUNT(*) as total'))
                 ->where('a.sub_institute_id', $subInstituteId)
-                ->whereIn('a.status', ['Pending Review', 'Under Review', 'Shortlisted', 'Completed', 'Hired', 'Rejected'])
+                ->whereIn('a.status', array_keys(HiringStages::STATUS_STAGE))
                 ->when($departmentId, function ($query) use ($departmentId) {
                     return $query->where('jp.department_id', $departmentId);
                 })
                 ->when($experience, function ($query) use ($experience) {
                     return $query->where('a.experience', 'like', '%' . $experience . '%');
                 })
-                ->groupBy(DB::raw("CASE
-                    WHEN a.status = 'Pending Review' THEN 'Application'
-                    WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                    WHEN a.status = 'Completed' THEN 'Interview'
-                    WHEN a.status = 'Hired' THEN 'Offer'
-                    WHEN a.status = 'Rejected' THEN 'Rejected'
-                    ELSE a.status
-                END"))
-                ->orderByRaw("FIELD(CASE
-                    WHEN a.status = 'Pending Review' THEN 'Application'
-                    WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                    WHEN a.status = 'Completed' THEN 'Interview'
-                    WHEN a.status = 'Hired' THEN 'Offer'
-                    WHEN a.status = 'Rejected' THEN 'Rejected'
-                    ELSE a.status
-                END, 'Application', 'Shortlist', 'Interview', 'Offer', 'Rejected')")
+                ->groupBy('a.status')
                 ->get();
 
-            // Ensure all stages are present, even with 0 counts
-            $allStages = ['Application', 'Shortlist', 'Interview', 'Offer', 'Rejected'];
+            $perStage = array_fill_keys(HiringStages::STAGES, 0);
+            foreach ($counts as $row) {
+                $perStage[HiringStages::stageOf($row->status)] += (int) $row->total;
+            }
+
+            // Every stage is present, even with 0 counts, in the fixed order, under the organisation's own word for it
+            $words = app(HiringStages::class)->labels((int) $subInstituteId);
             $stageData = [];
-            foreach ($allStages as $stage) {
-                $existing = $data->firstWhere('stage', $stage);
+            foreach (HiringStages::STAGES as $stage) {
                 $stageData[] = [
-                    'stage' => $stage,
-                    'voluntary' => $existing ? $existing->voluntary : 0,
-                    'involuntary' => $existing ? $existing->involuntary : 0,
+                    'stage' => $words[$stage],
+                    'voluntary' => 0,
+                    'involuntary' => $perStage[$stage],
                 ];
             }
 
@@ -122,26 +92,17 @@ class CandidateDropoffController extends Controller
     public function getFunnelData(Request $request)
     {
         try {
+            $identity = $this->resolveApiIdentity($request);
+            if (!is_array($identity)) {
+                return $identity;
+            }
+
             // Log request safely (payload masked)
             \Illuminate\Support\Facades\Log::info('Talent Acquisition Funnel request', [
                 'payload' => $this->maskSensitiveData($request->all()),
             ]);
 
-            $type = $request->input('type');
-
-            if ($type == 'API') {
-                $token = $request->bearerToken();
-                if (! $token) {
-                    return response()->json(['message' => 'Token not provided'], 401);
-                }
-
-                $accessToken = PersonalAccessToken::findToken($token);
-                if (! $accessToken) {
-                    return response()->json(['message' => 'Invalid token'], 401);
-                }
-            }
-
-            $subInstituteId = $this->apiTenantId($request);
+            $subInstituteId = $identity['sub_institute_id'];
             $departmentId = $request->input('department_id');
             $experience = $request->input('experience');
 
@@ -168,11 +129,11 @@ class CandidateDropoffController extends Controller
                 ->count();
 
             $interviewed = (clone $baseQuery)
-                ->where('a.status', 'Completed')
+                ->whereIn('a.status', ['Assessment', 'Interview Scheduled', 'Completed'])
                 ->count();
 
             $offers = (clone $baseQuery)
-                ->where('a.status', 'offered')
+                ->where('a.status', 'Offered')
                 ->count();
 
             $hired = (clone $baseQuery)
@@ -205,26 +166,17 @@ class CandidateDropoffController extends Controller
     public function getRequisitions(Request $request)
     {
         try {
+            $identity = $this->resolveApiIdentity($request);
+            if (!is_array($identity)) {
+                return $identity;
+            }
+
             // Log request safely (payload masked)
             \Illuminate\Support\Facades\Log::info('Talent Acquisition Requisitions request', [
                 'payload' => $this->maskSensitiveData($request->all()),
             ]);
 
-            $type = $request->input('type');
-
-            if ($type == 'API') {
-                $token = $request->bearerToken();
-                if (! $token) {
-                    return response()->json(['message' => 'Token not provided'], 401);
-                }
-
-                $accessToken = PersonalAccessToken::findToken($token);
-                if (! $accessToken) {
-                    return response()->json(['message' => 'Invalid token'], 401);
-                }
-            }
-
-            $subInstituteId = $this->apiTenantId($request);
+            $subInstituteId = $identity['sub_institute_id'];
 
             // ---------------------------------------
             // 1. READ QUERY PARAMETERS
@@ -234,7 +186,11 @@ class CandidateDropoffController extends Controller
 
             $department = $request->get('department', 'all-dept');
             $location = $request->get('location', 'all-loc');
-            $timePeriod = $request->get('timePeriod', 'monthly');
+            // The recruitment screen does not expose a time-period filter. Do
+            // not silently hide older open requisitions from its list; callers
+            // that need a bounded report can still request weekly/monthly/
+            // quarterly explicitly.
+            $timePeriod = $request->get('timePeriod', 'all');
             $jobLevel = $request->get('jobLevel', 'all-level');
             $diversity = $request->get('diversity', 'all-gender');
             $status = $request->get('status', 'active');
@@ -250,6 +206,9 @@ class CandidateDropoffController extends Controller
                 ->selectRaw('
                     r.id,
                     r.title,
+                    r.positions,
+                    r.created_by,
+                    r.created_at,
                     d.department as department,
                     r.location,
                     r.priority_level as job_level,
@@ -267,7 +226,7 @@ class CandidateDropoffController extends Controller
                         ->where('h.status', '=', 'Hired');
                 })
                 ->where('r.sub_institute_id', $subInstituteId)
-                ->groupBy('r.id', 'd.department', 'r.title', 'r.location', 'r.priority_level', 'r.status', 'r.created_at');
+                ->groupBy('r.id', 'r.positions', 'r.created_by', 'r.created_at', 'd.department', 'r.title', 'r.location', 'r.priority_level', 'r.status');
 
             // ---------------------------------------
             // 3. APPLY FILTERS
@@ -339,8 +298,13 @@ class CandidateDropoffController extends Controller
             // ---------------------------------------
             $offset = ($page - 1) * $limit;
 
-            $countQuery = clone $query;
-            $total = $countQuery->count(DB::raw('distinct r.id'));
+            // The listing is grouped because its interview/offer/hire counts
+            // are aggregates. Counting that grouped builder directly can
+            // return a per-group aggregate instead of one pagination total;
+            // count the grouped result as a derived table instead.
+            $total = DB::query()
+                ->fromSub(clone $query, 'requisitions')
+                ->count();
 
             $query->orderBy($sortColumn, $order);
 

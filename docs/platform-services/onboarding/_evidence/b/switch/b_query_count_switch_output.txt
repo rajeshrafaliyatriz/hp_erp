@@ -1,0 +1,7 @@
+viewer               | engine part, per journey()   | engine part, statusesFor()   | forUser() now (cold/warm) | original class (git HEAD)
+administrator t3     | 36 queries  1748 ms (4 journeys) | 13 queries   311 ms (12 keys)   | 19 / 19 queries  462 ms | 22 queries  309 ms
+hr_manager t3        | 32 queries   153 ms (4 journeys) | 10 queries    43 ms (11 keys)   | 12 / 12 queries   78 ms | 16 queries   37 ms
+employee t3          | 17 queries   249 ms (2 journeys) |  9 queries    48 ms ( 2 keys)   | 11 / 11 queries   62 ms |  9 queries   38 ms
+recruiter t7         | 18 queries    95 ms (3 journeys) |  6 queries    28 ms ( 3 keys)   |  8 /  8 queries   39 ms |  7 queries   17 ms
+executive t7         | 12 queries    61 ms (2 journeys) |  6 queries    46 ms ( 2 keys)   |  8 /  8 queries   36 ms |  7 queries   14 ms
+administrator t15    | 50 queries   181 ms (4 journeys) | 20 queries    84 ms (12 keys)   | 28 / 28 queries  134 ms | 16 queries   68 ms

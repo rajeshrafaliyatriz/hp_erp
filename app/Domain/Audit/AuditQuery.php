@@ -204,7 +204,7 @@ final class AuditQuery
             $present = array_merge($present, DB::table('g2g_audit_legacy')->where('sub_institute_id', $tenant)->whereNotNull('module')->distinct()->pluck('module')->all());
         }
 
-        $keys = array_values(array_unique(array_merge(array_keys($configured), $present)));
+        $keys = array_values(array_unique(array_merge(array_keys($configured), array_map(static fn ($key) => AuditCatalogue::canonicalModule((string) $key), $present))));
         sort($keys);
 
         $types = DB::table('g2g_event')
@@ -227,6 +227,7 @@ final class AuditQuery
 
         return [
             'modules' => array_map(fn (string $key) => ['key' => $key, 'name' => AuditCatalogue::moduleName($key)], $keys),
+            'scopes' => AuditScopes::describe(),
             'actions' => array_values(array_column(array_reverse($actions), null, 'type')),
             'outcomes' => ['success', 'failure', 'denied'],
             'tiers' => ['security', 'business', 'activity'],
@@ -301,6 +302,50 @@ final class AuditQuery
         return $old;
     }
 
+    /**
+     * Restrict to events of any of these audit modules. Rows written before the facts existed have no module column; their type's first word says it, so those are matched
+     * by prefix. Two such clauses (a scope and a module) are ANDed: a module outside the scope's group then matches nothing.
+     *
+     * @param list<string> $modules
+     */
+    private static function whereModuleIn(Builder $query, array $modules): void
+    {
+        if ($modules === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        // A row stamped with an older or stray key (`learning`, `certification` ...) belongs to the listed module that key is an alias of.
+        $stamped = $modules;
+        $prefixes = [];
+
+        foreach ($modules as $module) {
+            foreach (AuditCatalogue::aliasesOf($module) as $alias) {
+                $stamped[] = $alias;
+                $prefixes[] = $alias;
+            }
+
+            $prefixes[] = $module;
+
+            foreach (array_keys(array_filter((array) config('audit.prefix_module', []), fn ($m) => $m === $module)) as $prefix) {
+                $prefixes[] = $prefix;
+            }
+        }
+
+        $prefixes = array_values(array_unique($prefixes));
+
+        $query->where(function (Builder $q) use ($stamped, $prefixes) {
+            $q->whereIn('e.module', array_values(array_unique($stamped)))->orWhere(function (Builder $legacy) use ($prefixes) {
+                $legacy->whereNull('e.module')->where(function (Builder $any) use ($prefixes) {
+                    foreach ($prefixes as $prefix) {
+                        $any->orWhere('e.type', 'like', $prefix . '.%');
+                    }
+                });
+            });
+        });
+    }
+
     private function filter(Builder $query, array $f, bool $fromLegacy): void
     {
         $zone = (string) config('audit.display_timezone', 'Asia/Kolkata');
@@ -311,21 +356,12 @@ final class AuditQuery
         if (! empty($f['to'])) {
             $query->where('e.occurred_at', '<', Carbon::parse((string) $f['to'], $zone)->addDay()->startOfDay()->utc()->format('Y-m-d H:i:s.v'));
         }
+        if (! empty($f['scope'])) {
+            // The module the person is working in: every audit module (section) of its group. An unknown scope matches nothing (the API refuses it before this point).
+            self::whereModuleIn($query, AuditScopes::sectionsOf((string) $f['scope']));
+        }
         if (! empty($f['module'])) {
-            $module = (string) $f['module'];
-            $prefixes = array_keys(array_filter((array) config('audit.prefix_module', []), fn ($m) => $m === $module));
-            $prefixes[] = $module;
-
-            // Rows written before the facts existed have no module column; their type's first word says it.
-            $query->where(function (Builder $q) use ($module, $prefixes) {
-                $q->where('e.module', $module)->orWhere(function (Builder $legacy) use ($prefixes) {
-                    $legacy->whereNull('e.module')->where(function (Builder $any) use ($prefixes) {
-                        foreach (array_unique($prefixes) as $prefix) {
-                            $any->orWhere('e.type', 'like', $prefix . '.%');
-                        }
-                    });
-                });
-            });
+            self::whereModuleIn($query, [(string) $f['module']]);
         }
         if (! empty($f['action'])) {
             $query->where('e.type', (string) $f['action']);
@@ -447,7 +483,7 @@ final class AuditQuery
         $subjects = $this->currentSubjectNames($rows);
 
         return array_map(function (object $r) use ($counts, $current, $subjects) {
-            $module = $r->module ?? AuditCatalogue::moduleFor((string) $r->type);
+            $module = AuditCatalogue::canonicalModule((string) ($r->module ?? AuditCatalogue::moduleFor((string) $r->type)));
             $old = ($r->source ?? 'event') === 'legacy'; // an entry copied from an old trail: its own sentence and words, stored when it was copied
             $legacy = $r->data_quality === null || $old;
             $actorName = $r->actor_label ?? ($r->actor_id !== null ? ($current[(int) $r->actor_id] ?? null) : 'System');

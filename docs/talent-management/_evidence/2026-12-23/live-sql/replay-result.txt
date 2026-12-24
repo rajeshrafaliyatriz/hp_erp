@@ -1,0 +1,15 @@
+MariaDB 10.1 check of the new Talent and Performance SQL, 23 Dec 2026. Read only: SELECTs inside START TRANSACTION READ ONLY, 20 s limit each, counts and codes only.
+Recorded from the local clone with sql_capture_for_live_check.php (37 controller calls as the Employee and the Admin of tenant 6), replayed with replay_on_live_readonly.php.
+
+=============== mysql
+host 202.47.117.220:3306, database hp_erp
+server 10.11.9-MariaDB-log
+statements: 224 | accepted: 224 | SYNTAX errors (1064): 0 | missing table/column (1146/1054): 0 | other: 0
+slowest accepted statement: 12 ms (PerformanceReviewController::board as admin)
+
+=============== live
+host 128.199.17.97:3306, database hp_erp
+server 10.1.48-MariaDB
+statements: 224 | accepted: 224 | SYNTAX errors (1064): 0 | missing table/column (1146/1054): 0 | other: 0
+slowest accepted statement: 307 ms (PerformanceReviewController::index as employee)
+

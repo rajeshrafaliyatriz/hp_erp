@@ -1,0 +1,734 @@
+{
+ "name": "task_a",
+ "about": "Coverage track A, Task Management part 1: projects, workstreams and their records, milestones, dependencies, project tasks, task actions the controllers do not record, templates. Every route here was declared in app/Domain/Audit/Routes/TaskManagement.php; the expected verdict is EXPLAINED (a domain event of module task).",
+ "actions": [
+  {
+   "id": "TP-01 project create",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/projects",
+   "body": {
+    "name": "AU oracle project {{run}}",
+    "description": "made by the module-view oracle",
+    "manager_id": "{{a_admin_id}}",
+    "priority": "High",
+    "category": "it",
+    "start_date": "2026-12-01",
+    "due_date": "2026-12-31",
+    "syear": "2026"
+   },
+   "capture": {
+    "projectId": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "TT-01 task into project",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle task one {{run}}",
+    "project_id": "{{projectId}}",
+    "syear": "2026"
+   },
+   "capture": {
+    "t1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "TT-02 task into project",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle task two {{run}}",
+    "project_id": "{{projectId}}",
+    "syear": "2026"
+   },
+   "capture": {
+    "t2": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "TT-03 free task",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle task three {{run}}",
+    "due_date": "2026-12-24",
+    "priority": "High",
+    "syear": "2026"
+   },
+   "capture": {
+    "t3": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "TP-02 project update",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/projects/{{projectId}}",
+   "body": {
+    "name": "AU oracle project {{run}} renamed",
+    "description": "edited by the oracle",
+    "manager_id": "{{a_admin_id}}",
+    "sponsor_id": "{{a_admin_id}}",
+    "priority": "Low",
+    "category": "finance",
+    "status": "IN PROGRESS",
+    "start_date": "2026-12-02",
+    "due_date": "2027-01-15",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "TP-03 project team",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/projects/{{projectId}}/members",
+   "body": {
+    "member_ids": [
+     "{{a_admin_id}}",
+     "{{a_employee_id}}"
+    ],
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_project_members"
+    ]
+   }
+  },
+  {
+   "id": "TW-01 workstream add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/projects/{{projectId}}/workstreams",
+   "body": {
+    "name": "Design {{run}}",
+    "status": "PLANNING",
+    "start_date": "2026-12-03",
+    "due_date": "2026-12-20",
+    "syear": "2026"
+   },
+   "capture": {
+    "ws1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstreams"
+    ]
+   }
+  },
+  {
+   "id": "TW-02 workstream add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/projects/{{projectId}}/workstreams",
+   "body": {
+    "name": "Build {{run}}",
+    "status": "PLANNING",
+    "syear": "2026"
+   },
+   "capture": {
+    "ws2": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstreams"
+    ]
+   }
+  },
+  {
+   "id": "TW-03 workstream change",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/projects/{{projectId}}/workstreams/{{ws1}}",
+   "body": {
+    "name": "Design {{run}} v2",
+    "status": "IN PROGRESS",
+    "purpose": "edited by the oracle",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstreams"
+    ]
+   }
+  },
+  {
+   "id": "TW-04 workstreams linked",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/projects/{{projectId}}/workstream-links",
+   "body": {
+    "predecessor_workstream_id": "{{ws1}}",
+    "successor_workstream_id": "{{ws2}}",
+    "link_type": "FLOW",
+    "syear": "2026"
+   },
+   "capture": {
+    "linkId": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_links"
+    ]
+   }
+  },
+  {
+   "id": "TW-05 link removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/workstream-links/{{linkId}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_links"
+    ]
+   }
+  },
+  {
+   "id": "TW-06 checkpoint add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/workstreams/{{ws1}}/checkpoints",
+   "body": {
+    "name": "Design review",
+    "status": "UPCOMING",
+    "target_date": "2026-12-10",
+    "syear": "2026"
+   },
+   "capture": {
+    "cp1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_checkpoints"
+    ]
+   }
+  },
+  {
+   "id": "TW-07 checkpoint change",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/workstreams/{{ws1}}/checkpoints/{{cp1}}",
+   "body": {
+    "name": "Design review done",
+    "status": "COMPLETED",
+    "target_date": "2026-12-10",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_checkpoints"
+    ]
+   }
+  },
+  {
+   "id": "TW-08 checkpoint removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/workstreams/{{ws1}}/checkpoints/{{cp1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_checkpoints"
+    ]
+   }
+  },
+  {
+   "id": "TW-09 risk add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/workstreams/{{ws1}}/risks",
+   "body": {
+    "title": "Vendor delay",
+    "probability": "Medium",
+    "impact": "High",
+    "status": "OPEN",
+    "syear": "2026"
+   },
+   "capture": {
+    "risk1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_risks"
+    ]
+   }
+  },
+  {
+   "id": "TW-10 kpi add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/workstreams/{{ws1}}/kpis",
+   "body": {
+    "name": "Defects per release",
+    "target_value": "0",
+    "syear": "2026"
+   },
+   "capture": {
+    "kpi1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_kpis"
+    ]
+   }
+  },
+  {
+   "id": "TW-11 kpi reading",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/workstreams/{{ws1}}/kpis/{{kpi1}}/measurement",
+   "body": {
+    "current_value": "3",
+    "status": "AT_RISK",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_kpis"
+    ]
+   }
+  },
+  {
+   "id": "TW-12 contributors saved",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/workstreams/{{ws1}}/members",
+   "body": {
+    "members": [
+     {
+      "user_id": "{{a_admin_id}}",
+      "role": "LEAD"
+     }
+    ],
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_members"
+    ]
+   }
+  },
+  {
+   "id": "TW-13 scope saved",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/workstreams/{{ws1}}/statements",
+   "body": {
+    "kind": "RESPONSIBILITY",
+    "statements": [
+     "Own the design plan"
+    ],
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstream_statements"
+    ]
+   }
+  },
+  {
+   "id": "TW-14 workstream removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/projects/{{projectId}}/workstreams/{{ws2}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_workstreams"
+    ]
+   }
+  },
+  {
+   "id": "TM-01 milestone add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/milestones",
+   "body": {
+    "project_id": "{{projectId}}",
+    "name": "Beta ready {{run}}",
+    "target_date": "2026-12-28",
+    "status": "UPCOMING",
+    "syear": "2026"
+   },
+   "capture": {
+    "ms1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_milestones"
+    ]
+   }
+  },
+  {
+   "id": "TM-02 milestone change",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/milestones/{{ms1}}",
+   "body": {
+    "project_id": "{{projectId}}",
+    "name": "Beta ready {{run}}",
+    "target_date": "2027-01-05",
+    "status": "AT RISK",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_milestones"
+    ]
+   }
+  },
+  {
+   "id": "TM-03 milestone removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/milestones/{{ms1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_milestones"
+    ]
+   }
+  },
+  {
+   "id": "TD-01 dependency add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/dependencies",
+   "body": {
+    "predecessor_task_id": "{{t1}}",
+    "successor_task_id": "{{t2}}",
+    "dependency_type": "FS",
+    "lag_days": 0,
+    "project_id": "{{projectId}}",
+    "syear": "2026"
+   },
+   "capture": {
+    "dep1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_dependencies"
+    ]
+   }
+  },
+  {
+   "id": "TD-02 dependency change",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/dependencies/{{dep1}}",
+   "body": {
+    "predecessor_task_id": "{{t1}}",
+    "successor_task_id": "{{t2}}",
+    "dependency_type": "SS",
+    "lag_days": 2,
+    "project_id": "{{projectId}}",
+    "notes": "edited by the oracle",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_dependencies"
+    ]
+   }
+  },
+  {
+   "id": "TD-03 dependency removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/dependencies/{{dep1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_dependencies"
+    ]
+   }
+  },
+  {
+   "id": "TP-04 task attached",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/projects/{{projectId}}/tasks",
+   "body": {
+    "task_id": "{{t3}}",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_project_tasks"
+    ]
+   }
+  },
+  {
+   "id": "TP-05 task taken out",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/projects/{{projectId}}/tasks/{{t3}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_project_tasks"
+    ]
+   }
+  },
+  {
+   "id": "TP-06 task list replaced",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/projects/{{projectId}}/tasks",
+   "body": {
+    "task_ids": [
+     "{{t1}}",
+     "{{t2}}"
+    ],
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_project_tasks"
+    ]
+   }
+  },
+  {
+   "id": "TT-04 task put into project",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/my-tasks/{{t3}}/project",
+   "body": {
+    "project_id": "{{projectId}}",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_project_tasks"
+    ]
+   }
+  },
+  {
+   "id": "TT-05 task visibility",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/workspace/{{t3}}/visibility",
+   "body": {
+    "visibility": "PRIVATE",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "TT-06 task comment",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/workspace/{{t3}}/comments",
+   "body": {
+    "content": "A comment written by the oracle {{run}}",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_comments"
+    ]
+   }
+  },
+  {
+   "id": "TP-07 project archived",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/projects/{{projectId}}/archive",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "TL-01 template saved",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/templates",
+   "body": {
+    "name": "AU oracle template {{run}}",
+    "payload": {
+     "title": "Weekly review"
+    },
+    "syear": "2026"
+   },
+   "capture": {
+    "tpl1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_templates"
+    ]
+   }
+  },
+  {
+   "id": "TL-02 template removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/templates/{{tpl1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_templates"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "label": "login-admin",
+  "signedIn": true,
+  "screens": {
+    "recruitment": {
+      "loaded": true,
+      "path": "/module/talent-management/recruitment",
+      "text": "Home > Talent Management > Recruitment Recruitment Requisitions, job openings, candidates, interviews, offers and the assessments sent to candidates. More Actions Create New Open Requisitions 3 open or awaiting approval "
+    },
+    "onboarding": {
+      "loaded": true,
+      "path": "/module/talent-management/onboarding",
+      "text": "Home > Talent Management > Onboarding Home Onboarding & Lifecycle New Hire Journey No hire selected Onboarding & Employee Lifecycle Center Manage end-to-end employee onboarding and lifecycle milestones. More Actions Add "
+    }
+  },
+  "landedOn": "/dashboard",
+  "profile": {
+    "profile": "Admin",
+    "role_key": "administrator",
+    "tenant": 6,
+    "hasToken": true
+  }
+}

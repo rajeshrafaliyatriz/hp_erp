@@ -79,6 +79,8 @@ class OfferAcceptanceManagerTest extends TestCase
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->unsignedBigInteger('department_id')->nullable();
             $t->string('title')->nullable();
+            $t->unsignedBigInteger('jobrole_id')->nullable();
+            $t->unsignedBigInteger('hiring_manager_id')->nullable();
         });
         Schema::create('s_user_jobrole', function ($t) {
             $t->bigIncrements('id');
@@ -201,5 +203,111 @@ class OfferAcceptanceManagerTest extends TestCase
         $this->assertSame(7, $a['user_profile_id']);
         $this->assertSame('2026-12-15', $a['joined_date']);
         $this->assertSame(self::TENANT, $this->factory->created[0][0]);
+    }
+
+    // ── The requisition's own choices reach the employee (21 Dec 2026) ─────────────────────────────────────────────────────────────────────────
+
+    private function posting(array $over): void
+    {
+        DB::table('talent_job_postings')->where('id', 1)->update($over);
+    }
+
+    public function test_when_the_offer_names_nobody_the_requisitions_hiring_manager_becomes_the_reporting_manager(): void
+    {
+        $this->posting(['hiring_manager_id' => self::MANAGER]);
+
+        $this->accept(null);
+
+        $this->assertSame(self::MANAGER, $this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_the_manager_named_on_the_offer_wins_over_the_requisitions(): void
+    {
+        $this->posting(['hiring_manager_id' => self::MANAGER]);
+        DB::table('tbluser')->insert(['id' => 74, 'sub_institute_id' => self::TENANT, 'first_name' => 'Offer Manager', 'deleted_at' => null]);
+
+        $this->accept(74);
+
+        $this->assertSame(74, $this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_a_requisition_manager_of_another_organisation_or_a_deleted_one_is_never_copied(): void
+    {
+        foreach ([self::MANAGER_OF_OTHER_ORG, self::DELETED_MANAGER] as $id) {
+            $this->factory->created = [];
+            $this->posting(['hiring_manager_id' => $id]);
+            DB::table('talent_offer_acceptances')->delete();
+
+            $this->accept(null);
+
+            $this->assertNull($this->createdWith()['reporting_manager_id'], 'requisition manager ' . $id);
+        }
+    }
+
+    public function test_the_requisitions_own_job_role_is_used_when_it_is_a_live_role_of_this_organisation(): void
+    {
+        DB::table('s_user_jobrole')->insert([
+            ['id' => 31, 'sub_institute_id' => self::TENANT, 'jobrole' => 'Backend Developer'],
+            ['id' => 32, 'sub_institute_id' => self::TENANT, 'jobrole' => 'Full Stack Developer'],
+        ]);
+        // the posting's own pick (31) wins over the role whose NAME equals the posting title (32)
+        $this->posting(['jobrole_id' => 31]);
+
+        $this->accept(null);
+
+        $this->assertSame('31', $this->createdWith()['allocated_standards']);
+    }
+
+    public function test_the_job_role_falls_back_to_the_title_and_never_takes_another_organisations_role(): void
+    {
+        DB::table('s_user_jobrole')->insert([
+            ['id' => 32, 'sub_institute_id' => self::TENANT, 'jobrole' => 'Full Stack Developer'],
+            ['id' => 33, 'sub_institute_id' => self::OTHER_TENANT, 'jobrole' => 'Spy Role'],
+        ]);
+        // 33 belongs to another organisation: it is refused, and the exact title (32) is used instead
+        $this->posting(['jobrole_id' => 33]);
+
+        $this->accept(null);
+
+        $this->assertSame('32', $this->createdWith()['allocated_standards']);
+    }
+
+    // ── Stale links and the Rejected dead end (found by the independent review, 21 Dec 2026) ──────────────────────────────────────────────
+
+    private function offerObject(string $status): object
+    {
+        return (object) ['id' => 9, 'application_id' => 1, 'job_id' => 1, 'status' => $status, 'start_date' => '2026-12-15', 'reportmanager' => null];
+    }
+
+    public function test_a_superseded_offer_cannot_be_declined_and_does_not_reject_the_candidate(): void
+    {
+        // A newer offer replaced this one (status expired) but the old e-mail link still resolves: declining it used to mark the candidate Rejected.
+        $result = (new OfferAcceptanceService($this->factory))->decline($this->offerObject('expired'), self::TENANT, '2026', null, 'candidate');
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame(422, $result['status']);
+        $this->assertSame('Offer', DB::table('talent_job_applications')->where('id', 1)->value('status'), 'the application was not touched');
+    }
+
+    public function test_a_stale_link_cannot_reject_a_candidate_who_already_accepted_another_offer(): void
+    {
+        DB::table('talent_offer_acceptances')->insert(['sub_institute_id' => self::TENANT, 'offer_id' => 5, 'application_id' => 1, 'decision' => 'accepted', 'accepted_employee_id' => 500]);
+
+        $result = (new OfferAcceptanceService($this->factory))->decline($this->offerObject('sent'), self::TENANT, '2026', null, 'candidate');
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('Offer', DB::table('talent_job_applications')->where('id', 1)->value('status'));
+    }
+
+    public function test_a_rejected_candidate_cannot_be_hired_by_an_offer_link_that_is_still_open(): void
+    {
+        DB::table('talent_job_applications')->where('id', 1)->update(['status' => 'Rejected']);
+
+        $result = $this->accept(null);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame(422, $result['status']);
+        $this->assertSame([], $this->factory->created, 'no employee was created');
+        $this->assertSame('Rejected', DB::table('talent_job_applications')->where('id', 1)->value('status'), 'and Rejected did not become Hired');
     }
 }

@@ -9,7 +9,7 @@ namespace App\Services\Fields;
 final class EntityRegistry
 {
     /** The rule types `PolicyFactory` can build; an entry naming any other would fail closed (nobody may see or change its records), and `problems()` says so. */
-    public const POLICY_TYPES = ['role_set', 'menu_right', 'leave'];
+    public const POLICY_TYPES = ['role_set', 'menu_right', 'leave', 'document_folder'];
 
     /** @var array<string, Entity> */
     private array $entities = [];

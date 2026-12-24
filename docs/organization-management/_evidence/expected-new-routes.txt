@@ -1,0 +1,19 @@
+# The routes this build is allowed to add (CONTRACT 4 and 6). Anything else new is a finding.
+# Track A: routes/employee_record.php
+GET api/employee-record/options
+GET api/employee-record/{id}/emergency-contacts
+POST api/employee-record/{id}/emergency-contacts
+PUT api/employee-record/{id}/emergency-contacts/{contactId}
+DELETE api/employee-record/{id}/emergency-contacts/{contactId}
+GET api/employee-record/{id}/responsibility
+PUT api/employee-record/{id}/level
+POST api/employee-record/{id}/responsibilities
+PUT api/employee-record/{id}/responsibilities/{rid}
+DELETE api/employee-record/{id}/responsibilities/{rid}
+GET api/employee-record/{id}/reporting
+GET api/employee-record/{id}/certificates
+GET api/employee-record/{id}/history
+# Track C: routes/org_profile.php
+POST api/organization/sister-companies
+POST api/organization/sister-companies/{id}
+DELETE api/organization/sister-companies/{id}

@@ -7,15 +7,16 @@ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
-use function App\Helpers\is_mobile;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\talent_jobposting;
+use App\Services\Talent\HiringStages;
 
 
 class talent_interviewschedulescontroller extends Controller
 {
     use ResolvesApiIdentity;
+    use \App\Http\Controllers\Concerns\ResolvesG2gActor;
 
     public function index(request $request)
     {
@@ -50,10 +51,15 @@ class talent_interviewschedulescontroller extends Controller
                 $sub_institute_id = $this->apiTenantId($request);
 
                 // fetch jobrole data from table
+                // EVERY interview of the organisation unless one status is asked for (?status=Scheduled). This used to return only 'Scheduled', so on the dev data of
+                // 21 Dec 2026 67 of 70 interviews (all the Completed ones) never reached the Interviews tab, the calendar or a candidate's timeline.
                 $interview_schedules = DB::table('talent_interview_schedules as a')
                             ->select('*')
                             ->where('a.sub_institute_id',$sub_institute_id)
-                            ->where('a.status', 'Scheduled')
+                            ->whereNull('a.deleted_at')
+                            ->when($request->filled('status') && strtolower((string) $request->input('status')) !== 'all',
+                                fn ($query) => $query->where('a.status', $request->input('status')))
+                            ->orderByDesc('a.interview_date')
                             ->get();
 
 
@@ -62,10 +68,7 @@ class talent_interviewschedulescontroller extends Controller
                     'data'    => $interview_schedules
                 ], 200);
             }
-            $res['interview_schedules'] = DB::table('talent_interview_schedules')
-                    ->select('*')
-                    ->get();
-            return is_mobile($type, 'interview_schedules.index', $res, 'view');
+            return response()->json(['message' => 'Invalid request type'], 400);
 
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -147,10 +150,28 @@ class talent_interviewschedulescontroller extends Controller
         if (!$candidate) {
             return response()->json(['message' => 'Candidate not found.'], 404);
         }
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+        if (!$job) {
+            return response()->json(['message' => 'Job posting not found.'], 404);
+        }
+        if ((int) $candidate->job_id !== (int) $job->id) {
+            return response()->json(['message' => 'Candidate is not associated with this job posting.'], 422);
+        }
+        if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+            ->where('id', $request->panel_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->exists()) {
+            return response()->json(['message' => 'Interview panel not found.'], 404);
+        }
         if ($candidate->hasReachedOfferOrHiredStage()) {
             return response()->json([
                 'message' => 'An interview cannot be scheduled after an offer has been sent or the candidate has been hired.',
             ], 422);
+        }
+        if (strcasecmp((string) $candidate->status, 'Rejected') === 0) {
+            return response()->json(['message' => 'An interview cannot be scheduled for a rejected candidate.'], 422);
         }
 
         try {
@@ -171,10 +192,13 @@ class talent_interviewschedulescontroller extends Controller
             $objtalent->feedback = $request->feedback;
             $objtalent->additional_notes = $request->additional_notes;
             $objtalent->sub_institute_id = $sub_institute_id;
-            $objtalent->created_by = $request->user_id;
+            $objtalent->created_by = $this->g2gActorId($request);   // the token's owner, never the request body
             $objtalent->panel_id = $request->panel_id;
 
             if ($objtalent->save()) {
+                // Scheduling is what moves the candidate to Interview Scheduled (forward only).
+                $candidate->advanceTo('Interview Scheduled');
+
                 return response()->json(['message' => 'added successfully !!','data' => $objtalent], 200);
             }
 
@@ -263,7 +287,9 @@ class talent_interviewschedulescontroller extends Controller
     
             try {
                 // 🧠 Find existing application
-                $interview_schedules = talent_interviewschedules::find($id);
+                $interview_schedules = talent_interviewschedules::where('id', $id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->first();
     
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'interview schedules not found'], 404);
@@ -271,10 +297,37 @@ class talent_interviewschedulescontroller extends Controller
     
                 // 🧩 Update job info if job_id is changed
                 if ($request->filled('job_id')) {
-                    $jobData = talent_jobposting::find($request->job_id);
+                    $jobData = talent_jobposting::where('id', $request->job_id)
+                        ->where('sub_institute_id', $sub_institute_id)
+                        ->first();
                     if ($jobData) {
                         $interview_schedules->job_id = $jobData->id;
+                    } else {
+                        return response()->json(['message' => 'Job posting not found'], 404);
                     }
+                }
+
+                if ($request->filled('applicant_id') && !DB::table('talent_job_applications')
+                    ->where('id', $request->applicant_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Candidate not found'], 404);
+                }
+                if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+                    ->where('id', $request->panel_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Interview panel not found'], 404);
+                }
+
+                $effectiveApplicantId = $request->input('applicant_id', $interview_schedules->applicant_id);
+                $effectiveJobId = $request->input('job_id', $interview_schedules->job_id);
+                $applicationJobId = DB::table('talent_job_applications')
+                    ->where('id', $effectiveApplicantId)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->value('job_id');
+                if ($applicationJobId === null || (int) $applicationJobId !== (int) $effectiveJobId) {
+                    return response()->json(['message' => 'Candidate is not associated with this job posting'], 422);
                 }
     
                 // 🧱 Update editable fields
@@ -390,10 +443,19 @@ class talent_interviewschedulescontroller extends Controller
 
             try {
                 // 🧠 Find existing application
-                $interview_schedules = talent_interviewschedules::find($request->id);
+                $interview_schedules = talent_interviewschedules::where('id', $request->id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->first();
 
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'Interview schedule not found'], 404);
+                }
+
+                if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+                    ->where('id', $request->panel_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Interview panel not found'], 404);
                 }
 
                 // 🧱 Update editable fields
@@ -557,13 +619,14 @@ class talent_interviewschedulescontroller extends Controller
 
                 $sub_institute_id = $this->apiTenantId($request);
 
-                // Define the pipeline stages
+                // Define the pipeline stages. The three that are a STATUS take it from Hiring stages, spelled as it is stored: this list held the lowercase words `applied`, `under_review` and
+                // `phone_screening`, which no application has ever been given (the stored values are those of talent_jobapplicationcontroller::STATUSES), so those stages read nothing.
                 $stages = [
-                    'Application Review' => ['status' => ['applied', 'under_review']],
-                    'Phone Screening' => ['status' => ['shortlisted', 'phone_screening']],
+                    'Application Review' => ['status' => HiringStages::statusesOf('applied')],
+                    'Phone Screening' => ['status' => HiringStages::statusesOf('screened')],
                     'Technical Interview' => ['round' => 'technical'],
                     'Final Interview' => ['round' => 'final'],
-                    'Offer Extended' => ['status' => ['offered']],
+                    'Offer Extended' => ['status' => HiringStages::statusesOf('offer')],
                 ];
 
                 $data = [];
