@@ -111,12 +111,14 @@ class CrmTicketController extends Controller
         $total = (clone $query)->count();
         $rows = $query->orderBy('t.' . $sortBy, $sortDir)->forPage($page, $perPage)->get();
         $policies = TicketSlaCalculator::policiesFor($identity['sub_institute_id']);
+        // The finish time of the Closed tickets of this page: ONE read of the status history for the whole page, and none when no ticket on it needs it.
+        $closedAt = TicketSlaCalculator::finishMomentsFor($rows, $policies);
 
         return response()->json([
             'status' => 1,
             'message' => 'Tickets.',
             'data' => [
-                'items' => $rows->map(fn ($row) => $this->resource($row, $policies))->all(),
+                'items' => $rows->map(fn ($row) => $this->resource($row, $policies, $closedAt))->all(),
                 'pagination' => [
                     'current_page' => $page,
                     'last_page' => (int) max(1, ceil($total / $perPage)),
@@ -141,7 +143,7 @@ class CrmTicketController extends Controller
             return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Ticket.', 'data' => $this->resource($row, TicketSlaCalculator::policiesFor($identity['sub_institute_id']))]);
+        return response()->json(['status' => 1, 'message' => 'Ticket.', 'data' => $this->singleResource($row, $identity['sub_institute_id'])]);
     }
 
     public function store(Request $request): JsonResponse
@@ -207,7 +209,7 @@ class CrmTicketController extends Controller
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
 
-        return response()->json(['status' => 1, 'message' => 'Ticket created.', 'data' => $this->resource($row, TicketSlaCalculator::policiesFor($identity['sub_institute_id']))], 201);
+        return response()->json(['status' => 1, 'message' => 'Ticket created.', 'data' => $this->singleResource($row, $identity['sub_institute_id'])], 201);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -293,7 +295,7 @@ class CrmTicketController extends Controller
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
 
-        return response()->json(['status' => 1, 'message' => 'Ticket updated.', 'data' => $this->resource($row, TicketSlaCalculator::policiesFor($identity['sub_institute_id']))]);
+        return response()->json(['status' => 1, 'message' => 'Ticket updated.', 'data' => $this->singleResource($row, $identity['sub_institute_id'])]);
     }
 
     /** Dedicated status-change endpoint (e.g. a list/detail-page status dropdown) - same history-writing + contract-consumption rule as update(), just a narrower, purpose-built surface. */
@@ -343,7 +345,7 @@ class CrmTicketController extends Controller
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
 
-        return response()->json(['status' => 1, 'message' => 'Status updated.', 'data' => $this->resource($row, TicketSlaCalculator::policiesFor($identity['sub_institute_id']))]);
+        return response()->json(['status' => 1, 'message' => 'Status updated.', 'data' => $this->singleResource($row, $identity['sub_institute_id'])]);
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -710,13 +712,27 @@ class CrmTicketController extends Controller
     }
 
     /**
-     * @param  array<string, object>  $policies  From TicketSlaCalculator::policiesFor() -
-     *                                            fetched once per request by the caller, never refetched per row.
+     * One ticket's answer (detail, create, update, status change): the organisation's SLA policies are read once for it, and so is the moment it was last closed when its finish time needs one.
+     *
      * @return array<string, mixed>
      */
-    private function resource(object $row, array $policies = []): array
+    private function singleResource(object $row, int $tenantId): array
     {
-        $sla = TicketSlaCalculator::forTicket($row, $policies);
+        $policies = TicketSlaCalculator::policiesFor($tenantId);
+
+        return $this->resource($row, $policies, TicketSlaCalculator::finishMomentsFor([$row], $policies));
+    }
+
+    /**
+     * @param  array<string, object>  $policies  From TicketSlaCalculator::policiesFor() -
+     *                                            fetched once per request by the caller, never refetched per row.
+     * @param  array<int, string>  $closedAt  From TicketSlaCalculator::finishMomentsFor() - ticket id => the moment it was last closed;
+     *                                         fetched once per list by the caller (one read for the page), used only by the finish time.
+     * @return array<string, mixed>
+     */
+    private function resource(object $row, array $policies = [], array $closedAt = []): array
+    {
+        $sla = TicketSlaCalculator::forTicket($row, $policies, $closedAt);
 
         return [
             'id' => (string) $row->id,
@@ -749,6 +765,11 @@ class CrmTicketController extends Controller
             // crm:tickets-escalate-sla sweep the moment this ticket's SLA
             // breaches with no response - never cleared, never guessed.
             'slaEscalatedAt' => $row->sla_escalated_at ?? null,
+            // Master Setup B9: the time to FINISH the ticket, per priority, on the same clock as the reply time. Visible only (a badge and a "finish by" line):
+            // `slaResolutionStatus` is no_target | within | met | breached, and nobody is told, escalated or reassigned because of it.
+            'slaResolutionDueAt' => $sla['resolutionDueAt'],
+            'slaResolutionStatus' => $sla['resolutionStatus'],
+            'slaResolutionHours' => $sla['resolutionHours'],
             'assignedTo' => $row->assigned_to ? (string) $row->assigned_to : null,
             'assignedToName' => ($row->assigned_to_name ?? '') !== '' ? $row->assigned_to_name : null,
             'createdAt' => $row->created_at,

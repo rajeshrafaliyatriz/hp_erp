@@ -51,6 +51,8 @@ $sla = ['module' => 'support', 'sub_module' => 'SLA policies', 'tier' => 'busine
 $slaFields = [
     'priority' => ['label' => 'Priority'],
     'response_hours' => ['label' => 'First response within (hours)', 'type' => 'number'],
+    // Master Setup B9 (24 Dec 2026): the time to finish a ticket of this priority; empty = no finish time. The column exists once the migration of 28 Jan 2027 has run on a host.
+    'resolution_hours' => ['label' => 'Finish hours', 'type' => 'number'],
     'escalate_to_user_id' => $person('Escalate to'),
     'auto_reassign_on_breach' => ['label' => 'Reassign automatically when late', 'type' => 'bool', 'kind' => 'changed'],
 ];
@@ -94,7 +96,7 @@ return [
 
     // -------------------------------------------------------------- SLA policies
     // The route is an upsert (one policy per priority): the event says "saved", and the before image is empty for a policy that did not exist.
-    'support.sla_policy_saved' => $sla + ['label' => 'SLA policy saved', 'summary' => '{actor} saved the SLA policy for {subject} priority', 'fields' => ['priority' => $slaFields['priority'], 'response_hours' => $slaFields['response_hours']]],
+    'support.sla_policy_saved' => $sla + ['label' => 'SLA policy saved', 'summary' => '{actor} saved the SLA policy for {subject} priority', 'fields' => ['priority' => $slaFields['priority'], 'response_hours' => $slaFields['response_hours'], 'resolution_hours' => $slaFields['resolution_hours']]],
     'support.sla_policy_escalation_changed' => $sla + ['label' => 'SLA escalation changed', 'summary' => '{actor} changed who a late {subject} priority ticket is escalated to',
         'fields' => ['escalate_to_user_id' => $slaFields['escalate_to_user_id'], 'auto_reassign_on_breach' => $slaFields['auto_reassign_on_breach']]],
     'support.sla_policy_removed' => $sla + ['label' => 'SLA policy removed', 'changes' => false, 'summary' => '{actor} removed the SLA policy for {subject} priority'],
