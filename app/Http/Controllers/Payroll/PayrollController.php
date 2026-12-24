@@ -379,6 +379,12 @@ if($type=="API"){
         // return $request;exit;
         $sub_institute_id = $this->payrollTenantId($request);
         $type=$request->input('type');
+        // The old Blade page for this screen was removed (Payroll > Salary Structure in the new app replaced it).
+        // Only the API caller is served. The old form hid every head with day_count 1 and posted 0 for it, so a
+        // Save from it would have zeroed those amounts.
+        if ($type !== 'API') {
+            abort(410, 'This page was removed. Use Payroll > Salary Structure in the new app.');
+        }
         $status=$request->input('emp_status') ?? 1;
         $syear = $request->get('syear');
         $employee_id= ($request->employee_id!=0) ? implode(',',$request->employee_id) : '';
@@ -454,6 +460,10 @@ if($type=="API"){
         $year = session()->get('syear');
         $sub_institute_id =$request->session()->get('sub_institute_id');
         $type=$request->input('type');
+        // The old Blade form posted here; it is removed and a Save from it could zero the day_count 1 heads.
+        if ($type !== 'API') {
+            abort(410, 'This page was removed. Use Payroll > Salary Structure in the new app.');
+        }
         if($type=="API"){
             // Header first, matching the fix already applied at line ~3390 -
             // this was reading the token from the URL/query only.
