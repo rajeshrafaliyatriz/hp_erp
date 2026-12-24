@@ -1,0 +1,270 @@
+Master Setup: the screens of the work of 23 and 24 Dec 2026 in a real browser (Chrome headless, Playwright 1.66.1) with axe-core, at 1440, 1024 and 390 px. Run on 24 Dec 2026.
+Script: _evidence/browser/ms_ui_final.cjs (MS_DETAIL=1 MS_WEB=http://localhost:3100). Front end: g2gv0_proof at 4f705e72 plus the content of the contrast fix (committed as b75b4b48 in g2gv0_ms2) and a local next.config.mjs edit for the node_modules junction, dev server (Turbopack) on :3100;
+back end: hp_erp_proof at 644b5f360 on 127.0.0.1:8080 against the DEV database; organisation C (grades G1 to G3, a rule for G3, six documents, a keeping time of 365 days, finish hours on three priorities, four tickets)
+and organisation D (a rule, no list of grades), both prepared by e2e/ms_ui_prepare.py. Nothing is saved by any screen of this run. No token is printed.
+axe tags: wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa, best-practice; nothing is filtered out; MS_DETAIL prints the elements behind every rule except the two page-shell landmark rules.
+
+HOW TO READ IT. 24 sessions (8 screens x 3 widths). 92 checks PASS, 1 FAIL, 0 ERROR, sideways overflow 0 px everywhere, no page error. The ONE FAIL ("grade at 390 px: the draft says who it reaches") was a timing fault of the
+script, not of the screen: it read the header button ("Grade G2 (0)") before the server had answered with the number of people; the script now waits for it, and the re-run of that one screen is at the end of this file (ALL PASS).
+Earlier runs of the same day found three faults of the script itself at 390 px (a menu word hidden at that width was clicked, the button that opens "Who this applies to" is named "Everyone (3) · from 24 Dec" instead of "Applies to ...",
+"What this does" is folded behind a button) and one real fault of the product (see axe below); all are fixed, and this file is the clean run after them.
+
+AXE SUMMARY over the 24 sessions (rule: sessions in which it fails):
+  landmark-main-is-top-level (moderate) 24 and landmark-banner-is-top-level (moderate) 21: the app shell nests its banner and main inside another landmark; on every screen of the platform, as in the 22 Dec evidence. NOT from this work.
+  landmark-unique (moderate) 9: a second "Breadcrumb" navigation on the Document Library and the ticket pages. Not from this work.
+  page-has-heading-one (moderate) 3: the Document Library has no level-one heading. Not from this work.
+  button-name (critical) 3: the Document Library's two filter drop-downs (Category and Type, `Select` in document-library-view.tsx) have no accessible name; the lines were not changed by this work (read in the diff). Tell the owner.
+  color-contrast (serious) 5: the Document Library's selected-folder button (4.49 : 1, 2 sessions) and the red "Remove" buttons of the SLA policies screen (4.32 : 1, 3 sessions): both old controls, not changed by this work.
+  FOUND AND FIXED BY THIS RUN: the mark "Keeping time over" had the amber words of the shared warning badge on its own tint: 1.89 : 1 (serious, 2 elements). Now the words are in the normal text colour (commit "the mark Keeping time over is drawn in the normal text colour");
+  the rule no longer lists the mark in any session below.
+
+======================================================================== THE CLEAN RUN (all screens, all widths)
+== task at 1440 px (as c_admin)
+  PASS Task priorities and deadlines opens and shows "Words for the priorities"
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== task at 1024 px (as c_admin)
+  PASS Task priorities and deadlines opens and shows "Words for the priorities"
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== task at 390 px (as c_admin)
+  PASS Task priorities and deadlines opens and shows "Words for the priorities"
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== grade at 1440 px (as c_admin)
+  PASS Probation and notice opens
+  PASS the drawer lists the rule that already exists for "Grade G3"
+  PASS the grade list offers G1 and G2 (G3 has its rule already) in the list order: ["Choose","G1","G2"]
+  PASS the draft reads "Grade G2" and says it is not saved yet
+  PASS the draft says who it reaches: "Only for grade G2" (wide) or "Grade G2 (0)" in the button (phone)
+  PASS no technical word reaches the screen (scope_type, grade_list, undefined, [object)
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== grade at 1024 px (as c_admin)
+  PASS Probation and notice opens
+  PASS the drawer lists the rule that already exists for "Grade G3"
+  PASS the grade list offers G1 and G2 (G3 has its rule already) in the list order: ["Choose","G1","G2"]
+  PASS the draft reads "Grade G2" and says it is not saved yet
+  PASS the draft says who it reaches: "Only for grade G2" (wide) or "Grade G2 (0)" in the button (phone)
+  PASS no technical word reaches the screen (scope_type, grade_list, undefined, [object)
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== grade at 390 px (as c_admin)
+  PASS Probation and notice opens
+  PASS the drawer lists the rule that already exists for "Grade G3"
+  PASS the grade list offers G1 and G2 (G3 has its rule already) in the list order: ["Choose","G1","G2"]
+  PASS the draft reads "Grade G2" and says it is not saved yet
+  FAIL the draft says who it reaches: "Only for grade G2" (wide) or "Grade G2 (0)" in the button (phone) (after opening "Show what this does")
+  PASS no technical word reaches the screen (scope_type, grade_list, undefined, [object)
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== nolist at 1440 px (as d_admin)
+  PASS Probation and notice opens (organisation D, no list of grades)
+  PASS the drawer says where the list of grades is written
+  PASS "A grade" is not offered when there is no list
+  axe: 1 rule(s) fail; sideways overflow 0px
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== nolist at 1024 px (as d_admin)
+  PASS Probation and notice opens (organisation D, no list of grades)
+  PASS the drawer says where the list of grades is written
+  PASS "A grade" is not offered when there is no list
+  axe: 1 rule(s) fail; sideways overflow 0px
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== nolist at 390 px (as d_admin)
+  PASS Probation and notice opens (organisation D, no list of grades)
+  PASS the drawer says where the list of grades is written
+  PASS "A grade" is not offered when there is no list
+  axe: 1 rule(s) fail; sideways overflow 0px
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== retention at 1440 px (as c_admin)
+  PASS Keeping time of documents opens
+  PASS the box holds the saved 365
+  PASS typing 400 shows the server's own sentence ("marked for review 400 days after it was added")
+  PASS the note "Nothing is deleted and nobody is told." is on the screen
+  PASS the worked example says kept until and marked from
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== retention at 1024 px (as c_admin)
+  PASS Keeping time of documents opens
+  PASS the box holds the saved 365
+  PASS typing 400 shows the server's own sentence ("marked for review 400 days after it was added")
+  PASS the note "Nothing is deleted and nobody is told." is on the screen
+  PASS the worked example says kept until and marked from
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== retention at 390 px (as c_admin)
+  PASS Keeping time of documents opens
+  PASS the box holds the saved 365
+  PASS typing 400 shows the server's own sentence ("marked for review 400 days after it was added")
+  PASS the note "Nothing is deleted and nobody is told." is on the screen
+  PASS the worked example says kept until and marked from
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== library at 1440 px (as c_admin)
+  PASS the library lists the six documents of organisation C
+  PASS two documents carry the mark "Keeping time over" (400 and 366 days old); the one due today does not: marks = 2
+  PASS the filter "Keeping time over" is offered
+  PASS with the filter on, the two documents past their time are listed and the others are not
+  PASS the filter says it is pressed (aria-pressed=true)
+  axe: 6 rule(s) fail; sideways overflow 0px
+    - button-name (critical) x2: Buttons must have discernible text :: button[aria-controls="_r_12_"]
+        . button[aria-controls="_r_12_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_12_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+        . button[aria-controls="_r_13_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_13_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+    - color-contrast (serious) x1: Elements must meet minimum color contrast ratio thresholds :: .bg-primary\/10
+        . .bg-primary\/10 :: <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold transition-colors bg-primary/10 text-primary"> :: Fix any of the following: Element has insufficient color contrast of 4.49 (foreground color: #2463eb, background color: #e9effd, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+    - page-has-heading-one (moderate) x1: Page should contain a level-one heading :: html
+        . html :: <html lang="en" data-brand="gaps-to-growth" class="bg-background geistsans_d5a4f12f-module__FFqDDG__variable geistmono_157ca88a-module___Tc1Sq__variable" style="color-scheme: light;"> :: Fix all of the following: Page must have a level-one heading
+== library at 1024 px (as c_admin)
+  PASS the library lists the six documents of organisation C
+  PASS two documents carry the mark "Keeping time over" (400 and 366 days old); the one due today does not: marks = 2
+  PASS the filter "Keeping time over" is offered
+  PASS with the filter on, the two documents past their time are listed and the others are not
+  PASS the filter says it is pressed (aria-pressed=true)
+  axe: 6 rule(s) fail; sideways overflow 0px
+    - button-name (critical) x2: Buttons must have discernible text :: button[aria-controls="_r_12_"]
+        . button[aria-controls="_r_12_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_12_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+        . button[aria-controls="_r_13_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_13_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+    - color-contrast (serious) x1: Elements must meet minimum color contrast ratio thresholds :: .bg-primary\/10
+        . .bg-primary\/10 :: <button type="button" class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold transition-colors bg-primary/10 text-primary"> :: Fix any of the following: Element has insufficient color contrast of 4.49 (foreground color: #2463eb, background color: #e9effd, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+    - page-has-heading-one (moderate) x1: Page should contain a level-one heading :: html
+        . html :: <html lang="en" data-brand="gaps-to-growth" class="bg-background geistsans_d5a4f12f-module__FFqDDG__variable geistmono_157ca88a-module___Tc1Sq__variable" style="color-scheme: light;"> :: Fix all of the following: Page must have a level-one heading
+== library at 390 px (as c_admin)
+  PASS the library lists the six documents of organisation C
+  PASS two documents carry the mark "Keeping time over" (400 and 366 days old); the one due today does not: marks = 2
+  PASS the filter "Keeping time over" is offered
+  PASS with the filter on, the two documents past their time are listed and the others are not
+  PASS the filter says it is pressed (aria-pressed=true)
+  axe: 5 rule(s) fail; sideways overflow 0px
+    - button-name (critical) x2: Buttons must have discernible text :: button[aria-controls="_r_12_"]
+        . button[aria-controls="_r_12_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_12_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+        . button[aria-controls="_r_13_"] :: <button type="button" role="combobox" aria-expanded="false" aria-controls="_r_13_" aria-haspopup="listbox" class="flex w-full items-ce..."> :: Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty Element has no title attribute Element do
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+    - page-has-heading-one (moderate) x1: Page should contain a level-one heading :: html
+        . html :: <html lang="en" data-brand="gaps-to-growth" class="bg-background geistsans_d5a4f12f-module__FFqDDG__variable geistmono_157ca88a-module___Tc1Sq__variable" style="color-scheme: light;"> :: Fix all of the following: Page must have a level-one heading
+== sla at 1440 px (as c_admin)
+  PASS the SLA policies tab shows the Finish row
+  PASS High reads "48 hours to finish"
+  PASS three priorities have a Finish box (High, Normal, Urgent): boxes = 3
+  PASS the page says nobody is told
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - color-contrast (serious) x3: Elements must meet minimum color contrast ratio thresholds :: li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_s
+        . li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+        . li:nth-child(2) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+        . li:nth-child(3) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== sla at 1024 px (as c_admin)
+  PASS the SLA policies tab shows the Finish row
+  PASS High reads "48 hours to finish"
+  PASS three priorities have a Finish box (High, Normal, Urgent): boxes = 3
+  PASS the page says nobody is told
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - color-contrast (serious) x3: Elements must meet minimum color contrast ratio thresholds :: li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_s
+        . li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+        . li:nth-child(2) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+        . li:nth-child(3) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== sla at 390 px (as c_admin)
+  PASS the SLA policies tab shows the Finish row
+  PASS High reads "48 hours to finish"
+  PASS three priorities have a Finish box (High, Normal, Urgent): boxes = 3
+  PASS the page says nobody is told
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - color-contrast (serious) x1: Elements must meet minimum color contrast ratio thresholds :: li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_s
+        . li:nth-child(1) > .gap-3:nth-child(1) > .\[\&_svg\]\:pointer-events-none.\[\&_svg\]\:shrink-0.\[\&_svg\:not\(\[class\*\= :: <button class="inline-flex items-ce..."> :: Fix any of the following: Element has insufficient color contrast of 4.32 (foreground color: #eb1414, background color: #f8fafc, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+== tickets at 1440 px (as c_admin)
+  PASS the ticket list shows the four tickets
+  PASS an open High ticket says "On track to finish"
+  PASS a late High ticket says "Late to finish"
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+== tickets at 1024 px (as c_admin)
+  PASS the ticket list shows the four tickets
+  PASS an open High ticket says "On track to finish"
+  PASS a late High ticket says "Late to finish"
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+== tickets at 390 px (as c_admin)
+  PASS the ticket list shows the four tickets
+  PASS an open High ticket says "On track to finish"
+  PASS a late High ticket says "Late to finish"
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+== ticket at 1440 px (as c_admin)
+  PASS the ticket page opens and shows the finish badge
+  PASS the ticket page has a "Finish time" field (label read without regard to case)
+  PASS the late ticket says "Late to finish"
+  PASS the field says by when ("Finish by ...") and how long ("N hours to finish")
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+== ticket at 1024 px (as c_admin)
+  PASS the ticket page opens and shows the finish badge
+  PASS the ticket page has a "Finish time" field (label read without regard to case)
+  PASS the late ticket says "Late to finish"
+  PASS the field says by when ("Finish by ...") and how long ("N hours to finish")
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+== ticket at 390 px (as c_admin)
+  PASS the ticket page opens and shows the finish badge
+  PASS the ticket page has a "Finish time" field (label read without regard to case)
+  PASS the late ticket says "Late to finish"
+  PASS the field says by when ("Finish by ...") and how long ("N hours to finish")
+  axe: 3 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: header
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+    - landmark-unique (moderate) x1: Landmarks should have a unique role or role/label/title (i.e. accessible name) combination :: .mb-4
+        . .mb-4 :: <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"> :: Fix any of the following: The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable
+1 check(s) need a look
+exit 1
+
+======================================================================== RE-RUN of the one screen whose check read too early (grade at 390 px, script with the wait)
+== grade at 390 px (as c_admin)
+  PASS Probation and notice opens
+  PASS the drawer lists the rule that already exists for "Grade G3"
+  PASS the grade list offers G1 and G2 (G3 has its rule already) in the list order: ["Choose","G1","G2"]
+  PASS the draft reads "Grade G2" and says it is not saved yet
+  PASS the draft says who it reaches: "Only for grade G2" (wide) or "Grade G2 (0)" in the button (phone) (after opening "Show what this does")
+  PASS no technical word reaches the screen (scope_type, grade_list, undefined, [object)
+  axe: 2 rule(s) fail; sideways overflow 0px
+    - landmark-banner-is-top-level (moderate) x1: Banner landmark should not be contained in another landmark :: .md\:px-6
+    - landmark-main-is-top-level (moderate) x1: Main landmark should not be contained in another landmark :: main
+ALL PASS
+

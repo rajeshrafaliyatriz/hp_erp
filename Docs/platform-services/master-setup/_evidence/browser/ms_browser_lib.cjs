@@ -7,7 +7,10 @@
  * Pattern from Docs/platform-services/audit-log/module-views/_evidence/oracle/au_e2e_lib.cjs.
  */
 const fs = require('fs')
-const { chromium } = require('D:/dev/.cache/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright-core')
+// playwright-core and a Chrome are looked for in the places they have been on this machine (24 Dec 2026: D:/dev/pw and the Chromium of D:/dev/.cache); MS_PLAYWRIGHT and MS_CHROME override.
+const firstThatExists = (list) => list.find((p) => p && fs.existsSync(p))
+const { chromium } = require(firstThatExists([process.env.MS_PLAYWRIGHT, 'D:/dev/pw/node_modules/playwright-core', 'D:/dev/.cache/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright-core']))
+const CHROME = firstThatExists([process.env.MS_CHROME, 'D:/dev/.cache/playwright/chromium-1260/chrome-win64/chrome.exe', 'D:/dev/.cache/playwright/chromium-1248/chrome-win64/chrome.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'])
 
 const WEB = process.env.MS_WEB || 'http://localhost:3000'
 const API_FROM = process.env.MS_API_FROM || 'http://127.0.0.1:8000'
@@ -16,7 +19,7 @@ const SESSION = process.env.MS_SESSION || 'D:/dev/ms-sessions/session.json'
 
 async function open(who, width = 1440, height = 900) {
   const person = JSON.parse(fs.readFileSync(SESSION, 'utf8'))[who]
-  const browser = await chromium.launch({ executablePath: 'D:/dev/.cache/playwright/chromium-1248/chrome-win64/chrome.exe', headless: true })
+  const browser = await chromium.launch({ executablePath: CHROME, headless: true })
   const context = await browser.newContext({ viewport: { width, height } })
   const userData = {
     user_id: person.user_id, user_name: person.user_name, first_name: person.first_name, last_name: person.person || '', user_email: person.user_name + '@ms-test.invalid', user_image: null,

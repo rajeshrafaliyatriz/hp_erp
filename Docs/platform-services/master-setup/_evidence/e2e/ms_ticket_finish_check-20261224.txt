@@ -1,0 +1,45 @@
+== 0. a clean start: no policy in the organisation
+PASS no policy is left
+== 1. policies through the real route
+PASS Urgent saved with the reply time only (the three-key request of a screen that knows no finish time)
+PASS High saved with reply 8 and finish 48
+PASS Normal saved with an empty finish time
+PASS the list answers resolutionHours: Urgent null, High 48, Normal null
+PASS a request that does not name the finish hours leaves them alone (reply 6, finish still 48)
+PASS finish hours 0.1 (under 0.25) is refused (422) in words
+PASS finish hours 9000 (over 8760) is refused (422) in words
+PASS finish hours a word is refused (422) in words
+PASS a refused request changed nothing
+== 2. tickets through the real create and the real status route
+PASS ticket open created
+PASS ticket late created
+PASS ticket none created
+PASS ticket closed_late created
+PASS ticket closed_ok created
+      open: {"priority": "High", "status": "Open", "createdAt": "2026-12-24 07:06:05", "slaStatus": "within_sla", "slaDueAt": "2026-12-24 15:06:05", "slaResolutionStatus": "within", "slaResolutionDueAt": "2026-12-26 07:06:05", "slaResolutionHours": 48}
+PASS open High ticket: within, due = created + 48 h, hours 48
+PASS the reply-time keys are still there (open)
+      late: {"priority": "High", "status": "Open", "createdAt": "2026-12-21 07:06:05", "slaStatus": "breached", "slaDueAt": "2026-12-21 15:06:05", "slaResolutionStatus": "breached", "slaResolutionDueAt": "2026-12-23 07:06:05", "slaResolutionHours": 48}
+PASS a High ticket made 3 days ago and still open: breached, due = created + 48 h
+PASS the reply-time keys are still there (late)
+      none: {"priority": "Urgent", "status": "Open", "createdAt": "2026-12-24 07:06:08", "slaStatus": "within_sla", "slaDueAt": "2026-12-24 11:06:08", "slaResolutionStatus": "no_target", "slaResolutionDueAt": null, "slaResolutionHours": null}
+PASS an Urgent ticket (no finish hours): no_target, no moment, no hours
+PASS the reply-time keys are still there (none)
+PASS closed_late: status changed to Closed through the real route
+PASS closed_ok: status changed to Closed through the real route
+PASS closed after its finish time: breached, same due moment
+PASS closed within its finish time: met
+PASS the list answers the same finish status for each of the five tickets
+== 3. the working-hours switch (Master Setup) moves the finish moment with an independent walk
+PASS switch OFF: the finish moment is the plain clock (created + 48 h)
+PASS the switch is saved ON through the real Master Setup API
+PASS switch ON: the finish moment is the working-hours walk (Thursday 4 PM + 48 working hours)
+PASS switch ON: the reply moment moved with it (the same clock, 8.0 working hours, the High reply time of the policy)
+      plain clock would have said 2026-12-26 10:30:00 | working hours say 2026-12-31 04:30:00
+PASS switch OFF again: the plain clock again
+== 4. the finish hours are cleared, and another organisation is untouched
+PASS cleared (null): the open High ticket answers no_target and no moment
+PASS the policy list says null again
+PASS the other organisation has no finish hours anywhere
+created ticket ids: [219, 220, 221, 222, 223, 224]
+ALL PASS

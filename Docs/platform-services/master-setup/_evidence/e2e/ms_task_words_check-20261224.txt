@@ -1,0 +1,38 @@
+== 0. start from nothing saved (a rule with hours and no words)
+PASS a rule without words is accepted
+== 1. nothing renamed: the standard words
+PASS the list answers (200)
+PASS organisation: the four standard words, label = name
+PASS control organisation: the same
+== 2. P1 and Whenever are saved through the real Master Setup route
+PASS save accepted
+PASS organisation: Urgent reads P1 and Low reads Whenever, the keys are untouched
+PASS control organisation: still the standard words
+PASS the stored KEY of the renamed level is still Urgent (name)
+== 3. the hours route takes the key, the word, and the word in other capitals
+PASS sla-default?priority=Urgent -> 200, label P1
+PASS sla-default?priority=P1 -> 200, label P1
+PASS sla-default?priority=p1 -> 200, label P1
+PASS sla-default?priority=urgent -> 200, label P1
+PASS sla-default?priority=Whenever -> 200, label Whenever
+PASS sla-default?priority=High -> 200, label High
+PASS P1 gets the 4 hours the organisation gave Urgent
+PASS an unknown word is refused (422), as before
+== 4. a task made with the WORD stores the KEY
+PASS create with priority 'P1' is accepted
+PASS the stored priority of 'P1' is the key 'Urgent', never the word
+PASS create with priority 'whenever' is accepted
+PASS the stored priority of 'whenever' is the key 'Low', never the word
+PASS create with priority 'High' is accepted
+PASS the stored priority of 'High' is the key 'High', never the word
+== 5. the lists answer priority_options with the labels beside the keys
+PASS workspace: 200 and Urgent is labelled P1 (the key stays Urgent)
+PASS my tasks: 200 and Urgent is labelled P1 (the key stays Urgent)
+PASS backlog: 200 and Urgent is labelled P1 (the key stays Urgent)
+== 6. the words are taken away again
+PASS a rule without words is accepted
+PASS organisation: the standard words again
+PASS sla-default?priority=Urgent -> label Urgent again
+PASS the word P1 is no longer a word (422)
+created task ids: ['6869', '6870', '6871']
+ALL PASS

@@ -1,0 +1,49 @@
+today on this machine: 2026-12-24
+== 0. no list of grades yet: the level is offered by this area and by no other, and there is nothing to pick
+PASS the area gives the levels organisation, department, grade, category, employee
+PASS no grade list: grade_list is false and no grade is offered
+PASS leave.policy does not give the grade level and sends no grade pickers
+PASS task.priority_sla does not give the grade level and sends no grade pickers
+PASS org.grades does not give the grade level and sends no grade pickers
+PASS everyone: 6 months / 60 days saved
+PASS a rule for a grade is refused while there is no list (not found, nothing written)
+== 1. the list of grades is saved through the real route; the screen's picker lists it in order
+PASS the list G1, G2, G3 is saved
+PASS the picker has the three grades in the list's order, each with a code and its words
+PASS organisation C has its Contract category
+PASS Contract: 3 months / 45 days saved
+== 2. before any rule for a grade: the answers are what they were; the impact of a rule for G3 is already known
+PASS Priya (Contract): 45 days, category
+PASS Ravi (Permanent): 60 days, organisation
+PASS a rule for G3 would reach 2 people (Priya and Ravi) even before it exists, in words 'grade G3'
+== 3. a rule for grade G3: 4 months / 90 days
+PASS the rule for grade G3 is saved
+PASS Priya (Contract AND G3): the grade beats the category: 90 days, grade
+PASS Ravi (Permanent, ' G3 ' typed with spaces): 90 days, grade
+PASS Meera (Contract, 'g1' typed in small letters, no rule for G1): the category, 45 days
+PASS Karan (no row at all): the organisation, 60 days
+PASS the HR user (level G9, on no step of the list): no grade, the organisation, 60 days
+PASS resolve says Priya follows the grade rule: source 'grade', in words 'grade G3'
+PASS the levels it asked are in the order person, department, grade, category, everyone
+PASS the walk stopped at the grade, which supplied the rule, so nothing wider was asked
+== 4. the second reader: the probation end of a new joiner (joining 15 Jan 2027)
+PASS Priya: 4 months -> ends 14 May 2027
+PASS Meera: 3 months (category) -> ends 14 Apr 2027
+PASS Karan: 6 months (everyone) -> ends 14 Jul 2027
+== 5. a person's own exception beats the grade
+PASS Ravi's own rule: 2 months / 15 days saved
+PASS Ravi: 15 days, employee
+PASS Priya is still the grade's: 90 days
+== 6. what is refused
+PASS a rule for a grade that is not on the list is not found
+PASS a grade written in a way that cannot be a code is refused
+PASS leave.policy refuses a grade level
+PASS task.priority_sla refuses a grade level
+PASS another organisation (no list) cannot give a rule to this grade
+PASS the other organisation's own answers are untouched (30 days, the product's)
+== 7. the way back: the list of grades is emptied, a rule for a grade reaches nobody
+PASS an empty list is saved (the way back)
+PASS Priya is the category's again: 45 days
+PASS Ravi keeps his own exception: 15 days
+deleted 3 journeys again
+ALL PASS

@@ -1,0 +1,43 @@
+today on this organisation's calendar: 2026-12-24
+== 0. nothing saved: the library answers exactly as before (no key on any row), and the filter finds nothing
+PASS my documents: the six rows
+PASS no row carries retention_due_on or retention_over
+PASS search with retention=over finds nothing while no keeping time is saved
+PASS search without the filter finds the six and no row carries the keys
+== 1. what is refused (a number from 30 to 36500, or an empty box)
+PASS keep_days 10 (under 30) is refused (422) in words next to the box
+PASS keep_days 36501 (over 36500) is refused (422) in words next to the box
+PASS keep_days a word is refused (422) in words next to the box
+PASS keep_days 365.5 (a fraction) is refused (422) in words next to the box
+PASS an ordinary employee may not save it (403)
+PASS a department level is refused: one number for the whole organisation
+PASS a grade level is refused too
+== 2. 365 days saved through the real route; the screen's example is the server's
+PASS 365 days saved
+PASS the server's worked example, worked here too: added today, kept until +365 days, marked from the day after
+== 3. every row of my documents now says whether its keeping time is over
+PASS old: due 2026-11-19, over True
+PASS new: due 2027-12-14, over False
+PASS due_today: due 2026-12-24, over False
+PASS over_yesterday: due 2026-12-23, over True
+PASS late_night_utc: due 2026-12-24, over False
+PASS other_feature: due None, over False
+PASS one document (the detail) carries the same two words: old is over
+PASS one document another feature indexed: no mark (due null, over false)
+== 4. the search filter 'Keeping time over' returns exactly the documents whose rows say over
+PASS retention=over: ['ms old', 'ms over_yesterday']
+PASS each returned row says over
+PASS without the filter every row of the search carries the keys
+PASS any other value of the filter is ignored (all six come back)
+== 5. a starred document carries the words too
+PASS old is starred
+PASS the starred list: old, over
+== 6. another organisation is untouched while this one has a keeping time
+PASS the other organisation's old document carries no mark at all
+== 7. the way back: an empty box, and every answer is today's again
+PASS an empty box is saved (no keeping time)
+PASS no row carries the keys again
+PASS the filter finds nothing again
+PASS a 'no' is stored as no number at all (payload empty)
+PASS nothing was deleted: all six documents are still there
+ALL PASS

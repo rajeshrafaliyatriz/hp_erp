@@ -1,0 +1,25 @@
+db3 values read for: DB3_CONNECTION, DB3_DATABASE, DB3_HOST, DB3_PASSWORD, DB3_PORT, DB3_USERNAME (values not shown)
+host 128.199.17.97, version 10.1.48-MariaDB, database hp_erp
+the real crm_sla_policies before: rows 0, has resolution_hours: false
+  PASS the copy names the scratch table and never the real one
+  scratch table made like the real one: engine InnoDB, row format Compact, collation utf8mb4_unicode_ci
+  PASS one probe row, no finish hours column yet
+  up() ran in 254 ms
+  PASS the column is there, right after response_hours
+  PASS type decimal(8,2), nullable, default NULL
+  PASS the probe row kept NULL (nothing changes for a priority that saves no finish hours)
+  PASS the other columns of the row are untouched
+  PASS up() a second time changes nothing (the column is found by its literal SHOW COLUMNS)
+  PASS 48 is saved and read back as 48.00
+  PASS 0.25 (the smallest the screen accepts) is kept
+  PASS 8760 (the largest the screen accepts) is kept
+  PASS null is kept (the way "no finish time" is saved)
+  PASS down() drops only that column and keeps the row
+  PASS up() after down() adds it again, in the same place
+  the scratch table now: CREATE TABLE `zz_probe_ms_crm_sla_policies` (   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,   `priority` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,   `response_hours` decimal(8,2) NOT NULL,   `resolution_hours` decimal(8,2) DEFAULT NULL,   `escalate_to_user_id` bigint(20) unsigned DEFAULT NULL,   `auto_reassign_on_breach` tinyint(1) NOT NULL DEFAULT '0',   `created_by` bigint(20) unsigned DEFAULT NULL,   `sub_institute_id` bigint(20) unsigned NOT NULL,   `created_at` timestamp NULL DEFAULT NULL,   `updated_at` timestamp NULL DEFAULT NULL,   PRIMARY KEY (`id`),   UNIQUE KEY `crm_sla_policies_tenant_priority_unique` (`sub_institute_id`,`priority`),   KEY `crm_sla_policies_sub_institute_id_index` (`sub_institute_id`) ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  scratch table dropped
+leftover probe tables: []
+  PASS the real crm_sla_policies is untouched: same rows, still no resolution_hours
+REHEARSAL OK
+
+exit code 0
