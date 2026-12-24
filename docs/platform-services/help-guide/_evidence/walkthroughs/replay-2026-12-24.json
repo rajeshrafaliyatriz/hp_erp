@@ -3682,6 +3682,297 @@
     "page": [],
     "requests": []
    }
+  },
+  "support-start-here": {
+   "slug": "support-start-here",
+   "guide_hash": "7f4775e5397bd81a",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-24T09:50:51.374Z",
+   "commits": "hp_erp@33f5bd43d g2gv0@3376a0d3",
+   "result": "pass",
+   "checked_names": 31,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Support"
+      }
+     ],
+     "shots": [
+      "shots/support-start-here/01-menu.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Tickets"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "FAQ"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Service Contracts"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Assets"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizations"
+      }
+     ],
+     "shots": [
+      "shots/support-start-here/06-organizations.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Email Templates"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "support-tickets": {
+   "slug": "support-tickets",
+   "guide_hash": "c1bda68532c3be9b",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-24T09:38:37.216Z",
+   "commits": "hp_erp@33f5bd43d g2gv0@3376a0d3",
+   "result": "pass",
+   "checked_names": 25,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "after Save Changes the detail reads: Ticket Details STATUS Closed PRIORITY High SEVERITY — CATEGORY — ORGANIZATION — CONTACT — SUB-PRODUCT — ASSET — SERVICE CONTRACT — HOURS — DAYS — ASSIGNED TO — SLA No SLA Description The shared printer shows offline since the morning. Solution Restarted the print service and added the printer again.",
+    "cleanup: deleted one ticket titled \"Printer on floor 2 is offline\""
+   ],
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Support"
+      },
+      {
+       "type": "sidebar",
+       "label": "Tickets"
+      }
+     ],
+     "shots": [
+      "shots/support-tickets/01-list.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Ticket",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Title",
+       "value": "Printer on floor 2 is offline"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Priority",
+       "option": "High"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Priority",
+       "option": "High"
+      }
+     ],
+     "shots": [
+      "shots/support-tickets/04-form.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Description",
+       "value": "The shared printer shows offline since the morning."
+      },
+      {
+       "type": "click",
+       "label": "Create Ticket",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/support-tickets/05-created.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [],
+     "shots": [
+      "shots/support-tickets/06-detail.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Change ticket status",
+       "option": "Closed"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Change ticket status",
+       "option": "Closed"
+      },
+      {
+       "type": "click",
+       "label": "History",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/support-tickets/07-history.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Details",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Edit",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Solution",
+       "value": "Restarted the print service and added the printer again."
+      },
+      {
+       "type": "click",
+       "label": "Save Changes",
+       "as": "button"
+      },
+      {
+       "type": "open",
+       "label": "/module/crm/support/tickets"
+      }
+     ],
+     "shots": [
+      "shots/support-tickets/08-edit.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
   }
  }
 }
