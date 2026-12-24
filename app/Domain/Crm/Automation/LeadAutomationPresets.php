@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Automation;
 
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Str;
 
 /**
@@ -16,11 +17,15 @@ use Illuminate\Support\Str;
  * Money and customer commitments are never automatic: converting a lead, preparing a Quote, emailing it, creating the Sales
  * Order and the Invoice are all consequential actions, so every run waits for an administrator's approval. Nothing here records
  * a payment or changes an invoice's status.
+ *
+ * The one workflow that waits for a WON deal (step 7) names the won stage in its condition. That stage is an option (`won_stage`, like the proposal and the invoice stage): the standard `Closed Won`
+ * unless the caller says otherwise, and the installer says the organisation's own (Master Setup > Won and lost stages). A workflow is stored with the words it was added with, so one added before an
+ * organisation chose its own won stage keeps its old words; its name, which is how "already added" is found, never changes.
  */
 final class LeadAutomationPresets
 {
     /**
-     * @param  array<string, mixed>  $o  support_user_id (required); prefix, followup{...}, quote_email{...}, invoice_due_days, proposal_stage, invoice_stage, faq_category, ticket_priority
+     * @param  array<string, mixed>  $o  support_user_id (required); prefix, followup{...}, quote_email{...}, invoice_due_days, proposal_stage, invoice_stage, won_stage, faq_category, ticket_priority
      * @return list<array{key: string, title: string, name: string, trigger_event: string, conditions: list<array<string, mixed>>, actions: list<array<string, mixed>>, description: string}>
      */
     public static function all(array $o): array
@@ -37,6 +42,8 @@ final class LeadAutomationPresets
         // the application's own stage names (Master Fields picklists); change them here or in the workflow if your lists differ
         $proposalStage = (string) ($o['proposal_stage'] ?? 'Proposal/Quotation');
         $invoiceStage = (string) ($o['invoice_stage'] ?? 'Shipped');
+        // the stage that means a deal was won: the organisation's own choice when the installer says it, else the standard word
+        $wonStage = (string) ($o['won_stage'] ?? DealOutcomes::DEFAULT_WON);
 
         $m = ($o['meeting'] ?? []) + ['duration_minutes' => 30, 'days_ahead' => 7, 'slots' => 3, 'window_start' => '09:00', 'window_end' => '17:00', 'timezone' => (string) (config('crm.meeting.timezone') ?: config('app.timezone')), 'weekdays_only' => true];
         $normalise = ['type' => 'set_lead_status', 'params' => ['status' => 'Not Contacted', 'only_from' => 'New, (blank)']];
@@ -104,7 +111,7 @@ final class LeadAutomationPresets
             $w('6e Invoice overdue - chase', 'crm.invoice.overdue', [], [['type' => 'create_invoice_task', 'params' => ['title' => 'Chase {{invoice.no}} ({{invoice.days_overdue}} days overdue)', 'due_in_days' => 0, 'description' => '{{invoice.balance_due}} {{invoice.currency}} unpaid.']]],
                 'An invoice has a balance past its due date: a task for its owner (the owner is also notified).'),
             // ---- Step 7: support
-            $w('7 Closed Won - support onboarding', 'crm.opportunity.stage_changed', [['field' => 'event.to', 'op' => 'eq', 'value' => 'Closed Won']], [['type' => 'create_support_onboarding', 'params' => $onboarding]],
+            $w('7 Closed Won - support onboarding', 'crm.opportunity.stage_changed', [['field' => 'event.to', 'op' => 'eq', 'value' => $wonStage]], [['type' => 'create_support_onboarding', 'params' => $onboarding]],
                 'An Opportunity is won: open ONE onboarding ticket for the customer in Support -> Tickets (SLA policies and escalation then apply).'),
         ];
     }

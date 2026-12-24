@@ -1,0 +1,149 @@
+# phpunit tests/Feature/OrgProfile  (2026-12-23T13:57Z)  (re-run after the logo address was added to sister rows: 118 -> 122 tests)
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: D:\Vivek Work\laravel\hp_erp\phpunit.xml
+
+....DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD...................  63 / 122 ( 51%)
+.....DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD     122 / 122 (100%)
+
+Time: 00:20.709, Memory: 122.00 MB
+
+Org Profile Maria Db101Safety (Tests\Feature\OrgProfile\OrgProfileMariaDb101Safety)
+ ✔ The scan has something to look at
+ ✔ The migrations use nothing mariadb 101 cannot run
+ ✔ The code writes no sql mariadb 101 cannot run
+ ✔ The scan can fail
+
+Organization Profile Address (Tests\Feature\OrgProfile\OrganizationProfileAddress)
+ ✔ An organisation with no profile has no parts
+ ✔ An address that was never entered is six nulls and not parsed
+ ✔ The old text is read against the geo master and says it was parsed
+ ✔ A text the geo master cannot confirm stays whole in line one
+ ✔ The columns are returned as they are stored while they still join to the text
+ ✔ A stored part the geo master does not know is still returned as written
+ ✔ Columns that no longer say what the text says do not overrule it
+ ✔ Columns with no text beside them are used
+ ✔ A host that has not run the migration still answers by parsing the text
+ ✔ A host with no geo tables keeps the whole text in line one
+ ✔ The six parts are stored and the old text is joined from them
+ ✔ Empty parts are left out of the text and stored as null
+ ✔ A text sent beside the parts is ignored
+ ✔ Emptying every part empties the text
+ ✔ What was saved is what is read back
+ ✔ An old client that sends only the text leaves the parts when the text is the one stored
+ ✔ An old client that sends a different text empties the parts so they never disagree with it
+ ✔ The first save of a new organisation with parts inserts the row
+ ✔ A host that has not run the migration stores the joined text and nothing fails
+ ✔ A country the product does not know is refused
+ ✔ The postal code is six digits in india and up to twelve characters elsewhere
+ ✔ A part longer than its column is refused rather than cut
+ ✔ A caller who is not an administrator or hr cannot write the parts
+
+Organization Profile Sisters (Tests\Feature\OrgProfile\OrganizationProfileSisters)
+ ✔ A sister the old screen names again keeps its id and everything the list does not carry
+ ✔ Matching ignores case and surrounding space and takes the new spelling
+ ✔ A key the list does carry is applied even when empty
+ ✔ A sister the stored rows do not know is added and one the list leaves out is removed
+ ✔ Two entries of one name take the two stored rows in order and a third is new
+ ✔ A logo file that comes with an entry replaces the stored one and none leaves it
+ ✔ The profile read gives each sister the address of its logo and null when it has none
+ ✔ An address that comes back with a save is never stored
+ ✔ A save with no list leaves every sister alone
+ ✔ An empty list removes every sister as it always did
+ ✔ Another organisations sisters are never matched or removed
+ ✔ A name the list leaves out of an entry is refused as before
+
+Registered Address Migration (Tests\Feature\OrgProfile\RegisteredAddressMigration)
+ ✔ It adds the six nullable columns and touches nothing else
+ ✔ Running it twice changes nothing
+ ✔ A host where some columns already exist gets only the missing ones
+ ✔ It does nothing when the table is not there
+ ✔ Down removes only the six columns and can run again
+
+Registered Address Parser (Tests\Feature\OrgProfile\RegisteredAddressParser)
+ ✔ An old address is read into its parts with data set "the screenshot: Adajan Patiya, Surat, Gujarat"
+ ✔ An old address is read into its parts with data set "every box filled"
+ ✔ An old address is read into its parts with data set "no line 2, no country"
+ ✔ An old address is read into its parts with data set "postal code glued to the state"
+ ✔ An old address is read into its parts with data set "city left empty"
+ ✔ An old address is read into its parts with data set "case, spacing and short state code"
+ ✔ An old address is read into its parts with data set "another spelling of a state"
+ ✔ An old address is read into its parts with data set "line breaks as separators"
+ ✔ An old address is read into its parts with data set "a dash between the city and its postal code"
+ ✔ An old address is read into its parts with data set "a city and a state with the same name"
+ ✔ An old address is read into its parts with data set "a state name inside an address line is not the state"
+ ✔ An old address is read into its parts with data set "only a state"
+ ✔ An old address is read into its parts with data set "another country whose places the master knows"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "no state at all"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "a place the master does not know"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "something after the state that is not a country or a postal code"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "one run of words, no commas"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "a city but no state"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "a country but no state"
+ ✔ When it is not sure the whole text is line one and nothing else is filled with data set "the country of the state does not match"
+ ✔ Without a geo master nothing can be confirmed so nothing is split
+ ✔ An empty address is six nulls
+ ✔ The confidence flag says which answer this was
+ ✔ The parts always hold every word of the text
+
+Sidebar Reorder Migration (Tests\Feature\OrgProfile\SidebarReorderMigration)
+ ✔ The eight pages become one flat list under the module in the owners order
+ ✔ It writes four columns and nothing else and never an id or a status
+ ✔ The employee directory address is not changed
+ ✔ The three folders stay with their status and rights and trail the list
+ ✔ A row that is not in the list is left alone
+ ✔ It saves a before image of every row it touches before changing any
+ ✔ Down puts every row back exactly and files the image away
+ ✔ Down without an image refuses plainly when the rows are in the new order
+ ✔ Down on a host it never ran on does nothing
+ ✔ An image taken on another host is not used
+ ✔ A second up changes nothing and keeps the first image
+ ✔ An earlier image of a run that changed nothing does not block a retry
+ ✔ An image of an applied run blocks a second run that still has changes
+ ✔ When the image cannot be written nothing changes
+ ✔ A link that is not on the host is skipped and the rest still moves
+ ✔ A host without the module row is left alone
+ ✔ Two module rows with the same address stop the run
+ ✔ A soft deleted row is not moved
+ ✔ A retired row that is still there is not touched
+ ✔ Pretend reads and writes nothing
+ ✔ A host without the menu tables is left alone
+ ✔ Nobody loses an entry and the replay says so
+ ✔ A role that would newly see a page stops the run unless it is accepted
+ ✔ A role that would lose an entry stops the run even when accepting reveals
+ ✔ The replay equals what the real controller serves before and after
+ ✔ A page restricted to some organisations stays restricted
+
+Sister Company Routes (Tests\Feature\OrgProfile\SisterCompanyRoutes)
+ ✔ Add answers 201 for an administrator and for hr
+ ✔ Add names the callers own organisation whatever the request says
+ ✔ Add with no profile yet says so in one sentence and writes nothing
+ ✔ Add is 403 for an employee and 401 with no token
+ ✔ Change answers 200 for the callers own row
+ ✔ Change of another tenants row is 404 and changes nothing
+ ✔ Change is 403 for an employee and 401 with no token
+ ✔ Remove answers 200 for the callers own row
+ ✔ Remove of another tenants row is 404 and deletes nothing
+ ✔ Remove is 403 for an employee and 401 with no token
+ ✔ An id that is not a whole number is a plain 404 in the usual envelope
+ ✔ An added sister is stored with what was sent and the default dial code
+ ✔ An added sister takes its logo to the same disk and folder under a cleaned name
+ ✔ The item carries the address the logo can be drawn from and null when there is none
+ ✔ A change answers with the address of the logo it now has
+ ✔ An added sister writes one audit entry that names the company and copies nothing else
+ ✔ A value that cannot be stored is a 422 with the first message and the message of each field
+ ✔ A logo that is not a small picture is refused
+ ✔ A change touches only the keys it sends
+ ✔ A key that is sent empty clears its column and a name that is sent cannot be empty
+ ✔ The stored logo stays unless a new file or remove logo arrives
+ ✔ Remove logo clears the column and leaves the file on the disk
+ ✔ A new file and remove logo together leave the new file
+ ✔ A change writes one audit entry with the current name
+ ✔ A removal deletes the row for good writes one entry and leaves the logo file
+ ✔ A removal is refused with 409 and the names when something still uses the row
+ ✔ Nothing refers to a sister company today so the guard lists nothing
+ ✔ The refusal sentence lists up to five names and counts the rest
+
+OK, but there were issues!
+Tests: 122, Assertions: 904, Deprecations: 2.

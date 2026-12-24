@@ -1,0 +1,265 @@
+# g2gv0 front-end tests for Track C  (2026-12-24T04:13Z)  (final run; node --import tsx --test <file>, one file at a time)
+
+## node --import tsx --test lib/organization/organization-profile-model.test.ts
+▶ the registered address: the shift in the screenshot
+  ✔ REPRODUCED on the old positional split: City "Adajan Patiya", State "Surat", Postal code "Gujarat" (1.5835ms)
+  ✔ is gone: the six parts the server returns are shown as they are (1.9521ms)
+  ✔ never cuts the text by position when the server has no parts: the whole text is the first line (0.8088ms)
+  ✔ reads an empty profile as six empty boxes (0.9304ms)
+  ✔ trims what it reads and upper-cases the country code (0.6693ms)
+✔ the registered address: the shift in the screenshot (9.6743ms)
+▶ the registered address: the six parts round-trip through the request
+  ✔ keeps every part where it was: every part (54.4594ms)
+  ✔ keeps every part where it was: a blank second line (0.3556ms)
+  ✔ keeps every part where it was: a comma inside a part (0.1948ms)
+  ✔ keeps every part where it was: only the state and the city (0.2962ms)
+  ✔ keeps every part where it was: a country that is not India (0.5113ms)
+  ✔ keeps every part where it was: nothing at all (0.2595ms)
+  ✔ sends the joined text beside the parts, in the order the old screen wrote it, for a server that has not been updated (0.3002ms)
+  ✔ sends the six parts under the names the server reads (0.2067ms)
+✔ the registered address: the six parts round-trip through the request (57.4692ms)
+▶ the Save request
+  ✔ carries no list of sister companies, whatever else it carries (0.4867ms)
+  ✔ sends the number without its code and the code on its own (0.3091ms)
+  ✔ never sends a calling code that is not one: India is the default (0.2597ms)
+  ✔ keeps the registration number as the CIN, falling back to the code (0.4766ms)
+  ✔ sends the working week as one list and the other statutory fields unchanged (0.2734ms)
+✔ the Save request (2.6882ms)
+▶ the postal code
+  ✔ is six digits in India, and not a leading zero (0.5616ms)
+  ✔ is up to 12 characters anywhere else (0.1532ms)
+  ✔ may be left blank, with or without a country (0.1205ms)
+✔ the postal code (1.2386ms)
+▶ the phone number: "+91 +91" cannot be printed
+  ✔ shows nothing when there is no number: a code on its own is not a phone number (0.6815ms)
+  ✔ shows the code once, then the digits (0.2923ms)
+  ✔ uses the code the number was stored with, and India when it has none (0.2145ms)
+  ✔ reads another country's code from the list instead of printing it behind India's (0.4458ms)
+  ✔ splits a number pasted with its code into the code and the digits (0.2789ms)
+  ✔ accepts seven to fifteen digits, or none (0.494ms)
+  ✔ normalises a code to the plus and one to four digits (0.2365ms)
+✔ the phone number: "+91 +91" cannot be printed (3.33ms)
+▶ the list of calling codes
+  ✔ has one option per code, the countries that share it named together, in the server's order (India first) (1.4293ms)
+  ✔ adds the stored code when the list does not hold it, and still offers one code when the list is empty (0.2527ms)
+  ✔ leaves out anything that is not a calling code (0.1764ms)
+✔ the list of calling codes (2.3156ms)
+▶ the country name
+  ✔ is the browser's name for the two letters, or the letters themselves when it has none (0.0981ms)
+✔ the country name (0.1807ms)
+▶ State and City from words
+  ✔ finds the state and the city by name, so a saved place opens as chosen from the lists (1.7331ms)
+  ✔ keeps a city the list does not hold as words, under the state it did find (0.4517ms)
+  ✔ leaves the place alone when the state is not in the list, the lists are not set up, or the country has none (0.3875ms)
+  ✔ asks nothing when the place has no words or already has its ids (0.1785ms)
+  ✔ matches names without regard to accents or spacing (0.2728ms)
+✔ State and City from words (3.4095ms)
+▶ the sister company form
+  ✔ needs a legal name and nothing else (0.3585ms)
+  ✔ starts from the record, with a blank for a column that has nothing (0.2409ms)
+  ✔ sends the five boxes trimmed, a cleared one as an empty text (0.1585ms)
+  ✔ draws two capitals for the tile, or a dash (0.1696ms)
+✔ the sister company form (1.2755ms)
+ℹ tests 41
+ℹ suites 9
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2677.7592
+## exit code: 0
+
+## node --import tsx --test lib/organization/organization-information-screen.test.tsx
+▶ Organisation Profile: sister companies
+  ✔ gives every card an Edit and a Remove button named after the company (8169.3273ms)
+  ✔ draws a stored logo from the address the server gives, and the first letters for a company with none (123.6656ms)
+  ✔ shows a person who can only read no way to change one (116.7553ms)
+  ✔ asks once, and sends nothing when the answer is Cancel (414.1837ms)
+  ✔ removes the company through its own route, and the card goes without the profile being sent again (204.5417ms)
+  ✔ shows the server's sentence, with the names, when it refuses to remove one, and keeps the card (190.0756ms)
+  ✔ adds a company at once through its own route and lists it (289.0136ms)
+  ✔ changes one company through the same dialog, sending only what the dialog holds and no logo (246.9299ms)
+  ✔ takes a stored logo away only when asked, and sends a new one when one is picked (577.2533ms)
+  ✔ refuses a logo that is not a picture, without sending anything (273.4024ms)
+  ✔ keeps the dialog open, with the server's reason, when a save is refused (222.4362ms)
+  ✔ offers no way to add one until the profile has been saved once (101.4981ms)
+✔ Organisation Profile: sister companies (10933.1975ms)
+▶ Organisation Profile: the Save
+  ✔ sends the six address parts, the number and its code, and no list of sister companies (49054.3886ms)
+  ✔ opens the address as it was saved, State and City as chosen from the lists, and the Save puts it back where it was (236.5029ms)
+  ✔ blocks a postal code that is not six digits in India, and a number that is not a number, with the reasons beside the boxes (257.5015ms)
+  ✔ splits a number pasted with its code, and offers the codes the server lists (196.1714ms)
+  ✔ shows the reason on the form when the server refuses the Save (183.4902ms)
+  ✔ has one Save and a Cancel, and no box that nothing keeps (147.0262ms)
+  ✔ draws the logo picker as a label around the file box, so there is one tab stop and nothing that does nothing (135.0853ms)
+✔ Organisation Profile: the Save (50211.5629ms)
+▶ Organisation Profile: what the view shows
+  ✔ shows the six parts in their own places, with the old text never cut by position (140.9185ms)
+  ✔ shows the parts the server read from the old text, each where it belongs (107.1657ms)
+  ✔ prints a phone number once, with its code, and nothing at all for a code with no number (293.3629ms)
+  ✔ has no structure preview and does not fetch the departments for one (90.645ms)
+✔ Organisation Profile: what the view shows (632.8528ms)
+Received `true` for a non-boolean attribute `jsx`.
+
+If you want to write it to the DOM, pass a string instead: jsx="true" or jsx={value.toString()}.
+▶ Organisation Profile: the tabs
+  ✔ still draws the Structure tab, which shows the real structure and not a preview (152.2005ms)
+✔ Organisation Profile: the tabs (152.5839ms)
+ℹ tests 24
+ℹ suites 4
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90162.7712
+## exit code: 0
+
+## node --import tsx --test lib/organization/organization-information-custom-fields.test.tsx
+▶ Organization Information custom fields
+  ✔ blocks an empty required answer and sends a filled answer through the existing profile save (2958.9668ms)
+✔ Organization Information custom fields (2961.0566ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5238.3143
+## exit code: 0
+
+## node --import tsx --test lib/geo/geo-place-picker.test.tsx
+▶ the place picker: State then City
+  ✔ shows "loading" until the states arrive, then a State list, a City list that is off and says why, and the data credit once (673.6895ms)
+  ✔ lists the states of India, searchable, and choosing one reports its id and name and clears the city (274.3801ms)
+  ✔ searches the state list as you type (178.1088ms)
+  ✔ lists the chosen state's cities, searched on the server as you type, and choosing one reports its id and name (513.8916ms)
+  ✔ CASCADE: choosing another state clears the city that belonged to the old one (142.8178ms)
+  ✔ clearing the state clears the whole place and switches City off again (94.9341ms)
+✔ the place picker: State then City (1883.2203ms)
+▶ the place picker: a place the lists do not hold
+  ✔ "Other / not in the list" on State opens a box for the words; the ids go and the words stay (237.4801ms)
+  ✔ "Other / not in the list" on City keeps the state's id and opens a box for the city's words (190.403ms)
+  ✔ an older record that has words and no ids shows its words in the box, untouched, and reports nothing until changed (47.107ms)
+  ✔ Enter in a typed box never submits a surrounding form (35.6642ms)
+  ✔ another country: its states are listed, and with no city list in the data the city is typed (180.6814ms)
+✔ the place picker: a place the lists do not hold (692.578ms)
+▶ the place picker: when the lists are not there
+  ✔ the server is not set up: the screen's own plain boxes are drawn, no credit, no error (32.6533ms)
+  ✔ with no fallback given, two plain boxes carry the words (109.7395ms)
+  ✔ a failed read says so, offers Try again, keeps the plain boxes, and is NOT remembered: trying again loads the lists (94.9084ms)
+✔ the place picker: when the lists are not there (238.0889ms)
+▶ the place picker: keyboard and screen reader
+  ✔ works from the keyboard: Down opens the list, typing narrows it, Down and Enter choose, Escape closes (126.605ms)
+  ✔ names every control (label, role, relationships): no accessibility violation, ready or switched off (525.8598ms)
+  ✔ the switched-off City list is described by its reason (35.4974ms)
+✔ the place picker: keyboard and screen reader (688.6107ms)
+ℹ tests 17
+ℹ suites 4
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5667.9448
+## exit code: 0
+
+## node --import tsx --test lib/geo/geo-source-scan.test.ts
+▶ the place pieces keep to the standing rules of the screens
+  ✔ finds the files it means to scan (2.0675ms)
+  ✔ uses no status colour as TEXT (an icon, which is aria-hidden, may be coloured) (118.8194ms)
+  ✔ draws no tinted badge or surface in a status colour (5.4647ms)
+  ✔ what the two older files GAINED adds no colour as text and no tint: their zone and place lines are plain words (2.6681ms)
+  ✔ writes no colour by hand and no fixed pixel width or inline style (6.3069ms)
+  ✔ has no page frame centred in a fixed-width column (mx-auto with max-w-*) (5.1653ms)
+  ✔ says Product and Sub-product, never Catalogue, Offer or Item, in anything a person can read (9.0314ms)
+  ✔ names every select of the bar and the pickers: a label tied to the box, and a name on the group (1.5142ms)
+  ✔ reads and writes nothing in the browser's storage without a guard: the place pieces keep no storage of their own, and the saved regions go through the one guarded pair (45.1602ms)
+✔ the place pieces keep to the standing rules of the screens (199.7104ms)
+▶ the scans catch what they are meant to catch
+  ✔ flags each thing the place pieces must not contain (0.4697ms)
+  ✔ does not flag the classes and words the pieces legitimately use (0.188ms)
+✔ the scans catch what they are meant to catch (0.9859ms)
+ℹ tests 11
+ℹ suites 2
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 553.5541
+## exit code: 0
+
+## node --import tsx --test lib/geo/geo-model.test.ts
+▶ geo model: reading and writing the three filters
+  ✔ reads a comma list, keeps only values a select could have offered, drops blanks and repeats (1.8595ms)
+  ✔ round-trips through a list screen's address: what is written is what is read back (0.9981ms)
+  ✔ leaves a level out of the address when it is not set, so the default view has a clean address (0.2628ms)
+  ✔ a city with no real state is dropped (it would mean nothing), and the same when the state is only Not recorded (0.2505ms)
+  ✔ builds the request: only the levels that are set, as comma lists, and always geo_facets=1 so the options come back with the rows (0.3174ms)
+  ✔ knows when a filter is on, and two filters have the same key exactly when they pick the same (0.5064ms)
+✔ geo model: reading and writing the three filters (5.8286ms)
+▶ geo model: the cascade
+  ✔ choosing another region clears the state and the city under it (0.4732ms)
+  ✔ clearing the region clears the state and the city too (0.1544ms)
+  ✔ choosing another state clears the city, and clearing the state clears it too, but the region stays (0.262ms)
+  ✔ choosing a city changes nothing above it (0.2055ms)
+  ✔ setting a level to what it already was keeps the levels under it (0.1272ms)
+  ✔ a patch that names a lower level itself is taken as it is (0.0908ms)
+  ✔ the select reports one value: "" clears the level, a value sets it, and the "several" entry changes nothing (0.2132ms)
+  ✔ the City select is on only under a real state: not with none, and not with nothing (0.1006ms)
+✔ geo model: the cascade (2.1298ms)
+▶ geo model: the options of a select
+  ✔ words each option as "Label (count)", All first and Not recorded last, in the server's order (0.4016ms)
+  ✔ lists no cities until a state is chosen, then the state's cities most records first, with no city as Not recorded (0.4566ms)
+  ✔ keeps a chosen value the counts no longer list, with its name and 0, so it can be seen and undone (0.3879ms)
+  ✔ shows several chosen values as one entry, and the select value says so (0.2006ms)
+  ✔ Not recorded chosen but not listed stays selectable (with 0) (0.0791ms)
+  ✔ HONEST: choosing any option with its parents kept gives exactly the count it showed, for every option of every level (0.9223ms)
+✔ geo model: the options of a select (2.6991ms)
+▶ geo model: reading what the server sent
+  ✔ reads geo_facets in the wire shape, with a state's zone, a city's state and the cut flag (0.6632ms)
+  ✔ available:false is the unavailable answer (no bar), and anything that is not an answer is null (no bar either) (0.1564ms)
+  ✔ finds geo_facets beside data (a list) or inside data (the Messages queue), and nowhere else (0.2639ms)
+  ✔ skips an option that is not a value, and reads a missing count as 0 (0.124ms)
+✔ geo model: reading what the server sent (1.4766ms)
+▶ geo model: the place of a form
+  ✔ a chosen state carries its id and name and clears the city; a chosen city keeps the state (0.1944ms)
+  ✔ typed words drop the ids (they would point at another place) and keep the words (0.097ms)
+  ✔ only a place chosen from the lists sends ids; a typed or cleared place sends words alone, so the server re-reads them (0.1092ms)
+  ✔ reads a record's place (ids as numbers or digit strings, words as they are) and words it smallest first (0.2474ms)
+✔ geo model: the place of a form (0.7719ms)
+ℹ tests 28
+ℹ suites 5
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 470.2434
+## exit code: 0
+
+## node --import tsx --test lib/geo/geo-service.test.ts
+▶ the place API: the real requests
+  ✔ asks for the zones, the states of a country (and of one zone) and the cities of a state under the names the server reads (35.8432ms)
+  ✔ reads the answer: the rows, whether the server is set up, and how many cities there are and whether the list was cut (0.6722ms)
+  ✔ an answer with no meta (an older server) or meta.available false is "not available", never a list to show (0.7105ms)
+✔ the place API: the real requests (38.5ms)
+▶ the place API: what a session remembers
+  ✔ asks once for the same thing, and the second caller gets the first one's answer (1.6653ms)
+  ✔ asks again for another country, another zone, another state or another search (0.5106ms)
+  ✔ NEVER remembers a failure: the next call asks again and can succeed (0.8489ms)
+  ✔ does not remember "not set up" either (the server may be set up after the next deploy), but does remember a real answer (0.1813ms)
+  ✔ a loader is only the shape of the API, so a test can hand it any fake (0.1872ms)
+✔ the place API: what a session remembers (3.8191ms)
+ℹ tests 8
+ℹ suites 2
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 387.9401
+## exit code: 0

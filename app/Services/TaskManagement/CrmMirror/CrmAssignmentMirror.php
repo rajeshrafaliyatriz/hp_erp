@@ -2,6 +2,7 @@
 
 namespace App\Services\TaskManagement\CrmMirror;
 
+use App\Services\Crm\DealOutcomes;
 use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskOptionSetService;
 use DateTimeInterface;
@@ -902,7 +903,7 @@ final class CrmAssignmentMirror
         $table = $cfg['table'];
         $idCol = $cfg['id'] ?? 'id';
 
-        $rows = $this->withColumns($this->selection($type, $cfg, $tenant, $since, $syear), $cfg)->orderBy("{$table}.{$idCol}")->limit($limit + 1)->get();
+        $rows = $this->withColumns($this->selection($type, $cfg, $tenant, $since, $syear), $cfg, $type, $tenant)->orderBy("{$table}.{$idCol}")->limit($limit + 1)->get();
         $truncated = false;
         if ($rows->count() > $limit) {
             $truncated = true;
@@ -912,7 +913,7 @@ final class CrmAssignmentMirror
         $windowIds = [];
         if ($since !== null && ! empty($cfg['create_window'])) {
             $seen = array_flip($rows->pluck($idCol)->map(fn ($v) => (int) $v)->all());
-            $more = $this->withColumns($this->windowSelection($type, $cfg, $tenant), $cfg)->orderBy("{$table}.{$idCol}")->limit($limit + 1)->get();
+            $more = $this->withColumns($this->windowSelection($type, $cfg, $tenant), $cfg, $type, $tenant)->orderBy("{$table}.{$idCol}")->limit($limit + 1)->get();
             if ($more->count() > $limit) {
                 $truncated = true;
                 $more = $more->take($limit)->values();
@@ -1017,7 +1018,7 @@ final class CrmAssignmentMirror
 
         $query = DB::table($table)
             ->where("{$table}.{$cfg['assignee']}", '>', 0)
-            ->whereRaw('(' . $cfg['open'] . ')')
+            ->whereRaw('(' . app(DealOutcomes::class)->taskLinkOpenSql($type, $cfg, $tenant) . ')')
             ->where("{$table}.{$column}", '>=', now()->toDateString() . ' 00:00:00')
             ->where("{$table}.{$column}", '<', now()->addDays($days + 1)->toDateString() . ' 00:00:00')
             ->whereNotExists(function ($s) use ($type, $table, $idCol, $tenantCol) {
@@ -1032,8 +1033,13 @@ final class CrmAssignmentMirror
         return $query;
     }
 
-    /** The select list a row needs: every column, the registry's extra values and whether the record is open. @param array<string,mixed> $cfg */
-    private function withColumns(Builder $query, array $cfg): Builder
+    /**
+     * The select list a row needs: every column, the registry's extra values and whether the record is open. The registry's "open" text is the rule, except that an opportunity is closed in the
+     * organisation's own won or lost stage (Master Setup > Won and lost stages; `Closed Won` / `Closed Lost` until it chooses).
+     *
+     * @param  array<string,mixed>  $cfg
+     */
+    private function withColumns(Builder $query, array $cfg, ?string $type = null, ?int $tenant = null): Builder
     {
         $table = $cfg['table'];
         $query->select("{$table}.*");
@@ -1041,7 +1047,9 @@ final class CrmAssignmentMirror
             $query->selectRaw("({$expression}) AS {$alias}");
         }
 
-        return $query->selectRaw("CASE WHEN ({$cfg['open']}) THEN 1 ELSE 0 END AS mirror_open");
+        $open = $type === null ? (string) $cfg['open'] : app(DealOutcomes::class)->taskLinkOpenSql($type, $cfg, $tenant);
+
+        return $query->selectRaw("CASE WHEN ({$open}) THEN 1 ELSE 0 END AS mirror_open");
     }
 
     /** True when a record has a date window and its date is further away than it. A date in the past is inside it ("already past and still open"). @param array<string,mixed> $cfg */

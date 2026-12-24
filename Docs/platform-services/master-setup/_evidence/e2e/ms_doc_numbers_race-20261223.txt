@@ -1,0 +1,6 @@
+# Document numbers under a REAL race, dev database (MariaDB 10.11.9), two php -S servers (:8080 and :8081), the SAME sentinel organisation C (99803), 12 rounds, 23 Dec 2026
+# (verbatim output of: python ms_doc_numbers_race.py c_admin 12; a barrier releases both requests in each round)
+created 24 quotes, 0 failed
+numbers: ['QT/2026-27/00003', 'QT/2026-27/00004', 'QT/2026-27/00006', 'QT/2026-27/00005'] ... ['QT/2026-27/00023', 'QT/2026-27/00024', 'QT/2026-27/00025', 'QT/2026-27/00026']
+PASS 24 numbers, all different, 3 to 26 with nothing missing
+ALL PASS

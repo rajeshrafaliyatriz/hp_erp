@@ -10,6 +10,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\talent_jobposting;
+use App\Services\Talent\HiringStages;
 
 
 class talent_interviewschedulescontroller extends Controller
@@ -618,13 +619,14 @@ class talent_interviewschedulescontroller extends Controller
 
                 $sub_institute_id = $this->apiTenantId($request);
 
-                // Define the pipeline stages
+                // Define the pipeline stages. The three that are a STATUS take it from Hiring stages, spelled as it is stored: this list held the lowercase words `applied`, `under_review` and
+                // `phone_screening`, which no application has ever been given (the stored values are those of talent_jobapplicationcontroller::STATUSES), so those stages read nothing.
                 $stages = [
-                    'Application Review' => ['status' => ['applied', 'under_review']],
-                    'Phone Screening' => ['status' => ['shortlisted', 'phone_screening']],
+                    'Application Review' => ['status' => HiringStages::statusesOf('applied')],
+                    'Phone Screening' => ['status' => HiringStages::statusesOf('screened')],
                     'Technical Interview' => ['round' => 'technical'],
                     'Final Interview' => ['round' => 'final'],
-                    'Offer Extended' => ['status' => ['offered']],
+                    'Offer Extended' => ['status' => HiringStages::statusesOf('offer')],
                 ];
 
                 $data = [];

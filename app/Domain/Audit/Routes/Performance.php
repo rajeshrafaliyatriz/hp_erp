@@ -31,6 +31,8 @@ return [
     // ---- reviews ---------------------------------------------------------------------------------------------------------------------------------------------------------
     'PUT api/performance/reviews/{id}' => $review + ['type' => 'performance.review_updated'],
     'POST api/performance/reviews/{id}/advance' => $review + ['type' => 'performance.review_advanced'],
+    // The person a review is about sends their own saved self-review to their manager (23 Dec 2026). A second press changes nothing the log tracks and so writes nothing.
+    'POST api/performance/reviews/{id}/send-to-manager' => $review + ['type' => 'performance.self_review_sent'],
     'POST api/performance/reviews/{id}/reminder' => $review + ['type' => 'performance.review_reminder'],
     'DELETE api/performance/reviews/{id}' => $review + ['type' => 'performance.review_removed'],
     // No single record (a list of review ids in the body) and so no table: the event says who ran a bulk action and when.

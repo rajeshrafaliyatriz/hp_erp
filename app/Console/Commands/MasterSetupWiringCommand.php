@@ -25,6 +25,13 @@ class MasterSetupWiringCommand extends Command
         'task.priority_sla' => 'WiringLedgerTaskSlaTest',
         'performance.rating_scale' => 'WiringLedgerRatingScaleTest',
         'capability.credential_reminders' => 'WiringLedgerCredentialRemindersTest',
+        'talent.hiring_stages' => 'WiringLedgerHiringStagesTest',
+        'crm.outreach_limits' => 'WiringLedgerOutreachLimitsTest',
+        'crm.document_numbers' => 'WiringLedgerDocumentNumbersTest',
+        'crm.sales_terms' => 'WiringLedgerSalesTermsTest',
+        'crm.loss_reasons' => 'WiringLedgerLossReasonsTest',
+        'crm.deal_outcomes' => 'WiringLedgerDealOutcomesTest',
+        'org.grades' => 'WiringLedgerDesignationGradesTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

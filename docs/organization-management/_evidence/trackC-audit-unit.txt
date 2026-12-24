@@ -1,0 +1,32 @@
+# phpunit tests/Unit/Audit  (2026-12-23T13:59Z)  (after the Organization catalogue patch; re-run after the logo address was added)
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: D:\Vivek Work\laravel\hp_erp\phpunit.xml
+
+DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD  63 / 107 ( 58%)
+DDDDDFDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD                    107 / 107 (100%)
+
+Time: 00:27.798, Memory: 122.00 MB
+
+There was 1 failure:
+
+1) Tests\Unit\Audit\AuditScopeTest::test_every_change_route_of_the_application_lands_in_a_known_audit_module
+a change route files its audit events under a module key nobody knows (add its controller to audit.floor.modules, or a path to audit.floor.paths): the module views cannot show it
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    'employee-record' => Array &1 [
++        0 => 'App\Http\Controllers\Api\EmployeeRecord\EmergencyContactController@store',
++        1 => 'App\Http\Controllers\Api\EmployeeRecord\EmergencyContactController@update',
++        2 => 'App\Http\Controllers\Api\EmployeeRecord\EmergencyContactController@destroy',
++    ],
++]
+
+D:\Vivek Work\laravel\hp_erp\tests\Unit\Audit\AuditScopeTest.php:171
+
+FAILURES!
+Tests: 107, Assertions: 2201, Failures: 1, Deprecations: 2.

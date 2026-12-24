@@ -1,0 +1,11 @@
+host 202.47.117.220, database hp_erp, server 10.11.9-MariaDB-log
+org      active name a mgr | line mgrs with rep. |  head a dept      no team    no team %
+7            96         95 |        14         2 |           12            6          43%
+15           19          0 |         1         0 |            0            1         100%
+99601         7          2 |         1         1 |            1            0           0%
+99602         4          1 |         1         1 |            1            0           0%
+99605         6          2 |         1         1 |            1            0           0%
+99606         5          1 |         1         1 |            1            0           0%
+99610        40         35 |         4         4 |            4            0           0%
+
+line managers in all organisations: 23, of which with NO team under the rule: 7

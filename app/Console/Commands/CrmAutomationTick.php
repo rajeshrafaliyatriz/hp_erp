@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Crm\Leads\LeadFollowUp;
 use App\Domain\Crm\Sales\InvoiceSweep;
 use App\Domain\Crm\Sales\OpportunitySweep;
+use App\Domain\Crm\Sales\QuoteSweep;
 use App\Domain\Gtm\Workflows\WorkflowEngine;
 use App\Services\Events\GtmWorkflowRunner;
 use Illuminate\Console\Command;
@@ -25,7 +26,9 @@ use Illuminate\Support\Facades\DB;
  * ONE PASS, IN THIS ORDER:
  *   1. retry this tenant's workflow runs that failed transiently and are due;
  *   2. run this tenant's follow-up cadences that are due (paused ones that can resume too);
- *   3. run the weekly Opportunity and overdue-Invoice checks for this tenant (they record events, idempotently per week);
+ *   3. run the weekly Opportunity and overdue-Invoice checks for this tenant (they record events, idempotently per week), and mark this tenant's open Quotes that are past their
+ *      valid-till date Expired - only when the organisation has saved a number of days for its quotes in Master Setup (nothing changes for one that has not) and never a quote that a sales
+ *      order was made from;
  *   4. deliver this tenant's undelivered workflow events, repeating (up to --rounds) so an event that one workflow causes - a reply
  *      that was just classified - can reach the next workflow in the same pass.
  *
@@ -118,6 +121,7 @@ class CrmAutomationTick extends Command
             if ($on('sweeps')) {
                 $step('opportunity check', fn () => OpportunitySweep::run(500, null, $tenant));
                 $step('invoice check', fn () => InvoiceSweep::run(500, null, $tenant));
+                $step('quote expiry check', fn () => QuoteSweep::run(500, null, $tenant));
             }
 
             $delivered = 0;

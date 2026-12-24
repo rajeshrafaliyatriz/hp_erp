@@ -1,0 +1,7 @@
+host 202.47.117.220, server 10.11.9-MariaDB-log
+organisation 6, outbound e-mail switch (school_setup.outbound_email_enabled): 1
+  mail profile 7: module 'default', server smtp.gmail.com:587, sender set: yes, password set: yes
+  mail profiles of organisation 6: 1
+applications of organisation 6 that hold the owner's address: 1 (ids 964)
+bulk e-mail tables present: yes
+messages logged by the bulk e-mail so far in organisation 6: 0

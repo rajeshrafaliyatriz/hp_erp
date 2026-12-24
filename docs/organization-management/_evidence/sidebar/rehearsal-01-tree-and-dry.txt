@@ -1,0 +1,101 @@
+### tree: the Organization module as served today to the role with the most View rights on it (role 11, the Administrator of the stand-in data)
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=tree (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+
+Module row: id 501 'Organization' level 1  /module/organizational-management
+Served to role 11 of organisation 6
+
+AS SERVED NOW
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   1    Organization Setup                 [icon mdi mdi-cog-outline]         /module/organizational-management/organization-setup
+      1    Organization Profile               [icon mdi mdi-domain]              /module/organizational-management/organization-setup/organization-profile
+      2    Department Management              [icon mdi mdi-sitemap]             /module/organizational-management/organization-setup/department-management
+      3    Centers                                                               /module/organizational-management/organization-setup/centers
+      4    My Department Documents            [icon mdi mdi-file-document-outline] /module/organizational-management/organization-setup/my-department-documents
+   2    User Management                    [icon mdi mdi-account-group]       /module/organizational-management/user-management
+      1    Employee Directory                 [icon mdi mdi-account-box-outline] /module/organizational-management/user-management/employee-directory
+      2    Role and Permissions               [icon mdi mdi-shield-account]      /module/organizational-management/user-management/role-and-permissions
+   3    Compliance and Discipline          [icon mdi mdi-scale-balance]       /module/organizational-management/compliance-and-discipline
+      1    Compliance Library                 [icon mdi mdi-book-open-variant]   /module/organizational-management/compliance-and-discipline/compliance-library
+      2    Disciplinary Library               [icon mdi mdi-gavel]               /module/organizational-management/compliance-and-discipline/disciplinary-library
+   95   Org Chart                                                             /module/organizational-management/org-chart
+
+READ-ONLY: nothing was written.
+
+
+### tree for role 14 of organisation 7: View on the module and on Centers, none on Organization Setup
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=tree (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+
+Module row: id 501 'Organization' level 1  /module/organizational-management
+Served to role 14 of organisation 7
+
+AS SERVED NOW
+   (the Organization module is not served to this role)
+
+READ-ONLY: nothing was written.
+
+
+### dry: the plan, that role's tree before and after, and who would lose or newly see an entry
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dry (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+
+Module row: id 501 'Organization' level 1  /module/organizational-management
+Served to role 11 of organisation 6
+
+PLAN: 11 row(s) change, 0 already in place, 0 link(s) not on this host
+  page   id 511   Organization Profile         sort_order 1 -> 10   parent_id 510 -> 501   level 3 -> 2   icon "mdi mdi-domain" -> none
+  page   id 512   Department Management        sort_order 2 -> 20   parent_id 510 -> 501   level 3 -> 2   icon "mdi mdi-sitemap" -> none
+  page   id 513   Centers                      sort_order 3 -> 30   parent_id 510 -> 501   level 3 -> 2   icon none -> none
+  page   id 514   My Department Documents      sort_order 4 -> 40   parent_id 510 -> 501   level 3 -> 2   icon "mdi mdi-file-document-outline" -> none
+  page   id 521   Employee Directory           sort_order 1 -> 50   parent_id 520 -> 501   level 3 -> 2   icon "mdi mdi-account-box-outline" -> none
+  page   id 522   Role and Permissions         sort_order 2 -> 60   parent_id 520 -> 501   level 3 -> 2   icon "mdi mdi-shield-account" -> none
+  page   id 531   Compliance Library           sort_order 1 -> 70   parent_id 530 -> 501   level 3 -> 2   icon "mdi mdi-book-open-variant" -> none
+  page   id 532   Disciplinary Library         sort_order 2 -> 80   parent_id 530 -> 501   level 3 -> 2   icon "mdi mdi-gavel" -> none
+  folder id 510   Organization Setup           sort_order 1 -> 900   icon "mdi mdi-cog-outline" -> none
+                                              (stays under the module row; status and rights untouched)
+  folder id 520   User Management              sort_order 2 -> 910   icon "mdi mdi-account-group" -> none
+                                              (stays under the module row; status and rights untouched)
+  folder id 530   Compliance and Discipline    sort_order 3 -> 920   icon "mdi mdi-scale-balance" -> none
+                                              (stays under the module row; status and rights untouched)
+
+BEFORE (as served today to that role)
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   1    Organization Setup                 [icon mdi mdi-cog-outline]         /module/organizational-management/organization-setup
+      1    Organization Profile               [icon mdi mdi-domain]              /module/organizational-management/organization-setup/organization-profile
+      2    Department Management              [icon mdi mdi-sitemap]             /module/organizational-management/organization-setup/department-management
+      3    Centers                                                               /module/organizational-management/organization-setup/centers
+      4    My Department Documents            [icon mdi mdi-file-document-outline] /module/organizational-management/organization-setup/my-department-documents
+   2    User Management                    [icon mdi mdi-account-group]       /module/organizational-management/user-management
+      1    Employee Directory                 [icon mdi mdi-account-box-outline] /module/organizational-management/user-management/employee-directory
+      2    Role and Permissions               [icon mdi mdi-shield-account]      /module/organizational-management/user-management/role-and-permissions
+   3    Compliance and Discipline          [icon mdi mdi-scale-balance]       /module/organizational-management/compliance-and-discipline
+      1    Compliance Library                 [icon mdi mdi-book-open-variant]   /module/organizational-management/compliance-and-discipline/compliance-library
+      2    Disciplinary Library               [icon mdi mdi-gavel]               /module/organizational-management/compliance-and-discipline/disciplinary-library
+   95   Org Chart                                                             /module/organizational-management/org-chart
+
+AFTER (the same role, once the migration has run)
+3    Organization                       [icon mdi mdi-domain]              /module/organizational-management
+   10   Organization Profile                                                  /module/organizational-management/organization-setup/organization-profile
+   20   Department Management                                                 /module/organizational-management/organization-setup/department-management
+   30   Centers                                                               /module/organizational-management/organization-setup/centers
+   40   My Department Documents                                               /module/organizational-management/organization-setup/my-department-documents
+   50   Employee Directory                                                    /module/organizational-management/user-management/employee-directory
+   60   Role and Permissions                                                  /module/organizational-management/user-management/role-and-permissions
+   70   Compliance Library                                                    /module/organizational-management/compliance-and-discipline/compliance-library
+   80   Disciplinary Library                                                  /module/organizational-management/compliance-and-discipline/disciplinary-library
+   95   Org Chart                                                             /module/organizational-management/org-chart
+   900  Organization Setup                                                    /module/organizational-management/organization-setup
+   910  User Management                                                       /module/organizational-management/user-management
+   920  Compliance and Discipline                                             /module/organizational-management/compliance-and-discipline
+
+WHO WOULD LOSE OR NEWLY SEE AN ENTRY (the served menu replayed for 13 role and organisation pair(s), every module)
+  would lose an entry: nobody
+  would newly see an entry: 5 pair(s): the migration REFUSES unless ORG_SIDEBAR_ACCEPT_REVEALS=1
+    role 14 of organisation 7: /module/organizational-management, /module/organizational-management/organization-setup/centers
+    role 14 of organisation 3: /module/organizational-management, /module/organizational-management/organization-setup/centers
+    role 14 of organisation 6: /module/organizational-management, /module/organizational-management/organization-setup/centers
+    role 15 of organisation 6: /module/organizational-management
+    role 15 of organisation 3: /module/organizational-management
+
+DRY RUN ONLY: nothing was written.

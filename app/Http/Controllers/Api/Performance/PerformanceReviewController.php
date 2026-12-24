@@ -918,7 +918,26 @@ class PerformanceReviewController extends Controller
             return $this->performanceError('The review is already at this stage', 422);
         }
 
-        $rating = $request->input('rating');
+        $this->moveReviewTo($context, $review, $target, $request->input('rating'), $scale);
+
+        $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
+
+        return $this->performanceResponse($this->presentRowFor($row, $context), 'Review moved to ' . $this->stageLabel($target));
+    }
+
+    /**
+     * ONE STEP OF THE STAGE LADDER: stamps the stage the review LEAVES, takes the working rating, sets the new stage and status, saves, and writes the line in the activity feed.
+     *
+     * Shared by advance() (HR and managers moving a review on) and sendToManager() (the person a review is about handing their self-review over, 23 Dec 2026), so the two cannot drift
+     * apart. `$rating` is what advance() was given and is null when nobody typed one (sendToManager never passes one). `$said` replaces the feed's default sentence ("moved stage from X to Y
+     * for NAME").
+     *
+     * @param  mixed  $rating
+     */
+    private function moveReviewTo(array $context, PerformanceReview $review, string $target, $rating, int $scale, ?string $said = null): void
+    {
+        $tenant = $context['sub_institute_id'];
+        $fromStage = $review->stage;
         $now = now();
 
         // Stamp the stage the review is LEAVING, so the timeline reflects reality.
@@ -977,8 +996,8 @@ class PerformanceReviewController extends Controller
             $tenant,
             $context['user_id'],
             'advanced_stage',
-            'moved stage from ' . $this->stageLabel($fromStage) . ' to ' . $this->stageLabel($target)
-                . ' for ' . $employeeName,
+            $said ?? ('moved stage from ' . $this->stageLabel($fromStage) . ' to ' . $this->stageLabel($target)
+                . ' for ' . $employeeName),
             'review',
             $review->id,
             $employeeName,
@@ -991,10 +1010,64 @@ class PerformanceReviewController extends Controller
             $review->id,
             $review->cycle_id
         );
+    }
 
-        $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
+    /**
+     * POST /api/performance/reviews/{id}/send-to-manager
+     *
+     * "Send to my manager" (23 Dec 2026, the owner's "yes"): the person a review is about hands their saved self-review over, which moves the review from the self-review stage to the
+     * manager's. Until now only HR or a manager could do that (`advance`, gated `profile:admin,hr,manager`), so a self-review waited for somebody else to press a button.
+     *
+     * No profile gate on the route, on purpose: THIS method is the gate. Only the person the review is about may send it (HR and managers keep `advance`), the request is never read (no
+     * rating, no stage, no person: the step is the one `advance()` takes from the self-review stage, through the same moveReviewTo()), and what was saved is what is sent. It is idempotent:
+     * a second press, or a review that is already further on, answers 200 with `already_sent` and writes nothing. A review with nothing saved on it (no rating and no comments) is refused.
+     * The whole decision is made under a row lock, so two presses at once move it once.
+     */
+    public function sendToManager(Request $request, $id)
+    {
+        $context = $this->performanceContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
 
-        return $this->performanceResponse($this->presentRowFor($row, $context), 'Review moved to ' . $this->stageLabel($target));
+        $tenant = $context['sub_institute_id'];
+
+        return DB::transaction(function () use ($context, $tenant, $id) {
+            $review = PerformanceReview::where('sub_institute_id', $tenant)->lockForUpdate()->find($id);
+
+            if (!$review) {
+                return $this->performanceError('Review not found', 404);
+            }
+
+            if ((int) $review->user_id !== (int) ($context['user_id'] ?? 0)) {
+                return $this->performanceError('Only the person a review is about can send it to their manager.', 403);
+            }
+
+            $present = function (string $message, array $extra = []) use ($context, $tenant, $review) {
+                $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
+
+                return $this->performanceResponse(
+                    $this->presentRowFor($row, $context) + $this->selfReviewFieldsOf($row, $context, $this->ratingScalesOf([$row->cycle_id])),
+                    $message,
+                    200,
+                    $extra
+                );
+            };
+
+            // Already sent (a second press, or a review that has moved on since): nothing to do, nothing is written, and the person is told so instead of getting an error.
+            if ($review->stage !== self::SELF_REVIEW_STAGE) {
+                return $present('Your self-review had already been sent to your manager.', ['already_sent' => true]);
+            }
+
+            if ($review->self_rating === null && trim((string) $review->self_comments) === '') {
+                return $this->performanceError('Write your rating or your comments first, then send them to your manager.', 422);
+            }
+
+            $scale = $this->ratingScaleOf($review->cycle_id !== null ? (int) $review->cycle_id : null);
+            $this->moveReviewTo($context, $review, 'manager_review', null, $scale, 'sent their self-review to their manager');
+
+            return $present('Your self-review has been sent to your manager.');
+        });
     }
 
     /**

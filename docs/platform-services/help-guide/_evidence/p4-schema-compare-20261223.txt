@@ -1,0 +1,17 @@
+READ-ONLY schema comparison, dev (202.47.117.220) vs db3/live (128.199.17.97), 23 Dec 2026 10:30 IST. SHOW TABLES / SHOW COLUMNS only; column names and types, no data.
+document_folder_shares                   dev 8 cols, db3 8 cols  SAME
+document_folders                         dev 14 cols, db3 14 cols  SAME
+document_history                         dev 13 cols, db3 13 cols  SAME
+document_library                         dev 39 cols, db3 39 cols  SAME
+document_library_history                 dev 15 cols, db3 15 cols  SAME
+document_library_links                   dev 7 cols, db3 7 cols  SAME
+document_library_shares                  dev 8 cols, db3 8 cols  SAME
+document_library_stars                   dev 5 cols, db3 5 cols  SAME
+document_master                          dev 39 cols, db3 39 cols  SAME
+document_type                            dev 10 cols, db3 10 cols  SAME
+help_guide_entries                       dev:18 cols  db3:MISSING
+help_guide_events                        dev:8 cols  db3:MISSING
+migrations                               dev 3 cols, db3 3 cols  SAME
+tblgroupwise_rights_g2g                  dev 16 cols, db3 16 cols  SAME
+tblmenumaster_g2g                        dev 14 cols, db3 14 cols  SAME
+tbluserprofilemaster                     dev 14 cols, db3 14 cols  SAME

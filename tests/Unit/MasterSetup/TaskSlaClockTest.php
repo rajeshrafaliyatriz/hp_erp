@@ -192,6 +192,167 @@ class TaskSlaClockTest extends TestCase
         $this->assertSame([600, 960], TaskSla::window('10:00', '16:00', 1.0));
     }
 
+    // ── minutes: the same walk for a part of an hour (the response time of a support ticket) ─────────────────────────────────────────
+
+    private function minutesDue(string $made, int|float $minutes, string $start = '09:00', string $end = '18:00', ?\Closure $calendar = null): string
+    {
+        return TaskSla::addWorkingMinutes(CarbonImmutable::parse($made), $minutes, $start, $end, $calendar ?? $this->week())->format('Y-m-d H:i:s');
+    }
+
+    /** Monday to Friday full days; Saturday and Sunday are off (the week of the brief's example and of the owner's). */
+    private function weekendOff(): \Closure
+    {
+        return static fn (string $date): float => in_array(CarbonImmutable::parse($date)->dayOfWeek, [0, 6], true) ? 0.0 : 1.0;
+    }
+
+    public function test_half_an_hour_and_two_and_a_half_hours_are_30_and_150_working_minutes(): void
+    {
+        $this->assertSame('2027-01-04 10:30:00', $this->minutesDue('2027-01-04 10:00', 30), 'Mon 10:00 + 30 minutes');
+        $this->assertSame('2027-01-04 12:30:00', $this->minutesDue('2027-01-04 10:00', 150), 'Mon 10:00 + 2.5 hours');
+        $this->assertSame('2027-01-04 12:30:00', $this->minutesDue('2027-01-04 10:00', 2.5 * 60));
+    }
+
+    public function test_minutes_that_end_exactly_at_closing_are_due_at_closing(): void
+    {
+        $this->assertSame('2027-01-04 18:00:00', $this->minutesDue('2027-01-04 17:30', 30), 'Mon 17:30 + 30 minutes is Mon 18:00, not Tue 09:00');
+    }
+
+    public function test_half_an_hour_made_at_a_quarter_to_six_goes_on_the_next_morning(): void
+    {
+        // Mon 4 Jan 17:45 + 30 minutes: 15 minutes of Monday, the other 15 are Tue 5 Jan 09:00 + 15 minutes
+        $this->assertSame('2027-01-05 09:15:00', $this->minutesDue('2027-01-04 17:45', 30));
+    }
+
+    public function test_minutes_made_before_opening_count_from_opening_and_after_closing_from_the_next_window(): void
+    {
+        $this->assertSame('2027-01-05 09:30:00', $this->minutesDue('2027-01-05 07:00', 30), 'Tue 07:00: the clock starts at 09:00');
+        $this->assertSame('2027-01-06 09:30:00', $this->minutesDue('2027-01-05 19:30', 30), 'Tue 19:30: the clock starts Wed 09:00');
+    }
+
+    public function test_the_example_of_the_brief_made_at_half_past_five_on_a_friday_with_4_hours_is_due_monday_12_30(): void
+    {
+        // Fri 8 Jan 17:30, a day of 09:00 to 18:00, Saturday and Sunday off: 30 minutes of Friday, the other 3 hours 30 minutes are Mon 11 Jan 09:00 + 3:30
+        $this->assertSame('2027-01-11 12:30:00', $this->minutesDue('2027-01-08 17:30', 240, '09:00', '18:00', $this->weekendOff()));
+        // the round-the-clock answer is the same evening: Fri 21:30
+        $this->assertSame('2027-01-08 21:30:00', CarbonImmutable::parse('2027-01-08 17:30')->addHours(4)->format('Y-m-d H:i:s'));
+    }
+
+    public function test_the_example_of_the_owner_a_friday_5_pm_ticket_with_4_hours_is_due_monday_1_pm(): void
+    {
+        // D17: "Friday 5 PM, SLA 4 hours, Sat-Sun off: the clock starts Monday at 9 and the SLA ends Monday at 1 PM". A day of 09:00 to 17:00: Friday 17:00 is closing time.
+        $this->assertSame('2027-01-11 13:00:00', $this->minutesDue('2027-01-08 17:00', 240, '09:00', '17:00', $this->weekendOff()));
+    }
+
+    public function test_a_weekend_and_a_holiday_have_no_working_time_and_a_half_saturday_works_its_first_half(): void
+    {
+        // Fri 8 Jan 16:00 + 4 hours with the week of these cases (Saturday is a half day 09:00 to 13:30): 2 hours of Friday, Sat 09:00 + 2 hours
+        $this->assertSame('2027-01-09 11:00:00', $this->minutesDue('2027-01-08 16:00', 240));
+        // 4 hours 30 minutes fit exactly in the Saturday half day (09:00 to 13:30) and are due AT its close; one minute more waits for Monday
+        $this->assertSame('2027-01-09 13:30:00', $this->minutesDue('2027-01-09 09:00', 270));
+        $this->assertSame('2027-01-11 09:01:00', $this->minutesDue('2027-01-09 09:00', 271));
+        // a holiday on Tue 5 Jan: Mon 17:30 + 60 minutes is 30 minutes of Monday and Wed 6 Jan 09:30
+        $withTuesdayOff = fn (string $date): float => $date === '2027-01-05' ? 0.0 : ($this->week())($date);
+        $this->assertSame('2027-01-06 09:30:00', $this->minutesDue('2027-01-04 17:30', 60, '09:00', '18:00', $withTuesdayOff));
+        // made ON a weekly off: Sun 10 Jan 11:00 + 30 minutes counts from Mon 09:00
+        $this->assertSame('2027-01-11 09:30:00', $this->minutesDue('2027-01-10 11:00', 30));
+    }
+
+    public function test_the_seconds_of_the_start_are_kept_so_that_a_response_inside_the_day_is_exactly_what_the_plain_clock_says(): void
+    {
+        // Mon 10:00:45 + 30 minutes is 10:30:45 on a plain clock too
+        $this->assertSame('2027-01-04 10:30:45', $this->minutesDue('2027-01-04 10:00:45', 30));
+        // Mon 17:30:30 + 30 minutes: 29 minutes 30 seconds of Monday, the other 30 seconds are Tue 09:00:30
+        $this->assertSame('2027-01-05 09:00:30', $this->minutesDue('2027-01-04 17:30:30', 30));
+        // one second before closing, one minute: 1 second of Monday, 59 seconds of Tuesday
+        $this->assertSame('2027-01-05 09:00:59', $this->minutesDue('2027-01-04 17:59:59', 1));
+    }
+
+    public function test_a_part_of_a_minute_is_counted_to_the_second(): void
+    {
+        // 0.33 hours is 19.8 minutes is 19 minutes 48 seconds, as the plain clock adds it
+        $this->assertSame('2027-01-04 10:19:48', $this->minutesDue('2027-01-04 10:00', 0.33 * 60));
+        $this->assertSame(CarbonImmutable::parse('2027-01-04 10:00')->addHours(0.33)->format('Y-m-d H:i:s'), $this->minutesDue('2027-01-04 10:00', 0.33 * 60));
+    }
+
+    public function test_whole_hours_give_the_same_answer_by_hours_and_by_minutes(): void
+    {
+        foreach (['2027-01-04 16:00', '2027-01-08 16:00', '2027-01-09 09:00', '2027-01-10 11:00', '2026-12-31 17:00'] as $made) {
+            foreach ([1, 2, 4, 8, 11, 24] as $hours) {
+                $this->assertSame($this->due($made, $hours), TaskSla::addWorkingMinutes(CarbonImmutable::parse($made), $hours * 60, '09:00', '18:00', $this->week())->format('Y-m-d H:i'), "{$made} + {$hours} hours");
+            }
+        }
+    }
+
+    public function test_a_task_is_still_counted_from_the_minute_it_is_made_and_is_never_due_at_a_time_with_seconds(): void
+    {
+        // the task clock drops the seconds of the start, as it always has: 10:00:45 + 1 hour is 11:00:00 ...
+        $this->assertSame('2027-01-04 11:00:00', TaskSla::addWorkingHours(CarbonImmutable::parse('2027-01-04 10:00:45'), 1, '09:00', '18:00', $this->week())->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-05 09:30:00', TaskSla::addWorkingHours(CarbonImmutable::parse('2027-01-04 17:30:30'), 1, '09:00', '18:00', $this->week())->format('Y-m-d H:i:s'));
+        // ... so a 4 hour task made at 14:00:59 is due AT closing, 18:00:00, and not at 09:00:59 the next morning (which counting the 59 seconds would make it)
+        $this->assertSame('2027-01-04 18:00:00', TaskSla::addWorkingHours(CarbonImmutable::parse('2027-01-04 14:00:59'), 4, '09:00', '18:00', $this->week())->format('Y-m-d H:i:s'));
+    }
+
+    /** @return array<string, array{0: int|float}> */
+    public static function noWorkingTime(): array
+    {
+        return ['zero' => [0], 'negative' => [-30], 'less than a second' => [0.001]];
+    }
+
+    #[DataProvider('noWorkingTime')]
+    public function test_there_must_be_some_working_time_to_count(int|float $minutes): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->minutesDue('2027-01-04 10:00', $minutes);
+    }
+
+    public function test_minutes_in_a_calendar_with_no_working_time_end_instead_of_looping(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->minutesDue('2027-01-04 10:00', 30, '09:00', '18:00', static fn (string $date): float => 0.0);
+    }
+
+    /**
+     * AN ORACLE THAT DOES NOT WALK. For many starts (weekdays, weekends, before opening, after closing) and many lengths, the answer is checked by COUNTING the working minutes between the start
+     * and the answer one minute at a time on the calendar of these cases (Mon to Fri 09:00 to 18:00, Saturday 09:00 to 13:30, Sunday off, Tue 5 Jan and Fri 29 Jan holidays): exactly the
+     * minutes asked for must lie in between, the minute just before the answer must be a working minute (so it is due the moment the time is used up, not later), and the answer can never
+     * be earlier than the plain clock's.
+     */
+    public function test_the_answer_is_found_by_counting_working_minutes_one_at_a_time(): void
+    {
+        $holidays = ['2027-01-05', '2027-01-29'];
+        $calendar = fn (string $date): float => in_array($date, $holidays, true) ? 0.0 : ($this->week())($date);
+        $holidayDays = array_map(static fn (string $date): int => intdiv((int) strtotime($date . ' UTC'), 86400), $holidays);
+        $isWorking = static function (int $epochMinute) use ($holidayDays): bool {
+            $day = intdiv($epochMinute, 1440);
+            $minuteOfDay = $epochMinute - $day * 1440;
+            $weekday = ($day + 4) % 7;   // 0 is Sunday; 1 Jan 1970 was a Thursday
+            if ($weekday === 0 || in_array($day, $holidayDays, true)) {
+                return false;
+            }
+
+            return $minuteOfDay >= 540 && $minuteOfDay < ($weekday === 6 ? 810 : 1080);
+        };
+
+        mt_srand(20270104);
+        $base = (int) (strtotime('2027-01-01 00:00:00 UTC') / 60);
+        for ($case = 0; $case < 150; $case++) {
+            $from = $base + mt_rand(0, 28 * 1440);
+            $minutes = mt_rand(1, 2400);
+            $answer = TaskSla::addWorkingMinutes(CarbonImmutable::createFromTimestampUTC($from * 60), $minutes, '09:00', '18:00', $calendar);
+            $to = (int) ($answer->getTimestamp() / 60);
+            $label = gmdate('Y-m-d H:i', $from * 60) . " + {$minutes} minutes = " . $answer->format('Y-m-d H:i');
+
+            $counted = 0;
+            for ($m = $from; $m < $to; $m++) {
+                $counted += $isWorking($m) ? 1 : 0;
+            }
+
+            $this->assertSame($minutes, $counted, $label . ': exactly the working minutes asked for lie between the start and the answer');
+            $this->assertTrue($isWorking($to - 1), $label . ': the minute before the answer is a working minute (it is due when the time is used up)');
+            $this->assertGreaterThanOrEqual($from + $minutes, $to, $label . ': never earlier than the plain clock');
+        }
+    }
+
     // ── what is refused ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** @return array<string, array{0: int}> */

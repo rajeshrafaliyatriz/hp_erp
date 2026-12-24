@@ -79,6 +79,7 @@ const commentsBox = (page) => sheet(page).getByRole('textbox', { name: 'Your com
 const saveButton = (page) => sheet(page).getByRole('button', { name: 'Save', exact: true })
 const cancelButton = (page) => sheet(page).getByRole('button', { name: 'Cancel', exact: true })
 const question = (page) => page.getByRole('alertdialog')
+const sendButton = (page) => sheet(page).getByRole('button', { name: 'Send to my manager' })
 const sheetIsOpen = (page) => sheet(page).isVisible().catch(() => false)
 
 const focusInfo = (page) => page.evaluate(() => {
@@ -158,9 +159,16 @@ async function main() {
   await context.addInitScript(([u, g]) => { try { localStorage.setItem('userData', u); localStorage.setItem('gtg-session', g) } catch (e) {} }, [JSON.stringify(sess.userData), JSON.stringify(sess.gtgSession)])
   const page = await context.newPage()
   page.on('load', () => { loads += 1 })
-  page.on('request', (r) => { if (r.method() === 'PUT' && /\/performance\/reviews\//.test(r.url())) report.puts.push({ method: 'PUT', url: bare(r.url()), body: r.postDataJSON(), status: null }) })
+  // every write of the self-review: the PUT of Save and the POST of "Send to my manager", in the order the page sent them
+  const isWrite = (r) => (r.method() === 'PUT' && /\/performance\/reviews\/\d+$/.test(bare(r.url()))) || (r.method() === 'POST' && /\/performance\/reviews\/\d+\/send-to-manager$/.test(bare(r.url())))
+  page.on('request', (r) => {
+    if (!isWrite(r)) return
+    let body = null
+    try { body = r.postDataJSON() } catch (e) { body = '(not json)' }
+    report.puts.push({ method: r.method(), url: bare(r.url()), body, status: null, rawBody: r.postData() })
+  })
   page.on('response', (r) => {
-    if (r.request().method() === 'PUT' && /\/performance\/reviews\//.test(r.url())) { const p = report.puts.filter((x) => x.url === bare(r.url())).pop(); if (p) p.status = r.status() }
+    if (isWrite(r.request())) { const p = report.puts.filter((x) => x.method === r.request().method() && x.url === bare(r.url()) && x.status === null).shift(); if (p) p.status = r.status() }
     else if (r.status() >= 400 && /\/api\//.test(r.url())) report.problems.push(`${r.status()} ${r.request().method()} ${bare(r.url())}`)
   })
   page.on('console', (m) => { if (m.type() === 'error') report.problems.push('console: ' + m.text().slice(0, 140).replace(/token=[^&\s]+/g, 'token=<hidden>')) })
@@ -181,13 +189,17 @@ async function main() {
     say('a review at the self-review stage with nothing saved says "Write your self-review"', ten && (ten.buttons.includes('Write your self-review') || ten.buttons.includes('Edit your self-review')), ten)
     say('the 3-point review with words saved says "Edit your self-review"', three && three.buttons.includes('Edit your self-review'), three)
     say('a review past the self-review stage has no button', others.length > 0 && others.every((r) => !r.buttons.some((b) => /self-review/i.test(b))), others)
+    const tenText = await row(page, TEN).innerText()
+    const threeText = await row(page, THREE).innerText()
+    say('the pill of a review with nothing saved reads "Waiting for your self-review"', /Waiting for your self-review/.test(tenText), tenText.replace(/\s+/g, ' ').slice(0, 140))
+    say('the pill of a review with words saved reads "Saved, not sent to your manager yet"', /Saved, not sent to your manager yet/.test(threeText), threeText.replace(/\s+/g, ' ').slice(0, 170))
   })
 
   await attempt(page, 'sheet: what it shows', async () => {
     await openSheetOf(page, TEN)
     const text = await sheet(page).innerText()
-    say('title and sentence', /Your self-review/.test(text) && /Rate your own work for E2E self-review check \(10 points\)\. Your manager reads it when your review moves on to them\./.test(text), text.replace(/\s+/g, ' ').slice(0, 200))
-    say('Cancel is on; Save is off while nothing is changed', (await cancelButton(page).isEnabled()) && (await saveButton(page).isDisabled()))
+    say('title and sentence', /Your self-review/.test(text) && /Rate your own work for E2E self-review check \(10 points\)\. You can save it as you go; your manager reads it only after you send it\./.test(text), text.replace(/\s+/g, ' ').slice(0, 200))
+    say('Cancel is on; Save and Send to my manager are off while there is nothing to save or send', (await cancelButton(page).isEnabled()) && (await saveButton(page).isDisabled()) && (await sendButton(page).isDisabled()))
     await ratingBox(page).click()
     await sleep(600)
     const options = await page.getByRole('option').allInnerTexts()
@@ -217,6 +229,7 @@ async function main() {
     await chooseRating(page, '6')
     await commentsBox(page).fill('A sentence that will be discarded.')
     say('Save is on once something changed', await saveButton(page).isEnabled())
+    say('and so is Send to my manager (a rating and words are there to send)', await sendButton(page).isEnabled())
     // Escape on the open choices must not ask anything even with words typed: it only closes the choices
     await ratingBox(page).click()
     await sleep(500)
@@ -261,12 +274,13 @@ async function main() {
     await until(async () => !(await sheetIsOpen(page)), 30000)
     const put = report.puts[before]
     say('one PUT to that review with exactly self_rating and self_comments, answered 200', report.puts.length === before + 1 && put && put.status === 200 && JSON.stringify(Object.keys(put.body).sort()) === JSON.stringify(['self_comments', 'self_rating']) && put.body.self_rating === 7 && put.body.self_comments === 'Delivered the self-review check on time.', put)
-    const notice = await until(async () => /Saved\. Your manager will read it when your review moves on to them\./.test(await page.locator('main').innerText()), 30000)
+    const notice = await until(async () => /Saved\. Press Send to my manager when it is ready\./.test(await page.locator('main').innerText()), 30000)
     say('a plain notice says it was saved', Boolean(notice))
     const f = await until(async () => { const x = await focusInfo(page); return x.tag === 'button' && x.name === 'Edit your self-review' ? x : false }, 20000)
     say('focus is back on the opener, which now says Edit your self-review', Boolean(f) && f.heading.includes('10 points'), f || (await focusInfo(page)))
     const rowText = await row(page, TEN).innerText()
     say('the row shows what was saved', /7/.test(rowText) && /Delivered the self-review check on time\./.test(rowText), rowText.replace(/\s+/g, ' ').slice(0, 220))
+    say('and its pill now reads "Saved, not sent to your manager yet"', /Saved, not sent to your manager yet/.test(rowText))
     await shot(page, 'after-save')
   })
 
@@ -351,6 +365,62 @@ async function main() {
     } finally {
       seed('--stage', String(idTen), 'self_review')
     }
+  })
+
+  // the page has not heard that the review was put back at the self-review stage after the closed-review check: load it afresh HERE, outside the check, so that this own navigation is
+  // not mistaken for a reload by the shared dev server
+  await page.goto(ROUTE, { waitUntil: 'domcontentloaded', timeout: 240000 })
+  await ready(page)
+  await attempt(page, 'send: unsaved words are saved first, then the review goes to the manager', async () => {
+    await openSheetOf(page, TEN)
+    await commentsBox(page).fill('Delivered the self-review check on time. Edited just before sending.')
+    const before = report.puts.length
+    await sendButton(page).click()
+    await question(page).waitFor({ state: 'visible', timeout: 10000 })
+    const qText = await question(page).innerText()
+    say('the question asks before anything is sent', /Send your self-review to your manager\?/.test(qText) && /Your manager can read it as soon as you send it, and you can no longer change it\./.test(qText), qText.replace(/\s+/g, ' ').slice(0, 200))
+    say('and nothing was sent yet', report.puts.length === before)
+    await shot(page, 'send-question')
+    await scan(page, 'send-question')
+    await question(page).getByRole('button', { name: 'Cancel' }).click()
+    await sleep(900)
+    const f1 = await focusInfo(page)
+    say('Cancel keeps the sheet and every word, and focus is back on Send to my manager', (await sheetIsOpen(page)) && (await commentsBox(page).inputValue()).endsWith('Edited just before sending.') && f1.name.includes('Send to my manager'), f1)
+    say('still nothing sent', report.puts.length === before)
+    await sendButton(page).click()
+    await question(page).waitFor({ state: 'visible', timeout: 10000 })
+    await question(page).getByRole('button', { name: 'Send to my manager' }).click()
+    await sleep(600)
+    const mid = await sheet(page).innerText().catch(() => '')
+    say('while it goes the button says Sending… and the sheet cannot be closed', /Sending/.test(mid), mid.includes('Sending') ? 'Sending… seen' : 'not seen')
+    await until(async () => report.puts.slice(before).length >= 2 && report.puts.slice(before).every((p) => p.status !== null), 150000)
+    await until(async () => !(await sheetIsOpen(page)), 30000)
+    const sent = report.puts.slice(before)
+    say('the words were saved first (PUT) and then the review was sent (POST), in that order, both answered 200', sent.length === 2 && sent[0].method === 'PUT' && sent[1].method === 'POST' && sent.every((p) => p.status === 200), sent.map((p) => `${p.method} ${p.url.replace('/api/performance/reviews/', '')} ${p.status}`))
+    say('the PUT carries exactly the two fields; the POST carries no body at all', sent.length === 2 && JSON.stringify(Object.keys(sent[0].body || {}).sort()) === JSON.stringify(['self_comments', 'self_rating']) && (sent[1].rawBody === null || sent[1].rawBody === '' || sent[1].rawBody === '{}'), { putKeys: Object.keys((sent[0] || {}).body || {}), postBody: (sent[1] || {}).rawBody })
+    const notice = await until(async () => /Sent\. Your manager can read your self-review now\./.test(await page.locator('main').innerText()), 30000)
+    say('a plain notice says it was sent', Boolean(notice))
+    const gone = await until(async () => (await row(page, TEN).locator('button', { hasText: /self-review/i }).count()) === 0, 60000)
+    const rowText = await row(page, TEN).innerText()
+    say('the row has no button any more and reads the manager\'s stage', Boolean(gone) && /With your manager/.test(rowText) && !/Saved, not sent/.test(rowText), rowText.replace(/\s+/g, ' ').slice(0, 200))
+    const f2 = await until(async () => { const x = await focusInfo(page); return x.tag === 'h3' && x.heading.includes('10 points') ? x : false }, 15000)
+    say('focus is on the review\'s heading (its button is gone)', Boolean(f2), f2 || (await focusInfo(page)))
+    await shot(page, 'after-send')
+  })
+
+  await attempt(page, 'send: nothing unsaved, only the review goes', async () => {
+    await openSheetOf(page, THREE)
+    say('Send is on and Save is off (everything is saved)', (await sendButton(page).isEnabled()) && (await saveButton(page).isDisabled()))
+    const before = report.puts.length
+    await sendButton(page).click()
+    await question(page).waitFor({ state: 'visible', timeout: 10000 })
+    await question(page).getByRole('button', { name: 'Send to my manager' }).click()
+    await until(async () => report.puts.length > before && report.puts[before].status !== null, 150000)
+    await until(async () => !(await sheetIsOpen(page)), 30000)
+    const sent = report.puts.slice(before)
+    say('exactly one request: the POST, answered 200, and no PUT', sent.length === 1 && sent[0].method === 'POST' && sent[0].status === 200, sent.map((p) => `${p.method} ${p.status}`))
+    const gone = await until(async () => (await row(page, THREE).locator('button', { hasText: /self-review/i }).count()) === 0, 60000)
+    say('that row no longer offers a button either', Boolean(gone))
   })
 
   await attempt(page, 'requests', async () => {

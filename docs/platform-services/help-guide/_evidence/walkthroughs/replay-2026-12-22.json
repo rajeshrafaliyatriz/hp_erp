@@ -1,0 +1,2426 @@
+{
+ "date": "2026-12-22",
+ "guides": {
+  "org-employees": {
+   "slug": "org-employees",
+   "guide_hash": "8541a060971244ff",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T05:52:40.235Z",
+   "commits": "hp_erp@9cde9352b g2gv0@c891205c",
+   "result": "pass",
+   "checked_names": 33,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED step 8 first view of the grid: 5 working days. Monday's start time is what attendance reports compare against for lateness.",
+    "VERIFIED step 8 with every day cleared: No working days set.",
+    "VERIFIED step 8 Next Step with no day ticked stays on Attendance and says: Select at least one working day.",
+    "VERIFIED step 8 after Monday + Apply: 5 working days. Monday's start time is what attendance reports compare against for lateness.",
+    "VERIFIED step 8 the red \"Select at least one working day.\" line is still there after Monday is ticked: true",
+    "VERIFIED after reload the row reads: AP Asha Patel asha.patel.2612220542@... Adajan Sales No role Active"
+   ],
+   "verified_commit_differs": {
+    "guide": "hp_erp@19f871d6a g2gv0@900870da",
+    "now": "hp_erp@9cde9352b g2gv0@c891205c"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "User Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "User Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Employee Directory"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/01-directory.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Employee",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "First Name",
+       "value": "Asha"
+      },
+      {
+       "type": "fill",
+       "label": "Last Name",
+       "value": "Patel"
+      },
+      {
+       "type": "fill",
+       "label": "Corporate Email",
+       "value": "asha.patel@g2g-demo.example"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/03-personal.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Center",
+       "option": "Adajan"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Center",
+       "option": "Adajan"
+      },
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": "Sales"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "User Profile",
+       "option": "Employee"
+      },
+      {
+       "type": "choose-picked",
+       "label": "User Profile",
+       "option": "Employee"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/06-employment.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Monday",
+       "as": "checkbox"
+      },
+      {
+       "type": "click",
+       "label": "Apply Monday to Tue–Fri",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Next Step",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/08-attendance.png"
+     ]
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create Employee",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Search Employee",
+       "value": "Asha Patel"
+      },
+      {
+       "type": "fill",
+       "label": "Search Employee",
+       "value": "Asha Patel"
+      }
+     ],
+     "shots": [
+      "shots/org-employees/10-new-person.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-candidates": {
+   "slug": "talent-candidates",
+   "guide_hash": "5da8be99a52b3f7f",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:21:27.203Z",
+   "commits": "hp_erp@fa7d326ab g2gv0@58998282",
+   "result": "pass",
+   "checked_names": 47,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [
+    0,
+    11
+   ],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "Candidate Apply starts with: [[\"ca-first_name\",\"\"],[\"ca-middle_name\",\"\"],[\"ca-last_name\",\"\"],[\"ca-email\",\"\"],[\"ca-mobile\",\"\"],[\"ca-current_location\",\"\"],[\"ca-expected_salary\",\"\"],[\"ca-skills\",\"\"],[\"ca-certifications\",\"\"]]",
+    "Applied column after Submit: Applications 4 1 newly applied",
+    "VERIFIED row after reload:  RS Rohan Sample Customer Support Executive Screened — BB Branch Branch2 Admin (Demo) 22 Dec 2026 22 Dec 2026 ",
+    "Interview panels sheet text: Interview panels Create and manage the panels available for interview scheduling. Create Panel View Panels Create interview panel Panel name Status Available Description Target positions Customer Support Executive Customer Support Executive Customer Support Executive Customer Support Executive Panel members No interviewers available. No feedback found Close Create panel Close",
+    "after Create panel (no members), sheet text: Interview panels Create and manage the panels available for interview scheduling. Create Panel View Panels All panels Walk Panel (no members) available 0 members No description provided. 0 Upcoming 0 Total View details Walk Panel (no members) available 0 members No description provided. 0 Upcoming 0 Total View details Close Close",
+    "VERIFIED Schedule interview with a panel that has no members says: ate, the day and the interview panel. Job Customer Support Executive Candidate Rohan Sample Date January 2nd, 2027 Time Duration (minutes) Interview panel Walk Panel (no members) Location or meeting link Notes The selected interview panel has no interviewers assigned. Cancel Schedule interview Close"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@fa7d326ab g2gv0@58998282"
+   },
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/module/capability-intelligence/capability-library"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Recruitment"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Candidates",
+       "as": "tab"
+      }
+     ],
+     "shots": [
+      "shots/talent-candidates/02-candidates.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Candidate Apply"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Job Opening",
+       "option": "Customer Support Executive"
+      },
+      {
+       "type": "fill",
+       "label": "First Name"
+      },
+      {
+       "type": "fill",
+       "label": "Last Name"
+      },
+      {
+       "type": "fill",
+       "label": "Email"
+      },
+      {
+       "type": "fill",
+       "label": "Mobile"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Preferred Location"
+      },
+      {
+       "type": "choose",
+       "label": "Employment Type",
+       "option": "Full-Time"
+      },
+      {
+       "type": "choose",
+       "label": "Experience",
+       "option": "Entry Level (0-2 years)"
+      },
+      {
+       "type": "choose",
+       "label": "Education",
+       "option": "Bachelor's Degree"
+      },
+      {
+       "type": "fill",
+       "label": "Expected salary"
+      },
+      {
+       "type": "fill",
+       "label": "Skills"
+      },
+      {
+       "type": "fill",
+       "label": "Resume"
+      }
+     ],
+     "shots": [
+      "shots/talent-candidates/05-form.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Submit",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Table",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/talent-candidates/07-row-menu.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Shortlist"
+      },
+      {
+       "type": "click",
+       "label": "Shortlist"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Candidates",
+       "as": "tab"
+      },
+      {
+       "type": "click",
+       "label": "Table",
+       "as": "button"
+      },
+      {
+       "type": "see",
+       "label": "Screened"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "click",
+       "label": "More Actions",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Interview panels"
+      }
+     ],
+     "shots": [
+      "shots/talent-candidates/10-panels.png"
+     ]
+    },
+    {
+     "n": 11,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "page": [],
+    "requests": [
+     "404 GET /api/pending-feedback",
+     "503 POST /api/screenCandidate",
+     "404 GET /api/feedback",
+     "404 GET /api/platform/field-settings/resolve/talent_interview_schedules/create"
+    ]
+   }
+  },
+  "docs-add-help-guide": {
+   "slug": "docs-add-help-guide",
+   "guide_hash": "550a9b14949c7c07",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T07:38:03.354Z",
+   "commits": "hp_erp@f6d58da4f g2gv0@58998282",
+   "result": "pass",
+   "checked_names": 31,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 6,
+     "label": "Platform services and AI"
+    },
+    {
+     "step": 7,
+     "label": "Demo how-to guide"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "Module options: Choose a module | Main Dashboard | Organizational Management | Sales & Marketing Intelligence | Capability Intelligence | Talent Management | LMS | HRIT Management | Task Management | Agentic AI | Platform Services | Document Library",
+    "Kind of help options: Start here | How to | Reference",
+    "Kind of help at the start: task",
+    "Screen options before a module is chosen: The whole module",
+    "Publish now ticked at start: true",
+    "guide listed after upload: true",
+    "preview window text: Demo how-to guide Demo how-to guide.pdf Close Open in a new tab Download Close",
+    "detail window buttons: Details | Versions | Activity | Related | Help guide | Edit | Share | Preview | Download | Close",
+    "versions text: Demo how-to guide Demo how-to guide v2.pdf Details Versions Activity Related Help guide Replace this file, keeping every earlier version. Upload new version New version uploaded. Version 2 CURRENT Demo how-to guide v2.pdf · 1 KB · New version uploaded Branch Branch1 Admin (Demo) · 12/22/2026, 7:40:44 AM Version 1 Demo how-to guide.pdf · 1 KB · Uploaded Branch Branch1 Admin (Demo) · 12/22/2026, 7:39:16 AM Restore Preview Download Close",
+    "help tab text: Demo how-to guide Demo how-to guide v2.pdf Details Versions Activity Related Help guide A Help guide appears under the module you choose, in the Help guide screen and in the Help panel. The guide is this document, so a new version of the file shows there too. Organizational Management How to Practise adding a Help guide Published Edit Remove from Help guide Add to another place Preview Download Close",
+    "tile still there after delete: false"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@f6d58da4f g2gv0@58998282"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "click",
+       "label": "Platform services and AI"
+      },
+      {
+       "type": "click",
+       "label": "Help guide"
+      },
+      {
+       "type": "click",
+       "label": "Add a guide",
+       "as": "link"
+      }
+     ],
+     "shots": [
+      "shots/docs-add-help-guide/01-help-guide.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Upload",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Upload files"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Also publish as a Help guide",
+       "as": "text"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Module",
+       "option": "Organizational Management"
+      },
+      {
+       "type": "choose",
+       "label": "Kind of help",
+       "option": "How to"
+      },
+      {
+       "type": "fill",
+       "label": "What can the reader do?",
+       "value": "Practise adding a Help guide"
+      }
+     ],
+     "shots": [
+      "shots/docs-add-help-guide/04-upload-dialog.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "click",
+       "label": "Platform services and AI"
+      },
+      {
+       "type": "click",
+       "label": "Help guide"
+      }
+     ],
+     "shots": [
+      "shots/docs-add-help-guide/06-central.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Open in Document Library",
+       "as": "link"
+      },
+      {
+       "type": "click",
+       "label": "Close",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Help Guides"
+      },
+      {
+       "type": "click",
+       "label": "Demo how-to guide"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Versions",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Upload new version"
+      }
+     ],
+     "shots": [
+      "shots/docs-add-help-guide/08-versions.png"
+     ]
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Help guide",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Remove from Help guide",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Remove",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/docs-add-help-guide/09-help-tab.png"
+     ]
+    },
+    {
+     "n": 10,
+     "actions": [
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "click",
+       "label": "Delete"
+      },
+      {
+       "type": "click",
+       "label": "Remove it",
+       "as": "button"
+      },
+      {
+       "type": "open",
+       "label": "/documents"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [
+     "TypeError: Cannot read properties of null (reading 'setItem')"
+    ],
+    "requests": []
+   }
+  },
+  "task-my-tasks": {
+   "slug": "task-my-tasks",
+   "guide_hash": "f34e159a3dd80172",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T06:42:13.880Z",
+   "commits": "hp_erp@fa7d326ab g2gv0@320721bc",
+   "result": "pass",
+   "checked_names": 32,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED after reload the All Tasks row reads: Call the vendor about the invoice No description Branch Branch2 Admin (Demo) — — Dec 22, 2026 Medium PENDING",
+    "VERIFIED step 5 panel buttons: PENDING | Ask for more time | Edit / Reassign | All | Comments | History | Set up repeat | Send | Close",
+    "VERIFIED step 6 status choices: PENDING | IN-PROGRESS | ON HOLD | COMPLETED",
+    "VERIFIED step 7 In Progress card: In Progress 1 Currently being worked"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@fa7d326ab g2gv0@320721bc"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "My Tasks"
+      }
+     ],
+     "shots": [
+      "shots/task-my-tasks/01-first-view.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Add a task for today… press Enter",
+       "value": "Call the vendor about the invoice"
+      }
+     ],
+     "shots": [
+      "shots/task-my-tasks/02-bar.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "All Tasks",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-my-tasks/04-list.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [],
+     "shots": [
+      "shots/task-my-tasks/05-panel.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Confirm",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/task-my-tasks/06-status-menu.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": [
+      "shots/task-my-tasks/07-cards.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-offer": {
+   "slug": "talent-offer",
+   "guide_hash": "6a11d3238f315cbe",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:47:35.134Z",
+   "commits": "hp_erp@11c13210d g2gv0@8933da7c",
+   "result": "walk-failed",
+   "error": "locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText(/^\\s*Offers\\s*$/i).visible().first()\u001b[22m\n\u001b[2m    - locator resolved to <span class=\"text-xs text-muted-foreground\">Offers</span>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrollin",
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/module/capability-intelligence/capability-library"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/recruitment"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Recruitment"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Create Offer"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Candidate",
+       "option": "Meera Sample"
+      },
+      {
+       "type": "choose",
+       "label": "Job",
+       "option": "Customer Support Executive"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Salary / CTC (₹ per year)"
+      },
+      {
+       "type": "choose",
+       "label": "Joining date"
+      }
+     ],
+     "shots": [
+      "shots/talent-offer/04-offer-form.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create offer",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Offers",
+       "as": "text"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "Failed to load resource: the server responded with a status of 422 (Unprocessable Content)"
+    ],
+    "page": [],
+    "requests": [
+     "404 GET /api/pending-feedback",
+     "422 POST /api/talent-offers"
+    ]
+   }
+  },
+  "platform-start-here": {
+   "slug": "platform-start-here",
+   "guide_hash": "02dd711eb3f537d0",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T06:48:03.708Z",
+   "commits": "hp_erp@fa7d326ab g2gv0@320721bc",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 240000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText(/Role.{0,3}Permissions/i).first() to be visible\u001b[22m\n\u001b[2m    329 × locator resolved to hidden <span class=\"min-w-0 flex-1 truncate\">Role & Permissions</span>\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "click",
+       "label": "Platform services and AI"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": [
+      "shots/platform-start-here/01-launcher.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Toggle platform services"
+      }
+     ],
+     "shots": [
+      "shots/platform-start-here/02-bar.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Platform services and AI"
+      },
+      {
+       "type": "click",
+       "label": "Roles and permissions"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "general-dashboard": {
+   "slug": "general-dashboard",
+   "guide_hash": "22eeb487956210d6",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T08:07:13.516Z",
+   "commits": "hp_erp@627a79466 g2gv0@60522bef",
+   "result": "pass",
+   "checked_names": 24,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 7,
+     "label": "Run Payroll"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "what-to-do-next area: Home > Main Dashboard What to do next 3 items See all setup steps Complete your organisation profile Still blank: registered address. Your legal name, address and industry are recorded once for the whole organisation. Open organisation profile Record who reports to whom Approvals and team views need to know who each person reports to. Open employee directory Rate your own capabilities Your gaps and course recommendat",
+    "\"See all setup steps\" present: true",
+    "Total Employees before: 7",
+    "Total Employees after choosing a department: 2",
+    "words that changed after Department = first Sales + Refresh (529): All->Sales Departments->All All->centers centers->12/22/2026 12/22/2026->Refresh Refresh->Total Total->Employees Employees->2 7->Attendance Attendance->Today Today->— —->No No->attendance attendance->has has->been been->recorded recorded->for for->22 22->Dec Dec->2026. 2026.->This This->fills fills->once once->employees employees->punch punch->in, in,->or or->an an->attendance attendance->import import->runs. runs.->Pending Pending->Approvals Approvals->0 0->Overdue Overdue->Tasks Tasks->4 4->Compliance Compliance->Rate Rate->—",
+    "Center options: ",
+    "cards text: Home > Main Dashboard What to do next 3 items See all setup steps Complete your organisation profile Still blank: registered address. Your legal name, address and industry are recorded once for the whole organisation. Open organisation profile Record who reports to whom Approvals and team views need to know who each person reports to. Open employee directory Rate your own capabilities Your gaps and course recommendations start from this. Open my capability Good Afternoon, Branch Admin! 👋 Here is what is happening across your organization today. All Units — n/a All Departments All centers 12/22/2026 Refresh Total Employees 7 Attendance Today — No attendance has been recorded for 22 Dec 2026. This fills once employees punch in, or an attendance import runs. Pending Approvals 0 Overdue Tasks 4 Compliance Rate — No certification requirements are defined, so compliance cannot be measured. De",
+    "action-center rows: Action Center 0 Leave Requests Needs Approval 0 Competency Approvals Pending Review 0 Performance Reviews Pending Review 0 Expiring Certifications Expiring Soon 1 Blocked Tasks Needs Unblock — Compliance Violations Not tracked yet View All Actions",
+    "intelligence cards: ",
+    "\"Open in Organization\" links: 3",
+    "quick actions: Add Employee:on | Apply Leave:on | Create Task:on | Assign Course:on | Post Job:on | Run Payroll:on | Generate Report:on | Request Approval:off",
+    "Run Payroll went to: /module/hrit-solutions/payroll-management/monthly-payroll-report | Home > HRIT Management > Payroll Management > Monthly Payroll Monthly Payroll Run the month's payroll from attendance and the saved salary structures, then issue payslips. Export CSV Generate Payroll (7) Employees 7 Dec 2026 Payslips Genera"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@627a79466 g2gv0@60522bef"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Main Dashboard"
+      }
+     ],
+     "shots": [
+      "shots/general-dashboard/01-top.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "See all setup steps"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "click",
+       "label": "Refresh",
+       "as": "button"
+      },
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "All Departments"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": "All Departments"
+      },
+      {
+       "type": "click",
+       "label": "Refresh",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/general-dashboard/03-filters.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [],
+     "shots": [
+      "shots/general-dashboard/05-action-center.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Open in Organization"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Run Payroll"
+      }
+     ],
+     "shots": [
+      "shots/general-dashboard/07-quick-actions.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "org-shifts": {
+   "slug": "org-shifts",
+   "guide_hash": "54add56de5ce528e",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:00:45.378Z",
+   "commits": "hp_erp@fa7d326ab g2gv0@320721bc",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 420000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /Add Shift/i }).first() to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organizational Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Organization Setup"
+      },
+      {
+       "type": "sidebar",
+       "label": "Shift Master"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-onboarding": {
+   "slug": "talent-onboarding",
+   "guide_hash": "b128854e4810c131",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:51:50.530Z",
+   "commits": "hp_erp@11c13210d g2gv0@7a2d37bd",
+   "result": "fail",
+   "checked_names": 24,
+   "missing_names": [
+    {
+     "where": "step 7",
+     "name": "Description"
+    }
+   ],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [
+    0
+   ],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "Start dialog text before choosing: Start onboarding from an accepted offer Accepted offer Select an offer Cancel Start onboarding Close",
+    "Start dialog text after choosing: Start onboarding from an accepted offer Accepted offer Meera Sample - Customer Support Executive Candidate Meera Sample Position Customer Support Executive Joining date 2 Jan 2027 Email meera.sample@g2g-demo.example Department Sales Reporting manager Not named on the offer Work location Ahmedabad Cancel Start onboarding Close",
+    "After Start onboarding, top of main: Home > Talent Management > Onboarding Home Onboarding & Lifecycle New Hire Journey OHB-2026-0002 Onboarding & Employee Lifecycle Center Manage end-to-end employee onboarding and lifecycle milestones. More Actions Add Task Preboarding Onboarding Journey Probation & Confirmation Lifecycle Timeline Onboarding started for Meera Sample Dismiss Preboarding Pending 1 1 hire in preboarding View all Active Onboarding 0 Joined and in progress View all First Day This Week 0 21 Dec 2026 - 27 Dec 2026 View all Onboarding Completion 0% 0 of 15 tasks complete View pending tasks Probation Due 0 Ending in the next 30 days View all Preboarding Tasks All Tasks All Owners TASK CATEGORY DUE DATE OWNER STATUS Col",
+    "VERIFIED Preboarding Tasks rows (15): Collect bank account, IFSC and cancelled cheque Payroll 28 Dec 2026 F Finance Pending || Capture PAN and Aadhaar for TDS and UAN linking Payroll 28 Dec 2026 F Finance Pending || Register or link UAN, and ESIC number if applicable Payroll 30 Dec 2026 F Finance Pending || Assign salary structure and confirm tax regime Payroll 30 Dec 2026 F Finance Pending || Issue laptop and peripherals IT 30 Dec 2026 I IT Pending || Create email account and directory identity IT 31 Dec 2026 I IT Pending || Grant system and application access for the role IT 01 Jan 2027 I IT Pending || Issue access card and desk phone or SIM IT 02 Jan 2027 I IT Pending || Acknowledge employee handbook and code of conduct Compliance 03 Jan 2027 H HR Pending || Acknowledge IT and data protection policy Compliance 03 Jan 2027 H HR Pending || Confirm role-mandatory courses are assigned Learning 04 Jan 2027 M Manager Pending || Verify education certificates and previous relieving letter Compliance 05 Jan 2027 H HR Pending || Enrol in group health cover and record nominee Benefits 09 Jan 2027 H HR Pending || Record statutory nomination for PF and gratuity Benefits 09 Jan 2027 H HR Pending || Review induction learning progress Learning 16 Jan 2027 M Manager Pending",
+    "VERIFIED first task row after Mark Complete: Collect bank account, IFSC and cancelled cheque Payroll 28 Dec 2026 F Finance Completed",
+    "Add Task sheet starts with: [[\"e.g. Upload Identity Proof\",\"\"],[\"\",\"\"]]",
+    "Onboarding Journey tab text: Home > Talent Management > Onboarding Home Onboarding & Lifecycle New Hire Journey OHB-2026-0002 Onboarding & Employee Lifecycle Center Manage end-to-end employee onboarding and lifecycle milestones. More Actions Add Task Preboarding Onboarding Journey Probation & Confirmation Lifecycle Timeline Task added Dismiss Preboarding Pending 1 1 hire in preboarding View all Active Onboarding 0 Joined and in progress View all First Day This Week 0 21 Dec 2026 - 27 Dec 2026 View all Onboarding Completion 6% 1 of 16 tasks complete View pending tasks Probation Due 0 Ending in the next 30 days View all Journey Stages 1 of 7 complete STAGE DATES STATUS NOTES Offer Accepted 22 Dec 2026 Completed — Preboarding 22 Dec 2026 - 02 Jan 2027 Pending — First Day 02 Jan 2027 Pending — Orientation & Training — Pending — Team Integration — Pending — Probation Period — Pending — Confirmation — Pending — Progress S",
+    "VERIFIED journey row after reload: MS Meera Sample OHB-2026-0002 Customer Support Executive 02 Jan 2027 Preboarding Not Started 1/16 (6%) Edit"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@11c13210d g2gv0@7a2d37bd"
+   },
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/module/talent-management/onboarding"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Onboarding"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "More Actions",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Start from accepted offer"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Accepted offer",
+       "option": "Meera Sample"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Accepted offer",
+       "option": "Meera Sample - Customer Support Executive"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/03-start-dialog.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Start onboarding",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/04-started.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "see",
+       "label": "Preboarding Tasks"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/05-tasks.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Mark Complete"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Add Task",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Task"
+      },
+      {
+       "type": "click",
+       "label": "Add task",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/07-add-task.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Onboarding Journey",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/08-journey-tab.png"
+     ]
+    },
+    {
+     "n": 9,
+     "actions": [
+      {
+       "type": "click",
+       "label": "More Actions",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Browse all journeys"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "open",
+       "label": "/module/talent-management/onboarding"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "open",
+       "label": "/module/organizational-management/user-management/employee-directory"
+      }
+     ],
+     "shots": [
+      "shots/talent-onboarding/09-journeys.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "cap-start-here": {
+   "slug": "cap-start-here",
+   "guide_hash": "242ccb664bc6769f",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:19:51.502Z",
+   "commits": "hp_erp@fa7d326ab g2gv0@320721bc",
+   "result": "pass",
+   "checked_names": 26,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@fa7d326ab g2gv0@320721bc"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      }
+     ],
+     "shots": [
+      "shots/cap-start-here/01-menu.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      },
+      {
+       "type": "sidebar",
+       "label": "Capability Model"
+      }
+     ],
+     "shots": [
+      "shots/cap-start-here/02-model.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      },
+      {
+       "type": "sidebar",
+       "label": "Capability Model"
+      },
+      {
+       "type": "sidebar",
+       "label": "Roles, Tasks & Skills"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      },
+      {
+       "type": "sidebar",
+       "label": "Assess & Review"
+      }
+     ],
+     "shots": [
+      "shots/cap-start-here/04-assess.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      },
+      {
+       "type": "sidebar",
+       "label": "Gaps & Development"
+      }
+     ],
+     "shots": [
+      "shots/cap-start-here/05-gaps.png"
+     ]
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "see",
+       "label": "Approvals & Audit Trail"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Capability Intelligence"
+      },
+      {
+       "type": "sidebar",
+       "label": "My Growth"
+      }
+     ],
+     "shots": [
+      "shots/cap-start-here/07-growth.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "hrms-start-here": {
+   "slug": "hrms-start-here",
+   "guide_hash": "861c2f09482fa3e7",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T07:35:00.183Z",
+   "commits": "hp_erp@f6d58da4f g2gv0@58998282",
+   "result": "pass",
+   "checked_names": 25,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED step 1 sidebar text: G2G GapstoGrowth HRMS Platform Main Dashboard Organizational Management Capability Intelligence HRIT Management Attendance Management Leave management Payroll Management My HR Expense Management Travel Visit",
+    "VERIFIED step 2 sidebar text: G2G GapstoGrowth HRMS Platform Main Dashboard Organizational Management Capability Intelligence HRIT Management Attendance Management Attendance Tracking Attendance Reports Monthly Attendance Report Manage Employee Attendance My Office Hours Leave management Payroll Management My HR Expense Management Travel Visit",
+    "VERIFIED step 3 sidebar text: G2G GapstoGrowth HRMS Platform Main Dashboard Organizational Management Capability Intelligence HRIT Management Attendance Management Attendance Tracking Attendance Reports Monthly Attendance Report Manage Employee Attendance My Office Hours Leave management Leave Dashboard Leave Requests Leave Reports Leave Configuration Leave encashment Payroll Management My HR Expense Management Travel Visit",
+    "VERIFIED step 4 sidebar text: G2G GapstoGrowth HRMS Platform Main Dashboard Organizational Management Capability Intelligence HRIT Management Attendance Management Attendance Tracking Attendance Reports Monthly Attendance Report Manage Employee Attendance My Office Hours Leave management Leave Dashboard Leave Requests Leave Reports Leave Configuration Leave encashment Payroll Management Payroll Type Salary Structure Payroll Deduction Form 16 Salary Certificate Monthly Payroll Bank-wise Payment Advice Employee Payroll History Payroll Register Salary Structure Report Employee Ledger My HR Expense Management Travel Visit",
+    "VERIFIED step 5 sidebar text: G2G GapstoGrowth HRMS Platform Main Dashboard Organizational Management Capability Intelligence HRIT Management Attendance Management Attendance Tracking Attendance Reports Monthly Attendance Report Manage Employee Attendance My Office Hours Leave management Leave Dashboard Leave Requests Leave Reports Leave Configuration Leave encashment Payroll Management Payroll Type Salary Structure Payroll Deduction Form 16 Salary Certificate Monthly Payroll Bank-wise Payment Advice Employee Payroll History Payroll Register Salary Structure Report Employee Ledger My HR Expense Management Expense Dashboard"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@f6d58da4f g2gv0@58998282"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "HRIT Management"
+      }
+     ],
+     "shots": [
+      "shots/hrms-start-here/01-menu.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Attendance Management"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Leave management"
+      }
+     ],
+     "shots": [
+      "shots/hrms-start-here/03-leave.png"
+     ]
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Payroll Management"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Expense Management"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "task-create-assign": {
+   "slug": "task-create-assign",
+   "guide_hash": "bf9ecc91890e2199",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:36:16.761Z",
+   "commits": "hp_erp@f6d58da4f g2gv0@58998282",
+   "result": "fail",
+   "checked_names": 27,
+   "missing_names": [
+    {
+     "where": "expected result",
+     "name": "My Tasks"
+    }
+   ],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 8,
+     "label": "Search tasks"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "step 4: list \"Observer\" any option wanted; options: Branch Branch2 Admin (Demo) | Demo Employee 01 (branch2) | Demo Employee 02 (branch2) | Demo Employee 03 (branch2) | Demo Employee 04 (branch2) | Demo Employee 05 (branch2) | Demo Employee 06 (branch2) | Meera Sample",
+    "VERIFIED step 7 priority buttons: Medium | Low"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@f6d58da4f g2gv0@58998282"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Task Management Dashboard"
+      }
+     ],
+     "shots": [
+      "shots/task-create-assign/01-dashboard.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Assign Task",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Department",
+       "option": "Sales"
+      },
+      {
+       "type": "click",
+       "label": "Assign To"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Observer",
+       "option": "*"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Observer",
+       "option": "Branch Branch2 Admin (Demo)"
+      }
+     ],
+     "shots": [
+      "shots/task-create-assign/04-assign-to.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Custom task",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Task Title",
+       "value": "Call back the three open complaints"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Repeat until",
+       "value": "2026-12-22"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": [
+      "shots/task-create-assign/07-schedule.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Assign task",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Search tasks",
+       "value": "Call back the three open complaints"
+      }
+     ],
+     "shots": [
+      "shots/task-create-assign/08-assigned.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+     "Access to fetch at 'https://n8n.triz.co.in/webhook-test/task-assigned' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+     "Failed to load resource: net::ERR_FAILED"
+    ],
+    "page": [],
+    "requests": []
+   }
+  },
+  "docs-start-here": {
+   "slug": "docs-start-here",
+   "guide_hash": "645d4949378f4fbd",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T07:44:22.925Z",
+   "commits": "hp_erp@11c13210d g2gv0@8933da7c",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 150000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Upload$/ }).first() to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/platform-services/help-guide"
+      },
+      {
+       "type": "click",
+       "label": "Platform services"
+      },
+      {
+       "type": "click",
+       "label": "Documents"
+      }
+     ],
+     "shots": [
+      "shots/docs-start-here/01-services.png"
+     ]
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "talent-start-here": {
+   "slug": "talent-start-here",
+   "guide_hash": "678cd53a1f537084",
+   "who_role": "administrator",
+   "tenant": 20,
+   "started": "2026-12-22T07:58:24.797Z",
+   "commits": "hp_erp@f096a119d g2gv0@7a2d37bd",
+   "result": "pass",
+   "checked_names": 26,
+   "missing_names": [],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 4,
+     "label": "Create New"
+    },
+    {
+     "step": 5,
+     "label": "Create New"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@f096a119d g2gv0@7a2d37bd"
+   },
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      }
+     ],
+     "shots": [
+      "shots/talent-start-here/01-menu.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Recruitment"
+      }
+     ],
+     "shots": [
+      "shots/talent-start-here/02-tabs.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "see",
+       "label": "New Job Opening"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Candidates",
+       "as": "tab"
+      },
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "see",
+       "label": "Candidate Apply"
+      },
+      {
+       "type": "see",
+       "label": "Schedule Interview"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Offers",
+       "as": "tab"
+      },
+      {
+       "type": "click",
+       "label": "Create New",
+       "as": "button"
+      },
+      {
+       "type": "see",
+       "label": "Create Offer"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "sidebar",
+       "label": "Talent Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Onboarding"
+      },
+      {
+       "type": "click",
+       "label": "More Actions",
+       "as": "button"
+      },
+      {
+       "type": "see",
+       "label": "Start from accepted offer"
+      },
+      {
+       "type": "press",
+       "label": "Escape"
+      }
+     ],
+     "shots": [
+      "shots/talent-start-here/06-onboarding.png"
+     ]
+    },
+    {
+     "n": 7,
+     "actions": [],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [
+     "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "page": [],
+    "requests": [
+     "404 GET /api/pending-feedback"
+    ]
+   }
+  },
+  "general-help": {
+   "slug": "general-help",
+   "guide_hash": "f3b0444d51296bfd",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T07:59:46.199Z",
+   "commits": "hp_erp@d7e8e88e9 g2gv0@60522bef",
+   "result": "fail",
+   "checked_names": 12,
+   "missing_names": [
+    {
+     "where": "step 6",
+     "name": "Yes"
+    }
+   ],
+   "guide_steps_not_walked": [],
+   "walk_steps_not_in_guide": [
+    0
+   ],
+   "labels_clicked_but_not_named_in_guide": [
+    {
+     "step": 3,
+     "label": "Search guides"
+    },
+    {
+     "step": 3,
+     "label": "Organizational Management"
+    },
+    {
+     "step": 5,
+     "label": "Yes"
+    },
+    {
+     "step": 6,
+     "label": "Open this screen"
+    },
+    {
+     "step": 7,
+     "label": "Toggle platform services"
+    }
+   ],
+   "not_settled_steps": [],
+   "walk_notes": [
+    "VERIFIED as demo20_admin, Help guide screen says: Platform services Platform service Help guide Find a short guide for any screen, read it without leaving the page, and open the screen it is about. Live Add a guide All guides 0 How guides are doing Guides No guides have been published yet Add a PDF in the Document Library and choose “Help guide” while uploading. It shows here straight away. Pick a guide on the left to read it here.",
+    "VERIFIED as demo19_emp1, Help guide screen says: Platform services Platform service Help guide Find a short guide for any screen, read it without leaving the page, and open the screen it is about. Live All guides 0 Guides The guides could not be loaded Check your connection, then try again. Try again Pick a guide on the left to read it here.",
+    "both practice guides listed: true true",
+    "search \"department\" rows: Start here: set up your organisation The order to set up your organisation: profile, departments, people and roles. Start here · Organizational Management Create and manage departments Add a department with its head, activate it, and know where to change or remove it later. How to · Organizational M",
+    "rail text: All guides 2 Organizational Management 2 How guides are doing",
+    "bar items on a module screen: ORGANISATION Workflows Schedules Communication AI Stack Help guide Onboarding Process builder Field settings Knowledge Graph Organisation Management Intelligence Browse every module →",
+    "sheet text: Help for Organizational Management Guides for the screen you are on come first. This screen Create and manage departments Add a department with its head, activate it, and know where to change or remove it later. How to · Organizational Management › Department Management This module Start here: set up your organisation The order to set up your organisation: profile, departments, people and roles. Start here · Organizational Management See all help Close",
+    "back label: 1"
+   ],
+   "verified_commit_differs": {
+    "guide": "",
+    "now": "hp_erp@d7e8e88e9 g2gv0@60522bef"
+   },
+   "steps": [
+    {
+     "n": 0,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/documents"
+      },
+      {
+       "type": "open",
+       "label": "/documents"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "click",
+       "label": "Platform services and AI"
+      },
+      {
+       "type": "click",
+       "label": "Help guide"
+      }
+     ],
+     "shots": [
+      "shots/general-help/01-central.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Search guides",
+       "value": "department"
+      }
+     ],
+     "shots": [
+      "shots/general-help/02-search.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "fill",
+       "label": "Search guides",
+       "value": ""
+      },
+      {
+       "type": "click",
+       "label": "Organizational Management"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [],
+     "shots": [
+      "shots/general-help/04-reader.png"
+     ]
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Yes",
+       "as": "text"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 6,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Open this screen",
+       "as": "link"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 7,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Toggle platform services"
+      },
+      {
+       "type": "click",
+       "label": "Help guide"
+      }
+     ],
+     "shots": [
+      "shots/general-help/07-strip.png",
+      "shots/general-help/07-sheet.png"
+     ]
+    },
+    {
+     "n": 8,
+     "actions": [
+      {
+       "type": "press",
+       "label": "Escape"
+      },
+      {
+       "type": "open",
+       "label": "/documents"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [
+     "TypeError: Cannot read properties of null (reading 'setItem')"
+    ],
+    "requests": []
+   }
+  },
+  "docs-upload-organise": {
+   "slug": "docs-upload-organise",
+   "guide_hash": "e91fe47ab1e46c53",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T08:04:24.522Z",
+   "commits": "hp_erp@627a79466 g2gv0@60522bef",
+   "result": "walk-failed",
+   "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').first().getByText(/practice note/i).first() to be visible\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/documents"
+      }
+     ],
+     "shots": [
+      "shots/docs-upload-organise/01-library.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "New folder",
+       "as": "button"
+      },
+      {
+       "type": "fill",
+       "label": "Folder name",
+       "value": "Practice policies"
+      },
+      {
+       "type": "click",
+       "label": "Create",
+       "as": "button"
+      }
+     ],
+     "shots": [
+      "shots/docs-upload-organise/02-new-folder.png"
+     ]
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Practice policies"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Upload",
+       "as": "button"
+      },
+      {
+       "type": "click",
+       "label": "Upload files"
+      },
+      {
+       "type": "open",
+       "label": "/documents"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  },
+  "hrms-leave-request": {
+   "slug": "hrms-leave-request",
+   "guide_hash": "11c489e8d495b244",
+   "who_role": "administrator",
+   "tenant": 19,
+   "started": "2026-12-22T08:05:54.445Z",
+   "commits": "hp_erp@627a79466 g2gv0@60522bef",
+   "result": "walk-failed",
+   "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').first().getByText(/Pick end date/i).visible().first().locator('xpath=following::button[1]')\u001b[22m\n",
+   "steps": [
+    {
+     "n": 1,
+     "actions": [
+      {
+       "type": "open",
+       "label": "/dashboard"
+      },
+      {
+       "type": "sidebar",
+       "label": "HRIT Management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Leave management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Leave management"
+      },
+      {
+       "type": "sidebar",
+       "label": "Leave Requests"
+      }
+     ],
+     "shots": [
+      "shots/hrms-leave-request/01-list.png"
+     ]
+    },
+    {
+     "n": 2,
+     "actions": [
+      {
+       "type": "click",
+       "label": "Apply Leave",
+       "as": "button"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 3,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Employee",
+       "option": "Demo Employee 01 (branch1)"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Employee",
+       "option": "Demo Employee 01 (branch1)"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 4,
+     "actions": [
+      {
+       "type": "choose",
+       "label": "Leave Type",
+       "option": "Casual Leave"
+      },
+      {
+       "type": "choose-picked",
+       "label": "Leave Type",
+       "option": "Casual Leave"
+      }
+     ],
+     "shots": []
+    },
+    {
+     "n": 5,
+     "actions": [
+      {
+       "type": "pickDate",
+       "label": "Pick start date",
+       "value": "2026-12-29"
+      },
+      {
+       "type": "pickDate",
+       "label": "Pick end date",
+       "value": "2026-12-29"
+      }
+     ],
+     "shots": []
+    }
+   ],
+   "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+   }
+  }
+ }
+}

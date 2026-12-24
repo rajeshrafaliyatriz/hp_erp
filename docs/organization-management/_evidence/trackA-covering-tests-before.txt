@@ -1,0 +1,39 @@
+=== vendor/bin/phpunit tests/Feature/EmployeeDirectoryExperienceTest.php
+OK, but there were issues!
+Tests: 10, Assertions: 38, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/EmployeeFactoryEmployeeNumberTest.php
+OK, but there were issues!
+Tests: 10, Assertions: 18, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/GroupDelegateGatesTest.php
+OK, but there were issues!
+Tests: 9, Assertions: 45, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/EmployeeRoleAssignmentTest.php
+OK, but there were issues!
+Tests: 8, Assertions: 38, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/DirectoryJobroleSkillTabTest.php
+OK, but there were issues!
+Tests: 6, Assertions: 36, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/MenuRightsEnforcementRulesTest.php
+OK, but there were issues!
+Tests: 7, Assertions: 263, Deprecations: 2.
+=== vendor/bin/phpunit tests/Unit/EmployeeNumberingTest.php
+OK (16 tests, 20 assertions)
+=== vendor/bin/phpunit tests/Unit/Attendance/ShiftWeekTest.php
+OK (18 tests, 95 assertions)
+=== vendor/bin/phpunit tests/Feature/ShiftSchedule
+OK, but there were issues!
+Tests: 79, Assertions: 615, Deprecations: 2.
+=== vendor/bin/phpunit tests/Unit/Audit
+There was 1 failure:
+1) Tests\Unit\Audit\AuditScopeTest::test_every_change_route_of_the_application_lands_in_a_known_audit_module
+FAILURES!
+Tests: 107, Assertions: 2201, Failures: 1, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/Fields/FieldAuditTest.php
+OK, but there were issues!
+Tests: 8, Assertions: 118, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/OrganizationProjects/ProjectLinkAuditTest.php
+OK, but there were issues!
+Tests: 5, Assertions: 107, Deprecations: 2.
+=== vendor/bin/phpunit tests/Feature/Onboarding/OnboardingApiTest.php
+OK, but there were issues!
+Tests: 26, Assertions: 232, Deprecations: 2.

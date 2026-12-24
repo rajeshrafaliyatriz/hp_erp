@@ -7,6 +7,7 @@ use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\OrgAccounts\OrgEnsure;
 use App\Domain\OrgAccounts\OrgIdentity;
+use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +24,9 @@ use Illuminate\Support\Facades\Schema;
  *   5. it makes the organization's identity a customer (OrgEnsure, raised on the ladder, never lowered; an archived one stays archived).
  *
  * Only the TRANSITION into Closed Won acts (afterChange): saving an old won opportunity again never creates anything, and existing organizations and opportunities are untouched.
+ *
+ * "Closed Won" is the organisation's own choice once it has made one (Master Setup > Won and lost stages, `DealOutcomes`): the transition into THAT stage is the win. Until an organisation saves
+ * a choice the stage is exactly `Closed Won`, compared as it always was (the words must match exactly, capitals included, and outer spaces do not count).
  * Idempotent (an opportunity that already has its organization only has the people and the identity checked again), one transaction, and it never throws: a failure is logged and the
  * win itself stands, so a person is never blocked from closing a deal. Called AFTER the opportunity row is written at every place a stage can change (the controller's update and
  * stage change, the CSV import, the GTM deal sync, the two conversions that can start at a stage), because the history writer runs before the row does.
@@ -31,16 +35,28 @@ final class OpportunityWon
 {
     public const WON = 'Closed Won';
 
-    /** Whether going from $from to $to is the win this reacts to. */
-    public static function isWin(?string $from, ?string $to): bool
+    /**
+     * Whether going from $from to $to is the win this reacts to: into the won stage, from any other. With an organisation, the stage is ITS won stage (`Closed Won` until it saves another); without
+     * one, `Closed Won`. This reacts at every stage writer after the row is saved and must never fail it, so a reader that cannot answer is the standard word, with a line in the log.
+     */
+    public static function isWin(?string $from, ?string $to, ?int $tenant = null, ?DealOutcomes $reader = null): bool
     {
-        return $to !== null && trim($to) === self::WON && trim((string) $from) !== self::WON;
+        $won = self::WON;
+        if ($tenant !== null && $tenant > 0) {
+            try {
+                $won = ($reader ?? app(DealOutcomes::class))->wonStage($tenant);
+            } catch (\Throwable $e) {
+                Log::warning('crm.opportunity.won_stage_unread', ['organisation' => $tenant, 'error' => class_basename($e)]);
+            }
+        }
+
+        return $to !== null && trim($to) === $won && trim((string) $from) !== $won;
     }
 
     /** The one call every writer makes after the row is saved. Does nothing unless the stage just became Closed Won. @return ?array<string, mixed> what was done, or null */
     public static function afterChange(int $tenant, int $opportunityId, ?string $from, ?string $to, ?int $actorId): ?array
     {
-        return self::isWin($from, $to) ? self::apply($tenant, $opportunityId, $actorId) : null;
+        return self::isWin($from, $to, $tenant) ? self::apply($tenant, $opportunityId, $actorId) : null;
     }
 
     /**

@@ -544,7 +544,7 @@ class WiringLedgerCapabilityScaleTest extends TestCase
         $this->assertSame(3, $this->viaProposals()['min_questions_to_propose']);
     }
 
-    public function test_nothing_saved_the_readers_say_exactly_what_they_said_before_this_area_existed(): void
+    public function test_nothing_saved_the_readers_say_what_they_said_before_this_area_existed_and_the_level_words_are_the_default_set(): void
     {
         // no version at all: the lookup says the defaults, and every published number is today's
         $this->assertSame('default', $this->scale->for(self::T)['source']);
@@ -556,6 +556,18 @@ class WiringLedgerCapabilityScaleTest extends TestCase
         $this->assertSame(json_encode(AssessmentScoringService::RATING_BANDS), json_encode($this->viaGeneratorBands()));
         $this->assertSame(json_encode(AssessmentScoringService::RATING_BANDS), json_encode((new CourseQuizGenerator($this->createMock(DeepSeekService::class)))->bands()), 'with no organisation it is the constant itself');
         $this->assertSame(2, $review['min_questions_to_propose']);
+
+        // slice 2 (D33): every NUMBER is today's, and the WORDS are now the one default set on every one of these screens (they were Expert / Advanced / Intermediate / Basic / Awareness)
+        $this->assertEquals([90, 75, 60, 40, 0], array_column($mine['bands'], 'min'), 'a number that went through JSON: 90.0 is read back as 90');
+        foreach ([$mine['bands'], $review['bands'], $this->viaGeneratorBands()] as $bands) {
+            $this->assertSame([
+                'Strategic Leadership - near-complete mastery',
+                'Advanced Practice - solid working command',
+                'Applied Expertise - dependable on routine work',
+                'Working Knowledge - has the foundations',
+                'Awareness - aware of it, not yet able',
+            ], array_column($bands, 'label'));
+        }
 
         $this->assertSame([5, 4, 4, 3, 3, 2, 2, 1, 1], array_map(fn (float $p) => $this->viaScoringRatingFor($p), [90.0, 89.9, 75.0, 74.99, 60.0, 59.99, 40.0, 39.9, 0.0]));
         $this->assertSame(4, $this->viaFinalise(80.0));

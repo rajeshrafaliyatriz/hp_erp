@@ -1,0 +1,931 @@
+# LABEL CENSUS: the Employee Details drawer (g2g front end, branch milan1)
+# Format: file:line<TAB>text. Paths are relative to the front-end repo root (d:\Vivek Work\next\g2gv0). Generated 23 Dec 2026 by reading the TypeScript syntax tree of each file (JSX text, labels, placeholders, aria-labels, titles, constants, notices, error strings), then read through by hand.
+# Template strings show their holes as {expression}. One line per distinct string per line number. Class names, ids, paths, enum values and code-only templates (date keys, times) are left out on purpose.
+# A string built from several pieces in code (a count and a noun, say) shows as separate lines or joined; read the source line for the exact rule. A plural made with an "s" shows as a lone "s".
+# Not covered: text that comes from the server (people, departments, centres, level phrases, document types, competency and skill names) and the Word-note screenshots. The shim components/domain/organization/edit-employee/custom-fields-section.tsx holds no text of its own (the real one is components/domain/fields/custom-fields-section.tsx).
+# Strings in the two ORPHAN sections belong to files nothing imports, so no user ever sees them. employee-directory-sheets.tsx:260 and :265 sit in mapCompetencyChain, which nothing calls, so they are not seen either.
+
+## SHELL (header, tab strip, notices, fallbacks)
+## components/domain/organization/employee-directory-sheets.tsx  (46 strings)
+components/domain/organization/employee-directory-sheets.tsx:132	Personal Information
+components/domain/organization/employee-directory-sheets.tsx:141	Attendance
+components/domain/organization/employee-directory-sheets.tsx:142	Upload Document
+components/domain/organization/employee-directory-sheets.tsx:143	Jobrole Skill
+components/domain/organization/employee-directory-sheets.tsx:144	Jobrole Tasks
+components/domain/organization/employee-directory-sheets.tsx:145	Level of Responsibility
+components/domain/organization/employee-directory-sheets.tsx:154	Competency
+components/domain/organization/employee-directory-sheets.tsx:166	Capability Progress
+components/domain/organization/employee-directory-sheets.tsx:167	Certificates
+components/domain/organization/employee-directory-sheets.tsx:168	Transfer History
+components/domain/organization/employee-directory-sheets.tsx:169	History
+components/domain/organization/employee-directory-sheets.tsx:201	Knowledge
+components/domain/organization/employee-directory-sheets.tsx:202	Ability
+components/domain/organization/employee-directory-sheets.tsx:203	Attitude
+components/domain/organization/employee-directory-sheets.tsx:204	Behaviour
+components/domain/organization/employee-directory-sheets.tsx:205	Skill
+components/domain/organization/employee-directory-sheets.tsx:260	Missing {item.kasba_type} item #{item.item_id}
+components/domain/organization/employee-directory-sheets.tsx:265	Item #{item.kasba_item_id}
+components/domain/organization/employee-directory-sheets.tsx:270	Required by {item.competency_name}{item.is_mandatory ? ' (manda…}
+components/domain/organization/employee-directory-sheets.tsx:284	Loading tab content...
+components/domain/organization/employee-directory-sheets.tsx:387	Unable to load task readiness.
+components/domain/organization/employee-directory-sheets.tsx:426	Could not load this employee.
+components/domain/organization/employee-directory-sheets.tsx:524	Unable to load competency data.
+components/domain/organization/employee-directory-sheets.tsx:577	Changes saved.
+components/domain/organization/employee-directory-sheets.tsx:579	Could not save the changes.
+components/domain/organization/employee-directory-sheets.tsx:650	Saved "{result.title}".
+components/domain/organization/employee-directory-sheets.tsx:661	Saved "{label}".
+components/domain/organization/employee-directory-sheets.tsx:681	Saved "{result.title}".
+components/domain/organization/employee-directory-sheets.tsx:698	Level of responsibility updated.
+components/domain/organization/employee-directory-sheets.tsx:700	Could not save the level.
+components/domain/organization/employee-directory-sheets.tsx:787	Schedule unavailable
+components/domain/organization/employee-directory-sheets.tsx:791	Own hours · {briefWeek(schedule.week)}
+components/domain/organization/employee-directory-sheets.tsx:792	Schedule not set
+components/domain/organization/employee-directory-sheets.tsx:810	Employee profile for
+components/domain/organization/employee-directory-sheets.tsx:833	Loading live API data...
+components/domain/organization/employee-directory-sheets.tsx:843	Transfer
+components/domain/organization/employee-directory-sheets.tsx:874	Retry
+components/domain/organization/employee-directory-sheets.tsx:1038	Summary for your manager
+components/domain/organization/employee-directory-sheets.tsx:1046	Loading…
+components/domain/organization/employee-directory-sheets.tsx:1051	Loading…
+components/domain/organization/employee-directory-sheets.tsx:1079	Loading…
+components/domain/organization/employee-directory-sheets.tsx:1083	How this person's capability has changed
+components/domain/organization/employee-directory-sheets.tsx:1096	Loading…
+components/domain/organization/employee-directory-sheets.tsx:1103	History of {mergedEmployee.full_name}
+components/domain/organization/employee-directory-sheets.tsx:1113	" tab is under construction.
+components/domain/organization/employee-directory-sheets.tsx:1113	The "
+
+## SHELL (the close button every drawer carries)
+## components/ui/sheet.tsx  (1 strings)
+components/ui/sheet.tsx:65	Close
+
+## PERSONAL INFORMATION (all five sub-sections and Save)
+## components/domain/organization/edit-employee/personal-info-tab.tsx  (86 strings)
+components/domain/organization/edit-employee/personal-info-tab.tsx:169	Personal Details
+components/domain/organization/edit-employee/personal-info-tab.tsx:170	Address
+components/domain/organization/edit-employee/personal-info-tab.tsx:171	Reporting
+components/domain/organization/edit-employee/personal-info-tab.tsx:176	Additional Details
+components/domain/organization/edit-employee/personal-info-tab.tsx:178	Attendance
+components/domain/organization/edit-employee/personal-info-tab.tsx:179	Direct Deposit
+components/domain/organization/edit-employee/personal-info-tab.tsx:197	Some custom fields need attention.
+components/domain/organization/edit-employee/personal-info-tab.tsx:227	Could not save the changes.
+components/domain/organization/edit-employee/personal-info-tab.tsx:265	Personal Information
+components/domain/organization/edit-employee/personal-info-tab.tsx:269	Suffix
+components/domain/organization/edit-employee/personal-info-tab.tsx:271	Suffix
+components/domain/organization/edit-employee/personal-info-tab.tsx:274	Dr.
+components/domain/organization/edit-employee/personal-info-tab.tsx:274	Mr.
+components/domain/organization/edit-employee/personal-info-tab.tsx:274	Mrs.
+components/domain/organization/edit-employee/personal-info-tab.tsx:274	Ms.
+components/domain/organization/edit-employee/personal-info-tab.tsx:275	Select
+components/domain/organization/edit-employee/personal-info-tab.tsx:279	First Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:280	First Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:283	Middle Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:284	Middle Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:288	Last Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:289	Last Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:292	Email
+components/domain/organization/edit-employee/personal-info-tab.tsx:293	Email Address
+components/domain/organization/edit-employee/personal-info-tab.tsx:297	Birthdate
+components/domain/organization/edit-employee/personal-info-tab.tsx:304	Mobile
+components/domain/organization/edit-employee/personal-info-tab.tsx:305	Mobile Number
+components/domain/organization/edit-employee/personal-info-tab.tsx:323	Job Role
+components/domain/organization/edit-employee/personal-info-tab.tsx:325	Job Role
+components/domain/organization/edit-employee/personal-info-tab.tsx:328	Select Job Role
+components/domain/organization/edit-employee/personal-info-tab.tsx:337	Employee Number
+components/domain/organization/edit-employee/personal-info-tab.tsx:338	e.g. EMP014
+components/domain/organization/edit-employee/personal-info-tab.tsx:343	Joined Date
+components/domain/organization/edit-employee/personal-info-tab.tsx:352	Experience (years)
+components/domain/organization/edit-employee/personal-info-tab.tsx:357	e.g. 5 or 2.5
+components/domain/organization/edit-employee/personal-info-tab.tsx:364	Gender
+components/domain/organization/edit-employee/personal-info-tab.tsx:370	Male
+components/domain/organization/edit-employee/personal-info-tab.tsx:371	Female
+components/domain/organization/edit-employee/personal-info-tab.tsx:376	User Profile Role
+components/domain/organization/edit-employee/personal-info-tab.tsx:378	User Profile Role
+components/domain/organization/edit-employee/personal-info-tab.tsx:381	Select User Profile
+components/domain/organization/edit-employee/personal-info-tab.tsx:390	Status
+components/domain/organization/edit-employee/personal-info-tab.tsx:392	Status
+components/domain/organization/edit-employee/personal-info-tab.tsx:393	Status
+components/domain/organization/edit-employee/personal-info-tab.tsx:397	Active
+components/domain/organization/edit-employee/personal-info-tab.tsx:398	Inactive
+components/domain/organization/edit-employee/personal-info-tab.tsx:409	Address Details
+components/domain/organization/edit-employee/personal-info-tab.tsx:412	Street Address
+components/domain/organization/edit-employee/personal-info-tab.tsx:413	123 Main St
+components/domain/organization/edit-employee/personal-info-tab.tsx:416	Address Line 2
+components/domain/organization/edit-employee/personal-info-tab.tsx:417	Apt, Suite, Bldg
+components/domain/organization/edit-employee/personal-info-tab.tsx:421	City
+components/domain/organization/edit-employee/personal-info-tab.tsx:422	City
+components/domain/organization/edit-employee/personal-info-tab.tsx:425	State
+components/domain/organization/edit-employee/personal-info-tab.tsx:426	State
+components/domain/organization/edit-employee/personal-info-tab.tsx:429	Pincode
+components/domain/organization/edit-employee/personal-info-tab.tsx:430	Pincode
+components/domain/organization/edit-employee/personal-info-tab.tsx:440	Reporting Structure
+components/domain/organization/edit-employee/personal-info-tab.tsx:441	Assign managers and reporting methods here.
+components/domain/organization/edit-employee/personal-info-tab.tsx:451	Reporting Manager
+components/domain/organization/edit-employee/personal-info-tab.tsx:453	Reporting Manager
+components/domain/organization/edit-employee/personal-info-tab.tsx:456	Select Manager
+components/domain/organization/edit-employee/personal-info-tab.tsx:464	Reporting Method
+components/domain/organization/edit-employee/personal-info-tab.tsx:465	Reporting Method (e.g., Direct, Matrix)
+components/domain/organization/edit-employee/personal-info-tab.tsx:478	Additional Details
+components/domain/organization/edit-employee/personal-info-tab.tsx:485	Attendance & Schedule
+components/domain/organization/edit-employee/personal-info-tab.tsx:502	The schedule could not be read. Close this and open the employee again.
+components/domain/organization/edit-employee/personal-info-tab.tsx:511	Direct Deposit
+components/domain/organization/edit-employee/personal-info-tab.tsx:514	Bank Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:515	Bank Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:518	Branch Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:519	Branch Name
+components/domain/organization/edit-employee/personal-info-tab.tsx:522	Account Number
+components/domain/organization/edit-employee/personal-info-tab.tsx:523	Account No
+components/domain/organization/edit-employee/personal-info-tab.tsx:526	IFSC Code
+components/domain/organization/edit-employee/personal-info-tab.tsx:527	IFSC Code
+components/domain/organization/edit-employee/personal-info-tab.tsx:530	Amount
+components/domain/organization/edit-employee/personal-info-tab.tsx:531	0.00
+components/domain/organization/edit-employee/personal-info-tab.tsx:534	Transfer Type
+components/domain/organization/edit-employee/personal-info-tab.tsx:536	Transfer Type
+components/domain/organization/edit-employee/personal-info-tab.tsx:539	Select Type
+components/domain/organization/edit-employee/personal-info-tab.tsx:541	Fixed Amount
+components/domain/organization/edit-employee/personal-info-tab.tsx:542	Percentage
+components/domain/organization/edit-employee/personal-info-tab.tsx:559	Review all details carefully before saving changes.
+components/domain/organization/edit-employee/personal-info-tab.tsx:566	Saving...
+components/domain/organization/edit-employee/personal-info-tab.tsx:569	Save Changes
+
+## PERSONAL INFORMATION (centre and department pair)
+## components/domain/organization/center-department-fields.tsx  (9 strings)
+components/domain/organization/center-department-fields.tsx:91	*
+components/domain/organization/center-department-fields.tsx:91	Center
+components/domain/organization/center-department-fields.tsx:94	Center
+components/domain/organization/center-department-fields.tsx:97	Select center...
+components/domain/organization/center-department-fields.tsx:99	No center
+components/domain/organization/center-department-fields.tsx:108	Department
+components/domain/organization/center-department-fields.tsx:110	Department
+components/domain/organization/center-department-fields.tsx:113	Select department (or pick a center first)...
+components/domain/organization/center-department-fields.tsx:113	Select department...
+
+## PERSONAL INFORMATION (employee number, experience and joined-date hints)
+## lib/organization/employee-record-fields.ts  (5 strings)
+lib/organization/employee-record-fields.ts:12	Experience is a number of years, like 5 or 2.5.
+lib/organization/employee-record-fields.ts:13	Optional. Years of work experience, like 5 or 2.5.
+lib/organization/employee-record-fields.ts:16	Suggested for you. Clear it and the next number is used automatically.
+lib/organization/employee-record-fields.ts:18	Shown on the profile and in exports. It must be different for every person.
+lib/organization/employee-record-fields.ts:50	Add it if you know it - the profile shows the time with the organisation from this date.
+
+## PERSONAL INFORMATION > Additional Details (custom fields strip)
+## components/domain/fields/custom-fields-section.tsx  (4 strings)
+components/domain/fields/custom-fields-section.tsx:71	Additional details
+components/domain/fields/custom-fields-section.tsx:108	The custom fields could not be loaded.
+components/domain/fields/custom-fields-section.tsx:122	Loading custom fields
+components/domain/fields/custom-fields-section.tsx:132	The rest of this record can still be saved.
+
+## PERSONAL INFORMATION > Additional Details (custom field controls)
+## components/domain/fields/dynamic-field.tsx  (10 strings)
+components/domain/fields/dynamic-field.tsx:91	Files cannot be added here yet.
+components/domain/fields/dynamic-field.tsx:151	{field.label}, required
+components/domain/fields/dynamic-field.tsx:152	Pick a day
+components/domain/fields/dynamic-field.tsx:163	Choose one
+components/domain/fields/dynamic-field.tsx:169	{formatAnswer({ type: field.t…} (no longer offered)
+components/domain/fields/dynamic-field.tsx:208	*
+components/domain/fields/dynamic-field.tsx:210	(required)
+components/domain/fields/dynamic-field.tsx:267	Yes
+components/domain/fields/dynamic-field.tsx:268	No
+components/domain/fields/dynamic-field.tsx:272	Clear
+
+## PERSONAL INFORMATION > Additional Details (custom field messages)
+## lib/fields/validate.ts  (16 strings)
+lib/fields/validate.ts:22	This field is required.
+lib/fields/validate.ts:25	Enter text.
+lib/fields/validate.ts:26	Enter a number such as 12 or 12.5.
+lib/fields/validate.ts:27	Enter a date such as 2026-04-01.
+lib/fields/validate.ts:28	Choose yes or no.
+lib/fields/validate.ts:29	Pick one of the choices.
+lib/fields/validate.ts:30	Pick only from the choices.
+lib/fields/validate.ts:31	Enter a phone number such as +91 98765 43210.
+lib/fields/validate.ts:32	Enter an email address such as name@example.com.
+lib/fields/validate.ts:33	Enter a 6-digit PIN code.
+lib/fields/validate.ts:34	Enter a PAN such as ABCDE1234F.
+lib/fields/validate.ts:36	This kind of field is not supported.
+lib/fields/validate.ts:254	Use {MAX_SHORT_TEXT} characters or fewer.
+lib/fields/validate.ts:260	Use {MAX_LONG_TEXT} characters or fewer.
+lib/fields/validate.ts:268	Below the minimum of {min}.
+lib/fields/validate.ts:269	Above the maximum of {max}.
+
+## PERSONAL INFORMATION > Additional Details ("manage fields" link)
+## components/domain/fields/manage-fields-link.tsx  (3 strings)
+components/domain/fields/manage-fields-link.tsx:13	Need to ask for something this form does not?
+components/domain/fields/manage-fields-link.tsx:20	Add or change custom fields
+components/domain/fields/manage-fields-link.tsx:22	(opens in a new tab, so what you have typed here stays).
+
+## PERSONAL INFORMATION > Attendance (schedule summary)
+## components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx  (7 strings)
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:29	Change schedule
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:50	On a shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:50	Own hours
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:50	Schedule not set
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:61	Since
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:70	Hours differ from the shift on
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/schedule-summary.tsx:71	{WEEKDAY_SHORT[entry.weekday]} ({entry.own}, shift {entry.shift})
+
+## PERSONAL INFORMATION > Attendance (change schedule dialog)
+## components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx  (68 strings)
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:179	Could not list the people in that department.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:213	Could not work out what this would change.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:230	Choose who, then a shift. You see what changes before anything is written.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:240	{response.updated ?? 0} updated
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:241	{response.unchanged} already matched
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:242	{response.left_alone} kept their own days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:246	Could not put them on the shift.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:258	Nothing has changed.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:262	{customFor.name}'s own hours are saved.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:265	Could not save these hours.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:273	Applying…
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:275	Nothing to change
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:276	Apply to {touched || targetIds.length} {(touched || targetIds.length…}
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:282	Change {customFor.name}’s schedule
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:282	Put people on a shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:289	What to change
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:293	Put on a shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:294	Own hours
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:304	These hours belong to
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:304	alone. They stay when a shift is edited.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:312	Who
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:316	A whole department
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:317	Pick people
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:324	Department
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:328	Choose a department
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:334	Finding the people…
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:337	Only the first
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:337	of
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:337	people are included.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:349	Name or employee code…
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:350	Find people
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:358	Nobody found.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:358	Searching…
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:386	Shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:388	Shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:392	Choose a shift
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:392	No active shifts yet
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:409	Days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:411	Days to change
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:415	The whole week
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:416	Only some days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:420	Days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:445	Choose a shift to see what would change.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:445	Choose who to see what would change.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:457	People
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:457	Person
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:458	Will change
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:459	Already match
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:460	Keep own days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:464	Only
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:470	day
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:470	days
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:470	that already have hours will be replaced. The old hours are kept in the history.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:476	Day by day
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:485	off
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:485	—
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:488	change
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:503	days they set themselves
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:503	people have
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:503	person has
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:507	and {leftAlone.who.length - 3} more
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:510	These will be changed too.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:510	They are left alone.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:518	Change their days too. They asked for these hours and somebody approved them.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:528	The week decides who is late and who is absent. Pay is worked out from attendance as before.
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:538	Cancel
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:542	Save hours
+components/domain/hrms/hrit/attendance-management/manage-employee-attendance/assign-schedule-dialog.tsx:542	Saving…
+
+## SHARED CONTROLS (date picker used by Birthdate and Joined Date)
+## components/ui/date-picker.tsx  (1 strings)
+components/ui/date-picker.tsx:60	Pick a date
+
+## SHARED CONTROLS (drop-down used by every Select in the forms)
+## components/ui/select.tsx  (7 strings)
+components/ui/select.tsx:25	Select...
+components/ui/select.tsx:487	Select options
+components/ui/select.tsx:516	Search…
+components/ui/select.tsx:517	Search options
+components/ui/select.tsx:531	Nothing matches “
+components/ui/select.tsx:531	”
+components/ui/select.tsx:563	Select
+
+## UPLOAD DOCUMENT
+## components/domain/organization/edit-employee/upload-doc-tab.tsx  (31 strings)
+components/domain/organization/edit-employee/upload-doc-tab.tsx:86	Could not load this employee’s documents.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:119	That document could not be uploaded.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:140	That document could not be downloaded.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:154	That document could not be removed.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:168	Upload New Document
+components/domain/organization/edit-employee/upload-doc-tab.tsx:173	Document Type
+components/domain/organization/edit-employee/upload-doc-tab.tsx:179	No document types configured
+components/domain/organization/edit-employee/upload-doc-tab.tsx:179	Select a type
+components/domain/organization/edit-employee/upload-doc-tab.tsx:185	Title
+components/domain/organization/edit-employee/upload-doc-tab.tsx:190	What is this document?
+components/domain/organization/edit-employee/upload-doc-tab.tsx:196	File
+components/domain/organization/edit-employee/upload-doc-tab.tsx:214	No staff document types are configured yet, so nothing can be filed. Add them under document type settings first.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:225	Upload
+components/domain/organization/edit-employee/upload-doc-tab.tsx:225	Uploading…
+components/domain/organization/edit-employee/upload-doc-tab.tsx:235	Dismiss
+components/domain/organization/edit-employee/upload-doc-tab.tsx:243	Documents on file
+components/domain/organization/edit-employee/upload-doc-tab.tsx:249	Loading…
+components/domain/organization/edit-employee/upload-doc-tab.tsx:255	Nothing filed yet. Documents this employee uploads themselves appear here too.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:262	Document Type
+components/domain/organization/edit-employee/upload-doc-tab.tsx:263	Title
+components/domain/organization/edit-employee/upload-doc-tab.tsx:264	Actions
+components/domain/organization/edit-employee/upload-doc-tab.tsx:276	—
+components/domain/organization/edit-employee/upload-doc-tab.tsx:277	—
+components/domain/organization/edit-employee/upload-doc-tab.tsx:284	View {row.title ?? 'document'}
+components/domain/organization/edit-employee/upload-doc-tab.tsx:287	View
+components/domain/organization/edit-employee/upload-doc-tab.tsx:295	Download {row.title ?? 'document'}
+components/domain/organization/edit-employee/upload-doc-tab.tsx:302	Download
+components/domain/organization/edit-employee/upload-doc-tab.tsx:310	Remove {row.title ?? 'document'}
+components/domain/organization/edit-employee/upload-doc-tab.tsx:337	Remove this document?
+components/domain/organization/edit-employee/upload-doc-tab.tsx:338	"{pendingDelete?.title ?? 'Thi…}" will no longer appear on this employee's record, or on their own.
+components/domain/organization/edit-employee/upload-doc-tab.tsx:339	Remove it
+
+## UPLOAD DOCUMENT (shared document viewer)
+## components/shared/business/document-viewer.tsx  (11 strings)
+components/shared/business/document-viewer.tsx:106	That document could not be opened.
+components/shared/business/document-viewer.tsx:158	Document
+components/shared/business/document-viewer.tsx:160	Filed on this employee’s personnel record.
+components/shared/business/document-viewer.tsx:168	Opening…
+components/shared/business/document-viewer.tsx:178	Document
+components/shared/business/document-viewer.tsx:189	Document
+components/shared/business/document-viewer.tsx:197	This file type cannot be previewed here. Download it to open it.
+components/shared/business/document-viewer.tsx:206	Open in a new tab
+components/shared/business/document-viewer.tsx:215	Close
+components/shared/business/document-viewer.tsx:224	Open in a new tab
+components/shared/business/document-viewer.tsx:228	Download
+
+## JOBROLE SKILL
+## components/domain/organization/edit-employee/jobrole-skill-tab.tsx  (35 strings)
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:143	Saved.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:145	Could not save.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:167	No skills available for this job role.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:168	This employee profile currently has no assigned job role skills in the system.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:173	Unnamed Skill
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:183	Required Skills (
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:190	Unnamed Skill
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:224	Lvl
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:254	Proficiency Level
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:255	Level
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:265	Category:
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:270	Sub-Category:
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:278	Description:
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:285	Are you proficient in this skill?
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:296	Yes
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:307	No
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:322	Knowledge
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:333	•
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:351	×
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:359	No specific knowledge items listed.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:367	Ability
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:378	•
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:396	×
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:404	No specific ability items listed.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:412	Attitude
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:423	•
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:441	×
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:449	No specific attitude items listed.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:457	Behaviour
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:468	•
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:486	×
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:494	No specific behaviour items listed.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:511	Confirmations are recorded against {skillTitle}.
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:514	Save assessment
+components/domain/organization/edit-employee/jobrole-skill-tab.tsx:514	Saving...
+
+## JOBROLE TASKS
+## components/domain/organization/edit-employee/jobrole-tasks-tab.tsx  (32 strings)
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:78	Cleared
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:81	Every competency this task needs is measured and at or above the role's target.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:84	Not cleared
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:87	At least one competency this task needs is measured below the role's target.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:90	Not assessed
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:93	Nothing is known to be short, but something has not been assessed or has no target set.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:96	Not mapped
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:99	No competencies are mapped to this task yet, so readiness cannot be assessed.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:140	General Tasks
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:174	No job role tasks have been assigned to this profile.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:176	Tasks belong to a job role and are authored in Capability Library. Assigning this employee a job role that has tasks will populate this tab.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:181	Capability Library
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:184	Task Management
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:203	Critical Work Functions
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:205	Review the core responsibilities and granular tasks required for this specific role. Expand each section to see the detailed task breakdown.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:210	Total Functions
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:214	Total Tasks
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:224	Task Readiness
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:229	Checking against this role's competency targets…
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:235	Readiness is unavailable right now, so the tasks below are listed without it.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:263	Not cleared for
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:263	of
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:263	tasks — a competency each one needs is measured below this role's target.
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:298	Task
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:298	Tasks
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:306	not cleared
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:356	Mandatory
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:362	level {c.level}
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:362	not assessed
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:363	· no target set
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:363	· target {c.required}
+components/domain/organization/edit-employee/jobrole-tasks-tab.tsx:372	% measured
+
+## LEVEL OF RESPONSIBILITY
+## components/domain/organization/edit-employee/lor-tab.tsx  (22 strings)
+components/domain/organization/edit-employee/lor-tab.tsx:92	No level of responsibility has been assigned to this employee.
+components/domain/organization/edit-employee/lor-tab.tsx:95	Levels are defined in the responsibility framework and assigned per employee.
+components/domain/organization/edit-employee/lor-tab.tsx:117	Level of Responsibility
+components/domain/organization/edit-employee/lor-tab.tsx:120	"
+components/domain/organization/edit-employee/lor-tab.tsx:120	Level
+components/domain/organization/edit-employee/lor-tab.tsx:120	Unknown
+components/domain/organization/edit-employee/lor-tab.tsx:135	Description & Notes
+components/domain/organization/edit-employee/lor-tab.tsx:135	Notes
+components/domain/organization/edit-employee/lor-tab.tsx:142	Attributes
+components/domain/organization/edit-employee/lor-tab.tsx:142	Responsibility Attributes
+components/domain/organization/edit-employee/lor-tab.tsx:149	Business Skills
+components/domain/organization/edit-employee/lor-tab.tsx:149	Skills
+components/domain/organization/edit-employee/lor-tab.tsx:169	Description
+components/domain/organization/edit-employee/lor-tab.tsx:186	Guidance Notes
+components/domain/organization/edit-employee/lor-tab.tsx:214	No responsibility attributes found.
+components/domain/organization/edit-employee/lor-tab.tsx:237	No business skills found.
+components/domain/organization/edit-employee/lor-tab.tsx:276	Could not save the level.
+components/domain/organization/edit-employee/lor-tab.tsx:287	Level of responsibility
+components/domain/organization/edit-employee/lor-tab.tsx:293	Select a level...
+components/domain/organization/edit-employee/lor-tab.tsx:295	Level {l.level}{l.guiding_phrase ? ` — ${l.g…}
+components/domain/organization/edit-employee/lor-tab.tsx:301	Save level
+components/domain/organization/edit-employee/lor-tab.tsx:301	Saving...
+
+## COMPETENCY
+## components/domain/organization/edit-employee/competency-assessment-tab.tsx  (64 strings)
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:135	Library item missing
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:136	Untitled
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:280	Could not open this competency.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:287	Nothing to save.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:304	Competency updated.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:307	Could not save this competency.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:354	Could not save that rating.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:369	Couldn't load this employee's competencies
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:379	No competencies to show
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:379	Nothing required of this employee yet
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:381	Their job role has no competency requirements defined. Set them in Competency Framework → Role Requirements.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:401	competencies required by this role
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:404	·
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:405	not yet assessed
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:413	{gap!.mandatory_below_require…} mandatory item{gap!.mandatory_below_require…} below target
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:439	MANDATORY
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:439	Mandatory
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:443	Target L
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:447	Not assessed
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:449	Met · L{row.measured_level}
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:454	L{row.measured_level} · gap {row.gap}
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:462	This level is based on only part of the competency's weight
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:464	% measured
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:483	weight × rating, over measured weight ·
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:486	The server's level is authoritative
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:487	server says
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:520	L
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:522	target
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:525	now
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:527	—
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:533	(organisation default)
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:543	This competency has no KASBA items bundled, so there is nothing to assess against.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:559	Opening…
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:560	Edit this competency’s items, weights or level descriptions →
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:567	Open this competency in the Competency Library →
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:591	Weight {itemWeight(it)} in this competency's roll-up
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:593	×
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:596	Mandatory and below target
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:606	Not assessed
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:615	Rate {level}
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:634	Add a note
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:634	Edit the note on this assessment
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:641	+ Note
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:641	Note
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:656	Rated
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:656	by {it.assessor_name}
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:658	· self-assessment
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:662	“
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:662	”
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:678	What did you observe? Evidence for this rating…
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:680	Note for {itemTitle(it)}
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:691	Save note
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:694	Cancel
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:697	Rate this item first.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:713	Refresh
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:729	This competency is shared
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:732	Required by
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:733	job role
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:733	·
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:735	already assessed.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:735	employee
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:737	, not just the person you are looking at.
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:737	Changing an item or its weight
+components/domain/organization/edit-employee/competency-assessment-tab.tsx:737	re-scores all of them
+
+## CAPABILITY PROGRESS
+## components/domain/competency/cm-capability-progress.tsx  (46 strings)
+components/domain/competency/cm-capability-progress.tsx:28	Gap
+components/domain/competency/cm-capability-progress.tsx:28	Met
+components/domain/competency/cm-capability-progress.tsx:28	Not assessed
+components/domain/competency/cm-capability-progress.tsx:51	{row.competency_name} current level
+components/domain/competency/cm-capability-progress.tsx:56	Before {formatLevel(snapshot.previou…}
+components/domain/competency/cm-capability-progress.tsx:56	No prior level
+components/domain/competency/cm-capability-progress.tsx:57	Not yet assessed{snapshot.required === null ?…}
+components/domain/competency/cm-capability-progress.tsx:57	Now {formatLevel(snapshot.current…}{snapshot.required === null ?…}
+components/domain/competency/cm-capability-progress.tsx:73	Required
+components/domain/competency/cm-capability-progress.tsx:81	{row.competency_name} change
+components/domain/competency/cm-capability-progress.tsx:82	No baseline
+components/domain/competency/cm-capability-progress.tsx:82	No change
+components/domain/competency/cm-capability-progress.tsx:86	Current gap
+components/domain/competency/cm-capability-progress.tsx:87	Gap reduced by
+components/domain/competency/cm-capability-progress.tsx:88	change
+components/domain/competency/cm-capability-progress.tsx:88	changes
+components/domain/competency/cm-capability-progress.tsx:88	recorded
+components/domain/competency/cm-capability-progress.tsx:111	Capability
+components/domain/competency/cm-capability-progress.tsx:117	Date not recorded
+components/domain/competency/cm-capability-progress.tsx:121	Level change
+components/domain/competency/cm-capability-progress.tsx:122	First
+components/domain/competency/cm-capability-progress.tsx:123	→
+components/domain/competency/cm-capability-progress.tsx:130	Capability report
+components/domain/competency/cm-capability-progress.tsx:145	Could not load this record.
+components/domain/competency/cm-capability-progress.tsx:153	Couldn’t load capability progress
+components/domain/competency/cm-capability-progress.tsx:159	No capability requirements yet
+components/domain/competency/cm-capability-progress.tsx:159	This person’s job role does not have capabilities mapped to it yet.
+components/domain/competency/cm-capability-progress.tsx:159	Your job role does not have capabilities mapped to it, so there is nothing to measure progress against yet.
+components/domain/competency/cm-capability-progress.tsx:171	See where this person stands now, what changed, and the evidence that supports each movement.
+components/domain/competency/cm-capability-progress.tsx:171	See where you stand now, what changed, and the evidence that supports each movement.
+components/domain/competency/cm-capability-progress.tsx:173	Verified evidence is shown by source
+components/domain/competency/cm-capability-progress.tsx:177	Overall capability score
+components/domain/competency/cm-capability-progress.tsx:178	Requirements met
+components/domain/competency/cm-capability-progress.tsx:179	Gap reduced
+components/domain/competency/cm-capability-progress.tsx:180	Verified task evidence
+components/domain/competency/cm-capability-progress.tsx:184	A course completion, certificate, plan tick, or self-rating does not raise a level by itself. A movement appears here only when the approved assessment, course quiz, or verified task rule creates valid evidence.
+components/domain/competency/cm-capability-progress.tsx:184	What counts as improvement
+components/domain/competency/cm-capability-progress.tsx:189	1–5 scale
+components/domain/competency/cm-capability-progress.tsx:189	Capability map
+components/domain/competency/cm-capability-progress.tsx:189	The dark marker is the level this person’s role requires. The filled bar is their current measured level.
+components/domain/competency/cm-capability-progress.tsx:189	The dark marker is the level your role requires. The filled bar is your current measured level.
+components/domain/competency/cm-capability-progress.tsx:194	Evidence timeline
+components/domain/competency/cm-capability-progress.tsx:194	Previous level → new level, with the source named.
+components/domain/competency/cm-capability-progress.tsx:195	No capability changes have been recorded yet.
+components/domain/competency/cm-capability-progress.tsx:199	has no measured level yet. It is not treated as a zero.
+components/domain/competency/cm-capability-progress.tsx:199	requirement
+
+## CERTIFICATES
+## components/domain/organization/edit-employee/certificates-tab.tsx  (19 strings)
+components/domain/organization/edit-employee/certificates-tab.tsx:62	Could not load their certificates.
+components/domain/organization/edit-employee/certificates-tab.tsx:95	Your session is not ready yet. Reload and try again.
+components/domain/organization/edit-employee/certificates-tab.tsx:119	Genuine
+components/domain/organization/edit-employee/certificates-tab.tsx:119	Not verified
+components/domain/organization/edit-employee/certificates-tab.tsx:121	superseded by a reissue
+components/domain/organization/edit-employee/certificates-tab.tsx:128	No verification detail returned.
+components/domain/organization/edit-employee/certificates-tab.tsx:135	Could not reach the verification service.
+components/domain/organization/edit-employee/certificates-tab.tsx:153	Couldn't load certificates
+components/domain/organization/edit-employee/certificates-tab.tsx:160	No certificates yet
+components/domain/organization/edit-employee/certificates-tab.tsx:161	Certificates appear here once this employee completes a course and passes its quiz.
+components/domain/organization/edit-employee/certificates-tab.tsx:169	certificate
+components/domain/organization/edit-employee/certificates-tab.tsx:169	earned.
+components/domain/organization/edit-employee/certificates-tab.tsx:192	· issued {new Date(certificate.issued_…}
+components/domain/organization/edit-employee/certificates-tab.tsx:207	Expired
+components/domain/organization/edit-employee/certificates-tab.tsx:207	Valid until
+components/domain/organization/edit-employee/certificates-tab.tsx:232	Expired
+components/domain/organization/edit-employee/certificates-tab.tsx:232	issued
+components/domain/organization/edit-employee/certificates-tab.tsx:246	Download {certificate.certificate_numb…}
+components/domain/organization/edit-employee/certificates-tab.tsx:257	Verify this certificate
+
+## TRANSFER HISTORY
+## components/domain/organization/employee-transfer-history.tsx  (13 strings)
+components/domain/organization/employee-transfer-history.tsx:40	Failed to load transfer history.
+components/domain/organization/employee-transfer-history.tsx:56	Loading transfer history...
+components/domain/organization/employee-transfer-history.tsx:66	Retry
+components/domain/organization/employee-transfer-history.tsx:76	No transfer history yet
+components/domain/organization/employee-transfer-history.tsx:77	Center and department moves for this employee will appear here.
+components/domain/organization/employee-transfer-history.tsx:95	by
+components/domain/organization/employee-transfer-history.tsx:97	Completed
+components/domain/organization/employee-transfer-history.tsx:104	Center
+components/domain/organization/employee-transfer-history.tsx:107	—
+components/domain/organization/employee-transfer-history.tsx:109	—
+components/domain/organization/employee-transfer-history.tsx:114	Department
+components/domain/organization/employee-transfer-history.tsx:117	—
+components/domain/organization/employee-transfer-history.tsx:119	—
+
+## TRANSFER (the header button and its dialog)
+## components/domain/organization/employee-transfer-dialog.tsx  (14 strings)
+components/domain/organization/employee-transfer-dialog.tsx:79	Employee transferred.
+components/domain/organization/employee-transfer-dialog.tsx:91	Failed to transfer employee.
+components/domain/organization/employee-transfer-dialog.tsx:104	Transfer employee
+components/domain/organization/employee-transfer-dialog.tsx:108	Move {employee.full_name} to another center or department inside this institute.
+components/domain/organization/employee-transfer-dialog.tsx:115	From:
+components/domain/organization/employee-transfer-dialog.tsx:117	No center
+components/domain/organization/employee-transfer-dialog.tsx:117	No department
+components/domain/organization/employee-transfer-dialog.tsx:117	·
+components/domain/organization/employee-transfer-dialog.tsx:141	Effective date
+components/domain/organization/employee-transfer-dialog.tsx:160	Reason
+components/domain/organization/employee-transfer-dialog.tsx:167	Say why they are being moved...
+components/domain/organization/employee-transfer-dialog.tsx:182	Cancel
+components/domain/organization/employee-transfer-dialog.tsx:186	Transfer
+components/domain/organization/employee-transfer-dialog.tsx:186	Transferring...
+
+## ATTENDANCE (top tab): month view
+## components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx  (10 strings)
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:186	Holiday
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:186	On leave
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:239	Previous month
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:243	Next month
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:252	Refresh
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:265	Nobody has recorded which days this employee works, so days with no punch are shown as
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:266	No roster
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:266	rather than as absences or days off. Lateness cannot be calculated for them until a roster is set.
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:279	Try again
+components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx:348	No attendance recorded for this month.
+
+## ATTENDANCE (top tab): month summary
+## components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx  (13 strings)
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:43	Present
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:44	Absent
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:46	Late
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:50	No roster, so lateness cannot be calculated
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:52	Leave
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:53	Holiday
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:54	Non-working
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:60	This month
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:62	day
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:62	days
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:62	of
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:62	working
+components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx:83	This employee has no rostered working days, so “Absent” and “Non-working” above are the server's best guess rather than a measurement, and lateness cannot be calculated at all.
+
+## ATTENDANCE (top tab): day status words
+## components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts  (30 strings)
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:77	Present
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:78	No punch out
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:79	Recorded
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:80	Absent
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:81	Non-working
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:82	No roster
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:83	Upcoming
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:84	On leave
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:85	Holiday
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:86	Not recorded
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:98	Punched in and out.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:99	Punched in, but never punched out - so there are no hours for the day.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:100	A row exists for the day with neither time on it.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:101	Nothing recorded, and this employee is rostered to work this weekday.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:102	Nothing recorded, and this employee is not rostered to work this weekday.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:103	Nothing recorded, and nobody has set which days this employee works - so this is neither an absence nor a day off.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:104	This day has not happened yet.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:105	Approved leave.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:106	A holiday from the organisation calendar.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:107	We do not have enough information to say what this day was.
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:131	P
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:132	IN
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:133	R
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:134	A
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:135	—
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:136	?
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:138	L
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:139	H
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:140	·
+components/domain/hrms/hrit/attendance-management/shared/attendance-day-status.ts:159	An attendance state this screen does not recognise.
+
+## HISTORY (timeline)
+## components/domain/audit/audit-timeline.tsx  (1 strings)
+components/domain/audit/audit-timeline.tsx:22	History
+
+## HISTORY (list)
+## components/domain/audit/audit-list.tsx  (17 strings)
+components/domain/audit/audit-list.tsx:104	The audit log could not be read
+components/domain/audit/audit-list.tsx:112	Loading the audit log
+components/domain/audit/audit-list.tsx:126	Loading the audit log
+components/domain/audit/audit-list.tsx:135	Nothing matches these filters
+components/domain/audit/audit-list.tsx:137	Widen the dates, or reset the filters to see everything you may read.
+components/domain/audit/audit-list.tsx:142	Reset filters
+components/domain/audit/audit-list.tsx:158	Try again
+components/domain/audit/audit-list.tsx:171	Time
+components/domain/audit/audit-list.tsx:174	Who
+components/domain/audit/audit-list.tsx:177	What happened
+components/domain/audit/audit-list.tsx:181	Module
+components/domain/audit/audit-list.tsx:185	Outcome
+components/domain/audit/audit-list.tsx:267	Loading…
+components/domain/audit/audit-list.tsx:267	Show more
+components/domain/audit/audit-list.tsx:267	Try again
+components/domain/audit/audit-list.tsx:274	Loading…
+components/domain/audit/audit-list.tsx:274	{count(entries.length, 'entry…} shown
+
+## HISTORY (detail sheet that opens on top of the drawer)
+## components/domain/audit/audit-detail.tsx  (35 strings)
+components/domain/audit/audit-detail.tsx:50	The details of this entry could not be read.
+components/domain/audit/audit-detail.tsx:73	Empty
+components/domain/audit/audit-detail.tsx:79	Values before and after
+components/domain/audit/audit-detail.tsx:83	Field
+components/domain/audit/audit-detail.tsx:86	Before
+components/domain/audit/audit-detail.tsx:89	After
+components/domain/audit/audit-detail.tsx:134	Event reference
+components/domain/audit/audit-detail.tsx:135	Event type
+components/domain/audit/audit-detail.tsx:136	Record
+components/domain/audit/audit-detail.tsx:137	Correlation
+components/domain/audit/audit-detail.tsx:138	Request
+components/domain/audit/audit-detail.tsx:139	Copied from
+components/domain/audit/audit-detail.tsx:140	Import batch
+components/domain/audit/audit-detail.tsx:141	Imported at
+components/domain/audit/audit-detail.tsx:142	Route
+components/domain/audit/audit-detail.tsx:143	Address
+components/domain/audit/audit-detail.tsx:144	Browser
+components/domain/audit/audit-detail.tsx:153	Technical details
+components/domain/audit/audit-detail.tsx:168	Stored values
+components/domain/audit/audit-detail.tsx:173	empty
+components/domain/audit/audit-detail.tsx:173	to
+components/domain/audit/audit-detail.tsx:178	Whole record
+components/domain/audit/audit-detail.tsx:180	empty
+components/domain/audit/audit-detail.tsx:180	to
+components/domain/audit/audit-detail.tsx:237	in
+components/domain/audit/audit-detail.tsx:243	Done by
+components/domain/audit/audit-detail.tsx:246	Acting for
+components/domain/audit/audit-detail.tsx:249	About
+components/domain/audit/audit-detail.tsx:254	When
+components/domain/audit/audit-detail.tsx:257	Module
+components/domain/audit/audit-detail.tsx:262	Category
+components/domain/audit/audit-detail.tsx:263	Outcome
+components/domain/audit/audit-detail.tsx:289	What changed
+components/domain/audit/audit-detail.tsx:292	Loading what changed
+components/domain/audit/audit-detail.tsx:299	No field values were recorded for this entry.
+
+## HISTORY (wording helpers)
+## lib/audit/format.ts  (84 strings)
+lib/audit/format.ts:33	Apr
+lib/audit/format.ts:33	Aug
+lib/audit/format.ts:33	Dec
+lib/audit/format.ts:33	Feb
+lib/audit/format.ts:33	Jan
+lib/audit/format.ts:33	Jul
+lib/audit/format.ts:33	Jun
+lib/audit/format.ts:33	Mar
+lib/audit/format.ts:33	May
+lib/audit/format.ts:33	Nov
+lib/audit/format.ts:33	Oct
+lib/audit/format.ts:33	Sep
+lib/audit/format.ts:125	Today
+lib/audit/format.ts:126	Yesterday
+lib/audit/format.ts:135	Not recorded
+lib/audit/format.ts:151	Not recorded
+lib/audit/format.ts:162	Not recorded
+lib/audit/format.ts:191	Date not recorded
+lib/audit/format.ts:206	Denied
+lib/audit/format.ts:206	Failed
+lib/audit/format.ts:206	Succeeded
+lib/audit/format.ts:209	Succeeded
+lib/audit/format.ts:213	Added
+lib/audit/format.ts:214	Changed
+lib/audit/format.ts:215	Removed
+lib/audit/format.ts:217	Relationship
+lib/audit/format.ts:218	Assignment
+lib/audit/format.ts:222	Changed
+lib/audit/format.ts:225	Activity
+lib/audit/format.ts:225	Business change
+lib/audit/format.ts:225	Security
+lib/audit/format.ts:228	Activity
+lib/audit/format.ts:232	Anyone or anything
+lib/audit/format.ts:233	A person
+lib/audit/format.ts:234	Automatically
+lib/audit/format.ts:238	Any outcome
+lib/audit/format.ts:245	A person whose account no longer exists
+lib/audit/format.ts:246	A delegate whose account no longer exists
+lib/audit/format.ts:247	System
+lib/audit/format.ts:248	A workflow
+lib/audit/format.ts:249	A schedule
+lib/audit/format.ts:250	An import
+lib/audit/format.ts:251	An API client
+lib/audit/format.ts:252	Someone who was not signed in
+lib/audit/format.ts:274	a person whose account no longer exists
+lib/audit/format.ts:281	Acting for {behind}
+lib/audit/format.ts:282	Automatic
+lib/audit/format.ts:289	Details not recorded
+lib/audit/format.ts:293	Details of what changed were not recorded for this kind of event.
+lib/audit/format.ts:294	The old log did not keep before and after values, so none are shown.
+lib/audit/format.ts:308	Old log
+lib/audit/format.ts:316	(current name)
+lib/audit/format.ts:319	Looked up now: this old event did not store the name.
+lib/audit/format.ts:324	Nothing to show here yet
+lib/audit/format.ts:325	You see what you did, what was done about you, and what your role may read.
+lib/audit/format.ts:328	Nothing recorded yet
+lib/audit/format.ts:329	Changes made to this record are listed here, newest first.
+lib/audit/format.ts:358	The audit log could not be read. Try again in a moment.
+lib/audit/format.ts:359	That entry is not available to you.
+lib/audit/format.ts:364	Your session has ended. Sign in again to read the audit log.
+lib/audit/format.ts:365	You do not have the Audit right. An administrator can give it in Roles and Permissions.
+lib/audit/format.ts:437	{formatDay(filters.from)} to {formatDay(filters.to)}
+lib/audit/format.ts:439	From {formatDay(filters.from)}
+lib/audit/format.ts:441	Until {formatDay(filters.to)}
+lib/audit/format.ts:448	Section: {name}
+lib/audit/format.ts:452	Module: {name}
+lib/audit/format.ts:457	Action: {label}
+lib/audit/format.ts:460	Person: {filters.person.name}
+lib/audit/format.ts:465	Done automatically
+lib/audit/format.ts:465	Done by a person
+lib/audit/format.ts:470	Outcome: {outcomeLabel(filters.outcome…}
+lib/audit/format.ts:472	Search: "{filters.q.trim()}"
+lib/audit/format.ts:514	Readable details are not switched on for this database, so older entries show only what they held
+lib/audit/format.ts:517	{count(health.write_failures_…} failed in the last 24 hours
+lib/audit/format.ts:520	{count(health.spool_depth, 'e…} waiting to be written
+lib/audit/format.ts:523	The last integrity check failed
+lib/audit/format.ts:527	Last event {formatWhen(health.last_event…}
+lib/audit/format.ts:527	No events recorded yet
+lib/audit/format.ts:528	{count(health.events_24h, 'ev…} in the last 24 hours
+lib/audit/format.ts:532	{count(health.unsealed, 'even…} not yet sealed
+lib/audit/format.ts:536	Integrity check {health.last_verify.ok ? 'pas…}{health.last_verify.at ? ` ${…}
+lib/audit/format.ts:538	Integrity check has not run yet
+lib/audit/format.ts:542	Needs attention
+lib/audit/format.ts:543	Recording normally
+
+## ORPHAN, never imported anywhere (competency-rating-tab)
+## components/domain/organization/edit-employee/competency-rating-tab.tsx  (15 strings)
+components/domain/organization/edit-employee/competency-rating-tab.tsx:105	Saved {saved} rating{saved === 1 ? "" : "s"}.
+components/domain/organization/edit-employee/competency-rating-tab.tsx:110	{saved} of {stagedHere.length} saved. {failures.join(" · ")}
+components/domain/organization/edit-employee/competency-rating-tab.tsx:119	Loading competency data...
+components/domain/organization/edit-employee/competency-rating-tab.tsx:126	Retry
+components/domain/organization/edit-employee/competency-rating-tab.tsx:164	No competency data available
+components/domain/organization/edit-employee/competency-rating-tab.tsx:188	unsaved
+components/domain/organization/edit-employee/competency-rating-tab.tsx:199	Role requires level
+components/domain/organization/edit-employee/competency-rating-tab.tsx:214	Rate {level} out of 5
+components/domain/organization/edit-employee/competency-rating-tab.tsx:234	Lvl
+components/domain/organization/edit-employee/competency-rating-tab.tsx:238	Unrated
+components/domain/organization/edit-employee/competency-rating-tab.tsx:257	{stagedHere.length} unsaved change{stagedHere.length === 1 ? ''…} in {activeCategory}.
+components/domain/organization/edit-employee/competency-rating-tab.tsx:258	Click a dot to rate, then save.
+components/domain/organization/edit-employee/competency-rating-tab.tsx:267	Reset Category
+components/domain/organization/edit-employee/competency-rating-tab.tsx:276	Saving...
+components/domain/organization/edit-employee/competency-rating-tab.tsx:279	Save Ratings{stagedHere.length > 0 ? ` ($…}
+
+## ORPHAN, never imported anywhere (expected-competency-tab)
+## components/domain/organization/edit-employee/expected-competency-tab.tsx  (15 strings)
+components/domain/organization/edit-employee/expected-competency-tab.tsx:72	Role Match
+components/domain/organization/edit-employee/expected-competency-tab.tsx:75	%
+components/domain/organization/edit-employee/expected-competency-tab.tsx:76	Aligned
+components/domain/organization/edit-employee/expected-competency-tab.tsx:82	Meets Expectation
+components/domain/organization/edit-employee/expected-competency-tab.tsx:86	Competencies
+components/domain/organization/edit-employee/expected-competency-tab.tsx:92	Skill Gaps
+components/domain/organization/edit-employee/expected-competency-tab.tsx:96	Areas to improve
+components/domain/organization/edit-employee/expected-competency-tab.tsx:102	Exceeds Role
+components/domain/organization/edit-employee/expected-competency-tab.tsx:106	Advanced skills
+components/domain/organization/edit-employee/expected-competency-tab.tsx:141	No competency data available for
+components/domain/organization/edit-employee/expected-competency-tab.tsx:158	Meets
+components/domain/organization/edit-employee/expected-competency-tab.tsx:159	Exceeds (+
+components/domain/organization/edit-employee/expected-competency-tab.tsx:160	Gap (
+components/domain/organization/edit-employee/expected-competency-tab.tsx:172	Expected
+components/domain/organization/edit-employee/expected-competency-tab.tsx:187	Actual
+
+## TOTAL STRINGS: 770 in 32 files (of which 30 are in the two orphan files)
+
+################################################################################
+# CLOSING LIST: what the label review has to settle
+# Every line below was found in the strings above; file:line points at the evidence. The counts were made on the strings of the files that are really mounted (orphans left out).
+################################################################################
+
+## 1. SPELLING MISTAKES
+# None found. The 245 words that occur once in the census were read one by one; none is a typo. The slips the reviewer made in the Word notes ("Energency", "guirdian", "universlise", "compnies") are not in the product: a search of components, lib, services, hooks and app for them (and for common slips such as "recieve", "seperate", "occured") finds nothing.
+# Things that read as wrong without being typos:
+#  - "Jobrole" as one word: tab names "Jobrole Skill" and "Jobrole Tasks" (employee-directory-sheets.tsx:143, :144). The same drawer and the library say "Job Role" (personal-info-tab.tsx:323, :325; competency-assessment-tab.tsx:733 "job role").
+#  - "Pincode" (personal-info-tab.tsx:429, :430) against "PIN code" in the custom-field message (lib/fields/validate.ts:33 "Enter a 6-digit PIN code."): two spellings of one word in one form.
+#  - "Birthdate" as one word (personal-info-tab.tsx:297); "Date of birth" is the usual label.
+
+## 2. TITLE CASE HEADINGS AND LABELS (53 distinct strings)
+# The older tabs use Title Case for every label; the newer ones use sentence case. Both are in the same drawer.
+# Title Case: the 11 tab names (employee-directory-sheets.tsx:132-169: Personal Information, Upload Document, Jobrole Skill, Jobrole Tasks, Level of Responsibility, Capability Progress, Transfer History, plus single words); the two-word sub-section names (personal-info-tab.tsx:169-179: Personal Details, Additional Details, Direct Deposit; the other three, Address, Reporting and Attendance, are one word, and Additional Details shows only when a custom field is placed there); every field label (First Name, Middle Name, Last Name, Email Address, Mobile Number, Employee Number, Joined Date, User Profile Role, Street Address, Address Line 2, Reporting Manager, Reporting Method, Bank Name, Branch Name, Account Number, IFSC Code, Transfer Type, Fixed Amount: personal-info-tab.tsx:279-541); the prompts "Select Job Role", "Select User Profile", "Select Manager", "Select Type" (:328, :381, :456, :539); the button "Save Changes" (:569); "Upload New Document" (upload-doc-tab.tsx:168); "Document Type" (:173, :262); "Proficiency Level" (jobrole-skill-tab.tsx:254); "Critical Work Functions", "Total Functions", "Total Tasks", "Task Readiness", "General Tasks" (jobrole-tasks-tab.tsx:203-224, :140); "Description & Notes", "Responsibility Attributes", "Business Skills", "Guidance Notes" (lor-tab.tsx:135-186); "Unnamed Skill" (jobrole-skill-tab.tsx:173, :190).
+# Sentence case (same drawer): "Documents on file" (upload-doc-tab.tsx:243); "Overall capability score", "Requirements met", "Gap reduced", "Verified task evidence", "What counts as improvement", "Capability map", "Evidence timeline" (cm-capability-progress.tsx:177-194); "Change schedule", "Put on a shift", "Own hours", "Save hours" (schedule-summary.tsx:29; assign-schedule-dialog.tsx:293, :294, :542); "Effective date", "Reason", "Transfer employee" (employee-transfer-dialog.tsx:104-160); "What happened", "What changed", "Values before and after", "Technical details" (audit-list.tsx:177; audit-detail.tsx:79, :153, :289); "Save level", "Save assessment", "Save note" (lor-tab.tsx:301; jobrole-skill-tab.tsx:514; competency-assessment-tab.tsx:691).
+# Mixed inside one label set: "Level of Responsibility" (tab and banner, employee-directory-sheets.tsx:145; lor-tab.tsx:117) against "Level of responsibility" (the drop-down label, lor-tab.tsx:287).
+
+## 3. TECHNICAL OR INSIDER TERMS A PERSON SEES
+# Tab names: "Jobrole Skill", "Jobrole Tasks" (employee-directory-sheets.tsx:143, :144).
+# KASBA: "This competency has no KASBA items bundled, so there is nothing to assess against." (competency-assessment-tab.tsx:543). The raw type word the server sends (knowledge, ability, skill, behaviour, attitude) is printed in 10px capitals beside every item (competency-assessment-tab.tsx:580-582, {it.kasba_type}). The reviewer writes "KABA"; the product says KASBA once and the five words elsewhere.
+# Level shorthand: "Lvl" (jobrole-skill-tab.tsx:224); "L3.5", "Target L", "L2.4 · gap 0.6" (competency-assessment-tab.tsx:443, :449, :454, :520); "1–5 scale" (cm-capability-progress.tsx:189).
+# Developer wording: "Loading live API data..." (employee-directory-sheets.tsx:833); "The server's level is authoritative", "server says", "weight × rating, over measured weight" (competency-assessment-tab.tsx:483-487); "roll-up" (:591); "Your session is not ready yet. Reload and try again." (certificates-tab.tsx:95); "An API client" (lib/audit/format.ts:251).
+# Attendance jargon: "roster", "rostered", "No roster" (attendance-day-status.ts:82, :101-103; employee-attendance-month.tsx:265-266; attendance-month-summary.tsx:50, :83). The month tiles show single letters: P, IN, R, A, L, H, ?, —, · (attendance-day-status.ts:131-140). "IN" means punched in with no punch out.
+# Payroll and bank terms: "Direct Deposit" (personal-info-tab.tsx:179, :511: a US payroll phrase), "IFSC Code" (:526, :527: India-specific, not explained), "Transfer Type", "Fixed Amount", "Percentage", "Amount" (:530-542). The server drops four of the six fields (see E1).
+# Example text from another country: "123 Main St" and "Apt, Suite, Bldg" (personal-info-tab.tsx:413, :417) in an Indian address form.
+# School-era word: "inside this institute" (employee-transfer-dialog.tsx:108). The Organisation Profile tab is also called "Institutes" for group administrators (organization-profile-tabs.tsx:20).
+# Missing-data placeholders: "Library item missing", "Untitled" (competency-assessment-tab.tsx:135, :136); "Unnamed Skill", "N/A" (jobrole-skill-tab.tsx:173, :174, :190); "Unknown" (lor-tab.tsx:120).
+# Audit detail (opens on top of the drawer, behind "Technical details"): "Event reference", "Event type", "Record", "Correlation", "Request", "Copied from", "Import batch", "Imported at", "Route", "Address", "Browser" (audit-detail.tsx:134-153). lib/audit/format.ts:514-543 ("spool", "sealed", "integrity check") belongs to the full Audit screen's health strip, not to the drawer (INFERRED from the file names).
+
+## 4. RAW IDS SHOWN TO PEOPLE
+# Reachable: the History detail's "Technical details" disclosure prints the record type and number, the source table and number, the correlation and request ids, the route, the address and the browser (audit-detail.tsx:136-144). It is a collapsed <details> element, so a person has to open it; I found no other place in the drawer that prints a database id.
+# Not reachable (dead code): "Missing {type} item #{id}" and "Item #{id}" (employee-directory-sheets.tsx:260, :265) are inside mapCompetencyChain, which nothing calls.
+# The raw status word the server sends for a requirement type is printed as it comes (competency-assessment-tab.tsx:581).
+
+## 5. ONE IDEA, SEVERAL WORDINGS
+# Not assessed: "Not assessed" (competency-assessment-tab.tsx:447; jobrole-tasks-tab.tsx:90), "not yet assessed" (competency-assessment-tab.tsx:405), "Not yet assessed" (cm-capability-progress.tsx:57), "not assessed" (jobrole-tasks-tab.tsx:362). Four wordings across three tabs.
+# Mandatory: the chip is typed in capitals, "MANDATORY", with the tooltip "Mandatory" (competency-assessment-tab.tsx:439); the Jobrole Tasks tab says "Mandatory" (jobrole-tasks-tab.tsx:356).
+# Saving a form: "Save Changes" (personal-info-tab.tsx:569), "Save level" (lor-tab.tsx:301), "Save assessment" (jobrole-skill-tab.tsx:514), "Save note" (competency-assessment-tab.tsx:691), "Save hours" (assign-schedule-dialog.tsx:542), "Upload" (upload-doc-tab.tsx:225), "Transfer" (employee-transfer-dialog.tsx:186).
+# The saved notice: "Changes saved." (employee-directory-sheets.tsx:577), "Level of responsibility updated." (:698), Saved "{title}". (:650, :661, :681), "Saved." (jobrole-skill-tab.tsx:143), "Competency updated." (competency-assessment-tab.tsx:304).
+# Certificates load failure: the error box has the title "Couldn't load certificates" (certificates-tab.tsx:153) and, when the server gives no message, the description "Could not load their certificates." (:62): the same sentence twice. Other tabs mix "Could not ..." and "Couldn't ..." (competency-assessment-tab.tsx:369, cm-capability-progress.tsx:153 use the short form).
+# Loading: "Loading…" (employee-directory-sheets.tsx:1046, :1051, :1079, :1096; upload-doc-tab.tsx:249; audit-list.tsx:267, :274), "Loading tab content..." (:284), "Loading live API data..." (:833), "Loading transfer history..." (employee-transfer-history.tsx:56), "Loading the audit log" (audit-list.tsx:112, :126).
+# Three dots against the ellipsis character: 13 strings use "..." (for example personal-info-tab.tsx:566, jobrole-skill-tab.tsx:514, lor-tab.tsx:293, :301, employee-transfer-dialog.tsx:167, :186) and 18 use "…" (for example assign-schedule-dialog.tsx:273, :334, :542; upload-doc-tab.tsx:225; select.tsx:516).
+# Apostrophes: 12 strings use a straight one (jobrole-tasks-tab.tsx:81, :87, :229; competency-assessment-tab.tsx:369, :462, :486, :591; certificates-tab.tsx:153; employee-directory-sheets.tsx:1083) and 6 a curly one (upload-doc-tab.tsx:86; document-viewer.tsx:160; competency-assessment-tab.tsx:560; cm-capability-progress.tsx:153, :159, :189).
+# US against UK spelling inside the drawer: "Center" in 9 strings (center-department-fields.tsx:91-113; employee-transfer-history.tsx:104; employee-transfer-dialog.tsx:108, :117) against "organisation" in 3 (employee-record-fields.ts:50; competency-assessment-tab.tsx:533; attendance-day-status.ts:106), "Behaviour" in 3 (employee-directory-sheets.tsx:204; jobrole-skill-tab.tsx:457, :494) and "recognise" (attendance-day-status.ts:159). The sidebar rows say "Organization".
+# Dates: Transfer History prints them in US order, "Dec 23, 2026" (employee-transfer-history.tsx:17, toLocaleDateString('en-US', ...)); the date picker uses the long "PPP" form (components/ui/date-picker.tsx); the custom-field message shows ISO, "such as 2026-04-01" (lib/fields/validate.ts:27); History builds "day month year" (lib/audit/format.ts:118). Four date styles in one drawer.
+
+## 6. TEXT ADDRESSED TO THE WRONG PERSON
+# "Are you proficient in this skill?" (jobrole-skill-tab.tsx:285) speaks to the employee while the person looking is HR; the Yes/No beside it saves nothing.
+# "Summary for your manager" (employee-directory-sheets.tsx:1038) is the title of the narrative card on the Competency tab.
+# cm-capability-progress.tsx:159, :171 and :189 each carry a "this person" and a "you/your" variant, chosen by is_self. Good practice; the other tabs do not do it.
+
+## 7. PLACEHOLDERS THAT ARE JUST THE LABEL AGAIN, OR EMPTY
+# personal-info-tab.tsx:280-305 repeat the label as the placeholder: "First Name", "Middle Name", "Last Name", then "Email Address" under "Email" and "Mobile Number" under "Mobile". "Mobile Number" has no country code or example (the Add wizard uses "+91 98765 43210", add-employee-sheet.tsx:388).
+# The only worked examples are "e.g. EMP014" (personal-info-tab.tsx:338), "e.g. 5 or 2.5" (:357) and "Reporting Method (e.g., Direct, Matrix)" (:465).
+

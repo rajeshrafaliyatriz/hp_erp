@@ -1,0 +1,27 @@
+events after id 13568: 3
+
+#13569 performance.review_updated [performance / Reviews, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject 'Milan Baldaniya' | entity performance_review #174
+  words: Milan Baldaniya changed the review of Milan Baldaniya
+  handed facts: {"area":"Performance","path":"api\/performance\/reviews\/{id}","method":"PUT"}
+  change: self_rating NULL -> '7' ()
+  change: self_comments NULL -> NULL ()
+
+#13570 performance.self_review_sent [performance / Reviews, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject 'Milan Baldaniya' | entity performance_review #174
+  words: Milan Baldaniya sent their self-review to their manager
+  handed facts: {"area":"Performance","path":"api\/performance\/reviews\/{id}\/send-to-manager","method":"POST"}
+  change: stage 'Self review' -> 'Manager review' ()
+  change: status 'Pending' -> 'In progress' ()
+  change: self_submitted_at NULL -> '23 Dec 2026, 12:03 PM' ()
+
+#13571 performance.self_review_sent [performance / Reviews, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject 'Milan Baldaniya' | entity performance_review #175
+  words: Milan Baldaniya sent their self-review to their manager
+  handed facts: {"area":"Performance","path":"api\/performance\/reviews\/{id}\/send-to-manager","method":"POST"}
+  change: stage 'Self review' -> 'Manager review' ()
+  change: self_submitted_at NULL -> '23 Dec 2026, 12:03 PM' ()
+
+== scan for what must never be stored
+leaks: 0
+generic http.change rows among them: 0

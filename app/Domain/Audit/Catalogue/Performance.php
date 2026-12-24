@@ -138,6 +138,13 @@ return [
         'status' => $reviewStatus,
         'overall_rating' => ['label' => 'Overall rating', 'type' => 'number'],
     ]],
+    // The person a review is about hands their saved self-review to their manager (23 Dec 2026): the same step as `review_advanced` from the self-review stage, in its own words. The overall rating is
+    // NOT tracked here on purpose: it is held back from the person while the review is unfinished, and their own activity list would show it.
+    'performance.self_review_sent' => $review + ['label' => 'Self-review sent to the manager', 'summary' => '{actor} sent their self-review to their manager', 'fields' => [
+        'stage' => $reviewStage,
+        'status' => $reviewStatus,
+        'self_submitted_at' => ['label' => 'Sent at', 'type' => 'datetime'],
+    ]],
     // Records the reminder on the review; the controller sends nothing (it says so itself: no mail transport is wired to the module).
     'performance.review_reminder' => array_replace($review, ['tier' => 'activity']) + ['label' => 'Review reminder recorded', 'summary' => '{actor} recorded a reminder on the review of {subject}', 'fields' => [
         'last_reminder_at' => ['label' => 'Last reminder', 'type' => 'datetime'],

@@ -2,11 +2,15 @@
 
 namespace Tests\Unit\MasterSetup;
 
+use App\Domain\Crm\Support\TicketSlaCalculator;
+use App\Domain\Crm\Support\TicketSlaClock;
 use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
 use App\Domain\MasterSetup\PolicyException;
 use App\Domain\MasterSetup\Registry\AreaRegistry;
 use App\Domain\MasterSetup\Scope;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,7 +121,7 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame([], $this->area->presets(), 'no example and no default: an organisation writes its own');
     }
 
-    public function test_it_has_the_six_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
+    public function test_it_has_the_seven_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
     {
         $settings = [];
         foreach ($this->area->settings() as $setting) {
@@ -125,7 +129,8 @@ class TaskPrioritySlaAreaTest extends TestCase
             $this->assertNotSame([], $setting->readers, $setting->key . ' names a reader');
         }
 
-        $this->assertSame(['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours'], array_keys($settings));
+        // the six of the first slice, in the order they always had, and the support ticket switch last
+        $this->assertSame(['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'], array_keys($settings));
         $this->assertSame(['Opening time', 'Closing time'], [$settings['work_start']->label, $settings['work_end']->label]);
         $this->assertSame(['09:00', '18:00'], [$settings['work_start']->default, $settings['work_end']->default]);
         $this->assertSame('Working hours to finish an Urgent task', $settings['levels.urgent.sla_hours']->label);
@@ -134,6 +139,13 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame('Working hours to finish a Low task', $settings['levels.low.sla_hours']->label);
         $this->assertSame([1, 720, null], [$settings['levels.urgent.sla_hours']->min, $settings['levels.urgent.sla_hours']->max, $settings['levels.urgent.sla_hours']->default], 'no hours until the organisation writes them');
         $this->assertSame('Leave empty for no automatic due time.', $settings['levels.low.sla_hours']->help);
+
+        $tickets = $settings['tickets_working_hours'];
+        $this->assertSame(['Count support ticket response time in working hours only', 'flag', false, null], [$tickets->label, $tickets->type, $tickets->default, $tickets->unit], 'off until the organisation says yes');
+        $this->assertSame('Weekly offs and holidays are skipped, as for tasks.', $tickets->help);
+        foreach (['App\Domain\Crm\Support\TicketSlaCalculator::forTicket', 'App\Domain\Crm\Support\TicketSlaEscalator::escalateOverdue', 'App\Services\TaskManagement\TaskSla::ticketClockFor'] as $reader) {
+            $this->assertContains($reader, $tickets->readers, 'the ticket switch names ' . $reader);
+        }
 
         $this->assertSame([], $this->area->missingReaders(), 'every reader the settings name exists');
     }
@@ -280,6 +292,49 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame('Give the working hours for Urgent, High, Medium and Low.', $fields['levels']);
     }
 
+    // ── the support ticket switch: normalise ─────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_the_ticket_switch_is_stored_only_when_it_is_yes_so_a_no_is_exactly_the_rule_there_always_was(): void
+    {
+        $base = $this->payload(['urgent' => 4, 'high' => 8]);
+
+        $yes = $this->area->normalise(self::T, $base + ['tickets_working_hours' => true]);
+        $this->assertSame(['work_start', 'work_end', 'levels', 'tickets_working_hours'], array_keys($yes), 'the switch comes after the levels');
+        $this->assertTrue($yes['tickets_working_hours']);
+        $this->assertSame('{"work_start":"09:00","work_end":"18:00","levels":{"urgent":{"sla_hours":4},"high":{"sla_hours":8},"medium":{"sla_hours":null},"low":{"sla_hours":null}},"tickets_working_hours":true}', json_encode($yes));
+
+        $left = $this->area->normalise(self::T, $base);
+        $no = $this->area->normalise(self::T, $base + ['tickets_working_hours' => false]);
+        $this->assertSame($left, $no, 'a no and a switch that was never there are the same rule');
+        $this->assertSame(['work_start', 'work_end', 'levels'], array_keys($no));
+        $this->assertSame('{"work_start":"09:00","work_end":"18:00","levels":{"urgent":{"sla_hours":4},"high":{"sla_hours":8},"medium":{"sla_hours":null},"low":{"sla_hours":null}}}', json_encode($no), 'byte for byte what was stored before the switch existed');
+    }
+
+    /** @return array<string, array{0: mixed}> */
+    public static function notYesOrNo(): array
+    {
+        return ['the word yes' => ['yes'], 'the word true' => ['true'], 'the text 1' => ['1'], 'the number 1' => [1], 'the number 0' => [0], 'nothing' => [null], 'empty text' => [''], 'a list' => [[true]]];
+    }
+
+    #[DataProvider('notYesOrNo')]
+    public function test_a_switch_that_is_not_a_real_yes_or_no_is_refused_next_to_the_switch(mixed $given): void
+    {
+        $fields = $this->refused($this->payload(['urgent' => 4]) + ['tickets_working_hours' => $given]);
+
+        $this->assertSame(['tickets_working_hours'], array_keys($fields));
+        $this->assertSame('Choose yes or no.', $fields['tickets_working_hours']);
+        $this->assertDoesNotMatchRegularExpression('/engine|ledger|accrual|version|payload|\bLOP\b|scope|schema|null|json|array|key\b/i', $fields['tickets_working_hours']);
+    }
+
+    public function test_the_switch_is_named_with_the_other_wrong_fields_at_once(): void
+    {
+        $fields = $this->refused(['work_start' => '9am', 'work_end' => '18:00', 'tickets_working_hours' => 'yes', 'bonus' => 1]);
+
+        $named = array_keys($fields);
+        sort($named);
+        $this->assertSame(['bonus', 'tickets_working_hours', 'work_start'], $named);
+    }
+
     public function test_none_of_the_messages_uses_a_makers_word(): void
     {
         $all = $this->refused(['work_start' => '9', 'work_end' => '6', 'bonus' => 1, 'levels' => ['urgent' => ['sla_hours' => 999, 'x' => 1], 'critical' => 1, 'high' => 'soon']]);
@@ -297,14 +352,16 @@ class TaskPrioritySlaAreaTest extends TestCase
     {
         $sentences = $this->area->sentences(self::T, $this->area->normalise(self::T, $this->payload(['urgent' => 4, 'high' => 1, 'medium' => 48, 'low' => null])));
 
-        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low'], array_column($sentences, 'key'));
-        $this->assertSame(['Working hours', 'Urgent', 'High', 'Medium', 'Low'], array_column($sentences, 'label'));
+        // the sentence about support tickets comes last, so each of the others keeps its place
+        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets'], array_column($sentences, 'key'));
+        $this->assertSame(['Working hours', 'Urgent', 'High', 'Medium', 'Low', 'Support tickets'], array_column($sentences, 'label'));
         $this->assertSame([
             'Working hours are 09:00 to 18:00.',
             'An Urgent task is due 4 working hours after it is made.',
             'A High task is due 1 working hour after it is made.',
             'A Medium task is due 48 working hours after it is made.',
             'A Low task gets no automatic due time.',
+            'Support tickets are timed round the clock.',
         ], array_column($sentences, 'sentence'));
         $this->assertSame(array_column($sentences, 'sentence'), array_column($sentences, 'short'), 'each is one sentence, so the short form is the whole');
     }
@@ -316,6 +373,20 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame('Working hours are 07:30 to 18:00.', $sentences[0]['sentence']);
         $this->assertSame('A Low task gets no automatic due time.', $sentences[4]['sentence']);
         $this->assertSame('Working hours are 09:00 to 18:00.', $this->area->sentences(self::T, [])[0]['sentence']);
+    }
+
+    public function test_the_ticket_sentence_says_working_hours_or_the_round_the_clock_there_always_was(): void
+    {
+        $off = $this->area->sentences(self::T, $this->area->normalise(self::T, $this->payload(['urgent' => 4])));
+        $on = $this->area->sentences(self::T, $this->area->normalise(self::T, $this->payload(['urgent' => 4]) + ['tickets_working_hours' => true]));
+
+        $this->assertSame(['key' => 'tickets', 'label' => 'Support tickets', 'sentence' => 'Support tickets are timed round the clock.', 'short' => 'Support tickets are timed round the clock.'], $off[5]);
+        $this->assertSame(['key' => 'tickets', 'label' => 'Support tickets', 'sentence' => 'Support tickets are timed in working hours.', 'short' => 'Support tickets are timed in working hours.'], $on[5]);
+        $this->assertSame(array_slice($off, 0, 5), array_slice($on, 0, 5), 'the five sentences before it do not depend on it');
+
+        $this->assertSame('Support tickets are timed round the clock.', $this->area->sentences(self::T, [])[5]['sentence'], 'a rule saved before the switch existed says round the clock');
+        $this->assertSame('Support tickets are timed round the clock.', $this->area->sentences(self::T, ['tickets_working_hours' => 'yes'])[5]['sentence'], 'only a real yes counts, as for the reader');
+        $this->assertSame('Support tickets are timed in working hours.', $this->area->sentences(self::T, ['tickets_working_hours' => true])[5]['sentence']);
     }
 
     // ── preview ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -375,7 +446,7 @@ class TaskPrioritySlaAreaTest extends TestCase
         $this->assertSame(['level' => 'urgent', 'name' => 'Urgent', 'sla_hours' => 4, 'made' => '2027-01-04 16:00', 'due' => '2027-01-05 11:00'], $preview['examples'][0]);
         $this->assertSame('Working hours are 09:00 to 18:00.', $preview['lines']['work']);
         $this->assertSame('A Low task gets no automatic due time.', $preview['lines']['low']);
-        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low'], array_keys($preview['lines']));
+        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets'], array_keys($preview['lines']), 'one sentence for the working day, one for each level and one for support tickets');
     }
 
     public function test_the_example_is_made_on_the_first_working_day_on_or_after_the_day_asked_for(): void
@@ -453,6 +524,94 @@ class TaskPrioritySlaAreaTest extends TestCase
             $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $preview['as_of']);
             $this->assertNotSame('2027-02-30', $preview['as_of']);
         }
+    }
+
+    // ── preview: the support ticket example ──────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_the_ticket_example_is_worked_out_in_working_hours_when_the_switch_is_yes_and_on_the_plain_clock_when_it_is_no(): void
+    {
+        $this->world();
+        DB::table('hrms_holidays')->delete();
+        $payload = $this->payload(['urgent' => 4]);
+
+        // made Mon 4 Jan 16:00 (2 hours before closing, as the task examples are) with an example response of 4 hours: 2 hours of Monday, Tue 5 Jan 09:00 + 2 hours
+        $yes = $this->area->preview(self::T, $payload + ['tickets_working_hours' => true], ['as_of' => '2027-01-04']);
+        $this->assertSame(['working_hours' => true, 'response_hours' => 4.0, 'made' => '2027-01-04 16:00', 'due' => '2027-01-05 11:00'], $yes['ticket']);
+        $this->assertSame('A support ticket with a 4-hour response made on Mon 4 Jan at 4:00 PM is due on Tue 5 Jan at 11:00 AM.', $yes['lines']['tickets']);
+
+        // the same moment on a plain clock: 16:00 + 4 hours is 20:00 that evening
+        $no = $this->area->preview(self::T, $payload, ['as_of' => '2027-01-04']);
+        $this->assertSame(['working_hours' => false, 'response_hours' => 4.0, 'made' => '2027-01-04 16:00', 'due' => '2027-01-04 20:00'], $no['ticket']);
+        $this->assertSame('A support ticket with a 4-hour response made on Mon 4 Jan at 4:00 PM is due on Mon 4 Jan at 8:00 PM.', $no['lines']['tickets']);
+    }
+
+    public function test_the_ticket_example_on_a_friday_evening_skips_the_weekly_offs(): void
+    {
+        $this->world();
+        DB::table('hrms_holidays')->delete();
+        DB::table('hrms_weekdays')->where('day', 'Saturday')->update(['day_type' => 'weekend']);
+
+        // Fri 8 Jan 16:00 + 4 hours: 2 hours of Friday, Saturday and Sunday are off, Mon 11 Jan 09:00 + 2 hours
+        $preview = $this->area->preview(self::T, $this->payload(['urgent' => 4]) + ['tickets_working_hours' => true], ['as_of' => '2027-01-08']);
+        $this->assertSame('A support ticket with a 4-hour response made on Fri 8 Jan at 4:00 PM is due on Mon 11 Jan at 11:00 AM.', $preview['lines']['tickets']);
+        $this->assertSame(['2027-01-08 16:00', '2027-01-11 11:00'], [$preview['ticket']['made'], $preview['ticket']['due']]);
+
+        $plain = $this->area->preview(self::T, $this->payload(['urgent' => 4]), ['as_of' => '2027-01-08']);
+        $this->assertSame('2027-01-08 20:00', $plain['ticket']['due'], 'on a plain clock the same ticket is due that evening');
+    }
+
+    public function test_a_ticket_has_no_department_so_the_example_uses_the_calendar_of_the_organisation_and_not_the_persons(): void
+    {
+        $this->world();
+        DB::table('tbluser')->insert(['id' => 4, 'sub_institute_id' => self::T, 'first_name' => 'Kiran', 'last_name' => 'Patel', 'department_id' => 9]);
+        $payload = $this->payload(['urgent' => 4]) + ['tickets_working_hours' => true];
+
+        // Tue 5 Jan is the holiday of department 5. Kiran is in department 9, who works it: his Urgent task is made on Tue 5 Jan 16:00, 2 hours of Tuesday and Wed 6 Jan 09:00 + 2 hours = 11:00.
+        // A ticket belongs to nobody's department, so every holiday of the organisation counts: it is made on the first working day, Wed 6 Jan 16:00, and due Thu 7 Jan 09:00 + 2 hours = 11:00.
+        $preview = $this->area->preview(self::T, $payload, ['user_id' => 4, 'as_of' => '2027-01-05']);
+
+        $this->assertSame(['2027-01-05 16:00', '2027-01-06 11:00'], [$preview['examples'][0]['made'], $preview['examples'][0]['due']]);
+        $this->assertSame(['2027-01-06 16:00', '2027-01-07 11:00'], [$preview['ticket']['made'], $preview['ticket']['due']]);
+        $this->assertSame('A support ticket with a 4-hour response made on Wed 6 Jan at 4:00 PM is due on Thu 7 Jan at 11:00 AM.', $preview['lines']['tickets']);
+    }
+
+    public function test_the_ticket_example_is_there_even_when_no_priority_has_hours(): void
+    {
+        $this->world();
+        DB::table('hrms_holidays')->delete();
+
+        $preview = $this->area->preview(self::T, $this->payload([]) + ['tickets_working_hours' => true], ['as_of' => '2027-01-04']);
+
+        $this->assertSame([], $preview['examples']);
+        $this->assertSame('2027-01-05 11:00', $preview['ticket']['due']);
+    }
+
+    public function test_with_no_working_day_at_all_a_yes_says_so_instead_of_inventing_an_example_and_a_no_keeps_its_plain_sentence(): void
+    {
+        $this->world();
+        DB::table('hrms_weekdays')->update(['day_type' => 'weekend']);
+
+        $yes = $this->area->preview(self::T, $this->payload(['urgent' => 4]) + ['tickets_working_hours' => true], ['as_of' => '2027-01-04']);
+        $this->assertNull($yes['ticket']);
+        $this->assertSame('No example can be shown for a support ticket: the calendar has no working day in the next year.', $yes['lines']['tickets']);
+
+        $no = $this->area->preview(self::T, $this->payload(['urgent' => 4]), ['as_of' => '2027-01-04']);
+        $this->assertNull($no['ticket']);
+        $this->assertSame('Support tickets are timed round the clock.', $no['lines']['tickets']);
+    }
+
+    public function test_the_ticket_example_is_worked_out_by_the_same_calculator_the_tickets_use(): void
+    {
+        $this->world();
+        DB::table('hrms_holidays')->delete();
+
+        $preview = $this->area->preview(self::T, $this->payload(['urgent' => 4]) + ['tickets_working_hours' => true], ['as_of' => '2027-01-04']);
+
+        // the preview's example, asked of the calculator directly with a clock of the same choice: the same moment
+        $clock = TicketSlaClock::given(self::T, true, '09:00', '18:00', app(TaskSla::class)->calendar(self::T, null));
+        $due = TicketSlaCalculator::dueAtFor(Carbon::parse('2027-01-04 16:00', 'Asia/Kolkata'), 4.0, $clock);
+
+        $this->assertSame($preview['ticket']['due'], $due->format('Y-m-d H:i'));
     }
 
     // ── pickers ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

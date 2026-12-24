@@ -24,7 +24,7 @@ final class WorkflowRecipes
      */
     public static function list(int $tenant, int $userId): array
     {
-        $recipes = LeadAutomationPresets::all(self::options($userId));
+        $recipes = LeadAutomationPresets::all(LeadAutomationInstaller::withOutcomes($tenant, self::options($userId)));
         $installed = LeadAutomationInstaller::existingIds($tenant, array_column($recipes, 'name'), false);
         $catalog = WorkflowCatalog::actions();
 

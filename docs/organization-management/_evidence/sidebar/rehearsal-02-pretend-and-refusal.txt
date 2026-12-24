@@ -1,0 +1,37 @@
+### 1. migrate --pretend (pretend mode reads no rows: it says so and points at the dry run)
+
+   INFO  Running migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows ................................................................  
+  Pretend mode reads no rows, so it cannot show what this file would do. Run docs/organization-management/_evidence/sidebar/sidebar_plan.php dry against the host.
+
+
+exit code: 0
+
+### 2. migrate without ORG_SIDEBAR_ACCEPT_REVEALS: the stand-in data holds roles that would newly see an entry, so it must REFUSE and change nothing
+
+   INFO  Running migrations.  
+
+  2027_01_27_110000_reorder_organisation_sidebar_rows .................................................... 5.62ms FAIL
+
+In 2027_01_27_110000_reorder_organisation_sidebar_rows.php line 135:
+                                                                                                                       
+  Nothing was changed: 5 role and organisation pair(s) would newly see a menu entry they cannot see now (for example   
+  profile 14 of organisation 7: /module/organizational-management, /module/organizational-management/organization-set  
+  up/centers). That happens when a role holds View on a page and on the module but not on the folder that held the pa  
+  ge, or when a page comes in from another module. Run docs/organization-management/_evidence/sidebar/sidebar_plan.ph  
+  p dry to see them all. To go ahead anyway, set ORG_SIDEBAR_ACCEPT_REVEALS=1 for this command.                        
+                                                                                                                       
+
+exit code: 1
+
+### 2b. after the refusal: nothing changed, no image written, not recorded as run
+host=127.0.0.1:3399 database=hp_erp_om server=10.11.19-MariaDB mode=dump (read-only session)
+menu rows: 16 (not deleted: 16) | rights rows: 45 | roles holding a right: 6
+saved rehearsal-dump-1b-after-refusal.json: 16 menu rows, 45 rights rows
+IDENTICAL to the original dump
+ls: cannot access 'docs/organization-management/_evidence/sidebar/image': No such file or directory
+migrations row: 2027_01_27_100000_create_employee_emergency_contacts_table batch 1
+migrations row: 2027_01_27_100100_create_employee_responsibilities_table batch 2
+migrations row: 2027_01_27_100200_add_country_code_to_tbluser batch 3
+migrations row: 2027_01_27_100300_add_structured_registered_address_to_org_details batch 4

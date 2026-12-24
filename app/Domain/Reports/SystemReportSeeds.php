@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,12 +16,15 @@ use Illuminate\Support\Facades\DB;
  * for the same reason: a migration backfill only reaches tenants that
  * existed when it ran. Idempotent by (sub_institute_id, module_scope,
  * title) — re-running never duplicates.
+ *
+ * The starter report "Closed Opportunities" filters on the organisation's won and lost stages (Master Setup > Won and lost stages; `Closed Won` and `Closed Lost` until it chooses its own). The
+ * report is a COPY: it keeps the words it was made with, so a copy made before the organisation chose keeps its old words and a copy made after takes the chosen ones.
  */
 final class SystemReportSeeds
 {
     public static function ensure(int $subInstituteId, int $userId, string $scope): void
     {
-        $seeds = self::seedsFor($scope);
+        $seeds = self::seedsFor($scope, $subInstituteId);
 
         if ($seeds === []) {
             return;
@@ -70,11 +74,11 @@ final class SystemReportSeeds
     }
 
     /** @return array<int, array{folder:string,report_type:string,primary_module:string,title:string,description?:string,definition:array}> */
-    private static function seedsFor(string $scope): array
+    private static function seedsFor(string $scope, int $subInstituteId = 0): array
     {
         return match ($scope) {
             'task_management' => self::taskManagementSeeds(),
-            'crm' => self::crmSeeds(),
+            'crm' => self::crmSeeds($subInstituteId),
             default => [],
         };
     }
@@ -223,7 +227,7 @@ final class SystemReportSeeds
      *   - "Products by Contacts" → "Products by Category" (no products↔
      *     contacts relation exists outside the excluded line-item tables).
      */
-    private static function crmSeeds(): array
+    private static function crmSeeds(int $subInstituteId = 0): array
     {
         $col = fn (string $module, string $field, string $label, ?string $aggregate = null) => [
             'module' => $module, 'field' => $field, 'label' => $label, 'visible' => true, 'aggregate' => $aggregate,
@@ -320,7 +324,7 @@ final class SystemReportSeeds
                     'advanced_filter' => [
                         'op' => 'AND',
                         'conditions' => [
-                            ['module' => 'crm.opportunities', 'field' => 'sales_stage', 'operator' => 'in', 'value' => ['Closed Won', 'Closed Lost']],
+                            ['module' => 'crm.opportunities', 'field' => 'sales_stage', 'operator' => 'in', 'value' => app(DealOutcomes::class)->closedStages($subInstituteId)],
                         ],
                     ],
                     'sort_columns' => [['module' => 'crm.opportunities', 'field' => 'closing_date', 'direction' => 'desc']],

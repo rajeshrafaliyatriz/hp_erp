@@ -6,6 +6,7 @@ use App\Domain\OutreachGate\DraftFactory;
 use App\Domain\OutreachGate\OutreachGate;
 use App\Support\MailGate;
 use App\Support\MailSender;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -19,7 +20,10 @@ use Illuminate\Support\Facades\URL;
  * Order of checks, none skippable: the CRM-specific master switch
  * (config('crm.email_sending_enabled'), OFF by default - see config/crm.php),
  * the platform gate (MailGate, per organisation), a reachable unsubscribe
- * link, the recipient's own opt-out flag, and the daily cap. Only then is the
+ * link, the recipient's own opt-out flag, and the daily cap (with the
+ * organisation's own quiet hours and per-contact limit, which also name the
+ * daily number when the organisation set one: Master Setup > Outreach limits,
+ * OutreachLimits). Only then is the
  * row claimed (Queued -> Sending, atomic) and handed to the mailer. The
  * outcome is recorded either way: a send updates the row to Sent/sent_at; a
  * failure keeps status Failed + failure_reason.
@@ -64,7 +68,13 @@ final class CrmOutreachMailer
         if ($blocked = $this->recipientBlocked($linkedType, $linkedId)) {
             return $refuse(422, 'recipient_blocked', $blocked);
         }
-        if ($this->sentToday($tenant) >= (int) config('crm.email_daily_cap')) {
+        // The organisation's own limits (Master Setup > Outreach limits), asked of the same reader the preview uses. Nothing saved: no quiet hours, no per-contact limit, and the daily number
+        // is the installation's, exactly as before. A refusal here changes no row: the email stays Queued.
+        $limits = app(OutreachLimits::class);
+        if ($refusal = $limits->refusal($tenant, (string) $emailRow->to_address, CarbonImmutable::now())) {
+            return $refuse($refusal['http'], $refusal['code'], $refusal['message']);
+        }
+        if ($this->sentToday($tenant) >= $limits->dailyCap($tenant, (int) config('crm.email_daily_cap'))) {
             return $refuse(429, 'daily_cap', 'The daily sending limit has been reached. Try again tomorrow.');
         }
 

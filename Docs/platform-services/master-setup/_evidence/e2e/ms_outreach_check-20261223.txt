@@ -1,0 +1,28 @@
+# Outreach limits: the reader against the real schema (dev + db3 READ-ONLY) and one real row (dev READ-ONLY), 23 Dec 2026
+# php Docs/platform-services/master-setup/_evidence/e2e/ms_outreach_check.php schema
+---- dev (202.47.117.220)
+PASS dev: gtm_outreach_messages has every column the reader names (sub_institute_id, status, sent_at, to_email, contact_id)
+      sub_institute_id bigint(20) unsigned | contact_id bigint(20) unsigned | to_email varchar(191) | status varchar(20) | sent_at timestamp
+PASS dev: gtm_contacts has every column the reader names (id, sub_institute_id, email)
+      id bigint(20) unsigned | sub_institute_id bigint(20) unsigned | email varchar(191)
+PASS dev: crm_emails has every column the reader names (sub_institute_id, status, sent_at, to_address)
+      to_address varchar(191) | status varchar(20) | sent_at timestamp | sub_institute_id bigint(20) unsigned
+      gtm_outreach_messages.status values: {"pending_approval":3,"sent":3}
+      crm_emails.status values: {"Draft":1,"Queued":1,"Received":3,"Sent":8}
+      collation of the address columns: ["crm_emails.to_address=utf8mb4_unicode_ci","gtm_contacts.email=utf8mb4_unicode_ci","gtm_outreach_messages.to_email=utf8mb4_unicode_ci"]
+---- db3 (128.199.17.97)
+PASS db3: gtm_outreach_messages has every column the reader names (sub_institute_id, status, sent_at, to_email, contact_id)
+      sub_institute_id bigint(20) unsigned | contact_id bigint(20) unsigned | to_email varchar(191) | status varchar(20) | sent_at timestamp
+PASS db3: gtm_contacts has every column the reader names (id, sub_institute_id, email)
+      id bigint(20) unsigned | sub_institute_id bigint(20) unsigned | email varchar(191)
+PASS db3: crm_emails has every column the reader names (sub_institute_id, status, sent_at, to_address)
+      to_address varchar(191) | status varchar(20) | sent_at timestamp | sub_institute_id bigint(20) unsigned
+      gtm_outreach_messages.status values: {"draft":1,"failed":1,"pending_approval":2}
+      crm_emails.status values: {"Queued":1}
+      collation of the address columns: ["crm_emails.to_address=utf8mb4_unicode_ci","gtm_contacts.email=utf8mb4_unicode_ci","gtm_outreach_messages.to_email=utf8mb4_unicode_ci"]
+ALL PASS
+
+# ... oracle
+PASS the reader counts what plain SQL counts for organisation 6 at 2026-12-01 15:05:12
+      (that count is 1)
+ALL PASS

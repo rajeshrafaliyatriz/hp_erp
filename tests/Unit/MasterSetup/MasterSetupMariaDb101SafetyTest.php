@@ -42,14 +42,18 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
     /** @return list<string> */
     private function migrations(): array
     {
-        return glob(base_path('database/migrations/2027_01_22_10*.php')) ?: [];
+        return array_merge(
+            glob(base_path('database/migrations/2027_01_22_10*.php')) ?: [],
+            // CRM > Document numbers: the three number indexes become "organisation + number" (an ALTER, no new table)
+            glob(base_path('database/migrations/2027_01_25_100000_make_crm_document_numbers_unique_per_organisation.php')) ?: [],
+        );
     }
 
     /** @return list<string> every PHP file Master Setup and the leave engine own on the server side */
     private function phpFiles(): array
     {
         $files = [];
-        foreach (['routes/master_setup.php', 'config/master_setup.php', 'app/Providers/MasterSetupServiceProvider.php', 'app/Services/Payroll/LeaveCountingPolicy.php', 'app/Domain/Audit/Catalogue/MasterSetup.php'] as $path) {
+        foreach (['routes/master_setup.php', 'config/master_setup.php', 'app/Providers/MasterSetupServiceProvider.php', 'app/Services/Payroll/LeaveCountingPolicy.php', 'app/Domain/Audit/Catalogue/MasterSetup.php', 'app/Services/Crm/DocumentNumbers.php'] as $path) {
             if (is_file(base_path($path))) {
                 $files[] = base_path($path);
             }
@@ -136,7 +140,7 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
 
     public function test_the_scan_is_not_looking_at_nothing(): void
     {
-        $this->assertCount(6, $this->migrations(), 'the six Master Setup migrations (policy versions, menu row, leave ledger, leave stamps, encashment requests, encashment menu row) are in scope');
+        $this->assertCount(7, $this->migrations(), 'the six Master Setup migrations (policy versions, menu row, leave ledger, leave stamps, encashment requests, encashment menu row) and the document numbers index change are in scope');
         $this->assertGreaterThan(30, count($this->phpFiles()), 'the Master Setup and leave engine PHP files are in scope');
     }
 
@@ -161,6 +165,32 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
             }
         }
         $this->assertSame(7, $seen, 'the four new tables carry seven keys between them (a unique key and a lookup key on two, a unique key on the third, two lookup keys on the fourth), and the scan must have read all of them');
+    }
+
+    /**
+     * The document numbers' index change is an ALTER of three existing tables, which `keyWidths` (it reads `CREATE TABLE`) cannot see: the new key is the organisation (8 bytes, BIGINT) and the number,
+     * a VARCHAR whose length is read from the real create migration (utf8mb4, 4 bytes a character).
+     */
+    public function test_the_per_organisation_number_keys_fit_in_767_bytes_a_column_and_3072_a_key(): void
+    {
+        $code = $this->code(base_path('database/migrations/2027_01_25_100000_make_crm_document_numbers_unique_per_organisation.php'));
+        $this->assertSame(1, preg_match("/'ALTER TABLE '.*?' DROP INDEX '.*?', ADD UNIQUE '/s", $code), 'the swap is ONE statement: DROP INDEX and ADD UNIQUE in the same ALTER');
+        $this->assertSame(1, preg_match_all('/DROP INDEX/', $code), 'and it is the only place an index is dropped');
+        $this->assertSame(3, preg_match_all("/'(crm_invoices|crm_quotes|crm_sales_orders)' => \['(invoice_no|quote_no|so_no)', '/", $code), 'the three tables and their number columns are named');
+
+        $seen = 0;
+        foreach ([
+            '2026_11_24_082800_create_crm_invoices_table' => 'invoice_no',
+            '2026_11_24_080700_create_crm_quotes_table' => 'quote_no',
+            '2026_11_24_082400_create_crm_sales_orders_table' => 'so_no',
+        ] as $create => $column) {
+            $this->assertSame(1, preg_match("/->string\('{$column}', (\d+)\)->unique\(\)/", $this->code(base_path("database/migrations/{$create}.php")), $m), "{$column} is a string with a unique index in {$create}");
+            $bytes = ((int) $m[1]) * 4;
+            $this->assertLessThanOrEqual(767, $bytes, "{$column} is {$bytes} bytes");
+            $this->assertLessThanOrEqual(3072, 8 + $bytes, 'the key (sub_institute_id, ' . $column . ') is ' . (8 + $bytes) . ' bytes');
+            $seen++;
+        }
+        $this->assertSame(3, $seen);
     }
 
     public function test_no_application_code_of_master_setup_writes_sql_that_mariadb_101_cannot_run(): void

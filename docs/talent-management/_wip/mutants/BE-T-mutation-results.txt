@@ -1,0 +1,54 @@
+C1 | the team is the team (not the organisation) | KILLED | 26 tests, 10 errors, 8 failures | restored byte for byte: yes
+C2 | depth cap of the reporting line | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C3 | depth cap of the department tree | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C4 | the departments a person heads (deletion) | KILLED | 26 tests, 0 errors, 5 failures | restored byte for byte: yes
+C5 | sub-departments are followed | KILLED | 26 tests, 0 errors, 5 failures | restored byte for byte: yes
+C6 | visited set of the reporting line | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C7 | visited set of the department tree | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C8 | HR-level callers are not narrowed | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C9 | same organisation, reporting line | KILLED | 26 tests, 0 errors, 3 failures | restored byte for byte: yes
+C10 | the caller belongs to the organisation asked about | KILLED | 26 tests, 0 errors, 2 failures | restored byte for byte: yes
+C11 | a deleted department is not headed | KILLED | 26 tests, 0 errors, 4 failures | restored byte for byte: yes
+C12 | the walk does not pass through a deleted sub-department | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C13 | a wide level is asked for in chunks | KILLED | 26 tests, 0 errors, 1 failures | restored byte for byte: yes
+C14 | same organisation, people of a department | KILLED | 26 tests, 0 errors, 4 failures | restored byte for byte: yes
+R1 | a review is opened and rated inside the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+R2 | the manager a review names keeps that review | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R3 | advance moves a review of the team only | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R4 | a reminder is for the team only | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R5 | notes and attachments of a review are read and written inside the team | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R6 | a note or an attachment of somebody else is changed inside the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+R7 | the manager a review names changes its notes and attachments | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+R8 | a goal is created for a person the caller reaches (and of the organisation) | KILLED | 3 tests, 0 errors, 3 failures | restored byte for byte: yes
+R9 | a goal is changed inside the team | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R10 | a goal is removed inside the team | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R11 | a goal is not written into the review of somebody outside the reach | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+R12 | 404 of another organisation comes before the team question | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+R13 | the team question is asked after the verdict says yes | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+L1 | the review list gives a line manager the team | NOT RUN: the text to mutate occurs 0 times | - | untouched
+L2 | the review board gives a line manager the team | KILLED | 9 tests, 0 errors, 3 failures | restored byte for byte: yes
+L3 | the goals list gives a line manager the team | KILLED | 9 tests, 0 errors, 3 failures | restored byte for byte: yes
+L4 | the goals summary counts the same rows | KILLED | 9 tests, 0 errors, 3 failures | restored byte for byte: yes
+L5 | the reviews that name a line manager are in their list | KILLED | 18 tests, 0 errors, 2 failures | restored byte for byte: yes
+L6 | the feed is narrowed to the team for a line manager | KILLED | 5 tests, 0 errors, 3 failures | restored byte for byte: yes
+L7 | a line manager no longer reads the whole organisation's feed | KILLED | 5 tests, 0 errors, 4 failures | restored byte for byte: yes
+L8 | goal, appraisal, pay and bonus lines of the team are in the feed | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+L9 | reviews that name a line manager are in their feed | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+L10 | the overview counts the team | KILLED | 8 tests, 0 errors, 4 failures | restored byte for byte: yes
+L11 | the filter lists name the team | KILLED | 2 tests, 0 errors, 2 failures | restored byte for byte: yes
+L12 | the employee picker is the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+L13 | the team comparison compares the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+L14 | the timeline counts the team | KILLED | 8 tests, 0 errors, 4 failures | restored byte for byte: yes
+L15 | the cycles count the team | KILLED | 9 tests, 0 errors, 5 failures | restored byte for byte: yes
+L16a | the appraisals list is not widened for a line manager | KILLED | 3 tests, 0 errors, 1 failures | restored byte for byte: yes
+L16b | the pay revisions list is not widened for a line manager | KILLED | 3 tests, 0 errors, 1 failures | restored byte for byte: yes
+L16c | the bonuses list is not widened for a line manager | KILLED | 3 tests, 0 errors, 1 failures | restored byte for byte: yes
+L17 | HR-level callers are not narrowed to their own rows in a list | KILLED | 18 tests, 0 errors, 4 failures | restored byte for byte: yes
+L18 | HR-level callers read the whole feed | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+B1 | the Mobility employee picker is the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+B2 | promotion readiness is read inside the team | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+B3 | the hiring side of a job is for its hiring manager and HR-level callers | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+B4 | HR-level callers are offered everybody in Mobility | KILLED | 1 tests, 0 errors, 1 failures | restored byte for byte: yes
+L1 | the review list gives a line manager the team | KILLED | 9 tests, 0 errors, 3 failures | restored byte for byte: yes
+C15 | the role decides: a person named head of a department, or with reports, is not a line manager | KILLED | 26 tests, 0 errors, 2 failures | restored byte for byte: yes
+L19 | the overview's coverage is measured against the people the figures are about | KILLED | 8 tests, 0 errors, 1 failures | restored byte for byte: yes

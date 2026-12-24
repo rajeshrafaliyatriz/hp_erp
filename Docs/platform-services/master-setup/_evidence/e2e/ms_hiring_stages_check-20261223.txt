@@ -1,0 +1,56 @@
+== 1. nothing saved: the owner's seven words, the candidate page as it always was
+PASS Master Setup shows the area
+PASS hiring-stages: 200 and seven stages in the fixed order
+PASS hiring-stages: the words
+PASS hiring-stages: the standard words are always there too
+PASS hiring-stages: Hired holds Hired and Completed, a move onto it writes Hired
+PASS hiring-stages: a move onto Screened writes Shortlisted
+PASS candidate page: 200 and the five stages with only SAVED words changed
+PASS candidate page: a shortlisted application is at the Screening step, under its word
+PASS drop-off: seven buckets in the fixed order under the words
+PASS drop-off: the counts (Completed counts as Hired)
+PASS Talent dashboard: 200 and the pipeline steps carry the words
+PASS Talent dashboard: the Screening step counts Applied + Screened applications of the filter window
+PASS HR dashboard: 200 and the funnel steps carry the words
+PASS HR dashboard: Screening counts 6 (Applied 3 + Screened 3), Interview 2, Hired 2 (Hired only, as before)
+PASS interview-schedule pipeline: reads real counts now (it read zero)
+PASS application list: options.stages carries the seven stages with the words
+PASS application list: options.statuses is still the nine legal stored values
+== 2. refusals, each next to its own box, nothing saved
+PASS refused: a word that is another stage's word
+      {"labels.screened": "Two stages cannot have the same word."}
+PASS refused: a word of 31 characters
+      {"labels.offer": "Use at most 30 characters."}
+PASS refused: a word with < in it
+      {"labels.offer": "Do not use < or > in a word."}
+PASS refused: two renamed stages with one word
+      {"labels.screened": "Two stages cannot have the same word.", "labels.interview": "Two stages cannot have the same word."}
+PASS refused: a step that does not exist
+      {"labels.nonsense": "This is not a step of hiring: the steps are fixed."}
+== 3. save words through the real API
+PASS save accepted
+PASS preview: seven examples under the new words and one sentence
+== 4. the same routes again: every reader shows the words
+PASS hiring-stages: 200 and seven stages in the fixed order
+PASS hiring-stages: the words
+PASS hiring-stages: the standard words are always there too
+PASS hiring-stages: Hired holds Hired and Completed, a move onto it writes Hired
+PASS hiring-stages: a move onto Screened writes Shortlisted
+PASS candidate page: 200 and the five stages with only SAVED words changed
+PASS candidate page: a shortlisted application is at the Screening step, under its word
+PASS drop-off: seven buckets in the fixed order under the words
+PASS drop-off: the counts (Completed counts as Hired)
+PASS Talent dashboard: 200 and the pipeline steps carry the words
+PASS Talent dashboard: the Screening step counts Applied + Screened applications of the filter window
+PASS HR dashboard: 200 and the funnel steps carry the words
+PASS HR dashboard: Screening counts 6 (Applied 3 + Screened 3), Interview 2, Hired 2 (Hired only, as before)
+PASS interview-schedule pipeline: reads real counts now (it read zero)
+PASS application list: options.stages carries the seven stages with the words
+PASS application list: options.statuses is still the nine legal stored values
+== 5. another organisation is untouched; people without the right; no token
+PASS another organisation still has the standard words
+PASS another organisation's drop-off has no applications and the standard words
+PASS an Employee may not read the stages list
+PASS no token: refused
+PASS an Employee may not save the words
+ALL PASS
