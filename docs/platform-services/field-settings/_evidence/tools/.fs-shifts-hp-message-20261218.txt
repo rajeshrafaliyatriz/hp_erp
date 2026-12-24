@@ -1,0 +1,5 @@
+fields: adopt Shift Master custom fields across its existing write routes
+
+Verified: red-first and final PHP/frontend checks, census generator, and scoped TypeScript are recorded in the S12 evidence file.
+Not verified: fresh browser, full regression, mutation, MariaDB 10.1/db3, CI/reviewer, push/PR, later S12, and S13-S20.
+Codex — single-agent implementation, no merge or deploy.

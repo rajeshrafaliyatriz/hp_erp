@@ -1,0 +1,46 @@
+{
+    "before": {
+        "tbluser": 439,
+        "org_locations": 25,
+        "hrms_departments": 1269,
+        "s_user_jobrole": 5108,
+        "s_mobility_transfers": 105,
+        "school_setup": 25,
+        "tbluserprofilemaster": 165,
+        "group_admins": 1,
+        "group_delegates": 4
+    },
+    "after": {
+        "tbluser": 591,
+        "org_locations": 34,
+        "hrms_departments": 1343,
+        "s_user_jobrole": 5221,
+        "s_mobility_transfers": 257,
+        "school_setup": 25,
+        "tbluserprofilemaster": 165,
+        "group_admins": 1,
+        "group_delegates": 4
+    },
+    "delta": {
+        "tbluser": 152,
+        "org_locations": 9,
+        "hrms_departments": 74,
+        "s_user_jobrole": 113,
+        "s_mobility_transfers": 152,
+        "school_setup": 0,
+        "tbluserprofilemaster": 0,
+        "group_admins": 0,
+        "group_delegates": 0
+    },
+    "expected": {
+        "tbluser": 152,
+        "org_locations": 9,
+        "hrms_departments": 74,
+        "s_user_jobrole": 113,
+        "s_mobility_transfers": 152,
+        "school_setup": 0,
+        "tbluserprofilemaster": 0,
+        "group_admins": 0,
+        "group_delegates": 0
+    }
+}
