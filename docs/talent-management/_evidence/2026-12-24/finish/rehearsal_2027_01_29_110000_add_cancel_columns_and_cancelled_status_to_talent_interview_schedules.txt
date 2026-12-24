@@ -1,0 +1,98 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules.php
+real table (read only): talent_interview_schedules
+
+--- scratch table zz_probe_talent_interview_schedules created (structure only)
+--- BEFORE
+CREATE TABLE `zz_probe_talent_interview_schedules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `panel_id` bigint(20) unsigned DEFAULT NULL,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `applicant_id` bigint(20) unsigned NOT NULL,
+  `round_no` tinyint(4) DEFAULT '1',
+  `interview_date` datetime DEFAULT NULL,
+  `interviewer_id` longtext,
+  `status` enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected') DEFAULT 'Scheduled',
+  `rating` decimal(3,2) DEFAULT NULL,
+  `feedback` text,
+  `time` time DEFAULT NULL,
+  `location` varchar(50) DEFAULT NULL,
+  `duration` int(11) DEFAULT NULL,
+  `additional_notes` longtext,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `idx_applicant_id` (`applicant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+--- AFTER up()
+CREATE TABLE `zz_probe_talent_interview_schedules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `panel_id` bigint(20) unsigned DEFAULT NULL,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `applicant_id` bigint(20) unsigned NOT NULL,
+  `round_no` tinyint(4) DEFAULT '1',
+  `interview_date` datetime DEFAULT NULL,
+  `interviewer_id` longtext,
+  `status` enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected','Cancelled') DEFAULT 'Scheduled',
+  `rating` decimal(3,2) DEFAULT NULL,
+  `feedback` text,
+  `time` time DEFAULT NULL,
+  `location` varchar(50) DEFAULT NULL,
+  `duration` int(11) DEFAULT NULL,
+  `additional_notes` longtext,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `cancel_reason` varchar(500) DEFAULT NULL,
+  `cancelled_by` bigint(20) unsigned DEFAULT NULL,
+  `cancelled_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `idx_applicant_id` (`applicant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+CREATE TABLE `zz_probe_talent_interview_schedules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `panel_id` bigint(20) unsigned DEFAULT NULL,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `applicant_id` bigint(20) unsigned NOT NULL,
+  `round_no` tinyint(4) DEFAULT '1',
+  `interview_date` datetime DEFAULT NULL,
+  `interviewer_id` longtext,
+  `status` enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected','Cancelled') DEFAULT 'Scheduled',
+  `rating` decimal(3,2) DEFAULT NULL,
+  `feedback` text,
+  `time` time DEFAULT NULL,
+  `location` varchar(50) DEFAULT NULL,
+  `duration` int(11) DEFAULT NULL,
+  `additional_notes` longtext,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `idx_applicant_id` (`applicant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+scratch table dropped: YES
+REHEARSAL OK

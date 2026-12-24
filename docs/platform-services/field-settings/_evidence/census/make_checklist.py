@@ -312,6 +312,7 @@ for table, (record, edit_form) in {
     'crm_email_templates': ('email template modal', True),
     'task_management_backlog_items': ('backlog item form', True),
     'talent_team_members': ('hiring team member dialog', False),
+    'talent_interview_schedules': ('Schedule interview / Reschedule interview drawer', True),
     'gtm_renewals': ('renewal dialog', True),
     's_competency_frameworks': ('framework dialog', True),
     's_competency_assessment_cycles': ('new review cycle dialog', False),

@@ -32,6 +32,13 @@ class LinkedTaskService
     /** A step of a running process (Docs/platform-services/process-builder/CONTRACT.md section 4). Handled here by hand, NOT by an entry in config/task_link_sources.php: the CRM mirror sweeps that whole registry. */
     public const PROCESS_STEP = 'process_step';
 
+    /**
+     * An onboarding task of Talent Management > Onboarding that has an owner (finish run of 24 Dec 2026, decision D1). Handled here by hand, like PROCESS_STEP: NOT an entry in
+     * config/task_link_sources.php (the CRM mirror sweeps that whole registry). `source_id` is `talent_onboarding_tasks.id`; the onboarding task also keeps the task's id in its own
+     * `task_id` column, which is what the status hook below reads (it works with the linked-task switch off). The writer is App\Services\Talent\OnboardingTaskLinker.
+     */
+    public const ONBOARDING_TASK = 'onboarding_task';
+
     /** Set while this service itself is moving a task's status, so the status hook does not echo it back. */
     private static bool $applyingFromSource = false;
 
@@ -483,6 +490,11 @@ class LinkedTaskService
     /** @return array{type: string, id: int, label: string, url: ?string} */
     private function describeTarget(int $tenantId, string $type, int $sourceId): array
     {
+        // No query: a page of tasks is described in one go, and the onboarding centre is one screen for every journey.
+        if ($type === self::ONBOARDING_TASK) {
+            return ['type' => $type, 'id' => $sourceId, 'label' => 'Onboarding task', 'url' => '/module/talent-management/onboarding'];
+        }
+
         if ($type === self::PROCESS_STEP) {
             $row = self::$processLinks !== null
                 ? (self::$processLinks[$sourceId] ?? null)
@@ -730,6 +742,9 @@ class LinkedTaskService
         // linked-task switch is off. Fail open: whatever happens in there, the task's own status change has already been written and stays.
         $this->notifyProcessEngine($tenantId, $taskId, $newStatus, $actorId);
 
+        // An onboarding task mirrored as this task finishes (or is reopened) with it. Looked up by the onboarding task's own `task_id`, NOT through task_links, for the same reason as above.
+        $this->notifyOnboarding($tenantId, $taskId, $newStatus, $actorId);
+
         if (! self::enabled()) {
             return;
         }
@@ -824,6 +839,16 @@ class LinkedTaskService
 
         try {
             app($engine)->onTaskStatusChanged($tenantId, $taskId, $newStatus, $actorId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Tell the onboarding linker a task changed status. Fail open (see onTaskStatusChanged): the task's own change is already written and stays. */
+    private function notifyOnboarding(int $tenantId, int $taskId, string $newStatus, int $actorId): void
+    {
+        try {
+            app(\App\Services\Talent\OnboardingTaskLinker::class)->onTaskStatusChanged($tenantId, $taskId, $newStatus, $actorId);
         } catch (\Throwable $e) {
             report($e);
         }

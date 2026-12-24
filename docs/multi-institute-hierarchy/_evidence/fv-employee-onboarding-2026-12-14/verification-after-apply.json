@@ -1,0 +1,86 @@
+{
+    "people": 190,
+    "department_missing_or_other_tenant": 0,
+    "center_missing_or_other_tenant": 0,
+    "R7_department_center_disagree_all": 6,
+    "R7_disagree_of_which_created_today_by_this_run": 0,
+    "jobrole_missing_or_in_another_department_new_people": 0,
+    "manager_missing_or_in_another_institute": 0,
+    "duplicate_employee_no_within_an_institute": 0,
+    "people_without_a_profile": 0,
+    "reporting_loops": 0,
+    "per_institute": {
+        "17": {
+            "t": 17,
+            "n": 80,
+            "dept": "79",
+            "center": "77",
+            "role": "78",
+            "mgr": "73",
+            "doj": "76"
+        },
+        "18": {
+            "t": 18,
+            "n": 23,
+            "dept": "21",
+            "center": "21",
+            "role": "20",
+            "mgr": "15",
+            "doj": "18"
+        },
+        "19": {
+            "t": 19,
+            "n": 15,
+            "dept": "8",
+            "center": "8",
+            "role": "8",
+            "mgr": "0",
+            "doj": "8"
+        },
+        "20": {
+            "t": 20,
+            "n": 27,
+            "dept": "20",
+            "center": "19",
+            "role": "20",
+            "mgr": "19",
+            "doj": "19"
+        },
+        "21": {
+            "t": 21,
+            "n": 14,
+            "dept": "13",
+            "center": "11",
+            "role": "13",
+            "mgr": "11",
+            "doj": "11"
+        },
+        "22": {
+            "t": 22,
+            "n": 19,
+            "dept": "18",
+            "center": "18",
+            "role": "18",
+            "mgr": "17",
+            "doj": "18"
+        },
+        "24": {
+            "t": 24,
+            "n": 7,
+            "dept": "6",
+            "center": "4",
+            "role": "6",
+            "mgr": "5",
+            "doj": "4"
+        },
+        "25": {
+            "t": 25,
+            "n": 5,
+            "dept": "4",
+            "center": "3",
+            "role": "4",
+            "mgr": "0",
+            "doj": "3"
+        }
+    }
+}

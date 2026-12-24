@@ -1,0 +1,45 @@
+=== 2027_01_29_140100_create_hrms_employee_ctc_table.php on live, 2026-12-24 17:12 IST
+--- BEFORE: hrms_employee_ctc
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+   Illuminate\Database\QueryException 
+  SQLSTATE[42S02]: Base table or view not found: 1146 Table 'hp_erp.hrms_employee_ctc' doesn't exist (Connection: live, Host: 128.199.17.97, Port: 3306, Database: hp_erp, SQL: SHOW COLUMNS FROM `hrms_employee_ctc`)
+  at vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+    834â–•             $exceptionType = $this->isUniqueConstraintError($e)
+    835â–•                 ? UniqueConstraintViolationException::class
+    836â–•                 : QueryException::class;
+    837â–• 
+  âžœ 838â–•             throw new $exceptionType(
+    839â–•                 $this->getNameWithReadWriteType(),
+    840â–•                 $query,
+    841â–•                 $this->prepareBindings($bindings),
+    842â–•                 $e,
+  1   vendor\laravel\framework\src\Illuminate\Database\Connection.php:425
+      PDOException::("SQLSTATE[42S02]: Base table or view not found: 1146 Table 'hp_erp.hrms_employee_ctc' doesn't exist")
+  2   vendor\laravel\framework\src\Illuminate\Database\Connection.php:425
+      PDOStatement::execute()
+--- DRY RUN (--pretend): exit 0
+   INFO  Running migrations.  
+  2027_01_29_140100_create_hrms_employee_ctc_table ...................................................................  
+  â‡‚ SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hrms_employee_ctc'  
+  â‡‚ create table `hrms_employee_ctc` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned null, `employee_id` bigint unsigned null, `ctc` decimal(14, 2) null, `ctc_text` varchar(100) null
+  â‡‚ alter table `hrms_employee_ctc` add unique `hrmsctc_offer_unique`(`source_offer_id`)  
+  â‡‚ alter table `hrms_employee_ctc` add index `hrmsctc_emp_idx`(`sub_institute_id`, `employee_id`)  
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_140100_create_hrms_employee_ctc_table ..................................................... 202.35ms DONE
+--- AFTER: hrms_employee_ctc
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=YES
+  employee_id | bigint(20) unsigned | null=YES
+  ctc | decimal(14,2) | null=YES
+  ctc_text | varchar(100) | null=YES
+  currency | varchar(3) | null=YES
+  period | varchar(10) | null=YES
+  effective_from | date | null=YES
+  source_offer_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES

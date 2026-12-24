@@ -1290,7 +1290,48 @@ return [
         // ── Talent > Recruitment ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
         // Interview schedules: the Schedule interview / Reschedule interview drawer. The host is Route::resource('interview-schedules', ...) behind `profile:admin,hr,recruiter`, so the same
         // people read and write. The resource's record parameter is `interview_schedule` (not `id`), and its edit is PUT or PATCH; the legacy `PUT api/interview-schedules` (customUpdate,
-        // id in the body) has no screen that calls it and is left unguarded.
+        // id in the body) has no screen that calls it and is left unguarded. Registered on 24 Dec 2026 (finish run, D15): the entry was written on 21 Dec (S12 batch, parked in
+        // `_evidence/s12-batch/parked/`) and held back until the drawer that draws the questions was committed. The cancel (`POST api/interview-schedules/{id}/cancel`) saves no field, so it is not guarded.
+        'talent_interview_schedules' => [
+            'label' => 'Interview schedule',
+            'plural' => 'Interview schedules',
+            'module' => 'talent',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Recruitment',
+            'table' => 'talent_interview_schedules',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // Route::resource('interview-schedules', ...)->middleware('profile:admin,hr,recruiter'): the same people read and write.
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive', 'recruiter'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive', 'recruiter'],
+            ],
+            'surfaces' => [
+                'create' => 'Schedule interview',
+                'edit' => 'Reschedule interview',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/interview-schedules', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/interview-schedules/{interview_schedule}', 'surface' => 'edit', 'id_param' => 'interview_schedule'],
+                ['method' => 'PATCH', 'uri' => 'api/interview-schedules/{interview_schedule}', 'surface' => 'edit', 'id_param' => 'interview_schedule'],
+            ],
+            // Read from components/domain/talent/recruitment/recruitment-action-drawer.tsx (the interview branch; its boxes carry placeholders, not labels), 21 Dec 2026.
+            'built_in' => [
+                ['label' => 'Job', 'section' => 'details'],
+                ['label' => 'Candidate', 'section' => 'details'],
+                ['label' => 'Date', 'section' => 'details'],
+                ['label' => 'Time', 'section' => 'details'],
+                ['label' => 'Duration (minutes)', 'section' => 'details'],
+                ['label' => 'Location or meeting link', 'section' => 'details'],
+                ['label' => 'Panel', 'section' => 'details'],
+                ['label' => 'Notes', 'section' => 'details'],
+            ],
+        ],
     ],
 
     /*

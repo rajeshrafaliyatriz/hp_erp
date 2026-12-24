@@ -37,6 +37,9 @@ return [
     'PUT api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_updated'],
     'DELETE api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_deleted'],
     'POST api/interviews/{id}/decision' => $interview + ['type' => 'recruitment.interview_decided'],
+    // Finish run, 24 Dec 2026 (D2): the cancel of an interview that has not started. The floor reads the record's status before and after (Scheduled to Cancelled) inside the caller's own
+    // organisation and nothing of the request: the reason HR typed, and the candidate, never reach the log. A refused cancel (422), another organisation's interview (404) writes nothing.
+    'POST api/interview-schedules/{id}/cancel' => $interview + ['type' => 'recruitment.interview_cancelled'],
 
     'POST api/talent-offers' => $offer + ['type' => 'recruitment.offer_created', 'create' => true],
     'POST api/talent-offers/{id}/decision' => $offer + ['type' => 'recruitment.offer_decided'],

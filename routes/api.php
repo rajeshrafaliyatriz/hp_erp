@@ -506,6 +506,11 @@ Route::resource('skills', skillcontroller::class);
 // Removed duplicate route declaration - exact duplicate of the declaration above.
 Route::put('/interview-schedules', [talent_interviewschedulescontroller::class, 'customUpdate'])
     ->middleware('profile:admin,hr,recruiter');
+// ---- BE-6 (finish run, 24 Dec 2026, decision D2): cancel an interview that has not started. Same gate as the other schedule writes (the resource above): admin, HR, recruiter. ----
+Route::post('interview-schedules/{id}/cancel', [talent_interviewschedulescontroller::class, 'cancel'])
+    ->whereNumber('id')
+    ->middleware('profile:admin,hr,recruiter');
+// ---- end BE-6 ----
 Route::post('job-applications/{id}/status', [talent_jobapplicationcontroller::class, 'updateStatus'])
     ->middleware('profile:admin,hr,recruiter');
 Route::get('job-applications/candidate/{candidate_id}', [talent_jobapplicationcontroller::class, 'getCandidateApplications'])
@@ -3405,6 +3410,18 @@ Route::prefix('mobility')->group(function () {
         Route::delete('/pools/{id}/members/{userId}', [App\Http\Controllers\Api\Mobility\MobilityTalentPoolController::class, 'removeMember'])->whereNumber('id')->whereNumber('userId');
     });
 });
+
+/*
+ * BE-8a (talent finish run, 24 Dec 2026), D5: HR marks ONE job role of its own organisation as critical for succession, or takes the mark away. The same gate as every other write of the
+ * Mobility group above (profile:admin,hr); the controller looks the role up inside the caller's organisation only.
+ */
+Route::middleware('profile:admin,hr')->put('/mobility/jobroles/{id}/critical', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'setCritical'])->whereNumber('id');
+
+/*
+ * BE-8b (talent finish run, 24 Dec 2026), D6: what a person was HIRED on (employment type, designation, grade, and the CTC the offer carried), for HR only. READ ONLY. The same people who open
+ * Payroll > Salary Structure (`hrit.role:admin,hr` there, `profile:admin,hr` here: administrator, hr_manager, hr_executive); the controller looks the person up inside the caller's organisation only.
+ */
+Route::middleware('profile:admin,hr')->get('/employees-management/{id}/hire-terms', [\App\Http\Controllers\HRMS\EmployeeHireTermsController::class, 'show'])->whereNumber('id');
 
 
 /*

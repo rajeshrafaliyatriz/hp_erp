@@ -159,6 +159,11 @@ class InterviewController extends Controller
             ], 404);
         }
 
+        // A cancelled interview did not take place: no hiring decision is recorded on it (finish run of 24 Dec 2026, D2). The old fallback (an evaluation-form id) has no interview to check.
+        if ($interview && strcasecmp((string) $interview->status, 'Cancelled') === 0) {
+            return response()->json(['status' => false, 'message' => 'This interview was cancelled, so a decision cannot be recorded on it.'], 422);
+        }
+
         // A candidate whose offer was accepted is an employee: a decision can no longer change their application.
         $decided = talent_jobapplication::where('id', $candidateId)->where('sub_institute_id', $subInstituteId)->first();
 

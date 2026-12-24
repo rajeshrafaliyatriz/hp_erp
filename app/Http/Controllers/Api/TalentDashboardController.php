@@ -427,7 +427,7 @@ class TalentDashboardController extends Controller
             ->where('i.sub_institute_id', $sid)
             ->whereNull('i.deleted_at')
             ->whereDate('i.interview_date', '<=', $today)
-            ->whereNotIn('i.status', ['Rejected'])
+            ->whereNotIn('i.status', ['Rejected', 'Cancelled'])
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
                     ->from('talent_evaluation_form as f')

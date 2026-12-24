@@ -710,6 +710,8 @@ return [
         'crm_email_templates' => ['label' => 'Email Template', 'module' => 'crm'],
         'task_management_backlog_items' => ['label' => 'Backlog item', 'module' => 'task'],
         'talent_team_members' => ['label' => 'Hiring team member', 'module' => 'talent'],
+        // Finish run, 24 Dec 2026 (D15): the Schedule interview / Reschedule interview drawer (config/fields.php says the same, and FieldRegistryTest fails when the two lists differ).
+        'talent_interview_schedules' => ['label' => 'Interview schedule', 'module' => 'talent'],
     ],
 
     /*

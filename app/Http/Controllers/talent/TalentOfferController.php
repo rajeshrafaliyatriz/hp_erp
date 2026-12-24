@@ -436,6 +436,11 @@ class TalentOfferController extends Controller
             }
         }
 
+        // Workflows (finish run D11): the offer reached the candidate (ids and the word "sent" only; never fails the send).
+        if ($mailed) {
+            \App\Services\Talent\RecruitmentEvents::offerSent($offer, $this->g2gActorId($request), $request);
+        }
+
         return ['mailed' => $mailed, 'link_error' => null];
     }
 
@@ -733,6 +738,7 @@ class TalentOfferController extends Controller
             // talent_job_applications.status is Title Case, and sql_mode carries
             // STRICT_TRANS_TABLES, so the previous lower-case write raised a
             // truncation error and this endpoint returned 500 instead of rejecting.
+            $statusBefore = (string) $offer->status;
             $offer->status = 'rejected';
             DB::table('talent_job_applications')
                 ->where('id', $offer->application_id)
@@ -740,6 +746,9 @@ class TalentOfferController extends Controller
                 ->update(['status' => 'Rejected']);
             $offer->rejected_at = now();
             $offer->save();
+
+            // Workflows (finish run D11): HR recorded that the offer is declined (the audit log calls this route "Offer declined"). Ids and the word "hr"; never fails the rejection.
+            \App\Services\Talent\RecruitmentEvents::offerDeclined($offer, (int) $tenantId, (int) $identity['user_id'], 'hr', $request, $statusBefore);
 
             return response()->json([
                 'status' => 1,
@@ -870,6 +879,15 @@ class TalentOfferController extends Controller
             ], 422);
         }
 
+        // A DRAFT has no clock, but handing it over makes it `sent` (below), and a sent offer whose last day has passed is expired: the last day HR chose when the offer was made can have gone by
+        // while the draft waited for its sign-off. Refused in the words of the check above, instead of marking it sent and giving the candidate a link that opens a closed page.
+        if ($offer->status === 'draft' && OfferStatus::isPastItsLastDay($offer)) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'This offer is expired and cannot be sent to a candidate.',
+            ], 422);
+        }
+
         $application = DB::table('talent_job_applications')
             ->where('id', $offer->application_id)
             ->where('sub_institute_id', $tenantId)
@@ -882,7 +900,25 @@ class TalentOfferController extends Controller
             ], 422);
         }
 
-        $minted = $this->links->mint($offer, $tenantId, $syear, $identity['user_id'], $application->email);
+        // A DRAFT handed over by the candidate's link COUNTS AS SENT (finish run of 24 Dec 2026, decision D13), like an offer that was mailed (sendOfferLetter): it becomes `sent`, with the moment
+        // it was handed over and its last day (HR's own, if they chose one when it was made; else 14 days, OfferStatus::lastDayFor). Without it the offer stayed a draft that a candidate could
+        // already answer, with no clock on it. An offer that is already `sent` keeps its dates: pressing the button again only issues a new link. The change and the link are one unit:
+        // if the link cannot be made, the offer is still a draft. The status is in the WHERE too, so an offer somebody else just closed is not overwritten.
+        $minted = DB::transaction(function () use ($offer, $tenantId, $syear, $identity, $application, $request) {
+            if ($offer->status === 'draft') {
+                $flipped = TalentOffer::where('id', $offer->id)
+                    ->where('sub_institute_id', $tenantId)
+                    ->where('status', 'draft')
+                    ->update(['status' => 'sent', 'sent_at' => now()] + (empty($offer->expires_at) ? ['expires_at' => OfferStatus::lastDayFor()] : []));
+
+                // Workflows (finish run D11): a draft handed over counts as sent (D13), so the offer was sent. Only when this press made the change; never fails it.
+                if ($flipped === 1) {
+                    \App\Services\Talent\RecruitmentEvents::offerSent($offer, (int) $identity['user_id'], $request);
+                }
+            }
+
+            return $this->links->mint($offer, $tenantId, $syear, $identity['user_id'], $application->email);
+        });
         // Front end origin, not this API's - see F-89.
         $url = CandidateLink::to('offer', $minted['token']);
 

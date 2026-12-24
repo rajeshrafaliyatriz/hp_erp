@@ -9,7 +9,8 @@ $case = ['table' => 'talent_offboarding_cases', 'tenant' => 'sub_institute_id', 
 return [
     'POST api/offboarding/cases' => $case + ['type' => 'offboarding.case_created', 'create' => true],
     'PUT api/offboarding/cases/{id}' => $case + ['type' => 'offboarding.case_updated'],
-    'DELETE api/offboarding/cases/{id}' => $case + ['type' => 'offboarding.case_deleted'],
+    // Finish run, 24 Dec 2026 (D3): this route no longer deletes (HR's "Withdraw resignation" now marks the case Withdrawn), so it writes `case_withdrawn`; `case_deleted` stays in the catalogue for the old lines.
+    'DELETE api/offboarding/cases/{id}' => $case + ['type' => 'offboarding.case_withdrawn'],
     'POST api/offboarding/cases/{id}/status' => $case + ['type' => 'offboarding.case_stage_changed'],
     'POST api/offboarding/cases/{id}/clearance' => $case + ['type' => 'offboarding.clearance_updated'],
     'POST api/offboarding/cases/{id}/closure-decision' => $case + ['type' => 'offboarding.closure_decided'],

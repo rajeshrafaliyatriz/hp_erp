@@ -80,7 +80,7 @@ async function assertMobile(page, label) {
 
 ;(async () => {
   console.log('== setup')
-  console.log(php(E2E + '/e2e_approval_db.php', 'grant_door', 'a_hr', 'a_admin', 'b_admin'))
+  if (process.env.WF_SKIP_SETUP !== '1') console.log(php(E2E + '/e2e_approval_db.php', 'grant_door', 'a_hr', 'a_admin', 'b_admin'))
   const definition = {
     trigger: { kind: 'manual' },
     steps: [
@@ -102,7 +102,7 @@ async function assertMobile(page, label) {
     if (started.status !== 201 && started.status !== 200 && started.status !== 202) throw new Error('run status ' + started.status + ': ' + JSON.stringify(started.json))
   }
   console.log('using workflow', workflowId, 'run', started.data.run_id)
-  console.log('tick:', php('artisan', 'automations:tick', '--tenant=99201').slice(0, 220))
+  if (process.env.WF_SKIP_SETUP !== '1') console.log('tick:', php('artisan', 'automations:tick', '--tenant=99201').slice(0, 220))
 
   const browser = await L.launch()
   const hr1440 = await L.signedIn(browser, 'a_hr', 1440, 900)

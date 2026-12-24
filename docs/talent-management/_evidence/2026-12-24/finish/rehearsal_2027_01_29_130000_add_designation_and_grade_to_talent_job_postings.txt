@@ -1,0 +1,127 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_01_29_130000_add_designation_and_grade_to_talent_job_postings.php
+real table (read only): talent_job_postings
+
+--- scratch table zz_probe_talent_job_postings created (structure only)
+--- BEFORE
+CREATE TABLE `zz_probe_talent_job_postings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `hiring_manager_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `employment_type` enum('Full-Time','Part-Time','Internship','Contract') DEFAULT 'Full-Time',
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `priority_level` enum('High','Medium','Low') DEFAULT 'Medium',
+  `positions` int(11) DEFAULT '1',
+  `start_date` date DEFAULT NULL,
+  `min_salary` decimal(10,2) DEFAULT NULL,
+  `max_salary` decimal(10,2) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `skills` text,
+  `certifications` text,
+  `benefits` text,
+  `description` longtext,
+  `status` enum('Active','Draft','Closed','Inactive','Requested') DEFAULT 'Draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_department` (`department_id`),
+  KEY `idx_sub_institute` (`sub_institute_id`),
+  KEY `tjp_jobrole_idx` (`jobrole_id`),
+  KEY `tjp_hiring_manager_idx` (`hiring_manager_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+--- AFTER up()
+CREATE TABLE `zz_probe_talent_job_postings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `hiring_manager_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `employment_type` enum('Full-Time','Part-Time','Internship','Contract') DEFAULT 'Full-Time',
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `priority_level` enum('High','Medium','Low') DEFAULT 'Medium',
+  `positions` int(11) DEFAULT '1',
+  `start_date` date DEFAULT NULL,
+  `min_salary` decimal(10,2) DEFAULT NULL,
+  `max_salary` decimal(10,2) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `skills` text,
+  `certifications` text,
+  `benefits` text,
+  `description` longtext,
+  `status` enum('Active','Draft','Closed','Inactive','Requested') DEFAULT 'Draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `designation_id` varchar(30) DEFAULT NULL,
+  `grade_id` varchar(30) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_department` (`department_id`),
+  KEY `idx_sub_institute` (`sub_institute_id`),
+  KEY `tjp_jobrole_idx` (`jobrole_id`),
+  KEY `tjp_hiring_manager_idx` (`hiring_manager_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+CREATE TABLE `zz_probe_talent_job_postings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `hiring_manager_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `employment_type` enum('Full-Time','Part-Time','Internship','Contract') DEFAULT 'Full-Time',
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `priority_level` enum('High','Medium','Low') DEFAULT 'Medium',
+  `positions` int(11) DEFAULT '1',
+  `start_date` date DEFAULT NULL,
+  `min_salary` decimal(10,2) DEFAULT NULL,
+  `max_salary` decimal(10,2) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `skills` text,
+  `certifications` text,
+  `benefits` text,
+  `description` longtext,
+  `status` enum('Active','Draft','Closed','Inactive','Requested') DEFAULT 'Draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_department` (`department_id`),
+  KEY `idx_sub_institute` (`sub_institute_id`),
+  KEY `tjp_jobrole_idx` (`jobrole_id`),
+  KEY `tjp_hiring_manager_idx` (`hiring_manager_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+scratch table dropped: YES
+REHEARSAL OK

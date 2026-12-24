@@ -57,8 +57,8 @@ class OffboardingCase extends Model
         'closed'         => 'Closed',
     ];
 
-    /** Every spelling of "this exit is over" (finished or withdrawn). */
-    public const ENDED_STATUSES = ['Closed', 'closed', 'cancelled'];
+    /** Every spelling of "this exit is over" (finished, or withdrawn by the Employee ('cancelled') or by HR ('Withdrawn', finish run of 24 Dec 2026)). */
+    public const ENDED_STATUSES = ['Closed', 'closed', 'cancelled', 'Withdrawn'];
 
     /** The word the HR centre shows for a stored status ('' / NULL has always read as a submitted resignation there). */
     public static function hrStatus(?string $status): string
