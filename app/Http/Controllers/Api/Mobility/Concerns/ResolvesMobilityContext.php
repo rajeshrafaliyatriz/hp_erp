@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Mobility\Concerns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Support\Performance\PerformanceTeam;
 use App\Support\SubjectAuthority;
 
 trait ResolvesMobilityContext
@@ -46,6 +47,51 @@ trait ResolvesMobilityContext
     }
 
     /**
+     * The team of a reporting manager or a department head (themself included), for the lists and the single records that are narrowed to it; null for everybody else, whose reach is
+     * not a team (HR, executives and auditors read the whole organisation; an ordinary employee has their own rows). 23 Dec 2026, the owner's "team nu": until that day the two
+     * line-management roles reached the whole organisation here. See App\Support\Performance\PerformanceTeam.
+     *
+     * @return array<int, int>|null
+     */
+    protected function mobilityLineManagerTeam(array $context): ?array
+    {
+        $userId = (int) ($context['user_id'] ?? 0);
+
+        return PerformanceTeam::isLineManager($userId)
+            ? PerformanceTeam::teamOf($userId, (int) ($context['sub_institute_id'] ?? 0))
+            : null;
+    }
+
+    /**
+     * The hiring side of ONE job: who holds it now and how many others applied. HR, executives and auditors have it for every job; a reporting manager or a department head only
+     * for the jobs that name them as the hiring manager; an ordinary employee for none.
+     *
+     * @param  object  $job  a job posting row or model (hiring_manager_id)
+     */
+    protected function mobilityMaySeeHiringSide(array $context, $job): bool
+    {
+        $userId = (int) ($context['user_id'] ?? 0);
+        $memo = $context['memo'] ?? null;
+
+        // who the caller is is asked ONCE for a call, not once per job of the page: each answer is a few queries (cold review of 24 Dec 2026, CR-7)
+        if ($memo instanceof \ArrayObject && isset($memo['hiring-side'])) {
+            $who = $memo['hiring-side'];
+        } else {
+            $who = ['ordinary' => $this->mobilityIsOrdinaryEmployee($context), 'line' => PerformanceTeam::isLineManager($userId)];
+
+            if ($memo instanceof \ArrayObject) {
+                $memo['hiring-side'] = $who;
+            }
+        }
+
+        if ($who['ordinary']) {
+            return false;
+        }
+
+        return !$who['line'] || (int) ($job->hiring_manager_id ?? 0) === $userId;
+    }
+
+    /**
      * An ordinary employee: neither a reader of the whole organisation (HR_ELEVATED) nor a people manager (PEOPLE_MANAGERS). They get open jobs and their own applications, not a
      * directory of colleagues and not who currently holds a job or how many others applied.
      */
@@ -71,6 +117,8 @@ trait ResolvesMobilityContext
         return [
             'sub_institute_id' => $identity['sub_institute_id'],
             'user_id'          => $identity['user_id'],
+            // what is worked out for the caller during THIS call, remembered here and nowhere else (see ResolvesPerformanceContext::performanceContext())
+            'memo'             => new \ArrayObject(),
         ];
     }
 

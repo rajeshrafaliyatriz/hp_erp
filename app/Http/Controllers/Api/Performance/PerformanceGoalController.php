@@ -58,8 +58,9 @@ class PerformanceGoalController extends Controller
 
         $query = $this->baseQuery($tenant, $filters, $request);
         // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
-        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
-        $this->scopePerformanceToSelf($query, $context, 'g.user_id');
+        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; a reporting manager or a department head reads their TEAM's goals (23 Dec 2026,
+        // the owner's "team nu": until that day the list gave them only their own); the summary below counts from this same scoped query.
+        $this->scopePerformanceToReach($query, $context, 'g.user_id');
         $total = (clone $query)->count('g.id');
 
         $rows = $query
@@ -122,7 +123,14 @@ class PerformanceGoalController extends Controller
             'user_id_target' => 'required|integer',
         ]);
 
-        $ownerId = (int) $validated['user_id_target'];
+        // THE GOAL'S PERSON MUST BE ONE THE CALLER REACHES (23 Dec 2026, the owner's "team nu"): somebody of another organisation or who does not exist is a 404, and for a reporting
+        // manager or a department head a person outside their team is a 403 in its own words. This took `user_id_target` free-form until now, with no check of the organisation at all.
+        $owner = $this->performanceSubject($context, $validated['user_id_target']);
+        if (!is_int($owner)) {
+            return $owner;
+        }
+
+        $ownerId = $owner;
 
         // THE COMPETENCY MUST BE THE CALLER'S OWN. An id is unique to the table,
         // not to a tenant, so an unchecked value here would let one organisation
@@ -149,6 +157,16 @@ class PerformanceGoalController extends Controller
                 ->whereNull('deleted_at')
                 ->find($validated['review_id'])
             : null;
+
+        // A review that is not in the caller's organisation (or not there at all) is a 404: it used to be accepted and stored as the goal's review (cold review of 24 Dec 2026, CR-9).
+        if (!empty($validated['review_id']) && !$review) {
+            return $this->performanceError('Review not found', 404);
+        }
+
+        // A goal is not written into the review of somebody the caller does not reach (the review's goals are read by that person and by HR).
+        if ($review && !$this->performanceReachesReview($context, $review)) {
+            return $this->performanceOutsideTeam();
+        }
 
         $goal = PerformanceGoal::create(array_merge($validated, [
             'sub_institute_id' => $tenant,
@@ -193,6 +211,11 @@ class PerformanceGoalController extends Controller
 
         if (!$goal) {
             return $this->performanceError('Goal not found', 404);
+        }
+
+        // The goal of a person outside the caller's team is not theirs to change: a reporting manager or a department head reaches their team only (23 Dec 2026).
+        if (!$this->performanceReaches($context, (int) $goal->user_id)) {
+            return $this->performanceOutsideTeam();
         }
 
         $validated = $request->validate([
@@ -268,6 +291,11 @@ class PerformanceGoalController extends Controller
 
         if (!$goal) {
             return $this->performanceError('Goal not found', 404);
+        }
+
+        // The goal of a person outside the caller's team is not theirs to remove (23 Dec 2026).
+        if (!$this->performanceReaches($context, (int) $goal->user_id)) {
+            return $this->performanceOutsideTeam();
         }
 
         // A person who is not HR does not delete their OWN goal (C4): the routes admit every reporting manager and department head, and a manager would be removing the goal that
@@ -402,7 +430,7 @@ class PerformanceGoalController extends Controller
     private function summary(int $tenant, array $filters, Request $request, array $context): array
     {
         $scope = $this->baseQuery($tenant, $filters, $request);
-        $this->scopePerformanceToSelf($scope, $context, 'g.user_id');
+        $this->scopePerformanceToReach($scope, $context, 'g.user_id');
 
         return [
             'total'        => (clone $scope)->count('g.id'),

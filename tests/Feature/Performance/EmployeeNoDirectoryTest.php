@@ -155,12 +155,18 @@ class EmployeeNoDirectoryTest extends TestCase
         $this->assertNotEmpty($body['data']['stages'], 'the option lists the screen does need are still there');
     }
 
-    public function test_hr_and_a_manager_still_get_the_people_to_pick_from(): void
+    public function test_hr_still_gets_the_people_to_pick_from_and_a_manager_the_people_of_their_team(): void
     {
-        foreach ([$this->hr, $this->manager] as $caller) {
-            [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $caller);
-            $this->assertGreaterThanOrEqual(4, count($body['data']['employees']), 'caller ' . $caller . ' keeps the employee picker');
-        }
+        // since 23 Dec 2026 a reporting manager is offered the people of their own team (here Asha and Ravi report to her), not every person of the organisation; HR is offered everybody
+        DB::table('tbluser')->whereIn('id', [$this->asha, $this->ravi])->update(['reporting_manager_id' => $this->manager]);
+
+        [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $this->hr);
+        $this->assertGreaterThanOrEqual(4, count($body['data']['employees']), 'HR keeps the employee picker');
+
+        [, $body] = $this->asPerson(PerformanceOverviewController::class, 'filters', $this->manager);
+        $picked = array_map('intval', array_column($body['data']['employees'], 'value'));
+        sort($picked);
+        $this->assertSame([$this->asha, $this->ravi, $this->manager], $picked, 'the manager is offered herself and her two reports, and not HR');
     }
 
     /* ------------------------------------------------------------------ own unfinished review */

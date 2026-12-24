@@ -72,6 +72,7 @@ class SubjectManagerOwnReviewNotesTest extends OwnReviewWorldTestCase
         // what the others read of it: HR everything; a people manager who is not the subject what was written for everybody and for managers (and not the private note of somebody else)
         $this->assertSame(['ALL', 'HR', 'MANAGER', 'MINE', 'PRIVATE'], $this->readBy($this->hema, $review), 'HR reads every note');
         $reader = $subject === $this->dhruv ? $this->meera : $this->dhruv;
+        DB::table('tbluser')->where('id', $subject)->update(['reporting_manager_id' => $reader]);   // the person is in the other manager's team (23 Dec 2026)
         $this->assertSame(['ALL', 'MANAGER', 'MINE'], $this->readBy($reader, $review), 'the note they wrote for everybody is read by the people who manage the review');
     }
 }

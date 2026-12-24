@@ -2956,7 +2956,9 @@ Route::get('/performance/reviews/{id}/narrative', [PerformanceReviewController::
 // from narrative() above, which is ratings/goals only). GET, read-only.
 Route::get('/performance/reviews/{id}/explain', [PerformanceReviewController::class, 'explain'])->whereNumber('id');
 Route::put('/performance/reviews/{id}', [PerformanceReviewController::class, 'update'])->whereNumber('id');
-Route::post('/performance/reviews/{id}/advance', [PerformanceReviewController::class, 'advance'])->whereNumber('id')->middleware('profile:admin,hr,manager');
+// Moving a review to its next stage is a manager act, on the same tier as the reminder below (24 Dec 2026): `profile:admin,hr,manager` has no word for a department head and so refused one
+// while the reminder and the goals admitted them (the owner decided department heads advance the reviews of THEIR team; the controller asks the team question, and a person's own review is refused there).
+Route::post('/performance/reviews/{id}/advance', [PerformanceReviewController::class, 'advance'])->whereNumber('id')->middleware('subject:people_managers');
 // The person a review is about sends their saved self-review to their manager (23 Dec 2026). No profile gate on purpose: the method itself answers 403 to everybody else.
 Route::post('/performance/reviews/{id}/send-to-manager', [PerformanceReviewController::class, 'sendToManager'])->whereNumber('id');
 // Nudging somebody is a manager act - nobody reminds themselves. Matches the

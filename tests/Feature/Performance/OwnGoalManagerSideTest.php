@@ -158,6 +158,8 @@ class OwnGoalManagerSideTest extends OwnReviewWorldTestCase
 
     public function test_a_manager_still_rates_the_goal_of_somebody_else(): void
     {
+        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha and Dhruv are in Meera's team
+        DB::table('tbluser')->whereIn('id', [$this->asha, $this->dhruv])->update(['reporting_manager_id' => $this->meera]);
         $ashas = $this->goal($this->asha);
         $dhruvs = $this->goal($this->dhruv);
 
@@ -218,6 +220,8 @@ class OwnGoalManagerSideTest extends OwnReviewWorldTestCase
 
     public function test_a_manager_still_deletes_the_goal_of_somebody_else(): void
     {
+        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha is in Dhruv's team
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
         $id = $this->goal($this->asha);
 
         [$status, $body] = $this->destroy($this->dhruv, $id);

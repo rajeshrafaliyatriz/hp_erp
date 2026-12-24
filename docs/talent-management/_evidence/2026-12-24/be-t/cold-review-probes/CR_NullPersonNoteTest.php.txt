@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * s_performance_notes.user_id and s_performance_attachments.user_id are NULLABLE columns ("employee the note is about"). refuseUnlessAuthor() now reads the person from the ROW, and
+ * PerformanceTeam::includes() answers false for person 0 even for HR (reach() === null). So an administrator changing a note / attachment whose user_id is NULL is refused.
+ */
+class CR_NullPersonNoteTest extends TeamScopeWorldTestCase
+{
+    public function test_administrator_changes_a_note_whose_person_column_is_null(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        $review = $this->reviewOf[$this->asha];
+
+        $note = DB::table('s_performance_notes')->insertGetId([
+            'sub_institute_id' => self::ORG, 'review_id' => $review, 'user_id' => null, 'note_type' => 'comment', 'visibility' => 'all', 'body' => 'legacy row, no person',
+            'author_id' => $this->hema, 'author_name' => 'Hema Test', 'created_by' => $this->hema, 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00',
+        ]);
+        $file = DB::table('s_performance_attachments')->insertGetId([
+            'sub_institute_id' => self::ORG, 'review_id' => $review, 'user_id' => null, 'title' => 'Letter', 'file_name' => 'letter.pdf', 'file_path' => 'performance_attachments/6/letter.pdf',
+            'document_type' => 'other', 'uploaded_by' => $this->hema, 'uploaded_by_name' => 'Hema Test', 'created_by' => $this->hema, 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00',
+        ]);
+
+        $put = $this->api($this->adam, 'PUT', '/performance/notes/' . $note, ['body' => 'edited by the administrator']);
+        $del = $this->api($this->adam, 'DELETE', '/performance/attachments/' . $file);
+        fwrite(STDERR, "\n[CR-5] administrator PUT note with user_id NULL: HTTP " . $put->getStatusCode() . ' ' . json_encode($put->json('message')) . "\n");
+        fwrite(STDERR, '[CR-5] administrator DELETE attachment with user_id NULL: HTTP ' . $del->getStatusCode() . ' ' . json_encode($del->json('message')) . "\n");
+
+        $this->assertSame(200, $put->getStatusCode(), 'HR changes any note of the organisation');
+        $this->assertSame(200, $del->getStatusCode());
+    }
+}

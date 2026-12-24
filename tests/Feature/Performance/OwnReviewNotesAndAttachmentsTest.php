@@ -85,9 +85,10 @@ class OwnReviewNotesAndAttachmentsTest extends OwnReviewWorldTestCase
     public function test_the_manager_of_the_row_and_the_people_managers_read_the_notes_for_everybody_and_for_managers(): void
     {
         $this->notesOnAshasReview();
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
 
         $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->meera), 'the manager named on the review');
-        $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->dhruv), 'a department head, who may open any review of the organisation');
+        $this->assertSame(['ALL', 'MANAGER'], $this->visibleKinds($this->dhruv), 'a department head, whose team Asha is in (23 Dec 2026: not any review of the organisation)');
     }
 
     public function test_a_colleague_named_as_the_manager_of_a_review_reads_it_even_on_an_employee_profile(): void
@@ -190,6 +191,7 @@ class OwnReviewNotesAndAttachmentsTest extends OwnReviewWorldTestCase
     public function test_everybody_who_may_open_the_review_lists_its_attachments(): void
     {
         $this->attachmentOnAshasReview();
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
 
         foreach (['the person it is about' => $this->asha, 'the manager named on it' => $this->meera, 'a department head' => $this->dhruv, 'HR' => $this->hema, 'an auditor' => $this->arun] as $who => $caller) {
             [$status, $body] = $this->asPerson($caller, PerformanceActivityController::class, 'attachments', arguments: ['reviewId' => $this->ashasReview]);

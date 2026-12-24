@@ -84,6 +84,8 @@ class ManagerCannotRateOwnReviewTest extends OwnReviewWorldTestCase
     public function test_a_manager_who_is_only_a_peoples_manager_by_role_still_rates_a_report(): void
     {
         $id = $this->review($this->asha, 'manager_review');
+        // since 23 Dec 2026 a reporting manager or a department head reaches the people of their own team only: Asha is in Dhruv's team
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
 
         [$status] = $this->update($this->dhruv, $id, ['potential_rating' => 3.0]);
 

@@ -48,6 +48,18 @@ class PerformanceActivityController extends Controller
         'bonus'        => 's_performance_bonus_awards',
     ];
 
+    /** log subject_type => the table of the rows about ONE person whose log entries carry only the row's id (a goal), so a team's feed can tell whose they are. */
+    private const PERSON_ROW_TABLES = [
+        'goal' => 's_performance_goals',
+    ];
+
+    /**
+     * The entries a line manager never reads in the feed or the audit trail. They carry pay AMOUNTS (current and proposed CTC, increment, bonus amount) and the outcome of an appraisal (final rating,
+     * recommendation) in `changes`, and the lists of these three kinds give a line manager their own rows only: what the team is paid and what HR decides about them is not something "team nu" gave
+     * (cold review of 24 Dec 2026, CR-2). HR, executives and auditors read them.
+     */
+    private const HR_ONLY_SUBJECTS = ['appraisal', 'compensation', 'bonus'];
+
     /** The kinds of file a performance attachment may be, as the extensions they are stored under. */
     private const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'png', 'jpg', 'txt', 'csv'];
 
@@ -211,17 +223,52 @@ class PerformanceActivityController extends Controller
 
     /**
      * AU-016 (15 Dec 2026). The feed and the audit trail were tenant-only: any signed-in employee could read every review, rating and compensation entry of
-     * every colleague. Those who may read people's records (administrator, HR, executive, auditor, and the two line-management roles that already comment on
-     * reviews) still see the whole organisation; anybody else sees what they did themselves and what happened on their own review (as the employee or as its
-     * manager). The empty answer for them is therefore honest, not an error, and the screen keeps working.
+     * every colleague. Those who read the whole organisation's people records (administrator, HR, executive, auditor) still see the whole organisation; a reporting
+     * manager or a department head sees what they did themselves and what happened to their TEAM (23 Dec 2026, the owner's "team nu": until that day the two line-management
+     * roles read the whole organisation's feed); anybody else sees what they did themselves and what happened on their own review (as the employee or as its manager).
+     * The empty answer for them is therefore honest, not an error, and the screen keeps working.
+     *
+     * For a line manager "what happened to their team" is: the entries of a review of a person in their team or one that names them as its manager (the review's notes,
+     * attachments, calibration and stage moves all carry the review), and the entries about a GOAL of a person in their team (many of those carry no review, only the id of the row).
+     * Never the entries about an appraisal, a pay revision or a bonus (HR_ONLY_SUBJECTS), not even those that carry the review that names them. An entry about nobody (a cycle
+     * launched, a saved view, a bulk action) is not about their team and is not in their feed.
      */
     private function narrowFeedToCaller($query, array $context, $tenant): void
     {
-        if ($this->performanceElevated($context, SubjectAuthority::RECORD_READERS)) {
+        if ($this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
             return;
         }
 
         $me = (int) ($context['user_id'] ?? 0);
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            $query->whereNotIn('l.subject_type', self::HR_ONLY_SUBJECTS);
+
+            $query->where(function ($q) use ($me, $tenant, $team) {
+                $q->where('l.user_id', $me)
+                    // the review's own entries for a review of the team or one that names them; a goal entry only through the person it is about (below), so the goal of an outsider whose review names
+                    // them is not in their feed, as it is not in their goals list
+                    ->orWhere(function ($entry) use ($me, $tenant, $team) {
+                        $entry->whereNotIn('l.subject_type', array_keys(self::PERSON_ROW_TABLES))
+                            ->whereIn('l.review_id', function ($reviews) use ($me, $tenant, $team) {
+                                $reviews->select('id')->from('s_performance_reviews')
+                                    ->where('sub_institute_id', $tenant)
+                                    ->where(fn ($theirs) => $theirs->whereIn('user_id', $team)->orWhere('manager_id', $me));
+                            });
+                    });
+
+                foreach (self::PERSON_ROW_TABLES as $type => $table) {
+                    $q->orWhere(function ($entry) use ($type, $table, $tenant, $team) {
+                        $entry->where('l.subject_type', $type)->whereIn('l.subject_id', function ($rows) use ($table, $tenant, $team) {
+                            $rows->select('id')->from($table)->where('sub_institute_id', $tenant)->whereIn('user_id', $team);
+                        });
+                    });
+                }
+            });
+
+            return;
+        }
 
         $query->where(function ($q) use ($me, $tenant) {
             $q->where('l.user_id', $me)
@@ -387,8 +434,10 @@ class PerformanceActivityController extends Controller
             return null;
         }
 
+        // HR and administrators reach every review; a reporting manager or a department head only the reviews of the people of their TEAM (23 Dec 2026), and the manager named
+        // on a review has been let in above.
         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
-            return null;
+            return $this->performanceReaches($context, (int) ($review->user_id ?? 0)) ? null : $this->performanceOutsideTeam();
         }
 
         if ($reading && $this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
@@ -445,8 +494,22 @@ class PerformanceActivityController extends Controller
             return null;
         }
 
+        // HR and administrators change anybody's; a reporting manager or a department head only the notes and attachments on the review of a person in their TEAM, or on a review that
+        // names them as its manager (23 Dec 2026). The row's own person is the review's person: a note or an attachment written before the column was filled has no person of its own (the
+        // column is nullable), and then it is about the review's person (cold review 24 Dec 2026, CR-4: HR was refused such rows). A row about nobody at all is reached by those who reach everybody.
         if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
-            return null;
+            $review = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $context['sub_institute_id'])
+                ->where('id', (int) ($row->review_id ?? 0))
+                ->first(['user_id', 'manager_id']);
+
+            $personId = (int) ($row->user_id ?? 0) > 0 ? (int) $row->user_id : (int) ($review->user_id ?? 0);
+
+            if ($this->performanceReaches($context, $personId)) {
+                return null;
+            }
+
+            return $callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId ? null : $this->performanceOutsideTeam();
         }
 
         return $this->performanceError('You may only change your own ' . $noun . '.', 403);

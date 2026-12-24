@@ -1,2 +1,0 @@
-# the patch must reach laptop 2 byte for byte (it holds both LF and CRLF lines): no end-of-line conversion
-*.patch -text

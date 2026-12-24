@@ -1,0 +1,44 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * Lena is outside Meera's team, but HR named Meera as the manager of ONE review of Lena's (rule 4: that review, its notes, attachments and activity are Meera's;
+ * "the person's OTHER records stay out of reach"). What does GET /reviews/{id} give Meera about Lena's OTHER records?
+ */
+class CR_NamedManagerLeakTest extends TeamScopeWorldTestCase
+{
+    public function test_named_manager_sees_other_records_of_the_outsider_through_the_sidebar(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+
+        // Lena's OTHER review (older cycle, completed, managed by HR): a distinctive overall rating and label
+        $otherCycle = $this->cycle('FY25 lena older');
+        $other = $this->review($this->lena, 'completed', [
+            'manager_id' => $this->hema, 'cycle_id' => $otherCycle, 'overall_rating' => 4.99, 'overall_rating_label' => 'LENA-OTHER-REVIEW-LABEL',
+            'manager_rating' => 4.88, 'manager_comments' => 'LENA-OTHER-MANAGER-COMMENT',
+        ]);
+        // Lena's pay revision and bonus (approved): only their COUNT is on the sidebar
+        $common = ['sub_institute_id' => self::ORG, 'user_id' => $this->lena, 'status' => 'approved', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00'];
+        DB::table('s_performance_compensation_revisions')->insert($common + ['current_ctc' => 100000, 'proposed_ctc' => 130000, 'increment_amount' => 30000, 'increment_pct' => 30]);
+        DB::table('s_performance_bonus_awards')->insert($common + ['amount' => 7777]);
+        DB::table('s_performance_bonus_awards')->insert($common + ['amount' => 8888]);
+
+        $named = $this->reviewOf[$this->lena];                // names Meera as its manager
+        $response = $this->api($this->meera, 'GET', '/performance/reviews/' . $named);
+        $this->assertSame(200, $response->getStatusCode(), 'Meera may open the review that names her');
+
+        $body = (string) $response->getContent();
+        fwrite(STDERR, "\n[CR-1] review_history for the named manager: " . json_encode($response->json('data.review_history')) . "\n");
+        fwrite(STDERR, "[CR-1] counts: " . json_encode($response->json('data.counts')) . "\n");
+
+        $this->assertStringNotContainsString('LENA-OTHER-REVIEW-LABEL', $body, 'the sidebar of a review that names Meera lists Lena\'s OTHER review with its overall rating label');
+        $this->assertStringNotContainsString('4.99', $body, 'Lena\'s overall rating of another cycle');
+        $this->assertSame(0, (int) $response->json('data.counts.compensation'), 'the NUMBER of pay revisions of an outsider');
+        $this->assertSame(0, (int) $response->json('data.counts.bonus'), 'the NUMBER of bonuses of an outsider');
+        $this->assertCount(1, $response->json('data.review_history'), 'only the review itself');
+    }
+}
