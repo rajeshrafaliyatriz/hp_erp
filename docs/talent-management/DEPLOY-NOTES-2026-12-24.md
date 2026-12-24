@@ -1,6 +1,6 @@
 # Deploy notes: the Talent closure run of 24 Dec 2026
 
-For whoever merges and deploys: two pull requests (back end `hp_erp` branch `Milan-2`, front end `g2gv0` branch `milan1`) and one database change that is **already applied on live**. Nothing here was deployed by the builders.
+For whoever merges and deploys: two pull requests (back end `hp_erp` **#689**, branch `Milan-2`; front end `g2gv0` **#478**, branch `milan1`) and one database change that is **already applied on live**. Nothing here was deployed by the builders.
 
 ## 1. What to merge, and in which order
 The two pull requests are independent: the front end works with the old back end and the back end with the old front end. Merge both; deploy the back end first if you can (the new refusals, notices and names appear with it; the new front-end screens show them).
