@@ -388,4 +388,67 @@ class GraphIntelligenceEndpointsTest extends TestCase
     {
         $this->getJson('/api/ai/v1/recommendations')->assertStatus(401);
     }
+
+    // ── graph.reason ─────────────────────────────────────────────────────
+
+    public function test_reason_happy_path_shape(): void
+    {
+        $data = $this->getJson('/api/ai/v1/graph/reason', $this->tokenFor(self::PROFILE_WITH_KG, self::TENANT_A))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertArrayHasKey('findings', $data);
+        $this->assertArrayHasKey('restricted', $data);
+        $this->assertArrayHasKey('reason', $data);
+        $this->assertFalse($data['restricted']);
+        $this->assertIsArray($data['findings']);
+
+        foreach ($data['findings'] as $finding) {
+            $this->assertArrayHasKey('signal_key', $finding);
+            $this->assertArrayHasKey('domain', $finding);
+            $this->assertArrayHasKey('severity', $finding);
+            $this->assertArrayHasKey('confidence', $finding);
+            $this->assertSame('kind', $finding['confidence']['model']);
+            $this->assertContains($finding['confidence']['value'], ['measured', 'rule_based', 'ai_estimate']);
+            $this->assertNull($finding['graph_path'], 'G2G has no graph-path concept for this capability');
+            $this->assertFalse($finding['governed']);
+            $this->assertFalse($finding['persisted']);
+            $this->assertNotEmpty($finding['evidence'], 'an insight without evidence is an opinion — Insight itself refuses to construct one');
+        }
+    }
+
+    /**
+     * graph.reason has NO `platformright:/ai/knowledge-graph,view` gate (unlike
+     * the other four capabilities) — InsightService::run() authorises each
+     * detector on its own, so a caller without that specific right still gets a
+     * 200, just with every detector's own access rules applied internally.
+     */
+    public function test_reason_does_not_require_the_knowledge_graph_right(): void
+    {
+        $this->getJson('/api/ai/v1/graph/reason', $this->tokenFor(self::PROFILE_WITHOUT_KG, self::TENANT_A))
+            ->assertOk();
+    }
+
+    public function test_reason_accepts_a_domain_filter(): void
+    {
+        $data = $this->getJson('/api/ai/v1/graph/reason?domain=hr', $this->tokenFor(self::PROFILE_WITH_KG, self::TENANT_A))
+            ->assertOk()
+            ->json('data');
+
+        foreach ($data['findings'] as $finding) {
+            $this->assertSame('hr', $finding['domain']);
+        }
+    }
+
+    // A user with no sub_institute_id, or an inactive one, is refused earlier —
+    // by AiContextHydrator (422) or AiAuth (401) respectively — before this
+    // capability's own code ever runs via this HTTP route. GraphReasoningService's
+    // own IntelligenceDenied-throwing checks (defense in depth, for any caller
+    // that reaches it some other way) are exercised directly, not through HTTP,
+    // in GraphReasoningServiceTest.
+
+    public function test_reason_requires_authentication(): void
+    {
+        $this->getJson('/api/ai/v1/graph/reason')->assertStatus(401);
+    }
 }

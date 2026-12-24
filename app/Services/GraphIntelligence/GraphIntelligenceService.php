@@ -3,6 +3,8 @@
 namespace App\Services\GraphIntelligence;
 
 use App\Domain\AI\Recommendations\RecommendationRepository;
+use App\Domain\GraphReason\GraphReasoningService;
+use App\Domain\Intelligence\Findings\FindingComposer;
 use App\Domain\KnowledgeGraph\GraphModuleBrowser;
 use App\Services\Ai\AiRequestScope;
 use App\Services\Competency\EvidenceRecorder;
@@ -77,6 +79,8 @@ class GraphIntelligenceService
         private readonly GraphModuleBrowser $browser,
         private readonly EbGraphQueryClient $ebGraphQuery,
         private readonly RecommendationRepository $recommendations,
+        private readonly GraphReasoningService $graphReasoning,
+        private readonly FindingComposer $findingComposer,
     ) {
     }
 
@@ -419,6 +423,96 @@ class GraphIntelligenceService
             $category,
             $confidence !== null ? sprintf('confidence %.2f', $confidence) : 'confidence unknown'
         );
+    }
+
+    /** graph.patterns — findings.retrieve preset to the role-wide competency-gap-concentration source. */
+    public function patterns(array $params, AiRequestScope $scope): array
+    {
+        return $this->shapeFindingsResult($this->findingComposer->compose(['g2g_competency_gap_pattern'], $this->findingFilters($params), $scope));
+    }
+
+    /** graph.root_cause — findings.retrieve preset to the competency-gap root-cause source. */
+    public function rootCause(array $params, AiRequestScope $scope): array
+    {
+        return $this->shapeFindingsResult($this->findingComposer->compose(['g2g_competency_gap_root_cause'], $this->findingFilters($params), $scope));
+    }
+
+    /** graph.risk_indicators — findings.retrieve preset to the competency-gap future-risk source. */
+    public function riskIndicators(array $params, AiRequestScope $scope): array
+    {
+        return $this->shapeFindingsResult($this->findingComposer->compose(['g2g_competency_gap_future_risk'], $this->findingFilters($params), $scope));
+    }
+
+    /** @return array<string, mixed> */
+    private function findingFilters(array $params): array
+    {
+        return array_filter([
+            'person_uid' => $params['person_uid'] ?? null,
+            'status' => $params['status'] ?? null,
+            'limit' => $this->boundedLimit($params['limit'] ?? 50, 200, 'limit'),
+        ], static fn ($v) => $v !== null);
+    }
+
+    /** @return array<string, mixed> */
+    private function shapeFindingsResult(array $result): array
+    {
+        $findings = array_map(static fn ($finding) => $finding->toArray(), $result['findings']);
+
+        $onlyFailedSources = $result['sources'] !== [] && array_reduce(
+            $result['sources'],
+            static fn (bool $carry, array $source) => $carry && in_array($source['state'], ['error', 'data_unavailable', 'access_restricted', 'not_applicable'], true),
+            true
+        );
+
+        return [
+            'findings' => $findings,
+            'undetermined' => $result['undetermined'],
+            'sources' => $result['sources'],
+            'truncated' => false,
+            'confidence' => null,
+            'unavailable' => $findings === [] && $onlyFailedSources,
+            'explanation' => sprintf('%d finding(s), %d undetermined, across %d source(s).', count($findings), count($result['undetermined']), count($result['sources'])),
+        ];
+    }
+
+    /**
+     * `graph.reason` — the 6th Universal Graph Intelligence API capability. A
+     * thin pass-through to GraphReasoningService, which wraps the pre-existing
+     * App\Domain\Intelligence\InsightService rule framework. See that class for
+     * what this does and does not invent.
+     *
+     * @param  array<string, mixed>  $params  domain?, severity?, category?, surface?, detector?
+     * @return array{findings: array<int, array<string, mixed>>, restricted: bool, reason: null}
+     */
+    public function reason(array $params, AiRequestScope $scope): array
+    {
+        return $this->graphReasoning->reason($params, $scope);
+    }
+
+    /**
+     * `findings.retrieve` — the Finding contract's general-purpose read
+     * (same capability K-12 ships as its 7th method): every registered
+     * FindingSource (g2g_competency_relationship_candidates,
+     * graph_health_proposals), each finding classified
+     * VALIDATED_FACT/HYPOTHESIS/PREDICTION with graph-path citations,
+     * evidence and a documented confidence method. Deliberately separate
+     * from `reason()` above, which returns live, ungoverned, unclassified
+     * findings from the pre-existing InsightService — merging the two
+     * response shapes would hide that distinction, not simplify it.
+     *
+     * A platform-owner caller is refused here (FindingComposer::compose()'s
+     * own fail-closed rule) even though `reason()`/search()/etc. above all
+     * resolve such a caller's tenant to `null` and scan every tenant —
+     * findings are evidence about one organisation, and a cross-tenant
+     * scan is not a decision this contract makes silently.
+     *
+     * @param  array<string, mixed>  $params  sources?, status?, limit?
+     */
+    public function retrieveFindings(array $params, AiRequestScope $scope): array
+    {
+        $sourceKeys = array_values(array_filter((array) ($params['sources'] ?? []), fn ($s) => is_string($s) && $s !== ''));
+
+        return $this->shapeFindingsResult($this->findingComposer->compose($sourceKeys, $this->findingFilters($params), $scope));
     }
 
     /**

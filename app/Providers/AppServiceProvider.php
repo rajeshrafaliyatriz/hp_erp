@@ -46,6 +46,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Services\Graph\CypherRunner::class, \App\Services\Graph\Neo4jCypherRunner::class);
 
         $this->bindGraphHealthGovernance();
+
+        // Finding contract — same "bind the composite, resolve each member via
+        // the container" pattern K-12's sibling AiServiceProvider uses for its
+        // own FindingComposer binding.
+        $this->app->bind(\App\Domain\Intelligence\Findings\FindingComposer::class, fn ($app) => new \App\Domain\Intelligence\Findings\FindingComposer([
+            $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyRelationshipCandidateFindingSource::class),
+            $app->make(\App\Domain\Intelligence\Findings\Sources\GraphHealthProposalFindingSource::class),
+            // B2 — root cause / pattern / future-risk, added once G2G's own
+            // CompetencyGap* engines existed, same composite-binding pattern.
+            $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapRootCauseFindingSource::class),
+            $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapPatternFindingSource::class),
+            $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapFutureRiskFindingSource::class),
+        ], $app->make(\App\Domain\Intelligence\Findings\FindingSufficiency::class), $app->make(\App\Domain\Intelligence\Findings\FindingClassifier::class)));
     }
 
     /**
