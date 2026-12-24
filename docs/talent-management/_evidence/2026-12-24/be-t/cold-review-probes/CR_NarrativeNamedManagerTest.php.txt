@@ -1,0 +1,27 @@
+<?php
+
+namespace Tests\Feature\Performance;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * COLD REVIEW PROBE (read-only reviewer). Not part of the repository.
+ * Meera is the NAMED manager of Lena's review (Lena is outside her team). The goals of Lena are "out of reach" (the matrix pins PUT/POST goals = 403, GET /goals = team only).
+ * What does GET /reviews/{id}/narrative give Meera?
+ */
+class CR_NarrativeNamedManagerTest extends TeamScopeWorldTestCase
+{
+    public function test_narrative_of_a_named_review_carries_the_outsiders_goals(): void
+    {
+        DB::table('s_performance_goals')->where('id', $this->goalOf[$this->lena])->update(['review_id' => $this->reviewOf[$this->lena], 'title' => 'LENA-PRIVATE-GOAL-TITLE', 'manager_rating' => 4.4]);
+
+        $list = $this->api($this->meera, 'GET', '/performance/goals?per_page=100')->json('data');
+        $titles = array_column($list, 'title');
+        fwrite(STDERR, "\n[CR-9] Meera's goals list contains Lena's goal: " . (in_array('LENA-PRIVATE-GOAL-TITLE', $titles, true) ? 'YES' : 'no') . "\n");
+
+        $narrative = $this->api($this->meera, 'GET', '/performance/reviews/' . $this->reviewOf[$this->lena] . '/narrative');
+        fwrite(STDERR, '[CR-9] narrative HTTP ' . $narrative->getStatusCode() . ' goals: ' . json_encode(array_column((array) $narrative->json('data.goals'), 'title')) . "\n");
+
+        $this->assertStringNotContainsString('LENA-PRIVATE-GOAL-TITLE', (string) $narrative->getContent(), 'the goals list withholds Lena\'s goals from Meera, the narrative of the named review gives them');
+    }
+}

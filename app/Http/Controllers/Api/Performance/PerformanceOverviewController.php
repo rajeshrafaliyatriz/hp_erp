@@ -41,6 +41,11 @@ class PerformanceOverviewController extends Controller
         $cycleId = $this->activePerfFilter($request->input('cycle_id'));
         $today = now()->startOfDay();
 
+        // A reporting manager or a department head is told the figures of their TEAM (and of the reviews that name them as the manager), not of the organisation (23 Dec 2026, the
+        // owner's "team nu"). Everybody else's figures are the organisation's, as before. The cycles and the calibration meetings are not about people and are the organisation's for all.
+        $team = $this->performanceLineManagerTeam($context);
+        $callerId = (int) ($context['user_id'] ?? 0);
+
         /* 1. Active Review Cycles ---------------------------------------- */
         $activeCycles = DB::table('s_performance_cycles')
             ->where('sub_institute_id', $tenant)
@@ -56,17 +61,33 @@ class PerformanceOverviewController extends Controller
             ->count();
 
         /* Shared review scope for cards 2, 3, 4, 6 ----------------------- */
-        $reviewScope = fn () => DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+        $reviewScope = function () use ($tenant, $cycleId, $team, $callerId) {
+            $query = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+
+            if ($team !== null) {
+                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
+            }
+
+            return $query;
+        };
 
         /* 2. Employees in Cycle ------------------------------------------ */
         $employeesInCycle = (clone $reviewScope())->distinct()->count('user_id');
 
+        // For a line manager the coverage is measured against the people the figures are about: their team and the people of the reviews that name them as the manager (so it never
+        // reads above 100%).
+        $peopleInReach = $team === null ? null : array_values(array_unique(array_merge(
+            $team,
+            DB::table('s_performance_reviews')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->where('manager_id', $callerId)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
+        )));
+
         $totalEmployees = DB::table('tbluser')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
+            ->when($peopleInReach !== null, fn ($q) => $q->whereIn('id', $peopleInReach))
             ->count();
 
         $coveragePct = $totalEmployees > 0 ? (int) round($employeesInCycle / $totalEmployees * 100) : 0;
@@ -113,6 +134,7 @@ class PerformanceOverviewController extends Controller
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
+            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
             ->count();
 
         $bonusPending = DB::table('s_performance_bonus_awards')
@@ -120,6 +142,7 @@ class PerformanceOverviewController extends Controller
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId))
+            ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
             ->count();
 
         return $this->performanceResponse([
@@ -218,10 +241,24 @@ class PerformanceOverviewController extends Controller
             'period_label' => $this->periodLabel($cycle->period_start, $cycle->period_end),
         ])->all();
 
+        // A reporting manager or a department head is offered the people and the options of their TEAM (and of the reviews that name them as the manager), not of the organisation
+        // (23 Dec 2026, the owner's "team nu"); everybody else's options are the organisation's, as before.
+        $team = $this->performanceLineManagerTeam($context);
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $reviewsInReach = function () use ($tenant, $team, $callerId) {
+            $query = DB::table('s_performance_reviews')
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at');
+
+            if ($team !== null) {
+                $this->narrowPerformanceToTeam($query, $team, $callerId, 'user_id', 'manager_id');
+            }
+
+            return $query;
+        };
+
         // Departments that appear on reviews, resolved against the department master.
-        $reviewDepartmentIds = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        $reviewDepartmentIds = $reviewsInReach()
             ->whereNotNull('department_id')
             ->distinct()
             ->pluck('department_id')
@@ -242,9 +279,7 @@ class PerformanceOverviewController extends Controller
             ->all();
 
         // Managers named on reviews.
-        $managerIds = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        $managerIds = $reviewsInReach()
             ->whereNotNull('manager_id')
             ->distinct()
             ->pluck('manager_id')
@@ -261,6 +296,7 @@ class PerformanceOverviewController extends Controller
         $employees = DB::table('tbluser')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
+            ->when($team !== null, fn ($q) => $q->whereIn('id', $team))
             ->orderBy('first_name')
             ->limit(500)
             ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id'])
@@ -284,9 +320,7 @@ class PerformanceOverviewController extends Controller
             $employees = [];
         }
 
-        $jobroles = DB::table('s_performance_reviews')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
+        $jobroles = $reviewsInReach()
             ->whereNotNull('jobrole')
             ->where('jobrole', '!=', '')
             ->distinct()
@@ -388,6 +422,13 @@ class PerformanceOverviewController extends Controller
             ->whereNull('deleted_at')
             ->where('department_id', $departmentId)
             ->when($cycleId, fn ($q) => $q->where('cycle_id', $cycleId));
+
+        // A reporting manager or a department head compares the people of their TEAM (and the reviews that name them as the manager) in that department, not the whole department
+        // (23 Dec 2026, the owner's "team nu"). The small-group rule below then applies to that group.
+        $team = $this->performanceLineManagerTeam($context);
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($scope, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
 
         $rated = (clone $scope)->whereNotNull('overall_rating');
         $ratedCount = (clone $rated)->count();
@@ -500,11 +541,19 @@ class PerformanceOverviewController extends Controller
             return $this->performanceResponse([]);
         }
 
-        // One grouped count query for every cycle on screen, rather than N per stage.
-        $stageCounts = DB::table('s_performance_reviews')
+        // One grouped count query for every cycle on screen, rather than N per stage. A reporting manager or a department head is counted the reviews of their TEAM (and the ones
+        // that name them as the manager), not the organisation's (23 Dec 2026, the owner's "team nu").
+        $stageQuery = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->whereIn('cycle_id', $cycles->pluck('id')->all())
+            ->whereIn('cycle_id', $cycles->pluck('id')->all());
+
+        $team = $this->performanceLineManagerTeam($context);
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($stageQuery, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
+
+        $stageCounts = $stageQuery
             ->select('cycle_id', 'stage', DB::raw('COUNT(*) as total'))
             ->groupBy('cycle_id', 'stage')
             ->get()

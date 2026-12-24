@@ -155,6 +155,9 @@ class OwnPendingRowsHiddenTest extends OwnReviewWorldTestCase
 
     public function test_the_counts_on_the_sidebar_of_a_review_follow_who_is_asking(): void
     {
+        // Asha reports to Meera: a manager who REACHES the person counts everything of the person (a manager who is only NAMED on the review does not: TeamScopeNamedManagerTest)
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->meera]);
+
         $review = $this->review($this->asha, 'manager_review');
 
         [, $mine] = $this->asPerson($this->asha, PerformanceReviewController::class, 'show', arguments: ['id' => $review]);

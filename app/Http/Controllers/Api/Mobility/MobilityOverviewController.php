@@ -215,8 +215,13 @@ class MobilityOverviewController extends Controller
             ->orderBy('department')
             ->get();
 
+        // A reporting manager or a department head is offered the people of their TEAM, not every person of the organisation (23 Dec 2026, the owner's "team nu"); HR, executives and
+        // auditors are offered everybody, as before.
+        $team = $this->mobilityLineManagerTeam($context);
+
         $employees = DB::table('tbluser')
             ->where('sub_institute_id', $subInstituteId)
+            ->when($team !== null, fn ($query) => $query->whereIn('id', $team))
             ->select('id as value', DB::raw("CONCAT(first_name, ' ', last_name) as label"))
             ->orderBy('first_name')
             ->get();

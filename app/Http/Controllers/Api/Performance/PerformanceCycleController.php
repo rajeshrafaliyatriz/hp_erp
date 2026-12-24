@@ -53,11 +53,15 @@ class PerformanceCycleController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Participant counts for every cycle in one grouped query.
-        $counts = DB::table('s_performance_reviews')
+        // Participant counts for every cycle in one grouped query. A reporting manager or a department head is counted their TEAM's reviews (and the ones that name them as the
+        // manager), not the organisation's (23 Dec 2026, the owner's "team nu"); the cycles themselves are the organisation's.
+        $participants = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0])
+            ->whereIn('cycle_id', $cycles->pluck('id')->all() ?: [0]);
+        $this->narrowCycleCountsForLineManager($participants, $context);
+
+        $counts = $participants
             ->select('cycle_id', DB::raw('COUNT(*) as total'), DB::raw('SUM(stage = "completed") as completed'))
             ->groupBy('cycle_id')
             ->get()
@@ -88,12 +92,32 @@ class PerformanceCycleController extends Controller
             return $this->performanceError('Cycle not found', 404);
         }
 
-        $total = DB::table('s_performance_reviews')
-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->count();
-        $completed = DB::table('s_performance_reviews')
-            ->where('cycle_id', $cycle->id)->whereNull('deleted_at')->where('stage', 'completed')->count();
+        $participants = fn () => $this->narrowCycleCountsForLineManager(
+            DB::table('s_performance_reviews')->where('cycle_id', $cycle->id)->whereNull('deleted_at'),
+            $context
+        );
+        $total = $participants()->count();
+        $completed = $participants()->where('stage', 'completed')->count();
 
         return $this->performanceResponse($this->presentCycle($cycle, $total, $completed));
+    }
+
+    /**
+     * The participant figures of a cycle for a reporting manager or a department head are about their TEAM (and the reviews that name them as the manager); for everybody else the
+     * query is returned as it came (23 Dec 2026, the owner's "team nu").
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query  a query over s_performance_reviews
+     * @return \Illuminate\Database\Query\Builder
+     */
+    private function narrowCycleCountsForLineManager($query, array $context)
+    {
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            $this->narrowPerformanceToTeam($query, $team, (int) ($context['user_id'] ?? 0), 'user_id', 'manager_id');
+        }
+
+        return $query;
     }
 
     /** POST /api/performance/cycles */

@@ -92,8 +92,12 @@ class PerformanceReviewController extends Controller
          * therefore zero rows - silently, because that filter is what the
          * frontend's own "mine" tab sends from localStorage and a stale value
          * there must not lock anybody out.
+         *
+         * A reporting manager or a department head reads their TEAM's reviews and
+         * the reviews that name them as the manager (23 Dec 2026, the owner's
+         * "team nu"); until that day the list gave them only their own.
          */
-        $this->scopePerformanceToSelf($query, $context, 'r.user_id');
+        $this->scopePerformanceToReach($query, $context, 'r.user_id', 'r.manager_id');
 
         $total = (clone $query)->count('r.id');
 
@@ -148,10 +152,10 @@ class PerformanceReviewController extends Controller
         $filters = $this->performanceFilters($request);
         $limit = min(200, max(10, (int) ($request->input('column_limit') ?: 50)));
 
-        // Same self-scope as index(), applied to both of the board's queries so
+        // Same scope as index(), applied to both of the board's queries so
         // the column counts cannot disagree with the cards under them.
         $scoped = function ($query) use ($context) {
-            $this->scopePerformanceToSelf($query, $context, 'r.user_id');
+            $this->scopePerformanceToReach($query, $context, 'r.user_id', 'r.manager_id');
 
             return $query;
         };
@@ -216,8 +220,12 @@ class PerformanceReviewController extends Controller
          * when it leaves the self-review stage, but it is still their review: they open it at every stage and read it (with the manager's side held back until
          * it is completed, see presentRowFor()).
          */
-        if ($this->reviewFieldsOfCaller($context, $row) === []) {
-            return $this->performanceError('You may only view your own review.', 403);
+        // Reading is for everybody who reads the organisation (administrator, HR, executive, auditor) whatever they may write: an executive and an auditor have no field of a review to write (24 Dec 2026)
+        if ($this->reviewFieldsOfCaller($context, $row) === [] && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
+            // a reporting manager or a department head is refused for one reason only: the person is not in their team (and they are not the manager named on the review)
+            return $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)
+                ? $this->performanceOutsideTeam()
+                : $this->performanceError('You may only view your own review.', 403);
         }
 
         // The two things the Employee's self-review screen reads on a row (the points of the cycle, and whether the caller may write their self-review now).
@@ -247,8 +255,12 @@ class PerformanceReviewController extends Controller
             ];
         }
 
+        // The manager NAMED on a review of somebody outside their reach is given that review, its notes, attachments and activity, and nothing else about the person (BE-T rule 4, found by the
+        // cold review of 24 Dec 2026): no other review of theirs and no count of their goals, pay revisions or bonuses.
+        $onlyNamed = $this->performanceReachesReviewOnlyByName($context, (int) $row->user_id, (int) ($row->manager_id ?? 0));
+
         // Counts for the sidebar's Goals / Reviews / Compensation / Docs tabs.
-        $goalCount = DB::table('s_performance_goals')
+        $goalCount = $onlyNamed ? 0 : DB::table('s_performance_goals')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
             ->where('review_id', $row->id)->count();
 
@@ -257,13 +269,13 @@ class PerformanceReviewController extends Controller
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
             ->where('user_id', $row->user_id);
         $this->leaveOutOwnUndecidedRows($compQuery, $context, 'user_id', 'status', self::DECIDED_STATUSES['compensation']);
-        $compCount = $compQuery->count();
+        $compCount = $onlyNamed ? 0 : $compQuery->count();
 
         $bonusQuery = DB::table('s_performance_bonus_awards')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
             ->where('user_id', $row->user_id);
         $this->leaveOutOwnUndecidedRows($bonusQuery, $context, 'user_id', 'status', self::DECIDED_STATUSES['bonus']);
-        $bonusCount = $bonusQuery->count();
+        $bonusCount = $onlyNamed ? 0 : $bonusQuery->count();
 
         $docCount = DB::table('s_performance_attachments')
             ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
@@ -287,6 +299,7 @@ class PerformanceReviewController extends Controller
             ->where('r.sub_institute_id', $tenant)
             ->whereNull('r.deleted_at')
             ->where('r.user_id', $row->user_id)
+            ->when($onlyNamed, fn ($q) => $q->where('r.id', $row->id))
             ->orderByDesc('c.period_start')
             ->orderByDesc('r.id')
             ->get([
@@ -350,7 +363,10 @@ class PerformanceReviewController extends Controller
         $context = $this->performanceContext($request);
         $tenant = $context['sub_institute_id'];
 
-        $goals = DB::table('s_performance_goals')
+        // The manager NAMED on a review of somebody outside their reach gets the review, not the person's goals (the goals list does not give them either): the narrative is about the review.
+        $onlyNamed = $this->performanceReachesReviewOnlyByName($context, (int) ($review['employee']['id'] ?? 0), (int) ($review['manager_id'] ?? 0));
+
+        $goals = $onlyNamed ? [] : DB::table('s_performance_goals')
             ->where('sub_institute_id', $tenant)->where('review_id', $id)->whereNull('deleted_at')
             ->get(['title', 'category', 'progress', 'status', 'target_value', 'achieved_value', 'unit', 'self_rating', 'manager_rating'])
             ->all();
@@ -476,6 +492,11 @@ class PerformanceReviewController extends Controller
         $review = $reviewPayload['data'];
         $context = $this->performanceContext($request);
         $tenant = $context['sub_institute_id'];
+
+        // The competency gap is the PERSON's record, not the review's: the manager NAMED on a review of somebody outside their reach does not get it (BE-T rule 4, cold review 24 Dec 2026).
+        if ($this->performanceReachesReviewOnlyByName($context, (int) ($review['employee']['id'] ?? 0), (int) ($review['manager_id'] ?? 0))) {
+            return $this->performanceOutsideTeam();
+        }
 
         // Re-fetched in SQL rather than trusted from show()'s own HTTP
         // envelope (presentRow() does not carry jobrole_id) - the same
@@ -653,11 +674,16 @@ class PerformanceReviewController extends Controller
      *    is set on 17 of 235 reviews on the app database and 15 of 121 on
      *    live, so this path is real but thin, and it degrades to the tier
      *    below when the column is null.
-     * 3. PEOPLE_MANAGERS - HR, admin, executives, auditors, and managers by
-     *    role. Writes the manager and calibration fields.
+     * 3. PEOPLE_MANAGERS - HR and administrators, and the two line-management
+     *    roles (reporting manager, department head) FOR THEIR TEAM ONLY (the
+     *    owner's decision of 23 Dec 2026, App\Support\Performance\PerformanceTeam):
+     *    a line manager has this path on the review of a person they reach, and
+     *    on nobody else's. Writes the manager and calibration fields.
      *
-     * `due_date` and `manager_id` are HR_ELEVATED only, deliberately narrower
-     * than the rest. Reassigning a review's manager is already an HR act via
+     * `due_date` and `manager_id` are for the people who KEEP the record only
+     * (SubjectAuthority::RECORD_OWNERS: administrator, HR manager, HR executive;
+     * not executive or auditor, who read and change nothing), deliberately
+     * narrower than the rest. Reassigning a review's manager is already an HR act via
      * `bulk` action=assign_manager, which is gated; letting a reporting manager
      * do it through here would open a wider door than the same field already
      * has, and what it opens is "hand myself somebody else's review".
@@ -675,12 +701,17 @@ class PerformanceReviewController extends Controller
 
         $isSubject    = $callerId > 0 && (int) $review->user_id === $callerId;
         $isRowManager = $callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId;
-        $isManager    = $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS);
+        // a reporting manager or a department head is a people manager of the review of a person in their TEAM only (HR and administrators reach everybody)
+        $isManager    = $this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS) && $this->performanceReaches($context, (int) $review->user_id);
         $isHr         = $this->performanceElevated($context, SubjectAuthority::HR_ELEVATED);
+        // the people who KEEP the record (administrator, HR manager, HR executive); an executive and an auditor read the organisation and change nothing (SubjectAuthority::RECORD_OWNERS)
+        $isOwner      = $this->performanceElevated($context, SubjectAuthority::RECORD_OWNERS);
 
         $fields = [];
 
-        if ($isSubject || $isHr) {
+        // A person's own words are written by the person, and by those who key paper forms for them (the people who keep the record): not by an executive or an auditor (the owner's decision of
+        // 24 Dec 2026, cold review CR-3: they could write anybody's self-rating and self-comments). Reading is not decided here: see show().
+        if ($isSubject || $isOwner) {
             $fields = array_merge($fields, ['self_rating', 'self_comments']);
         }
 
@@ -700,7 +731,10 @@ class PerformanceReviewController extends Controller
             $fields[] = 'is_draft';
         }
 
-        if ($isHr) {
+        // Only the people who KEEP the record (administrator, HR manager, HR executive) move a review's due date or name its manager: the same act as `bulk assign_manager`, which is
+        // `profile:admin,hr`. Since 23 Dec 2026 the manager named on a review reaches that review whoever its person is, so naming one is a GRANT OF ACCESS: an auditor or an executive, who
+        // exist to read and change nothing (SubjectAuthority::RECORD_OWNERS), must not do it (cold review of 24 Dec 2026, CR-3).
+        if ($isOwner) {
             $fields = array_merge($fields, ['due_date', 'manager_id']);
         }
 
@@ -712,8 +746,9 @@ class PerformanceReviewController extends Controller
      *
      * The self-review window (SELF-REVIEW-AND-AUDIT-CONTRACT C1, 23 Dec 2026). reviewFieldsOfCaller() says which fields the caller has by who they are to the review; this also looks at the
      * stage. The person a review is about writes their own rating, comments and draft flag only while the review is at the self-review stage: from the manager's review on, and when it is
-     * completed, the review is their manager's and nothing on it is theirs, so the list is empty and update() answers with its own sentence. HR, executives and auditors keep every key at
-     * every stage (they key paper forms), and the manager named on the review and the people managers who are not the subject are not touched by the window.
+     * completed, the review is their manager's and nothing on it is theirs, so the list is empty and update() answers with its own sentence. The people who keep the record (administrator, HR manager,
+     * HR executive) keep every key at every stage (they key paper forms; an executive and an auditor have no key on somebody else's review since 24 Dec 2026), and the manager named on the review
+     * and the people managers who are not the subject are not touched by the window.
      *
      * @return array<int, string>  The writable field names; empty means refuse.
      */
@@ -788,6 +823,11 @@ class PerformanceReviewController extends Controller
                 return $this->performanceError('Your self-review is closed: your manager has your review now.', 403, [
                     'ignored' => array_keys($validated),
                 ]);
+            }
+
+            // A reporting manager or a department head is refused for one reason only: the person is not in their team (and they are not the manager named on the review).
+            if ($this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS)) {
+                return $this->performanceOutsideTeam();
             }
 
             // Not the subject, not the row's manager, not elevated. Nothing on
@@ -891,6 +931,11 @@ class PerformanceReviewController extends Controller
         // head advance a review, and advancing writes the manager's rating and completes the review, which is how a manager would rate and finish their own. HR keeps the keys.
         if ((int) $review->user_id === (int) ($context['user_id'] ?? 0) && !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)) {
             return $this->performanceError('You may not move your own review along.', 403);
+        }
+
+        // A reporting manager moves on the reviews of their TEAM and the ones that name them as the manager, and no other (23 Dec 2026; HR and administrators reach everybody).
+        if (!$this->performanceReachesReview($context, $review)) {
+            return $this->performanceOutsideTeam();
         }
 
         // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
@@ -1089,6 +1134,11 @@ class PerformanceReviewController extends Controller
 
         if (!$review) {
             return $this->performanceError('Review not found', 404);
+        }
+
+        // The route admits every reporting manager and department head; the review must be one of their team's or one that names them as its manager (23 Dec 2026).
+        if (!$this->performanceReachesReview($context, $review)) {
+            return $this->performanceOutsideTeam();
         }
 
         $review->last_reminder_at = now();

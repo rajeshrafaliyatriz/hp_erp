@@ -138,6 +138,7 @@ class ReviewRowSelfReviewFieldsTest extends OwnReviewWorldTestCase
             $own[$who] = $this->review($this->{$who}, 'self_review', ['manager_id' => $this->hema]);
         }
         $ashas = $this->review($this->asha, 'self_review');
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);   // Asha is in Dhruv's team (23 Dec 2026): they may open her review
 
         foreach ($own as $who => $id) {
             $this->assertTrue($this->showAs($this->{$who}, $id)['can_self_review'], $who . ' opens their own review');

@@ -201,6 +201,7 @@ class SelfReviewWindowTest extends OwnReviewWorldTestCase
     public function test_a_department_head_who_is_not_the_subject_is_unchanged(): void
     {
         $id = $this->review($this->asha, 'calibration');
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);   // Asha is in Dhruv's team (23 Dec 2026)
 
         [$status] = $this->update($this->dhruv, $id, ['potential_rating' => 2.0, 'is_draft' => 0]);
 

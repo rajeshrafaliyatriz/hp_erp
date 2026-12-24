@@ -23,6 +23,7 @@ final class FieldPerformanceGoalTest extends TestCase
         }
         Schema::table('tbluser', function ($table): void {
             $table->unsignedBigInteger('department_id')->nullable();
+            $table->unsignedBigInteger('reporting_manager_id')->nullable();   // the team of a reporting manager is read from it (23 Dec 2026)
             $table->string('employee_no')->nullable();
         });
         Schema::create('hrms_departments', function ($table): void {
@@ -139,6 +140,8 @@ final class FieldPerformanceGoalTest extends TestCase
 
         // a reporting manager is inside it: the host lets them write a goal, and so do the answers
         $manager = $this->person('reporting_manager', [], self::A);
+        // the owner is in the manager's team: since 23 Dec 2026 a reporting manager writes the goals of their own team only
+        DB::table('tbluser')->where('id', $owner)->update(['reporting_manager_id' => $manager['id']]);
         $newId = (int) $this->postJson('/api/performance/goals', ['title' => 'Team goal', 'user_id_target' => $owner, 'custom_fields' => [(string) $field => 'From the manager']], $manager['h'])->assertCreated()->json('data.id');
         $this->assertSame('From the manager', $this->storedAnswer($newId, $field));
         $this->putJson("/api/performance/goals/{$newId}", ['title' => 'Team goal v2', 'custom_fields' => [(string) $field => 'From the manager again']], $manager['h'])->assertOk();

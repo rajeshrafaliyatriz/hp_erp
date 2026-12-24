@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Mobility;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Services\Events\EventRecorder;
+use App\Support\Performance\PerformanceTeam;
 use App\Support\SubjectAuthority;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -254,6 +255,12 @@ class MobilityPromotionController extends Controller
 
         if ($verdict !== SubjectAuthority::OK) {
             return $this->mobilityError('You may only view your own promotion readiness.', 403);
+        }
+
+        // A reporting manager or a department head reads the readiness of the people of their TEAM and of no other (23 Dec 2026, the owner's "team nu"); HR, executives and auditors
+        // read everybody's, and a person their own.
+        if (!PerformanceTeam::includes((int) ($context['user_id'] ?? 0), $sid, (int) $promo->user_id)) {
+            return $this->mobilityError('You can only open the records of the people in your team.', 403);
         }
 
         $jobroleId = DB::table('s_user_jobrole')

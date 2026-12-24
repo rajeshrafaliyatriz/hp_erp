@@ -116,6 +116,7 @@ class TeamComparisonSmallGroupTest extends OwnReviewWorldTestCase
     public function test_a_manager_who_is_not_hr_is_held_to_the_same_minimum(): void
     {
         $this->rated($this->ravi, 1.2);
+        DB::table('tbluser')->where('id', $this->ravi)->update(['reporting_manager_id' => $this->dhruv]);   // Meera is named as the manager of the review; Ravi is in Dhruv's team (23 Dec 2026)
 
         $this->assertNothingToShow($this->compare($this->meera), 1);
         $this->assertNothingToShow($this->compare($this->dhruv), 1);

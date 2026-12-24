@@ -1,0 +1,188 @@
+callers: {28: 'administrator', 384: 'administrator', 49: 'reporting_manager', 63: 'reporting_manager', 29: 'reporting_manager', 61: 'reporting_manager', 43: 'department_head', 42: 'department_head', 34: 'executive', 35: 'auditor', 33: 'hr_executive', 1318: 'employee'}
+PASS [28 administrator] reviews list = 25 people
+PASS [28 administrator] review board = 25 people
+PASS [28 administrator] goals list = 25 people
+PASS [28 administrator] performance filters: the employee picker = 25 people
+PASS [28 administrator] mobility filters: the employee picker = 25 people
+PASS [28 administrator] overview: 25 reviews, 25 people
+PASS [384 administrator] reviews list = 25 people
+PASS [384 administrator] review board = 25 people
+PASS [384 administrator] goals list = 25 people
+PASS [384 administrator] performance filters: the employee picker = 25 people
+PASS [384 administrator] mobility filters: the employee picker = 25 people
+PASS [384 administrator] overview: 25 reviews, 25 people
+PASS [49 reporting_manager] reviews list = 14 people
+PASS [49 reporting_manager] review board = 14 people
+PASS [49 reporting_manager] goals list = 14 people
+PASS [49 reporting_manager] performance filters: the employee picker = 14 people
+PASS [49 reporting_manager] mobility filters: the employee picker = 14 people
+PASS [49 reporting_manager] overview: 14 reviews, 14 people
+PASS [63 reporting_manager] reviews list = 6 people
+PASS [63 reporting_manager] review board = 6 people
+PASS [63 reporting_manager] goals list = 6 people
+PASS [63 reporting_manager] performance filters: the employee picker = 6 people
+PASS [63 reporting_manager] mobility filters: the employee picker = 6 people
+PASS [63 reporting_manager] overview: 6 reviews, 6 people
+PASS [29 reporting_manager] reviews list = 4 people
+PASS [29 reporting_manager] review board = 4 people
+PASS [29 reporting_manager] goals list = 3 people
+PASS [29 reporting_manager] performance filters: the employee picker = 3 people
+PASS [29 reporting_manager] mobility filters: the employee picker = 3 people
+PASS [29 reporting_manager] overview: 4 reviews, 4 people
+PASS [61 reporting_manager] reviews list = 2 people
+PASS [61 reporting_manager] review board = 2 people
+PASS [61 reporting_manager] goals list = 1 people
+PASS [61 reporting_manager] performance filters: the employee picker = 1 people
+PASS [61 reporting_manager] mobility filters: the employee picker = 1 people
+PASS [61 reporting_manager] overview: 2 reviews, 2 people
+PASS [43 department_head] reviews list = 1 people
+PASS [43 department_head] review board = 1 people
+PASS [43 department_head] goals list = 1 people
+PASS [43 department_head] performance filters: the employee picker = 1 people
+PASS [43 department_head] mobility filters: the employee picker = 1 people
+PASS [43 department_head] overview: 1 reviews, 1 people
+PASS [42 department_head] reviews list = 22 people
+PASS [42 department_head] review board = 22 people
+PASS [42 department_head] goals list = 22 people
+PASS [42 department_head] performance filters: the employee picker = 22 people
+PASS [42 department_head] mobility filters: the employee picker = 22 people
+PASS [42 department_head] overview: 22 reviews, 22 people
+PASS [34 executive] reviews list = 25 people
+PASS [34 executive] review board = 25 people
+PASS [34 executive] goals list = 25 people
+PASS [34 executive] performance filters: the employee picker = 25 people
+PASS [34 executive] mobility filters: the employee picker = 25 people
+PASS [34 executive] overview: 25 reviews, 25 people
+PASS [35 auditor] reviews list = 25 people
+PASS [35 auditor] review board = 25 people
+PASS [35 auditor] goals list = 25 people
+PASS [35 auditor] performance filters: the employee picker = 25 people
+PASS [35 auditor] mobility filters: the employee picker = 25 people
+PASS [35 auditor] overview: 25 reviews, 25 people
+PASS [33 hr_executive] reviews list = 25 people
+PASS [33 hr_executive] review board = 25 people
+PASS [33 hr_executive] goals list = 25 people
+PASS [33 hr_executive] performance filters: the employee picker = 25 people
+PASS [33 hr_executive] mobility filters: the employee picker = 25 people
+PASS [33 hr_executive] overview: 25 reviews, 25 people
+PASS [1318 employee] reviews list = 1 people
+PASS [1318 employee] review board = 1 people
+PASS [1318 employee] goals list = 1 people
+INFO [1318 employee] performance filters: status 200, picker 0
+INFO [1318 employee] mobility filters: status 200, picker 0
+INFO [1318 employee] overview totals: {'total_employees': 25, 'total_reviews': 25, 'comp_pending': 0, 'bonus_pending': 0}
+PASS [28 administrator] GET review by id: 25 reviews + another organisation + a missing id
+PASS [384 administrator] GET review by id: 25 reviews + another organisation + a missing id
+PASS [49 reporting_manager] GET review by id: 25 reviews + another organisation + a missing id
+PASS [63 reporting_manager] GET review by id: 25 reviews + another organisation + a missing id
+PASS [29 reporting_manager] GET review by id: 25 reviews + another organisation + a missing id
+PASS [61 reporting_manager] GET review by id: 25 reviews + another organisation + a missing id
+PASS [43 department_head] GET review by id: 25 reviews + another organisation + a missing id
+PASS [42 department_head] GET review by id: 25 reviews + another organisation + a missing id
+PASS [34 executive] GET review by id: 25 reviews + another organisation + a missing id
+PASS [35 auditor] GET review by id: 25 reviews + another organisation + a missing id
+PASS [33 hr_executive] GET review by id: 25 reviews + another organisation + a missing id
+PASS [1318 employee] GET review by id: 25 reviews + another organisation + a missing id
+PASS [49 reporting_manager] PUT rating on the review of 43 (in the team, 2 levels... direct report): 200, expected 200, stored None -> 3.5
+PASS [49 reporting_manager] PUT rating on the review of 1319 (in the team, 3 levels down): 200, expected 200, stored None -> 3.5
+PASS [49 reporting_manager] PUT rating on the review of 30 (outside the team): 403, expected 403, stored None -> None
+PASS [49 reporting_manager] PUT rating on the review of 28 (the administrator, outside the team): 403, expected 403, stored None -> None
+PASS [63 reporting_manager] PUT rating on the review of 1318 (direct report): 200, expected 200, stored None -> 3.5
+PASS [63 reporting_manager] PUT rating on the review of 29 (a peer, outside the team): 403, expected 403, stored None -> None
+PASS [29 reporting_manager] PUT rating on the review of 33 (direct report): 200, expected 200, stored None -> 3.5
+PASS [29 reporting_manager] PUT rating on the review of 43 (OUTSIDE his team but HE IS THE MANAGER NAMED on that review): 200, expected 200, stored 0 -> 3.5
+PASS [29 reporting_manager] PUT rating on the review of 42 (his own manager line, outside the team): 403, expected 403, stored None -> None
+PASS [61 reporting_manager] PUT rating on the review of 1321 (a team of one, but the manager NAMED on that review): 200, expected 200, stored None -> 3.5
+PASS [61 reporting_manager] PUT rating on the review of 1320 (outside a team of one): 403, expected 403, stored None -> None
+PASS [43 department_head] PUT rating on the review of 49 (a department head of a department of one: somebody else): 403, expected 403, stored None -> None
+PASS [42 department_head] PUT rating on the review of 30 (in department 117 he heads): 200, expected 200, stored None -> 3.5
+PASS [42 department_head] PUT rating on the review of 43 (department 123, not his): 403, expected 403, stored 0 -> 0
+PASS [1318 employee] PUT rating on the review of 1319 (an ordinary employee on a colleague): 403, expected 403, stored 0 -> 0
+PASS [34 executive] PUT rating on the review of 33 (an executive: reads everybody, writes nobody): 403, expected 403, stored 0 -> 0
+PASS [35 auditor] PUT rating on the review of 33 (an auditor: reads everybody, writes nobody): 403, expected 403, stored 0 -> 0
+PASS [33 hr_executive] PUT rating on the review of 1319 (an HR executive keeps every key): 200, expected 200, stored 0 -> 3.5
+PASS [384 administrator] PUT rating on the review of 30 (an administrator keeps every key): 200, expected 200, stored 0 -> 3.5
+PASS [49 reporting_manager] PUT a review of ANOTHER organisation = 404 (not 403)
+PASS [49 reporting_manager] POST reminder on the review of 43: 200, expected 200
+PASS [49 reporting_manager] POST reminder on the review of 30: 403, expected 403
+PASS [63 reporting_manager] POST reminder on the review of 1318: 200, expected 200
+PASS [63 reporting_manager] POST reminder on the review of 29: 403, expected 403
+PASS [29 reporting_manager] POST reminder on the review of 43: 200, expected 200
+PASS [61 reporting_manager] POST reminder on the review of 1320: 403, expected 403
+PASS [43 department_head] POST reminder on the review of 49: 403, expected 403
+PASS [42 department_head] POST reminder on the review of 30: 200, expected 200
+PASS [1318 employee] POST reminder on the review of 1319: 403, expected 403
+PASS [49 reporting_manager] POST note on the review of 1319: 201, expected 201
+PASS [49 reporting_manager] GET notes of the review of 1319: 200, expected 200
+PASS [49 reporting_manager] POST note on the review of 30: 403, expected 403
+PASS [49 reporting_manager] GET notes of the review of 30: 403, expected 403
+PASS [63 reporting_manager] POST note on the review of 1318: 201, expected 201
+PASS [63 reporting_manager] GET notes of the review of 1318: 200, expected 200
+PASS [63 reporting_manager] POST note on the review of 29: 403, expected 403
+PASS [63 reporting_manager] GET notes of the review of 29: 403, expected 403
+PASS [29 reporting_manager] POST note on the review of 43: 201, expected 201
+PASS [29 reporting_manager] GET notes of the review of 43: 200, expected 200
+PASS [61 reporting_manager] POST note on the review of 1320: 403, expected 403
+PASS [61 reporting_manager] GET notes of the review of 1320: 403, expected 403
+PASS [1318 employee] POST note on the review of 1319: 403, expected 403
+PASS [1318 employee] GET notes of the review of 1319: 403, expected 403
+PASS [29 reporting_manager] PUT a note on the review of 1319 (outside his team) = 403
+PASS [29 reporting_manager] DELETE that note = 403
+PASS [63 reporting_manager] DELETE that note (1319 is in his team) = 200
+PASS [49 reporting_manager] POST goal for 1318: 201, expected 201
+PASS [49 reporting_manager] POST goal for 30: 403, expected 403
+PASS [63 reporting_manager] POST goal for 35: 201, expected 201
+PASS [63 reporting_manager] POST goal for 29: 403, expected 403
+PASS [29 reporting_manager] POST goal for 33: 201, expected 201
+PASS [61 reporting_manager] POST goal for 1320: 403, expected 403
+PASS [42 department_head] POST goal for 30: 201, expected 201
+PASS [43 department_head] POST goal for 49: 403, expected 403
+PASS [1318 employee] POST goal for 1319: 403, expected 403
+PASS [49 reporting_manager] POST goal for a person of ANOTHER organisation (user 6 of organisation 3) = 404
+PASS [28 administrator] POST goal for a person of ANOTHER organisation = 404 (the old code answered 201)
+PASS [63 reporting_manager] PUT the goal of 29: 403, expected 403
+PASS [63 reporting_manager] DELETE the goal of 29: 403, expected 403
+PASS [29 reporting_manager] PUT the goal of 42: 403, expected 403
+PASS [29 reporting_manager] DELETE the goal of 42: 403, expected 403
+PASS [49 reporting_manager] PUT the goal of 30: 403, expected 403
+PASS [49 reporting_manager] DELETE the goal of 30: 403, expected 403
+PASS the goals of 29, 42 and 30 are all still there after the refused PUT / DELETE
+PASS [49 reporting_manager] POST advance on the review of 43: 200, expected 200
+PASS [49 reporting_manager] POST advance on the review of 30: 403, expected 403
+PASS [29 reporting_manager] POST advance on the review of 43: 200, expected 200
+PASS [43 department_head] POST advance on the review of 49: 403, expected 403
+PASS [42 department_head] POST advance on the review of 30: 200, expected 200
+PASS [42 department_head] POST advance on the review of 43: 403, expected 403
+PASS [63 reporting_manager] POST advance on the review of 29: 403, expected 403
+PASS [34 executive] POST advance on the review of 33: 403, expected 403
+PASS [35 auditor] POST advance on the review of 33: 403, expected 403
+PASS [1318 employee] POST advance on the review of 1319: 403, expected 403
+PASS [34 executive] PUT self-comments, manager and due date on the review of 33: 403, expected 403
+PASS [34 executive] GET the review of 33 (reads everything): 200
+PASS [35 auditor] PUT self-comments, manager and due date on the review of 33: 403, expected 403
+PASS [35 auditor] GET the review of 33 (reads everything): 200
+PASS the review of 33 was not changed by them (no manager named, no due date, no comment)
+PASS [49 reporting_manager] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [63 reporting_manager] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [29 reporting_manager] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [61 reporting_manager] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [43 department_head] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [42 department_head] activity feed and audit trail: no entry about a review or a person outside the reach
+PASS [28 administrator] creates a pay revision for 35 (201)
+PASS [28 administrator] changes its proposed CTC (200)
+PASS [49 reporting_manager] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [63 reporting_manager] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [29 reporting_manager] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [61 reporting_manager] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [42 department_head] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [43 department_head] feed and audit trail: no pay, bonus or appraisal entry (35 is in the team of 49, 63 and 42)
+PASS [28 administrator] reads the pay-revision entries of 35 with their amounts
+PASS [384 administrator] reads the pay-revision entries of 35 with their amounts
+PASS [34 executive] reads the pay-revision entries of 35 with their amounts
+PASS [35 auditor] reads the pay-revision entries of 35 with their amounts
+PASS [33 hr_executive] reads the pay-revision entries of 35 with their amounts
+PASS [49 reporting_manager] the pay-revision LIST is still their own rows only (none)
+PASS [29 reporting_manager] the review that NAMES him (person 43 is outside his team): 200, and 0 pay revisions counted
+PASS [28 administrator] the same review: the pay revision of 43 is counted
+
+182 passed, 0 failed, 182 checks in 106 s

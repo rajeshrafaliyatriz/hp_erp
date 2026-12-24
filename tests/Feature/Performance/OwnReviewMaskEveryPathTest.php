@@ -88,6 +88,9 @@ class OwnReviewMaskEveryPathTest extends OwnReviewWorldTestCase
 
     public function test_the_manager_and_hr_still_read_the_whole_review_through_show_narrative_and_explain(): void
     {
+        // Asha reports to Meera: a manager who REACHES the person reads everything of the review (a manager who is only NAMED on it gets the review and nothing else of the person: TeamScopeNamedManagerTest)
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->meera]);
+
         $id = $this->review($this->asha, 'calibration');
         $this->goal($this->asha, $id);
 
@@ -143,7 +146,8 @@ class OwnReviewMaskEveryPathTest extends OwnReviewWorldTestCase
             $this->assertStringNotContainsString('NEW-COMMENT-HIDDEN', (string) json_encode($payload));
         }
 
-        // HR, and a department head reading the feed of their organisation, read the same entry with every value: the rule is for the person the review is about
+        // HR, and a department head whose team Asha is in, read the same entry with every value: the rule is for the person the review is about
+        DB::table('tbluser')->where('id', $this->asha)->update(['reporting_manager_id' => $this->dhruv]);
         foreach ([$this->hema, $this->dhruv] as $reader) {
             [, $full] = $this->asPerson($reader, PerformanceActivityController::class, 'index', 'GET', ['review_id' => $id, 'tab' => 'audit']);
             $this->assertCount(1, $full['data'], 'caller ' . $reader);

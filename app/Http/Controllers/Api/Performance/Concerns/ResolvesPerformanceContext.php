@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Services\Performance\RatingScale;
+use App\Support\Performance\PerformanceTeam;
 use App\Support\SubjectAuthority;
 use Illuminate\Validation\ValidationException;
 
@@ -59,6 +60,9 @@ trait ResolvesPerformanceContext
         return [
             'sub_institute_id' => $identity['sub_institute_id'],
             'user_id'          => $identity['user_id'],
+            // what is worked out for the caller during THIS call (the line manager's team), remembered here and nowhere else: the context is made again for the next call, so a reporting line
+            // changed a moment ago is always seen (a controller object is not a safe place for it: the router keeps one for as long as the application lives, and so do the tests)
+            'memo'             => new \ArrayObject(),
         ];
     }
 
@@ -81,8 +85,11 @@ trait ResolvesPerformanceContext
      *
      * The tier is PEOPLE_MANAGERS, not HR_ELEVATED: a reporting manager rates
      * their reports and a department head owns their department's reviews, and
-     * excluding them would break the thing this module is for. See
-     * SubjectAuthority::PEOPLE_MANAGERS for why that is tenant-wide today.
+     * excluding them would break the thing this module is for.
+     *
+     * A reporting manager or a department head reaches only the people of their own TEAM (the owner's decision of 23 Dec 2026, App\Support\Performance\PerformanceTeam): after the
+     * verdict says yes, a person outside the team is refused with its own sentence. The order is unchanged and carries the meaning: another organisation's id is a 404 first, so
+     * the team question is never asked of an id that is not even in the organisation.
      *
      * @return int|\Illuminate\Http\JsonResponse
      */
@@ -98,13 +105,140 @@ trait ResolvesPerformanceContext
         );
 
         if ($verdict === SubjectAuthority::OK) {
-            return $subjectId;
+            return $this->performanceReaches($context, $subjectId) ? $subjectId : $this->performanceOutsideTeam();
         }
 
         // 404 before 403, so a cross-tenant id cannot be probed for existence.
         return $verdict === SubjectAuthority::NOT_FOUND
             ? $this->performanceError('Employee not found', 404)
             : $this->performanceError('You may only access your own performance records.', 403);
+    }
+
+    /** What a reporting manager or a department head is told when the person is not in their team. */
+    protected const OUTSIDE_TEAM_MESSAGE = 'You can only open the records of the people in your team.';
+
+    protected function performanceOutsideTeam()
+    {
+        return $this->performanceError(self::OUTSIDE_TEAM_MESSAGE, 403);
+    }
+
+    /**
+     * Does the caller reach this person (a record about them, a rating of them, their name in a list)? A line manager's team is worked out ONCE for the life of this controller (one request);
+     * HR, executives and auditors reach everybody, an ordinary employee only themself (PerformanceTeam::includes() answers for them).
+     */
+    protected function performanceReaches(array $context, $personId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $person = (int) $personId;
+
+        if ($callerId > 0 && $person > 0 && $person === $callerId) {
+            return true;
+        }
+
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team !== null) {
+            return $person > 0 && in_array($person, $team, true);
+        }
+
+        return PerformanceTeam::includes($callerId, (int) ($context['sub_institute_id'] ?? 0), $person);
+    }
+
+    /**
+     * Does the caller reach this review ONLY because it names them as its manager (its person is outside their reach)? That caller is given THE REVIEW, its notes, attachments and activity, and
+     * nothing else about the person: not their other reviews, not how many pay revisions or bonuses they have, not their goals or their competency gap (BE-T rule 4: "the person's OTHER
+     * records stay out of reach").
+     */
+    protected function performanceReachesReviewOnlyByName(array $context, int $personId, int $managerId): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        return $callerId > 0 && $managerId === $callerId && !$this->performanceReaches($context, $personId);
+    }
+
+    /**
+     * Does the caller reach this REVIEW? Yes for the person it is about, for the manager named on it (HR named them, and the review is theirs whoever its person is), and for whoever
+     * reaches its person (HR, executives and auditors: everybody; a reporting manager or a department head: their team). No for everybody else.
+     *
+     * @param  object  $review  a row of s_performance_reviews (user_id, manager_id)
+     */
+    protected function performanceReachesReview(array $context, $review): bool
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+
+        if ($callerId > 0 && (int) ($review->manager_id ?? 0) === $callerId) {
+            return true;
+        }
+
+        return $this->performanceReaches($context, (int) ($review->user_id ?? 0));
+    }
+
+    /**
+     * Narrow a LIST of rows to the people the caller reaches, for the lists a reporting manager or a department head works from: HR, executives and auditors are not narrowed; a line
+     * manager gets their team's rows (themself included) and, when `$managerColumn` names the column of the manager on the row, the rows that name them as that manager; anybody else gets
+     * their own rows, exactly as scopePerformanceToSelf() does.
+     *
+     * Not used for the lists of pay revisions, bonuses and appraisals: those a line manager has never read for anybody but themself, and what the team is paid is not something this
+     * decision gave them.
+     *
+     * @param  string       $userColumn     the owner column on the query's own table
+     * @param  string|null  $managerColumn  the column that names the row's manager, when it has one
+     * @return bool  True when the query was narrowed.
+     */
+    protected function scopePerformanceToReach($query, array $context, string $userColumn, ?string $managerColumn = null): bool
+    {
+        $team = $this->performanceLineManagerTeam($context);
+
+        if ($team === null) {
+            return $this->scopePerformanceToSelf($query, $context, $userColumn);
+        }
+
+        $this->narrowPerformanceToTeam($query, $team, (int) $context['user_id'], $userColumn, $managerColumn);
+
+        return true;
+    }
+
+    /**
+     * The team of a reporting manager or a department head (themself included), for the figures and lists that are narrowed to it; null for everybody else, whose figures are not
+     * narrowed to a team (HR, executives and auditors read the whole organisation; an ordinary employee has their own rows and nothing here).
+     *
+     * @return array<int, int>|null
+     */
+    protected function performanceLineManagerTeam(array $context): ?array
+    {
+        $callerId = (int) ($context['user_id'] ?? 0);
+        $tenantId = (int) ($context['sub_institute_id'] ?? 0);
+        $memo = $context['memo'] ?? null;
+        $key = 'team:' . $callerId . ':' . $tenantId;
+
+        // asked once for a call (the board asks for the totals and for each of its stages); the answer is wrapped in an array so that "not a line manager" (null) is remembered too
+        if ($memo instanceof \ArrayObject && isset($memo[$key])) {
+            return $memo[$key][0];
+        }
+
+        $team = PerformanceTeam::isLineManager($callerId) ? PerformanceTeam::teamOf($callerId, $tenantId) : null;
+
+        if ($memo instanceof \ArrayObject) {
+            $memo[$key] = [$team];
+        }
+
+        return $team;
+    }
+
+    /**
+     * Keep of a query the rows about a team's people and, when the table has a column for it, the rows that name the caller as their manager.
+     *
+     * @param  array<int, int>  $team
+     */
+    protected function narrowPerformanceToTeam($query, array $team, int $callerId, string $userColumn, ?string $managerColumn = null): void
+    {
+        $query->where(function ($rows) use ($team, $userColumn, $managerColumn, $callerId) {
+            $rows->whereIn($userColumn, $team);
+
+            if ($managerColumn !== null) {
+                $rows->orWhere($managerColumn, $callerId);
+            }
+        });
     }
 
     /**

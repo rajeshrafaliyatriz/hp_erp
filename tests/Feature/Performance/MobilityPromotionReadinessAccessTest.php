@@ -40,6 +40,10 @@ class MobilityPromotionReadinessAccessTest extends OwnReviewWorldTestCase
             $t->boolean('is_mandatory')->default(false);
         });
 
+        // Ravi reports to Meera and Meera to Dhruv, so both line managers have Ravi in their team (23 Dec 2026: they read the readiness of their team; TeamScopeMobilityTest says what happens outside it)
+        DB::table('tbluser')->where('id', $this->ravi)->update(['reporting_manager_id' => $this->meera]);
+        DB::table('tbluser')->where('id', $this->meera)->update(['reporting_manager_id' => $this->dhruv]);
+
         $this->ravisPromotion = $this->promotion($this->ravi, self::ORG);
         $this->ashasPromotion = $this->promotion($this->asha, self::ORG);
     }
@@ -76,7 +80,7 @@ class MobilityPromotionReadinessAccessTest extends OwnReviewWorldTestCase
         $this->assertSame($this->ashasPromotion, $body['data']['promotion_id']);
     }
 
-    public function test_hr_auditors_and_the_line_management_roles_read_anybodys_readiness(): void
+    public function test_hr_auditors_and_the_line_management_roles_read_the_readiness_of_the_people_they_reach(): void
     {
         foreach (['HR' => $this->hema, 'an auditor' => $this->arun, 'a reporting manager' => $this->meera, 'a department head' => $this->dhruv] as $who => $caller) {
             [$status, $body] = $this->readiness($caller, $this->ravisPromotion);

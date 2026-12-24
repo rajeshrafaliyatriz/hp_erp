@@ -111,9 +111,9 @@ class MobilityJobController extends Controller
             ->get();
 
         // Top up with application counters. An ordinary employee is told neither how many others applied nor who holds the job now (found 21 Dec 2026): both are the hiring side's.
-        $ordinary = $this->mobilityIsOrdinaryEmployee($context);
+        // A reporting manager or a department head is the hiring side of the jobs that name them as the hiring manager, and of no other (23 Dec 2026, the owner's "team nu").
         foreach ($items as $item) {
-            if ($ordinary) {
+            if (!$this->mobilityMaySeeHiringSide($context, $item)) {
                 $item->makeHidden(['current_incumbent']);
                 continue;
             }
@@ -270,7 +270,7 @@ class MobilityJobController extends Controller
             return $this->mobilityError('Job posting not found', 404);
         }
 
-        if ($this->mobilityIsOrdinaryEmployee($context)) {
+        if (!$this->mobilityMaySeeHiringSide($context, $job)) {
             $job->makeHidden(['current_incumbent']);
 
             return $this->mobilityResponse($job);
