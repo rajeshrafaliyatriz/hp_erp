@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Documents;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\Documents\DocumentAccess;
+use App\Services\Documents\DocumentRetention;
 use App\Services\Documents\Search\DocumentSearchService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +71,7 @@ class MyDepartmentDocumentsController extends Controller
         $perPage = min(100, max(1, (int) $request->input('per_page', 24)));
 
         // department_id is DELIBERATELY not in this list - see class docblock.
-        $filters = $request->only(['q', 'category', 'document_type', 'source_system', 'date_from', 'date_to', 'folder_id', 'owner_name']);
+        $filters = $request->only(['q', 'category', 'document_type', 'source_system', 'date_from', 'date_to', 'folder_id', 'owner_name', 'retention']);
         $filters['department_id'] = $department;
 
         $result = (new DocumentSearchService())->search($filters, $tenantId, $userId, $department, $page, $perPage);
@@ -126,6 +127,10 @@ class MyDepartmentDocumentsController extends Controller
                 'mime_type', 'size', 'visibility', 'processing_status', 'processing_step',
                 'source_system', 'document_date', 'created_at',
             ]);
+
+        // The organisation's keeping time (Master Setup > Keeping time of documents): two extra keys on each document when it has one, the documents exactly as before when it has none.
+        $retention = app(DocumentRetention::class);
+        $documents = $documents->map(fn ($document) => $retention->marked($tenantId, $document));
 
         return response()->json(['status' => 1, 'data' => ['folders' => $folders, 'documents' => $documents], 'department_id' => $department]);
     }
