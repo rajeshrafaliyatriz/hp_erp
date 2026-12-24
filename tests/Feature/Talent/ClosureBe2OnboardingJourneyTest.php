@@ -454,6 +454,23 @@ class ClosureBe2OnboardingJourneyTest extends TestCase
         $this->assertNull($offers[0]['department_id'], 'nor its department');
     }
 
+    public function test_the_picker_never_shows_another_organisations_candidate_even_when_the_offer_points_at_their_application(): void
+    {
+        // Found by the BE-2 builder, fixed by the lead: the picker joined the application by its id alone.
+        $foreign = (int) DB::table('talent_job_applications')->insertGetId([
+            'sub_institute_id' => self::OTHER_ORG, 'first_name' => 'Foreign', 'last_name' => 'Candidate', 'email' => 'foreign.candidate@elsewhere.test', 'mobile' => '9000000099', 'current_location' => 'Pune',
+        ]);
+        $offer = $this->onbOffer(['reportmanager' => null, 'status' => 'sent'], self::ORG, $foreign);
+        $this->onbAcceptance($offer);
+
+        $offers = $this->pickerOffers();
+
+        $this->assertCount(1, $offers);
+        $this->assertSame('Candidate #' . $foreign, $offers[0]['candidate_name'], 'not the other organisation\'s candidate\'s name');
+        $this->assertNull($offers[0]['candidate_email'], 'nor their address');
+        $this->assertNull($offers[0]['candidate_phone'], 'nor their phone');
+    }
+
     public function test_the_picker_keeps_the_other_facts_the_dialog_reads(): void
     {
         DB::table('talent_job_postings')->where('id', 1)->update(['location' => 'Surat', 'department_id' => 12]);

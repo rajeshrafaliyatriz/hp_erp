@@ -297,7 +297,10 @@ class OnboardingOverviewController extends Controller
             ->all();
 
         $offers = DB::table('talent_offers as o')
-            ->leftJoin('talent_job_applications as a', 'o.application_id', '=', 'a.id')
+            // The candidate of the SAME organisation only: an offer that points at another organisation's application must not put that person's name, address and phone on this screen.
+            ->leftJoin('talent_job_applications as a', function ($join) {
+                $join->on('o.application_id', '=', 'a.id')->whereColumn('a.sub_institute_id', 'o.sub_institute_id');
+            })
             // The requisition of the SAME organisation only (T-B8, 24 Dec 2026): an offer that names another organisation's posting must not put that organisation's place or department on
             // this screen. Same join as storeFromOffer().
             ->leftJoin('talent_job_postings as p', function ($join) {
