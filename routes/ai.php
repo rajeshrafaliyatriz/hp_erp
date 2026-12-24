@@ -208,6 +208,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             // a tab on Template Management. Literal `/design-templates` never collides with `/templates/{id}`.
             Route::get('/design-templates', [AiDesignTemplateController::class, 'index']);
             Route::post('/design-templates', [AiDesignTemplateController::class, 'store']);
+            Route::post('/design-templates/ai-edit', [AiDesignTemplateController::class, 'aiEdit'])->middleware('throttle:20,1');
             Route::get('/design-templates/{id}', [AiDesignTemplateController::class, 'show'])->whereNumber('id');
             Route::get('/design-templates/{id}/versions', [AiDesignTemplateController::class, 'versions'])->whereNumber('id');
             Route::post('/design-templates/{id}/duplicate', [AiDesignTemplateController::class, 'duplicate'])->whereNumber('id');

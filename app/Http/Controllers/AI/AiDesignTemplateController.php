@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\AI;
 
+use App\Domain\AI\Support\AiModelClient;
+use App\Domain\AI\Support\AiNotConfiguredException;
+use App\Domain\AI\Support\AiQuotaExceededException;
+use App\Domain\AI\Templates\DesignTemplateAiEditor;
 use App\Models\DocumentTemplate;
 use App\Models\DocumentTemplateVersion;
 use Illuminate\Http\Request;
@@ -29,6 +33,48 @@ class AiDesignTemplateController extends AiController
         'ai' => 'AI templates',
         'general' => 'General documents',
     ];
+
+    public function __construct(
+        private readonly AiModelClient $models,
+        private readonly DesignTemplateAiEditor $editor,
+    ) {
+    }
+
+    /**
+     * "Edit with AI": take the user's instruction and the current document, return the
+     * changed document. Nothing is saved here — the caller applies it to the open editor
+     * (or saves it) only once it has the result, so a failed or refused edit leaves the
+     * template exactly as it was.
+     */
+    public function aiEdit(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            $data = $request->validate([
+                'instruction' => 'required|string|min:3|max:1000',
+                'content' => 'required|string|max:400000',
+            ]);
+
+            $result = $this->editor->edit($this->models, $data['instruction'], $data['content'], $scope->selectedInstituteId, $scope->userId);
+
+            return $this->success('Design updated.', $result);
+        } catch (AiNotConfiguredException $e) {
+            return $this->failure($e->getMessage(), 503);
+        } catch (AiQuotaExceededException $e) {
+            return $this->failure($e->getMessage(), 429);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            // The model provider did not answer in time (seen: Gemini accepting the request and
+            // sending nothing for 45 s). Nothing was changed; trying again usually works.
+            report($e);
+
+            return $this->failure('The AI service did not respond in time. Your template was not changed — please try again in a moment.', 504);
+        } catch (\RuntimeException $e) {
+            // The model's answer could not be used. Say so plainly; the document is untouched.
+            return $this->failure($e->getMessage(), 422);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
 
     private function present(DocumentTemplate $t, bool $withContent = true): array
     {
