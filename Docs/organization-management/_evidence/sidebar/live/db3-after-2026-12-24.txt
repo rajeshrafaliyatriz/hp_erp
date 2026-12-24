@@ -1,0 +1,29 @@
+host=128.199.17.97:3306 database=hp_erp server=10.1.48-MariaDB mode=verify (read-only session)
+menu rows: 295 (not deleted: 295) | rights rows: 7533 | roles holding a right: 126
+image of 11 row(s), taken 2026-12-24T06:13:58+00:00 on db3
+touched rows as planned: yes | status, address and name of every touched row unchanged: yes | every other menu row identical: yes | every right identical: yes
+VERIFY PASS
+host=128.199.17.97:3306 database=hp_erp server=10.1.48-MariaDB mode=tree (read-only session)
+menu rows: 295 (not deleted: 295) | rights rows: 7533 | roles holding a right: 126
+
+Module row: id 1 'Organizational Management' level 1  /module/organizational-management
+Served to role 4 of organisation 2
+
+AS SERVED NOW
+1    Organizational Management          [icon mdi mdi-domain]              /module/organizational-management
+   10   Organization Profile                                                  /module/organizational-management/organization-setup/organization-profile
+   20   Department Management                                                 /module/organizational-management/organization-setup/department-management
+   30   Centers                                                               /module/organizational-management/organization-setup/centers
+   40   My Department Documents                                               /module/organizational-management/organization-setup/my-department-documents
+   50   Employee Directory                                                    /module/organizational-management/user-management/employee-directory
+   60   Role & Permissions                                                    /module/organizational-management/user-management/role-and-permissions
+   70   Compliance Library                                                    /module/organizational-management/compliance-and-discipline/compliance-library
+   80   Disciplinary Library                                                  /module/organizational-management/compliance-and-discipline/disciplinary-library
+   900  Organization Setup                                                    /module/organizational-management/organization-setup
+   910  User Management                                                       /module/organizational-management/user-management
+   920  Compliance & Discipline                                               /module/organizational-management/compliance-and-discipline
+
+READ-ONLY: nothing was written.
+PLAN: 0 row(s) change, 11 already in place, 0 link(s) not on this host
+  would lose an entry: nobody
+  would newly see an entry: nobody
