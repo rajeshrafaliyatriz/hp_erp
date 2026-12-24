@@ -95,7 +95,7 @@ class ModuleAutomationController extends AiController
     public function autopilotRun(Request $request)
     {
         return $this->guarded($request, function ($scope) {
-            if (! $scope->isAdmin) {
+            if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
                 throw new \InvalidArgumentException('Only an administrator can run the course autopilot.');
             }
             @set_time_limit(300);

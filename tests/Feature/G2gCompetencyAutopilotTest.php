@@ -52,7 +52,7 @@ class G2gCompetencyAutopilotTest extends TestCase
 
     private function scope(bool $admin = true): AiRequestScope
     {
-        return new AiRequestScope(5, 'administrator', 1, [1], 3, null, $admin, false);
+        return new AiRequestScope(5, $admin ? 'administrator' : 'staff', 1, [1], 3, null, false, false);
     }
 
     private function pilot(array &$planned, array &$made, ?\Closure $creator = null): G2gCompetencyAutopilot

@@ -37,6 +37,12 @@ class G2gCompetencyAutopilot
     {
     }
 
+    /** Same rule as the other automation screens: the admin flag, or an administrator/HR role. */
+    public static function mayManage(AiRequestScope $scope): bool
+    {
+        return $scope->isAdmin || in_array(strtolower($scope->role), ['admin', 'administrator', 'hr'], true);
+    }
+
     // -- settings ------------------------------------------------------------------------------------------------------
 
     /** @return array<string,mixed> */
@@ -64,7 +70,7 @@ class G2gCompetencyAutopilot
     {
         $inst = $scope->selectedInstituteId;
         $s = $this->settings($inst);
-        if (! $scope->isAdmin) {
+        if (! self::mayManage($scope)) {
             throw new InvalidArgumentException('Only an administrator can switch the course autopilot on or off.');
         }
         if (array_key_exists('department_id', $in)) {
