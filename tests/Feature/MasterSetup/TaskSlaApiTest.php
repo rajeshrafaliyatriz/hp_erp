@@ -146,7 +146,7 @@ class TaskSlaApiTest extends TestCase
             array_column($show->json('data.settings'), 'key'),
         );
         $this->assertSame(['09:00', '18:00', null, null, null, null, false, 'Urgent', 'High', 'Medium', 'Low'], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved": the standard words');
-        $this->assertSame(['flag', 'Count support ticket response time in working hours only', 'Weekly offs and holidays are skipped, as for tasks.'], [
+        $this->assertSame(['flag', 'Count support ticket response time in working hours only', 'Weekly offs and holidays are skipped, as for tasks. It covers the reply time and the finish time.'], [
             $show->json('data.settings.6.type'), $show->json('data.settings.6.label'), $show->json('data.settings.6.help'),
         ]);
     }

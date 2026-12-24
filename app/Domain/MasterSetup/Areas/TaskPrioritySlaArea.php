@@ -42,7 +42,7 @@ use UnexpectedValueException;
  *   - `levels.<urgent|high|medium|low>.sla_hours`: the hours a task of that level is given. A new task whose maker typed no due date gets one from it (`TaskSla::applyDefault`, called by
  *     `LegacyTaskController::store` and `MyTasksController::quickAdd`), the Create Task modal shows it before the task is made (`SlaDefaultController::show`, `GET /api/task-management/sla-default`)
  *     and the priority lists show the hours (`TaskOptionSetService::priorities`);
- *   - `tickets_working_hours` (a yes / no, no until the organisation says yes): the SUPPORT TICKET response time is counted in the same working hours (the owner's answer D17 covers Task AND
+ *   - `tickets_working_hours` (a yes / no, no until the organisation says yes): the SUPPORT TICKET response time AND, since 24 Dec 2026 (B9), its finish time are counted in the same working hours (the owner's answer D17 covers Task AND
  *     Support). It is read by `TicketSlaCalculator::forTicket` (through the organisation's `TicketSlaClock`), so the due time of a ticket, its badge and the escalation sweep follow, and the
  *     preview below works its example out with the same `TicketSlaCalculator::dueAtFor`. It is read from the organisation's own rule (a ticket has no person yet), and it is stored only when it
  *     is yes: an organisation that never turns it on keeps exactly the rule it had.
@@ -124,7 +124,7 @@ final class TaskPrioritySlaArea extends Area
                 $sla . '::ticketClockFor', TicketSlaCalculator::class . '::policiesFor', TicketSlaCalculator::class . '::forTicket', TicketSlaEscalator::class . '::escalateOverdue',
                 CrmTicketController::class . '::index', CrmTicketController::class . '::show',
             ],
-            null, null, null, false, [], 'Weekly offs and holidays are skipped, as for tasks.',
+            null, null, null, false, [], 'Weekly offs and holidays are skipped, as for tasks. It covers the reply time and the finish time.',
         );
 
         // After those, so the seven above keep their places. One word for each level; every reader that shows a priority, or turns a typed word back into the stored one, is named.

@@ -146,7 +146,7 @@ class TaskPrioritySlaAreaTest extends TestCase
 
         $tickets = $settings['tickets_working_hours'];
         $this->assertSame(['Count support ticket response time in working hours only', 'flag', false, null], [$tickets->label, $tickets->type, $tickets->default, $tickets->unit], 'off until the organisation says yes');
-        $this->assertSame('Weekly offs and holidays are skipped, as for tasks.', $tickets->help);
+        $this->assertSame('Weekly offs and holidays are skipped, as for tasks. It covers the reply time and the finish time.', $tickets->help);
         foreach (['App\Domain\Crm\Support\TicketSlaCalculator::forTicket', 'App\Domain\Crm\Support\TicketSlaEscalator::escalateOverdue', 'App\Services\TaskManagement\TaskSla::ticketClockFor'] as $reader) {
             $this->assertContains($reader, $tickets->readers, 'the ticket switch names ' . $reader);
         }
