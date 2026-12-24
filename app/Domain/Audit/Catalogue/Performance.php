@@ -145,6 +145,17 @@ return [
         'status' => $reviewStatus,
         'self_submitted_at' => ['label' => 'Sent at', 'type' => 'datetime'],
     ]],
+    // The OTHER door to the same step (24 Dec 2026, closure run): somebody who is not the person (HR, a department head, the manager) moves the review from the self-review stage to the manager's
+    // with `advance`. Its own type because the sentence above says the ACTOR sent THEIR OWN self-review, which would be false here. The controller records it with Audit::event in the same
+    // transaction as the move (so the coverage floor stays silent for that step and the log holds this one line), and it is also what tells the manager (NotificationDispatcher). It tracks
+    // everything the floor's `performance.review_advanced` line tracked for this step (stage, status, and the overall rating the move fills from the self rating), plus when the self-review
+    // was sent: the line this one replaces must not know less. (`self_review_sent` leaves the rating out: the person sees their own activity, and the rating is held back from them.)
+    'performance.self_review_passed_on' => $review + ['label' => 'Self-review passed on to the manager', 'summary' => '{actor} passed the self-review of {subject} on to the manager', 'fields' => [
+        'stage' => $reviewStage,
+        'status' => $reviewStatus,
+        'overall_rating' => ['label' => 'Overall rating', 'type' => 'number'],
+        'self_submitted_at' => ['label' => 'Sent at', 'type' => 'datetime'],
+    ]],
     // Records the reminder on the review; the controller sends nothing (it says so itself: no mail transport is wired to the module).
     'performance.review_reminder' => array_replace($review, ['tier' => 'activity']) + ['label' => 'Review reminder recorded', 'summary' => '{actor} recorded a reminder on the review of {subject}', 'fields' => [
         'last_reminder_at' => ['label' => 'Last reminder', 'type' => 'datetime'],

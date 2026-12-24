@@ -241,10 +241,20 @@ class EmployeeFactory
     }
 
     /**
-     * The id of an existing employee with this email in this tenant, if any.
+     * The id of an existing employee with this email in this tenant, if any, that an accepted offer may adopt.
      *
      * Used to make offer acceptance idempotent: accepting twice must return the
      * employee already created, never a second one.
+     *
+     * WHAT MAY BE ADOPTED (T-C10, 24 Dec 2026). The lookup matched on organisation and e-mail alone, so a SOFT-DELETED account and a DISABLED one were "adopted": the candidate was
+     * linked to a login nobody can use, and the new person never became anybody.
+     *   - a soft-deleted row does not exist for this purpose: it is never adopted (the global unique e-mail key still stops a second account being made for the address, and
+     *     OfferAcceptanceService already answers that collision with a plain 422);
+     *   - a live, enabled account (`status` 1: the test the sign-in makes) is adopted, as before;
+     *   - a live but DISABLED account (`status` not 1) is neither adopted nor passed over in silence: this throws a DomainException whose message is the sentence HR reads, and
+     *     OfferAcceptanceService must turn it into its usual `fail(..., 422)` (the one call site: see the report of track BE-2).
+     *
+     * @throws \DomainException a live account with this address exists but is disabled
      */
     public function findByEmail(int $tenantId, ?string $email): ?int
     {
@@ -252,11 +262,21 @@ class EmployeeFactory
             return null;
         }
 
-        $id = DB::table('tbluser')
+        $account = DB::table('tbluser')
             ->where('sub_institute_id', $tenantId)
             ->where('email', $email)
-            ->value('id');
+            ->whereNull('deleted_at')
+            ->orderBy('id')
+            ->first(['id', 'status']);
 
-        return $id ? (int) $id : null;
+        if (!$account) {
+            return null;
+        }
+
+        if ((int) $account->status !== 1) {
+            throw new \DomainException('An account with this e-mail address exists but is disabled. HR must enable it, or change the e-mail, before this offer can be accepted.');
+        }
+
+        return (int) $account->id;
     }
 }

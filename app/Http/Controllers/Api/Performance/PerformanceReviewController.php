@@ -963,7 +963,19 @@ class PerformanceReviewController extends Controller
             return $this->performanceError('The review is already at this stage', 422);
         }
 
-        $this->moveReviewTo($context, $review, $target, $request->input('rating'), $scale);
+        // The one step that puts a SELF-REVIEW in front of the manager is also an event (24 Dec 2026), recorded in the same transaction as the move: it is the typed audit line of that step
+        // (the coverage floor then stays silent for the request) and it is what tells the manager. Every other move is the floor's `performance.review_advanced`, as before.
+        $reachesManager = $fromStage === self::SELF_REVIEW_STAGE && $target === 'manager_review';
+
+        DB::transaction(function () use ($context, $review, $target, $request, $scale, $tenant, $reachesManager) {
+            $before = $reachesManager ? $this->selfReviewTrail($tenant, (int) $review->id) : [];
+
+            $this->moveReviewTo($context, $review, $target, $request->input('rating'), $scale);
+
+            if ($reachesManager) {
+                $this->recordSelfReviewMoved('performance.self_review_passed_on', $context, $review, $before);
+            }
+        });
 
         $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
 
@@ -1109,10 +1121,48 @@ class PerformanceReviewController extends Controller
             }
 
             $scale = $this->ratingScaleOf($review->cycle_id !== null ? (int) $review->cycle_id : null);
+
+            // The person's click is ONE event (24 Dec 2026), recorded here in the same transaction as the move: it is the typed audit line (the coverage floor stays silent for the
+            // request) and it is what tells the manager. A second press never gets this far (the `already_sent` answer above), so it records nothing.
+            $before = $this->selfReviewTrail($tenant, (int) $review->id);
             $this->moveReviewTo($context, $review, 'manager_review', null, $scale, 'sent their self-review to their manager');
+            $this->recordSelfReviewMoved('performance.self_review_sent', $context, $review, $before);
 
             return $present('Your self-review has been sent to your manager.');
         });
+    }
+
+    /**
+     * The columns the audit line of a self-review reaching the manager can track (Audit/Catalogue/Performance.php), as they are stored. Each type compares only the fields its own
+     * catalogue entry declares: `self_review_sent` leaves the overall rating out (held back from the person), `self_review_passed_on` keeps it (the line it replaces tracked it).
+     *
+     * @return array<string, mixed>
+     */
+    private function selfReviewTrail(int $tenant, int $reviewId): array
+    {
+        $row = DB::table('s_performance_reviews')->where('id', $reviewId)->where('sub_institute_id', $tenant)->first(['stage', 'status', 'self_submitted_at', 'overall_rating']);
+
+        return $row ? (array) $row : [];
+    }
+
+    /**
+     * Record that a self-review reached the manager's stage, as the typed audit event of the click (`performance.self_review_sent` when the person pressed it, `..._passed_on` when
+     * somebody else moved it on). It is written with Audit::event, which records through EventRecorder, so it is the SAME row the coverage floor would have written for this route
+     * (same type, same subject, the same three tracked fields before and after) and the floor stays silent. Called INSIDE the transaction of the move, and not wrapped in a
+     * try/catch: if the move rolls back, so does its line. On a host with no event store the write fails open and the move goes ahead.
+     *
+     * @param  array<string, mixed>  $before  what selfReviewTrail() read before the move
+     */
+    private function recordSelfReviewMoved(string $type, array $context, PerformanceReview $review, array $before): void
+    {
+        $tenant = (int) $context['sub_institute_id'];
+
+        \App\Domain\Audit\Audit::event($type)
+            ->tenant($tenant)
+            ->actor((int) $context['user_id'])
+            ->subject('performance_review', (int) $review->id, \App\Domain\Audit\LabelRegistry::reference('user', (int) $review->user_id, $tenant))
+            ->change($before, $this->selfReviewTrail($tenant, (int) $review->id))
+            ->write();
     }
 
     /**

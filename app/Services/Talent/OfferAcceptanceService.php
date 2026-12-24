@@ -110,7 +110,12 @@ class OfferAcceptanceService
 
         // (2) Adopt an employee that already exists for this address rather than
         // creating a second one - the same person may have been added by hand.
-        $employeeId = $this->employees->findByEmail($tenantId, $application->email);
+        // T-C10: findByEmail refuses a live but DISABLED account with a DomainException whose message is the sentence HR reads. Nothing is created, the offer is not accepted.
+        try {
+            $employeeId = $this->employees->findByEmail($tenantId, $application->email);
+        } catch (\DomainException $disabled) {
+            return $this->fail($disabled->getMessage(), 422);
+        }
 
         // The manager the offer named, re-checked for this organisation (QF12). See hiringManagerId().
         $managerId = $this->hiringManagerId($offer, $tenantId, $posting);

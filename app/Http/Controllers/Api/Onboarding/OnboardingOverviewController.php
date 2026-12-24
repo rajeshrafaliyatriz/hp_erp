@@ -298,7 +298,11 @@ class OnboardingOverviewController extends Controller
 
         $offers = DB::table('talent_offers as o')
             ->leftJoin('talent_job_applications as a', 'o.application_id', '=', 'a.id')
-            ->leftJoin('talent_job_postings as p', 'o.job_id', '=', 'p.id')
+            // The requisition of the SAME organisation only (T-B8, 24 Dec 2026): an offer that names another organisation's posting must not put that organisation's place or department on
+            // this screen. Same join as storeFromOffer().
+            ->leftJoin('talent_job_postings as p', function ($join) {
+                $join->on('o.job_id', '=', 'p.id')->whereColumn('p.sub_institute_id', 'o.sub_institute_id');
+            })
             ->where('o.sub_institute_id', $tenant)
             ->whereIn('o.id', $acceptedOfferIds ?: [0])
             ->when(!empty($linkedOfferIds), fn ($q) => $q->whereNotIn('o.id', $linkedOfferIds))
@@ -307,8 +311,8 @@ class OnboardingOverviewController extends Controller
             ->get([
                 'o.id', 'o.position', 'o.start_date', 'o.reportmanager', 'o.application_id',
                 'a.first_name', 'a.last_name', 'a.email as candidate_email',
-                'a.mobile as candidate_phone', 'a.current_location',
-                'p.department_id',
+                'a.mobile as candidate_phone',
+                'p.department_id', 'p.location as posting_location',
             ])
             ->map(function ($offer) {
                 $name = trim(($offer->first_name ?? '') . ' ' . ($offer->last_name ?? ''));
@@ -322,7 +326,9 @@ class OnboardingOverviewController extends Controller
                     'candidate_name'  => $name,
                     'candidate_email' => $offer->candidate_email,
                     'candidate_phone' => $offer->candidate_phone,
-                    'location'        => $offer->current_location,
+                    // WHERE THE PERSON WILL WORK: the requisition's location, which is what the journey itself carries (OnboardingFromOfferTest). It used to be the candidate's own
+                    // current city, labelled "Work location" by the dialog (T-B8). A requisition with no location gives none: never the candidate's city.
+                    'location'        => !empty($offer->posting_location) ? $offer->posting_location : null,
                     'department_id'   => $offer->department_id ? (string) $offer->department_id : null,
                     'manager_id'      => $offer->reportmanager ? (string) $offer->reportmanager : null,
                     'application_id'  => $offer->application_id ? (string) $offer->application_id : null,
