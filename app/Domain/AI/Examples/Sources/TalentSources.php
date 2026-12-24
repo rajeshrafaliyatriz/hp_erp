@@ -2,6 +2,7 @@
 
 namespace App\Domain\AI\Examples\Sources;
 
+use App\Models\talent\OffboardingCase;
 use App\Services\Ai\AiRequestScope;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Database\Query\Builder;
@@ -423,14 +424,16 @@ final class TalentSources extends SourceGroup
                 'name' => 'talent.offboarding_cases',
                 'module' => 'talent_management',
                 'label' => 'Offboarding cases',
-                'description' => 'Exit cases with the employee, department, exit type and reason, notice and last working dates, status and whether the exit interview is done. HR and administrators only. Exit-interview notes are not included.',
+                'description' => 'Exit cases with the employee, department, exit type and reason, notice and last working dates, status and whether the exit interview is done. Withdrawn resignations are not included, as in the Offboarding centre. HR and administrators only. Exit-interview notes are not included.',
                 'arguments' => [
-                    self::arg('status', 'string', 'e.g. Notice Period, Clearance, Completed.'),
-                    self::arg('exit_type', 'string', 'voluntary or involuntary.'),
+                    self::arg('status', 'string', 'One of Resignation Submitted, Notice Period, Clearance, Exit Interview, Awaiting F&F or Closed.'),
+                    self::arg('exit_type', 'string', 'voluntary or involuntary (an employee\'s own resignation is a voluntary exit).'),
                     $limitArg,
                 ],
                 'query' => function (AiRequestScope $scope, array $a): Builder {
                     $tenant = $scope->selectedInstituteId;
+                    // Two vocabularies live in `status` and `exit_type` of this table (OffboardingCase): the centre's own words and the model's, which an employee's own resignation uses. The
+                    // columns come out in the centre's words, so that a count by status is not split in two, and a status or an exit type asked for finds the cases of both.
                     $q = DB::table('talent_offboarding_cases as c')
                         ->leftJoin('tbluser as u', function ($join) use ($tenant) {
                             $join->on('u.id', '=', 'c.employee_id')->where('u.sub_institute_id', '=', $tenant);
@@ -440,16 +443,23 @@ final class TalentSources extends SourceGroup
                         ->whereNull('c.deleted_at')
                         ->select(['c.id as case_id'])
                         ->selectRaw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) as employee")
-                        ->addSelect(['d.department', 'c.exit_type', 'c.exit_reason', 'c.notice_date', 'c.last_working_day', 'c.status', 'c.exit_interview_done'])
+                        ->addSelect('d.department')
+                        ->selectRaw(self::hrExitTypeSql('c.exit_type') . ' as exit_type')
+                        ->addSelect(['c.exit_reason', 'c.notice_date', 'c.last_working_day'])
+                        ->selectRaw(self::hrStatusSql('c.status') . ' as status')
+                        ->addSelect('c.exit_interview_done')
                         ->orderByDesc('c.last_working_day');
+
+                    // a withdrawn resignation ('cancelled') is over for everybody and is in none of the centre's lists
+                    OffboardingCase::whereNotWithdrawn($q, 'c.status');
 
                     $this->hrOnly($q, $scope);
 
                     if (($s = $this->text($a, 'status')) !== null) {
-                        $q->where('c.status', $s);
+                        $q->whereIn('c.status', OffboardingCase::spellings(OffboardingCase::hrStatus($s)));
                     }
                     if (($t = $this->text($a, 'exit_type')) !== null) {
-                        $q->where('c.exit_type', $t);
+                        $q->whereIn('c.exit_type', strtolower($t) === 'voluntary' ? ['voluntary', 'resignation'] : [$t]);
                     }
 
                     return $q;
@@ -603,6 +613,26 @@ final class TalentSources extends SourceGroup
                 'action' => null,
             ],
         ];
+    }
+
+    /**
+     * The status of an exit case in the Offboarding centre's words, as SQL: OffboardingCase::hrStatus() for a whole column. An empty status has always read as a submitted resignation there.
+     * Built from the model's own list of words, with nothing a caller typed in it.
+     */
+    private static function hrStatusSql(string $column): string
+    {
+        $cases = '';
+        foreach (OffboardingCase::HR_WORDS as $stored => $word) {
+            $cases .= " WHEN '" . $stored . "' THEN '" . $word . "'";
+        }
+
+        return "CASE TRIM(COALESCE({$column}, ''))" . " WHEN '' THEN '" . OffboardingCase::hrStatus(null) . "'" . $cases . " ELSE TRIM({$column}) END";
+    }
+
+    /** The exit type in the centre's two words, as SQL: OffboardingCase::hrExitType() for a whole column (an employee's own "resignation" is a voluntary exit; none has always read as one). */
+    private static function hrExitTypeSql(string $column): string
+    {
+        return "CASE TRIM(COALESCE({$column}, '')) WHEN '' THEN 'voluntary' WHEN 'resignation' THEN 'voluntary' ELSE TRIM({$column}) END";
     }
 
     /** HR-only pages: a caller who is not an administrator gets no rows. */

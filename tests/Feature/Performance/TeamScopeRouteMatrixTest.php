@@ -262,7 +262,8 @@ class TeamScopeRouteMatrixTest extends TeamScopeWorldTestCase
 
                 // the creator (HR, Hema), the administrator and a people manager who reaches the person change it; an executive, an auditor and an Employee do not; another organisation's is not found
                 $creatorOrAdmin = in_array($caller, ['hema', 'adam'], true);
-                $manager = in_array($caller, ['dhruv', 'meera', 'maya', 'nina'], true) && $this->reaches($caller, $subject, true);
+                // on the review that is ABOUT them a line manager changes only what they wrote themselves, like an Employee (24 Dec 2026, ClosureBe3OwnReviewWritesTest): they reach themself, and HR's note is not theirs
+                $manager = in_array($caller, ['dhruv', 'meera', 'maya', 'nina'], true) && $caller !== $subject && $this->reaches($caller, $subject, true);
                 $expected = $subject === 'olga' ? 404 : (($creatorOrAdmin || $manager) ? 200 : 403);
 
                 foreach ([['PUT', '/notes/' . $note, ['body' => 'Edited']], ['DELETE', '/notes/' . $note, []], ['DELETE', '/attachments/' . $file, []]] as [$method, $uri, $body]) {

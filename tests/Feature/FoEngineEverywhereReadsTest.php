@@ -212,7 +212,8 @@ class FoEngineEverywhereReadsTest extends TestCase
         // levels 4, 3, 4, 2, 4, 2, 4 (C1-C7; C8 unrated) = 23 / 7
         $this->assertSame(3.29, $person['capability']);
         $this->assertSame('medium:medium', $person['box']);
-        $this->assertSame(['user_id', 'performance', 'capability', 'box', 'competencies_required'], array_keys($person));
+        // `name` is the one key the 9-box answer gained (T-B22, 24 Dec 2026): the person's first and last name, null when there is none
+        $this->assertSame(['user_id', 'name', 'performance', 'capability', 'box', 'competencies_required'], array_keys($person));
         $this->assertArrayNotHasKey('engine', $data);
     }
 

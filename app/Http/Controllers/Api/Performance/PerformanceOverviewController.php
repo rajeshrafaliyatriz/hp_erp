@@ -129,7 +129,12 @@ class PerformanceOverviewController extends Controller
         /* 7. Reward Decisions Pending ------------------------------------ */
         $pendingStatuses = ['draft', 'pending_approval'];
 
-        $compPending = DB::table('s_performance_compensation_revisions')
+        // How many pay revisions and bonuses wait for a decision is the organisation's for the people who read the organisation (HR, the administrator, an executive, an auditor), the TEAM's
+        // for a reporting manager or a department head, and nothing for an ordinary Employee: this route has no role gate, and a count of proposals nobody has decided is not theirs to read
+        // (what is still being decided about them is held back from them everywhere else). The keys stay, at 0, so the screen reads the same shape.
+        $readsNoPay = $this->performanceIsOrdinaryEmployee($context);
+
+        $compPending = $readsNoPay ? 0 : DB::table('s_performance_compensation_revisions')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
@@ -137,7 +142,7 @@ class PerformanceOverviewController extends Controller
             ->when($team !== null, fn ($q) => $q->whereIn('user_id', $team))
             ->count();
 
-        $bonusPending = DB::table('s_performance_bonus_awards')
+        $bonusPending = $readsNoPay ? 0 : DB::table('s_performance_bonus_awards')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
             ->whereIn('status', $pendingStatuses)
