@@ -3,6 +3,7 @@
 namespace App\Services\Lms;
 
 use App\Services\Competency\EvidenceSchema;
+use App\Services\Competency\ProficiencyWords;
 use App\Services\Events\EventRecorder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -53,15 +54,18 @@ final class CourseAlerts
 
     public const READY_BATCH = 200;
 
-    /** The pass mark the wording suggests (the Intermediate band, lead answer 7 Dec 2026). */
+    /** The pass mark the wording suggests (where level 3 starts on the default scale, lead answer 7 Dec 2026). */
     public const SUGGESTED_PASS_MARK = 60;
+
+    /** Where the advice puts the word of level 3 (`nextStep` fills it in: the organisation's own word for the level, the default set when none is given). */
+    public const LEVEL_THREE = '{level_three}';
 
     /** reason => [what is wrong, what to do] */
     public const REASONS = [
         'no_paper' => ['No assessment has been added', 'Create an assessment for this course, or link an existing one.'],
         'no_questions' => ['The assessment has no questions', 'Add at least one question to the assessment.'],
         'hidden' => ['The assessment is hidden from learners', 'Make the assessment visible to learners.'],
-        'no_pass_mark' => ['The course has no pass mark', 'Set a pass mark in the course settings; 60 percent (the Intermediate band) is a common choice.'],
+        'no_pass_mark' => ['The course has no pass mark', 'Set a pass mark in the course settings; 60 percent (the ' . self::LEVEL_THREE . ' band) is a common choice.'],
         'other_organisation' => ['The assessment belongs to another organisation', 'Create an assessment for this course, or link one of your own organisation.'],
         'course_inactive' => ['The course is not active', 'Nothing to do while the course is not active.'],
         'course_removed' => ['The course was removed', 'Nothing to do: the course no longer exists.'],
@@ -100,9 +104,15 @@ final class CourseAlerts
         return self::REASONS[(string) $reason][0] ?? ucfirst(str_replace('_', ' ', (string) $reason));
     }
 
-    public static function nextStep(?string $reason): string
+    /**
+     * What to do about a reason. The one step that names a level (the pass mark) says the word of level 3: `$levelThreeWord` is the organisation's own word for it (the Levels screen,
+     * `ProficiencyWords`), and the default set's when none is given.
+     */
+    public static function nextStep(?string $reason, ?string $levelThreeWord = null): string
     {
-        return self::REASONS[(string) $reason][1] ?? '';
+        $step = self::REASONS[(string) $reason][1] ?? '';
+
+        return str_replace(self::LEVEL_THREE, $levelThreeWord ?? ProficiencyWords::DEFAULTS[3], $step);
     }
 
     /**
@@ -110,12 +120,12 @@ final class CourseAlerts
      *
      * @return array<string, mixed>
      */
-    public static function missingPayload(int $alertId, int $courseId, string $courseName, string $reason, int $lessons, int $waiting, int $raiseCount): array
+    public static function missingPayload(int $alertId, int $courseId, string $courseName, string $reason, int $lessons, int $waiting, int $raiseCount, ?string $levelThreeWord = null): array
     {
         $people = $waiting === 1 ? '1 learner has' : $waiting . ' learners have';
         $detail = $courseName . ' has ' . $lessons . ' ' . ($lessons === 1 ? 'lesson' : 'lessons') . ' and no valid assessment: ' . lcfirst(self::reasonLabel($reason)) . '.'
             . ($waiting > 0 ? ' ' . $people . ' finished the lessons and cannot be certified yet.' : '')
-            . ' ' . self::nextStep($reason);
+            . ' ' . self::nextStep($reason, $levelThreeWord);
 
         return [
             'alert_id' => $alertId,
@@ -433,8 +443,11 @@ final class CourseAlerts
             $summary['learners_waiting'] += $a->status === 'open' ? (int) $a->affected_count : 0;
         }
 
+        // the pass-mark advice names level 3: its word is asked for once, and only when a row of this list needs it
+        $levelThree = $all->contains(fn ($a) => $a->reason === 'no_pass_mark') ? app(ProficiencyWords::class)->word($tenant, 3) : null;
+
         $status = $status === null || $status === '' ? 'open' : $status;
-        $rows = $all->filter(fn ($a) => $status === 'all' || $a->status === $status)->map(function ($a) {
+        $rows = $all->filter(fn ($a) => $status === 'all' || $a->status === $status)->map(function ($a) use ($levelThree) {
             $end = $a->status === 'resolved' && $a->resolved_at ? Carbon::parse($a->resolved_at) : now();
 
             return [
@@ -444,7 +457,7 @@ final class CourseAlerts
                 'course_name' => $a->course_name ?: 'Course ' . $a->course_id,
                 'reason' => $a->reason,
                 'reason_label' => self::reasonLabel($a->reason),
-                'next_step' => self::nextStep($a->reason),
+                'next_step' => self::nextStep($a->reason, $levelThree),
                 'status' => $a->status,
                 'learners_waiting' => (int) $a->affected_count,
                 'days_open' => (int) abs(Carbon::parse($a->first_raised_at)->diffInDays($end)),
@@ -574,7 +587,8 @@ final class CourseAlerts
         $valid = (bool) ($judged['valid'] ?? false);
         $message = $valid
             ? 'Assessment linked. The alert is resolved and the learners who were waiting are being told.'
-            : 'Assessment linked, but the course is still not ready: ' . lcfirst(self::reasonLabel($judged['reason'] ?? null)) . '. ' . self::nextStep($judged['reason'] ?? null);
+            : 'Assessment linked, but the course is still not ready: ' . lcfirst(self::reasonLabel($judged['reason'] ?? null)) . '. '
+                . self::nextStep($judged['reason'] ?? null, ($judged['reason'] ?? null) === 'no_pass_mark' ? app(ProficiencyWords::class)->word($tenant, 3) : null);
 
         return ['ok' => true, 'http' => 200, 'message' => $message, 'valid' => $valid, 'reason' => $judged['reason'] ?? null, 'paper_id' => $paperId, 'outcome' => $result['outcome']];
     }
@@ -734,7 +748,10 @@ final class CourseAlerts
         try {
             $this->events->record(
                 self::EVENT_MISSING, $tenant, 'lms_course_alert', (int) $alert->id, $actorId,
-                self::missingPayload((int) $alert->id, (int) $alert->course_id, $courseName, (string) $alert->reason, $lessons, (int) $alert->affected_count, (int) $alert->raise_count), null,
+                self::missingPayload(
+                    (int) $alert->id, (int) $alert->course_id, $courseName, (string) $alert->reason, $lessons, (int) $alert->affected_count, (int) $alert->raise_count,
+                    (string) $alert->reason === 'no_pass_mark' ? app(ProficiencyWords::class)->word($tenant, 3) : null
+                ), null,
                 self::EVENT_MISSING . ':' . $tenant . ':' . $alert->id . ':' . $alert->raise_count
             );
 

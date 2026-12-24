@@ -1,0 +1,29 @@
+# Outreach limits through the REAL Master Setup API, sentinel organisations C (99803) and D (99804), dev, 23 Dec 2026 (verbatim output of: python ms_outreach_api_check.py c_admin d_admin c_priya)
+PASS the area opens
+PASS the server offers the example 'Recommended'
+     the example: {"daily_cap": null, "weekly_per_contact": 2, "quiet_from": "21:00", "quiet_to": "08:00"}
+PASS the example is 2 a week and 21:00 to 08:00
+PASS nothing is saved for the organisation before
+== refusals (nothing saved)
+PASS refused: 0 messages a day
+      {"daily_cap": "Enter the most messages to send in a day, a whole number from 1 to 10000, or leave the box empty to use the system's number."}
+PASS refused: 51 messages per contact
+      {"weekly_per_contact": "Enter the most messages one contact may get in 7 days, a whole number from 1 to 50, or leave the box empty for no limit."}
+PASS refused: a start time with no end
+      {"quiet_to": "Enter the time the quiet hours end, or empty both boxes for no quiet hours."}
+PASS refused: the same time twice
+      {"quiet_to": "The quiet hours must end at a different time than they start."}
+PASS refused: text for a number
+      {"daily_cap": "Enter the most messages to send in a day, a whole number from 1 to 10000, or leave the box empty to use the system's number."}
+== the preview of the example
+PASS preview: the quiet window and the numbers
+PASS preview: five worked times, held at 07:30, 21:00 and 23:30
+     sentences: ["Each contact gets at most 2 messages in 7 days.", "No messages are sent between 9:00 PM and 8:00 AM.", "At most 50 messages are sent in a day."]
+== save the example for the organisation
+PASS save accepted
+PASS read back: 2 a week, 21:00 to 08:00, daily number unchanged (empty)
+== another organisation, and a person without the right
+PASS another organisation has nothing saved
+PASS an Employee may not open the area
+PASS an Employee may not save
+ALL PASS

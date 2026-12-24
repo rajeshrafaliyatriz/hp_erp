@@ -428,6 +428,9 @@ class SchoolSetupController extends Controller
             }
         }
 
+        // Help Guide's row is hidden (status 0), so the list above never reaches it: view for every role of the new organisation, add / edit / delete for the administrator.
+        $rows = array_merge($rows, \App\Services\Help\HelpGuideProvisionRights::rows($subInstituteId, $profileIds));
+
         if ($rows !== []) {
             tblgroupwise_rights_g2gModel::insert($rows);
         }

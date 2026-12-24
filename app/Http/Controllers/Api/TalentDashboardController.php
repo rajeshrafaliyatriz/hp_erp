@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Models\talent\OffboardingCase;
+use App\Services\Talent\HiringStages;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,18 +33,6 @@ use Illuminate\Support\Facades\DB;
 class TalentDashboardController extends Controller
 {
     use ResolvesTalentContext;
-
-    /*
-     * Application statuses grouped into the funnel stages the card shows.
-     *
-     * These are the exact values talent_jobapplicationcontroller validates
-     * against (Pending Review, Under Review, Shortlisted, Interview Scheduled,
-     * Rejected, Hired). 'Completed' is deliberately absent: it is an
-     * interview-schedule status, never an application one, so including it
-     * would match nothing.
-     */
-    private const SCREENING_STATUSES = ['Pending Review', 'Under Review', 'Shortlisted'];
-    private const INTERVIEW_STATUSES = ['Interview Scheduled'];
 
     /**
      * The active filter window.
@@ -203,11 +192,22 @@ class TalentDashboardController extends Controller
      * Requisition counts postings, the middle stages count applications by
      * status, Offer counts talent_offers rows, and Hired counts applications
      * that reached the Hired status.
+     *
+     * THE WORDS ARE THE ORGANISATION'S (Master Setup > Hiring stages). The
+     * keys stay `screening`, `interview`, `offer` and `hired`; each label is the
+     * word the organisation gives the stage it counts (Screened, Interview,
+     * Offer, Hired until it says otherwise). The statuses come from the same map
+     * the board and the reports use, and the counts are as they were: the
+     * Screening step is the applications that are Applied or Screened, and the
+     * Hired step still counts `Hired` only.
      */
     private function pipeline(Request $request, int $sid): array
     {
         $departmentId = $this->activeTalentFilter($request->input('department_id'));
         $location = $this->activeTalentFilter($request->input('location'));
+        $words = app(HiringStages::class)->labels($sid);
+        $screening = array_merge(HiringStages::statusesOf('applied'), HiringStages::statusesOf('screened'));
+        $interview = HiringStages::statusesOf('interview');
 
         $requisitions = DB::table('talent_job_postings')
             ->where('sub_institute_id', $sid)
@@ -280,11 +280,11 @@ class TalentDashboardController extends Controller
 
         return [
             'stages' => [
-                ['key' => 'requisition', 'label' => 'Requisition', 'value' => $requisitions],
-                ['key' => 'screening',   'label' => 'Screening',   'value' => $applications()->whereIn('a.status', self::SCREENING_STATUSES)->count()],
-                ['key' => 'interview',   'label' => 'Interview',   'value' => $applications()->whereIn('a.status', self::INTERVIEW_STATUSES)->count()],
-                ['key' => 'offer',       'label' => 'Offer',       'value' => $totalOffers],
-                ['key' => 'hired',       'label' => 'Hired',       'value' => $hired],
+                ['key' => 'requisition', 'label' => 'Requisition',       'value' => $requisitions],
+                ['key' => 'screening',   'label' => $words['screened'],  'value' => $applications()->whereIn('a.status', $screening)->count()],
+                ['key' => 'interview',   'label' => $words['interview'], 'value' => $applications()->whereIn('a.status', $interview)->count()],
+                ['key' => 'offer',       'label' => $words['offer'],     'value' => $totalOffers],
+                ['key' => 'hired',       'label' => $words['hired'],     'value' => $hired],
             ],
             'avg_time_to_hire_days'   => $avgTimeToHire !== null ? (int) round((float) $avgTimeToHire) : null,
             'offer_acceptance_rate'   => $acceptanceRate,

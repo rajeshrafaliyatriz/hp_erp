@@ -306,7 +306,8 @@ final class WorkflowContext
         $lastStage = DB::table('crm_opportunity_stage_history')->where('opportunity_id', $o->id)->where('to_stage', $o->sales_stage)->max('created_at');
         $values += [
             'opportunity.id' => (int) $o->id, 'opportunity.no' => $o->opportunity_no, 'opportunity.name' => $o->name, 'opportunity.stage' => $o->sales_stage,
-            'opportunity.is_open' => ! in_array(strtolower(trim((string) $o->sales_stage)), ['closed won', 'closed lost'], true),
+            // not in the organisation's won or lost stage (Master Setup > Won and lost stages; `Closed Won` / `Closed Lost` until it chooses): the same test as everywhere a deal is called open
+            'opportunity.is_open' => \App\Domain\Crm\Sales\OpportunityEvents::isOpen($o->sales_stage, $tenant),
             'opportunity.amount' => $o->amount !== null ? (float) $o->amount : null, 'opportunity.currency' => $o->currency, 'opportunity.probability' => $o->probability !== null ? (float) $o->probability : null,
             'opportunity.days_to_close' => $o->closing_date ? (int) now()->startOfDay()->diffInDays(Carbon::parse($o->closing_date)->startOfDay(), false) : null,
             'opportunity.days_in_stage' => (int) Carbon::parse($lastStage ?: $o->created_at)->diffInDays(now()),

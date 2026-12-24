@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Crm\DealOutcomes;
 use App\Services\TaskManagement\CrmMirror\TenantSyear;
 use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Console\Command;
@@ -110,11 +111,13 @@ class ReconcileTaskLinks extends Command
 
                 // A ticket or event shares ONE status with its task (mode `follow`): its disagreements are reported by ticket_status / event_status, not twice.
                 if (! empty($entry['open']) && ($entry['mode'] ?? 'close') !== 'follow') {
-                    $q = $base()->whereRaw($open)->whereRaw("EXISTS (SELECT 1 FROM {$table} WHERE {$alive}{$scope} AND NOT ({$entry['open']}))");
+                    // the registry's text, except that an opportunity is closed in the organisation's own won or lost stage (Master Setup > Won and lost stages)
+                    $recordOpen = app(DealOutcomes::class)->taskLinkOpenSql((string) $type, $entry, $tenant);
+                    $q = $base()->whereRaw($open)->whereRaw("EXISTS (SELECT 1 FROM {$table} WHERE {$alive}{$scope} AND NOT ({$recordOpen}))");
                     $note('closed_open_task', 'drift', (clone $q)->count(), $this->rows($q, $pick, $examples));
 
                     $q = $base()->whereRaw("UPPER(COALESCE(t.status, '')) = 'COMPLETED'")->whereNotNull('tl.source_completed_at')
-                        ->whereRaw("EXISTS (SELECT 1 FROM {$table} WHERE {$alive}{$scope} AND ({$entry['open']}))");
+                        ->whereRaw("EXISTS (SELECT 1 FROM {$table} WHERE {$alive}{$scope} AND ({$recordOpen}))");
                     $note('reopened_done_task', 'drift', (clone $q)->count(), $this->rows($q, $pick, $examples));
                 }
 

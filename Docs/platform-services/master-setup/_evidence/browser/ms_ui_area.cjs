@@ -1,8 +1,16 @@
 /* Master Setup, two areas THROUGH THE REAL SCREEN (22 Dec 2026): Task priorities and deadlines, and Capability scale and scoring.
  *   MS_WEB=http://localhost:3080 node ms_ui_area.cjs task   <who e.g. c_admin> <opens HH:MM> <closes HH:MM> <urgent> <high> <medium> <low|none>
+ *                                          (append `tickets=yes` to turn the support ticket switch on)
  *   MS_WEB=...                   node ms_ui_area.cjs capability <who> <level5> <level4> <level3> <level2> <min questions>
  *   MS_WEB=...                   node ms_ui_area.cjs rating <who> <points>
  *   MS_WEB=...                   node ms_ui_area.cjs credential <who> <expiring days> <reminders e.g. 60,14>
+ *   MS_WEB=...                   node ms_ui_area.cjs hiring <who> Screened=Short-listed Interview=Meeting Hired=Joined      (Step=Word pairs; an empty word clears that box)
+ *   MS_WEB=...                   node ms_ui_area.cjs outreach <who> <daily|none> <per contact|none> <quiet from HH:MM|none> <quiet until HH:MM>
+ *   MS_WEB=...                   node ms_ui_area.cjs grades <who> example   OR   rows=G1:Trainee|G2:Executive|G3:Manager
+ *   MS_WEB=...                   node ms_ui_area.cjs terms <who> <quote days|none> <payment days|none>
+ *   MS_WEB=...                   node ms_ui_area.cjs outcomes <who> "<won stage>" "<lost stage>"      (values of the shared stage list)
+ *   MS_WEB=...                   node ms_ui_area.cjs loss <who> [example] [labels=Price too high|Competitor won] [required=yes|no]
+ *   MS_WEB=...                   node ms_ui_area.cjs documents <who> example      OR   invoice=series,TAX,6,no quote=random order=series,SO,5,yes sep=-
  * Opens /platform-services/master-setup?module=<task|competency> as that person, opens the area, prints what the screen says, types the numbers into their labelled boxes, picks "Today",
  * presses Save and prints the confirmation and the "What this does" sentences. Never prints a token or a URL query. */
 const path = require('path')
@@ -20,6 +28,13 @@ const AREAS = {
   capability: { module: 'competency', title: 'Capability scale and scoring', ready: 'Score to level' },
   rating: { module: 'talent', title: 'Performance rating scale', ready: 'Rating scale' },
   credential: { module: 'competency', title: 'Credential reminders', ready: 'Credential reminders' },
+  hiring: { module: 'talent', title: 'Hiring stages', ready: 'Words for each step' },
+  outreach: { module: 'crm', title: 'Outreach limits', ready: 'Sending limits' },
+  documents: { module: 'crm', title: 'Document numbers', ready: 'Numbering' },
+  loss: { module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
+  terms: { module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
+  grades: { module: 'talent', title: 'Designations and grades', ready: 'Grades, in order' },
+  outcomes: { module: 'crm', title: 'Won and lost stages', ready: 'Counts as won' },
 }
 
 ;(async () => {
@@ -60,9 +75,108 @@ const AREAS = {
       await level('a High', high)
       await level('a Medium', medium)
       await level('a Low', low)
+      // the support ticket switch (added 23 Dec 2026): pass `tickets=yes` (or `tickets=no`) after the six values
+      const wantTickets = rest.find((x) => x.startsWith('tickets='))
+      if (wantTickets) {
+        step = 'set the ticket switch'
+        await page.getByLabel('Count support ticket response time in working hours only', { exact: true }).setChecked(wantTickets === 'tickets=yes', { force: true })
+      }
     } else if (which === 'rating') {
       step = 'type the points'
       await page.getByLabel("Points on a new review cycle's rating scale").fill(rest[0])
+    } else if (which === 'hiring') {
+      // rest: Step=Word pairs, e.g. Screened=Short-listed Interview=Meeting Hired=Joined (an empty word clears the box: Offer=)
+      step = 'type the words'
+      for (const pair of rest) {
+        const at = pair.indexOf('=')
+        await page.getByLabel('Word for ' + pair.slice(0, at), { exact: true }).fill(pair.slice(at + 1))
+      }
+    } else if (which === 'outreach') {
+      // rest: <daily or none> <per contact or none> <quiet from HH:MM or none> <quiet until HH:MM>
+      const [daily, perContact, from, until] = rest
+      if (daily === 'example') {
+        // the server's own example as a button: it fills the boxes, saves nothing
+        step = 'press the example button'
+        await page.getByRole('button', { name: 'Start from an example: Recommended' }).click()
+        await page.waitForTimeout(500)
+      } else {
+      step = 'type the limits'
+      await page.getByLabel('Most messages in a day', { exact: true }).fill(daily === 'none' ? '' : daily)
+      await page.getByLabel('Most messages per contact in 7 days', { exact: true }).fill(perContact === 'none' ? '' : perContact)
+      if (from !== 'none') {
+        await page.getByLabel('Do not send from', { exact: true }).fill(from)
+        await page.getByLabel('Do not send until', { exact: true }).fill(until)
+      }
+      }
+    } else if (which === 'grades') {
+      // rest: `example` (the server's own ladder) OR  rows=G1:Trainee|G2:Executive|G3:Manager   (grade:designation; the designation may be empty)
+      step = 'set the ladder'
+      if (rest[0] === 'example') {
+        await page.getByRole('button', { name: /^Start from an example/ }).click()
+        await page.waitForTimeout(500)
+      } else {
+        const rows = rest.find((x) => x.startsWith('rows=')).slice(5).split('|').map((x) => x.split(':'))
+        const boxes = () => page.locator('input[aria-label^="Grade "]').count()
+        while ((await boxes()) < rows.length) { await page.getByRole('button', { name: 'Add a grade' }).click(); await page.waitForTimeout(250) }
+        for (let i = 0; i < rows.length; i++) {
+          await page.getByLabel('Grade ' + (i + 1), { exact: true }).fill(rows[i][0])
+          await page.getByLabel('Designation of ' + rows[i][0], { exact: true }).fill(rows[i][1] || '')
+        }
+        while ((await boxes()) > rows.length) { await page.getByRole('button', { name: /^Remove / }).last().click(); await page.waitForTimeout(250) }
+      }
+    } else if (which === 'outcomes') {
+      // rest: <won stage> <lost stage>, the values of the shared stage list (the two boxes are native drop-downs)
+      step = 'choose the two stages'
+      const [wonStage, lostStage] = rest
+      await page.getByLabel('Stage that counts as won', { exact: true }).selectOption(wonStage)
+      await page.getByLabel('Stage that counts as lost', { exact: true }).selectOption(lostStage)
+    } else if (which === 'terms') {
+      // rest: <quote days|none> <payment days|none>
+      step = 'type the two numbers'
+      const [quoteDays, paymentDays] = rest
+      await page.getByLabel('Days a quote stays valid', { exact: true }).fill(quoteDays === 'none' ? '' : quoteDays)
+      await page.getByLabel('Days after the invoice date an invoice is due', { exact: true }).fill(paymentDays === 'none' ? '' : paymentDays)
+    } else if (which === 'loss') {
+      // rest: `example` (the server's own list) and / or  labels=Price too high|Competitor won|Budget frozen   and / or  required=yes|no
+      step = 'set the reasons'
+      const labelsArg = rest.find((x) => x.startsWith('labels='))
+      const needed = rest.find((x) => x.startsWith('required='))
+      if (rest.includes('example')) {
+        await page.getByRole('button', { name: 'Start from an example: Standard reasons' }).click()
+        await page.waitForTimeout(500)
+      }
+      if (labelsArg) {
+        const labels = labelsArg.slice(7).split('|')
+        const boxes = () => page.locator('input[aria-label^="Reason "]').count()
+        while ((await boxes()) < labels.length) { await page.getByRole('button', { name: 'Add a reason' }).click(); await page.waitForTimeout(250) }
+        for (let i = 0; i < labels.length; i++) await page.getByLabel('Reason ' + (i + 1), { exact: true }).fill(labels[i])
+        while ((await boxes()) > labels.length) { await page.getByRole('button', { name: /^Remove / }).last().click(); await page.waitForTimeout(250) }
+      }
+      if (needed) await page.getByLabel('A reason is required before a deal can be marked Lost', { exact: true }).setChecked(needed === 'required=yes', { force: true })
+    } else if (which === 'documents') {
+      // rest: `example` (the server's own example) OR any of  invoice=series,TAX,6,no  quote=random  order=series,SO,5,yes  sep=-   (kind=mode,prefix,digits,year yes|no)
+      step = 'set the numbering'
+      const names = { invoice: 'Invoices', quote: 'Quotes', order: 'Sales orders' }
+      if (rest[0] === 'example') {
+        await page.getByRole('button', { name: 'Start from an example: Numbered series' }).click()
+        await page.waitForTimeout(500)
+      } else {
+        for (const spec of rest) {
+          if (spec.startsWith('sep=')) {
+            await page.getByText(spec.slice(4) === '-' ? 'Dash (-)' : 'Slash (/)', { exact: true }).click()
+            continue
+          }
+          const [kind, value] = spec.split('=')
+          const [mode, prefix, digits, year] = value.split(',')
+          const section = page.locator('section', { has: page.getByRole('heading', { name: names[kind], exact: true }) })
+          await section.getByText(mode === 'series' ? 'Numbered series' : 'Random code', { exact: true }).click()
+          if (mode === 'series') {
+            await section.locator('[data-field="' + kind + '.prefix"]').fill(prefix)
+            await section.locator('[data-field="' + kind + '.digits"]').fill(digits)
+            await section.locator('[data-field="' + kind + '.with_year"]').setChecked(year === 'yes', { force: true })
+          }
+        }
+      }
     } else if (which === 'credential') {
       step = 'type the expiring window and the reminders'
       const [expiring, list] = rest
@@ -98,7 +212,7 @@ const AREAS = {
     if (!(await waitText(page, 'Saved.', 60000))) throw new Error('no "Saved." line after Save; screen: ' + (await lines(page, 0, 30)))
     await settle(page)
     await shot(page, '4-saved')
-    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
+    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score|called|steps|messages|Messages|quiet|numbered|Next |financial year|random code|Reason|reason|valid|due|Expired|quote|grade|Grade|ladder/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
   } catch (e) {
     console.log(`ERROR at "${step}": ` + String(e).slice(0, 600))
     try { await shot(page, 'error') } catch (e2) { /* ignore */ }

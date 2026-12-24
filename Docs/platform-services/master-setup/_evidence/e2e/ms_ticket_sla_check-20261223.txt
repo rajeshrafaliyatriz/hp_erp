@@ -1,0 +1,50 @@
+# Support ticket response time in working hours through the REAL routes, sentinel organisations C (99803) and D (99804), dev, 23 Dec 2026 (verbatim output of: python ms_ticket_sla_check.py c_admin d_admin)
+# The oracle is written in the script from the rule (organisation zone Asia/Kolkata, weekly offs and holidays read from the database), not from TaskSla. Six tickets, each given a chosen creation moment (ms_ticket_set_created.php, sentinel tickets only).
+== 1. policies and six tickets, made through the real routes
+PASS SLA policy Urgent 4 h
+PASS SLA policy High 0.5 h
+PASS SLA policy Normal 2.5 h
+PASS ticket created (Urgent)
+PASS its creation moment is set to 2026-12-24 10:30:00 UTC
+PASS ticket created (Urgent)
+PASS its creation moment is set to 2026-12-26 11:30:00 UTC
+PASS ticket created (High)
+PASS its creation moment is set to 2026-12-28 02:00:00 UTC
+PASS ticket created (Urgent)
+PASS its creation moment is set to 2027-01-10 04:30:00 UTC
+PASS ticket created (Normal)
+PASS its creation moment is set to 2026-12-28 04:30:00 UTC
+PASS ticket created (Urgent)
+PASS its creation moment is set to 2026-12-24 14:45:00 UTC
+== 2. the switch is OFF (nothing saved): the plain clock, as it always was
+PASS OFF: Thursday 4:00 PM, 4 working hours: 2 left today, 2 more tomorrow morning
+PASS OFF: Saturday 5:00 PM, 4 hours: 1 left, Sunday is off, 3 more on Monday
+PASS OFF: before opening on a Monday, half an hour: counted from 9:00
+PASS OFF: Sunday (off), then Monday 11 Jan is a holiday: the clock starts on Tuesday
+PASS OFF: two and a half hours on a working morning
+PASS OFF: after closing on a Thursday: counted from Friday 9:00
+== 3. the switch is saved ON through the real Master Setup API
+PASS save accepted
+PASS ON: Thursday 4:00 PM, 4 working hours: 2 left today, 2 more tomorrow morning -> 2026-12-25 05:30:00 UTC
+      status: within_sla | plain would have been 2026-12-24 14:30:00
+PASS ON: Saturday 5:00 PM, 4 hours: 1 left, Sunday is off, 3 more on Monday -> 2026-12-28 06:30:00 UTC
+      status: within_sla | plain would have been 2026-12-26 15:30:00
+PASS ON: before opening on a Monday, half an hour: counted from 9:00 -> 2026-12-28 04:00:00 UTC
+      status: within_sla | plain would have been 2026-12-28 02:30:00
+PASS ON: Sunday (off), then Monday 11 Jan is a holiday: the clock starts on Tuesday -> 2027-01-12 07:30:00 UTC
+      status: within_sla | plain would have been 2027-01-10 08:30:00
+PASS ON: two and a half hours on a working morning -> 2026-12-28 07:00:00 UTC
+      status: within_sla | plain would have been 2026-12-28 07:00:00
+PASS ON: after closing on a Thursday: counted from Friday 9:00 -> 2026-12-25 07:30:00 UTC
+      status: within_sla | plain would have been 2026-12-24 18:45:00
+== 4. another organisation, a department override, and turning it off again
+PASS the other organisation (nothing saved) is on the plain clock for the same moment
+PASS a department override with the switch is refused next to the switch
+PASS a rule WITHOUT the switch is accepted
+PASS OFF again: Thursday 4:00 PM, 4 working hours: 2 left today, 2 more tomorrow morning
+PASS OFF again: Saturday 5:00 PM, 4 hours: 1 left, Sunday is off, 3 more on Monday
+PASS OFF again: before opening on a Monday, half an hour: counted from 9:00
+PASS OFF again: Sunday (off), then Monday 11 Jan is a holiday: the clock starts on Tuesday
+PASS OFF again: two and a half hours on a working morning
+PASS OFF again: after closing on a Thursday: counted from Friday 9:00
+ALL PASS

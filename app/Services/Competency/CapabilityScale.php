@@ -22,8 +22,8 @@ use InvalidArgumentException;
  *
  * Until an organisation saves a version the answer is the DEFAULTS, which are exactly what the code did before this area existed: 90 / 75 / 60 / 40 percent and 2 scored questions.
  * A host that has not made the policy table yet gives the same answer (a missing table is recognised, any other database error is not hidden), so scoring never fails because Master
- * Setup is not there. Not per department: the question is asked of the organisation's own version only. The level WORDS are not here (slice 2); neither is the automatic cap of 4
- * (`EvidenceSettings::HARD_CAP`), which stays fixed.
+ * Setup is not there. Not per department: the question is asked of the organisation's own version only. The level WORDS are not here (they are `ProficiencyWords`', read from the Levels
+ * screen's own rows); neither is the automatic cap of 4 (`EvidenceSettings::HARD_CAP`), which stays fixed.
  */
 final class CapabilityScale
 {

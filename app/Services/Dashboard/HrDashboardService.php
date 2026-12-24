@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Services\Competency\CommandCenterService;
+use App\Services\Talent\HiringStages;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
 
@@ -285,9 +286,19 @@ class HrDashboardService
      *
      * Stage names follow the recruitment module's own vocabulary so Home and
      * /talent/dashboard cannot print different numbers under the same label.
+     *
+     * The vocabulary is the organisation's (Master Setup > Hiring stages): the
+     * Screening, Interview and Hired steps carry the word it gives the Screened,
+     * Interview and Hired stages (Screened, Interview and Hired until it says
+     * otherwise), and the statuses come from the same map the board and the
+     * reports use. The keys and the counts are as they were: the Screening step
+     * is the applications that are Applied or Screened, and the Hired step
+     * counts `Hired` only.
      */
     public function talentFunnel(int $sid): array
     {
+        $words = app(HiringStages::class)->labels($sid);
+
         $apps = function (array $statuses) use ($sid) {
             try {
                 $q = DB::table('talent_job_applications')->where('sub_institute_id', $sid)->whereNull('deleted_at');
@@ -305,9 +316,9 @@ class HrDashboardService
         return [
             ['key' => 'requisition', 'name' => 'Requisition', 'value' => $postings],
             ['key' => 'applications', 'name' => 'Applications', 'value' => $apps([])],
-            ['key' => 'screening', 'name' => 'Screening', 'value' => $apps(['Pending Review', 'Under Review', 'Shortlisted'])],
-            ['key' => 'interview', 'name' => 'Interview', 'value' => $apps(['Interview Scheduled'])],
-            ['key' => 'hired', 'name' => 'Hired', 'value' => $apps(['Hired'])],
+            ['key' => 'screening', 'name' => $words['screened'], 'value' => $apps(array_merge(HiringStages::statusesOf('applied'), HiringStages::statusesOf('screened')))],
+            ['key' => 'interview', 'name' => $words['interview'], 'value' => $apps(HiringStages::statusesOf('interview'))],
+            ['key' => 'hired', 'name' => $words['hired'], 'value' => $apps(['Hired'])],
         ];
     }
 

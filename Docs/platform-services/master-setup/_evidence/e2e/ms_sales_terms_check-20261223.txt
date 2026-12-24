@@ -1,0 +1,46 @@
+== 1. nothing saved (open quotes already past their date before this run: 1)
+PASS a quote with no date keeps none
+PASS an invoice with no dates keeps none
+PASS a CRM organisation for the sales order
+PASS a sales order is made from the fourth old quote
+PASS the expiry pass does nothing for an organisation with nothing saved, whatever dates its quotes carry
+PASS the old Draft is still Draft
+== 2. refusals (nothing saved)
+PASS refused: 0 quote days
+      {"quote_valid_days": "Enter how many days a quote stays valid, a whole number from 1 to 3650, or leave the box empty for no validity date."}
+PASS refused: 3651 quote days
+      {"quote_valid_days": "Enter how many days a quote stays valid, a whole number from 1 to 3650, or leave the box empty for no validity date."}
+PASS refused: text
+      {"quote_valid_days": "Enter how many days a quote stays valid, a whole number from 1 to 3650, or leave the box empty for no validity date."}
+PASS refused: -1 payment days
+      {"payment_days": "Enter how many days after the invoice date an invoice is due, a whole number from 0 to 365, or leave the box empty for no due date."}
+PASS refused: 366 payment days
+      {"payment_days": "Enter how many days after the invoice date an invoice is due, a whole number from 0 to 365, or leave the box empty for no due date."}
+== 3. the preview, on the organisation's clock
+PASS the two example dates
+PASS open quotes the next pass would move: this run's old Draft and old Sent (not the Accepted one, not the one with a sales order) on top of the 1 already there
+PASS with no quote days there is nothing to count
+== 4. save 15 and 45 through the real API, then make documents
+PASS save accepted
+PASS a quote with no date gets today + 15 (2027-01-07)
+PASS a typed valid-till date wins
+PASS an invoice with no dates is due today + 45 (2027-02-06)
+PASS an invoice dated 14 Feb 2027 is due 31 Mar 2027
+PASS a typed due date wins
+PASS an invoice made from a sales order is due today + 45
+PASS the invoice CSV import fills the empty row and keeps the typed one
+PASS the quote CSV import fills the empty row
+== 5. the real expiry pass
+PASS it moved exactly the number the preview promised (3)
+PASS the old Draft and the old Sent are Expired
+PASS the Accepted one stays Accepted
+PASS the one that already has a sales order stays Sent
+     stage history of the old Draft: {"status": 1, "message": "Stage history.", "data": [{"id": "53", "fromStage": "Draft", "toStage": "Expired", "changedBy": null, "createdAt": "2026-12-23 10:01:25"}]}
+PASS a second pass changes nothing
+== 6. another organisation untouched; turned off again
+PASS the other organisation (nothing saved) is untouched by its own pass
+PASS turning both off is accepted
+PASS a new quote gets no date again
+PASS and the pass moves nothing for an organisation that has no saved number
+PASS an Employee may not save
+ALL PASS

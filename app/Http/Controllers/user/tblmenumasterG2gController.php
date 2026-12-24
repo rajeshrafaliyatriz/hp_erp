@@ -473,6 +473,8 @@ class tblmenumasterG2gController extends Controller
                 // The Process builder's own row: a person who holds it and no module row would otherwise never be shown the tile that leads to it.
                 'process_builder' => $this->linkGranted('/platform-services/add-process', $profileId, $tenant),
                 'document_library' => $this->linkGranted('/documents', $profileId, $tenant),
+                // Help Guide / Support: the hidden row `/platform-services/help-guide` (migration 2027_01_21_090200); the launcher tile of the same name reads this.
+                'help_guide' => $this->linkGranted('/platform-services/help-guide', $profileId, $tenant),
                 'ai' => [
                     'providers' => $this->linkGranted('/ai/providers', $profileId, $tenant),
                     'models' => $this->linkGranted('/ai/models', $profileId, $tenant),

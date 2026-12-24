@@ -1,0 +1,5 @@
+READ-ONLY count of what the Help migrations and seed would touch, 23 Dec 2026 12:26 IST (counts only).
+DEV: profiles (not deleted) 142 in 31 organisations; administrator profiles 31; rights table rows now 12268; the migration would write 142 view rows, 31 of them with add/edit/delete.
+   organisation 6 active users: 11; organisation 6 exists in org_details: 1
+DB3/LIVE: profiles (not deleted) 165 in 25 organisations; administrator profiles 25; rights table rows now 7533; the migration would write 165 view rows, 25 of them with add/edit/delete.
+   organisation 6 active users: 11; organisation 6 exists in org_details: 1

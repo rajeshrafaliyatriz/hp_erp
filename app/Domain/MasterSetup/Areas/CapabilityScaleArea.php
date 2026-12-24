@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Competency\AssessmentReviewController;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\CapabilityScale;
 use App\Services\Competency\EvidenceRules;
+use App\Services\Competency\ProficiencyWords;
 use App\Services\Lms\CourseQuizGenerator;
 use App\Services\Lms\QuizScoringService;
 
@@ -19,8 +20,9 @@ use App\Services\Lms\QuizScoringService;
  * Capability > Capability scale and scoring: how a test score becomes a level from 1 to 5.
  *
  * The owner's answer of 22 Dec 2026 (`02-DECISIONS-GUJARATI.md` D18): the scale is FIXED at five levels; an organisation may move where levels 2 to 5 start (level 1 is everything below
- * level 2) and how many scored questions an item needs before a level is proposed, never the number of levels. The level WORDS are not here: they are the Capability library's
- * proficiency-scale editor (and slice 2). Not an area with an on / off (`liveState` stays null) and not per department: a saved version applies from its effective day to the whole
+ * level 2) and how many scored questions an item needs before a level is proposed, never the number of levels. The level WORDS are not set here: they have one editor, the Levels
+ * screen of Frameworks and requirements, and this area only NAMES each level with the organisation's own word in its sentences (`ProficiencyWords`, which every other screen asks too).
+ * Not an area with an on / off (`liveState` stays null) and not per department: a saved version applies from its effective day to the whole
  * organisation, and before any version the defaults apply (`CapabilityScale::defaults`: 90 / 75 / 60 / 40 percent and 2 questions, exactly what the code did before).
  *
  * Five settings, each with the code that obeys it (named in `settings()`; until those exist the area is invisible). Every one is read through `CapabilityScale`, which the preview
@@ -161,12 +163,14 @@ final class CapabilityScaleArea extends Area
     {
         $bands = self::bandsOf($payload);
         $questions = (int) ($payload['min_questions'] ?? CapabilityScale::DEFAULT_MIN_QUESTIONS);
+        // each level is named with the organisation's own word for it (the Levels screen sets it; the default set until it rewords one), asked once for all five
+        $words = app(ProficiencyWords::class)->words($tenant);
 
         $levels = [];
         foreach ($bands as $level => $from) {
-            $levels[] = 'A score of ' . self::pct($from) . '% or more is level ' . $level . '.';
+            $levels[] = 'A score of ' . self::pct($from) . '% or more is level ' . $level . ' (' . $words[$level] . ').';
         }
-        $levels[] = 'A score below ' . self::pct($bands[2]) . '% is level ' . CapabilityScale::LOWEST_LEVEL . '.';
+        $levels[] = 'A score below ' . self::pct($bands[2]) . '% is level ' . CapabilityScale::LOWEST_LEVEL . ' (' . $words[CapabilityScale::LOWEST_LEVEL] . ').';
 
         $minimum = 'A level is proposed only when at least ' . $questions . ' scored ' . ($questions === 1 ? 'question was' : 'questions were') . ' marked.';
 

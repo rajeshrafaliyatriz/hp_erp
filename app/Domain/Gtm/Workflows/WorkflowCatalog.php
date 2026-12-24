@@ -596,8 +596,9 @@ final class WorkflowCatalog
                 if (! self::opportunityStages()->contains($stage)) {
                     $e[] = "Action {$n}: stage must be one of the Sales Stage picklist values (".self::opportunityStages()->implode(', ').').';
                 }
-                if ($stage === 'Closed Lost' && trim((string) ($p['reason'] ?? '')) === '') {
-                    $e[] = "Action {$n}: Closed Lost needs a reason.";
+                // the stage that means "lost" is the organisation's own choice (Master Setup > Won and lost stages), compared exactly as it always was; `Closed Lost` until it saves another
+                if ($stage === app(\App\Services\Crm\DealOutcomes::class)->lostStage($tenant) && trim((string) ($p['reason'] ?? '')) === '') {
+                    $e[] = "Action {$n}: {$stage} needs a reason.";
                 }
                 $placeholders((string) ($p['reason'] ?? ''));
                 break;

@@ -6,8 +6,10 @@ use App\Domain\Gtm\Outreach\SendFailure;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\OutreachGate\DraftFactory;
 use App\Domain\OutreachGate\OutreachGate;
+use App\Services\Crm\OutreachLimits;
 use App\Support\MailGate;
 use App\Support\MailSender;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -17,9 +19,11 @@ use Illuminate\Support\Facades\URL;
  * The only place GTM mail leaves the system, and every condition that must hold before it does.
  *
  * Order of checks, none skippable: the platform gate (MailGate, per organisation), the GTM master
- * switch, a reachable unsubscribe link, the recipient's own status and the suppression list, the daily cap,
- * sequence order and replies, and that the text being sent is byte-for-byte what was approved. Only then is
- * the message claimed (approved -> sending, atomic) and handed to the mailer.
+ * switch, a reachable unsubscribe link, the recipient's own status and the suppression list, the daily cap
+ * (and the organisation's own quiet hours and per-contact limit, Master Setup > Outreach limits, which also
+ * name the daily number when the organisation set one), sequence order and replies, and that the text being
+ * sent is byte-for-byte what was approved. Only then is the message claimed (approved -> sending, atomic)
+ * and handed to the mailer.
  *
  * EVERY attempt is recorded (gtm_outreach_attempts), including refusals, so "what happened to this email" is
  * answerable from data. A failure is classified by SendFailure: a scheduled send retries transient and
@@ -46,7 +50,10 @@ final class OutreachMailer
         $gtmSendingEnabled = $tenantSmtp !== null ? true : (bool) config('gtm.outreach.sending_enabled');
 
         $sentToday = $this->sentToday($tenant);
-        $cap = (int) config('gtm.outreach.daily_cap');
+        // the organisation's own daily number when it saved one (Master Setup > Outreach limits), else the installation's, exactly as before; and whether its quiet hours are on right now
+        $limits = app(OutreachLimits::class);
+        $cap = $limits->dailyCap($tenant, (int) config('gtm.outreach.daily_cap'));
+        $quiet = $limits->quiet($tenant, CarbonImmutable::now());
         $unsub = $this->unsubscribeProblem();
         $out = [
             'mailer' => $mailer, 'host' => $host !== '' ? $host : null,
@@ -58,12 +65,13 @@ final class OutreachMailer
             'daily_cap' => $cap, 'sent_today' => $sentToday, 'require_second_approver' => (bool) config('gtm.outreach.require_second_approver'),
             'smtp' => null,
         ];
-        $out['can_send'] = $out['platform_gate_allows'] && $out['gtm_sending_enabled'] && $out['unsubscribe_link_ok'] && $sentToday < $cap && ! in_array($mailer, ['log', 'array'], true);
+        $out['can_send'] = $out['platform_gate_allows'] && $out['gtm_sending_enabled'] && $out['unsubscribe_link_ok'] && $sentToday < $cap && ! in_array($mailer, ['log', 'array'], true) && $quiet === null;
         $out['blockers'] = array_values(array_filter([
             $out['platform_gate_allows'] ? null : $out['platform_gate_reason'],
             $out['gtm_sending_enabled'] ? null : 'GTM outreach sending is switched off (GTM_OUTREACH_SENDING_ENABLED).',
             $unsub,
             $sentToday < $cap ? null : "The daily limit of {$cap} emails has been reached.",
+            $quiet === null ? null : 'Outside the sending hours: messages are not sent ' . OutreachLimits::window($quiet['from'], $quiet['to']) . '.',
             in_array($mailer, ['log', 'array'], true) ? "The mail driver is '{$mailer}', which writes to a log instead of delivering." : null,
         ]));
 
@@ -148,7 +156,13 @@ final class OutreachMailer
         if ($m->approved_hash === null || ! hash_equals($m->approved_hash, $m->contentHash())) {
             return $refuse(409, 'content_changed', 'The text differs from what was approved. Resubmit it for approval.');
         }
-        if ($this->sentToday($tenant) >= (int) config('gtm.outreach.daily_cap')) {
+        // The organisation's own limits (Master Setup > Outreach limits), asked of the same reader the preview uses. Nothing saved: no quiet hours, no per-contact limit, and the daily number
+        // is the installation's, exactly as before. A refusal here changes no message; it is recorded like every other.
+        $limits = app(OutreachLimits::class);
+        if ($refusal = $limits->refusal($tenant, (string) $contact->email, CarbonImmutable::now())) {
+            return $refuse($refusal['http'], $refusal['code'], $refusal['message']);
+        }
+        if ($this->sentToday($tenant) >= $limits->dailyCap($tenant, (int) config('gtm.outreach.daily_cap'))) {
             return $refuse(429, 'daily_cap', 'The daily sending limit has been reached. Try again tomorrow.');
         }
         if ($m->sequence_key) {

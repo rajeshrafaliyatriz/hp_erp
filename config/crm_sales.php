@@ -10,6 +10,9 @@ return [
      * Why an opportunity was lost: code => the plain-English label people see. The API accepts only these codes in `loss_reason_code`, and a report counts by
      * them. The code is what is stored, so a label can be reworded freely; a code that is removed from this list still shows (as its own code) on the deals that
      * already carry it. The free-text `close_reason` stays beside it for the detail.
+     *
+     * These seven (and the switch below) are what applies to an organisation until it saves a list of its own in Master Setup > Loss reasons (App\Services\Crm\LossReasons,
+     * which reads this file at the moment it is asked); an organisation that never saves is unchanged.
      */
     'loss_reasons' => [
         'price' => 'Price too high',

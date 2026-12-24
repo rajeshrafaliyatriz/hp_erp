@@ -5,6 +5,7 @@ namespace App\Domain\Crm\Leads;
 use App\Domain\Crm\Contacts\ContactRoles;
 use App\Domain\Crm\Sales\OpportunityRules;
 use App\Domain\Money\Currencies;
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -126,8 +127,11 @@ final class LeadConversionOptions
         if ($stage === null) {
             return null;
         }
-        if (OpportunityRules::isClosedLost($stage)) {
-            return ['status' => 0, 'code' => 'reason_required', 'message' => 'Say why this opportunity was lost - it is the only way the pipeline learns from it. A new opportunity cannot start as Closed Lost.'];
+        // the stage that means "lost" is the organisation's own choice (Master Setup > Won and lost stages); `Closed Lost` until it saves another
+        $tenant = (int) ($lead->sub_institute_id ?? 0);
+        $outcomes = app(DealOutcomes::class);
+        if (OpportunityRules::isClosedLost($stage, $tenant, $outcomes)) {
+            return ['status' => 0, 'code' => 'reason_required', 'message' => 'Say why this opportunity was lost - it is the only way the pipeline learns from it. A new opportunity cannot start as ' . ($tenant > 0 ? $outcomes->lostStage($tenant) : OpportunityRules::CLOSED_LOST) . '.'];
         }
         $missing = OpportunityRules::missing($stage, [
             'amount' => $opportunity['amount'], 'closing_date' => $opportunity['close_date'], 'probability' => null,

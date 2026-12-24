@@ -8,6 +8,7 @@ use App\Domain\Geo\GeoFilter;
 use App\Domain\Geo\GeoWriter;
 use App\Domain\ProductMaster\ProductMaster;
 use App\Domain\Signals\Opportunities\DateStatus;
+use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -369,9 +370,13 @@ final class OrgAccountPresenter
             [$rows, $n] = $this->capped($base, ['id', 'name', 'sales_stage', 'amount', 'currency', 'closing_date'], $order('closing_date'));
             $total += $n;
             $bySource['crm'] = $n;
+            // Master Setup > Won and lost stages: an organisation that chose its own won and lost stages has each CRM line say whether it is closed, so the screen never has to know the words. Every other
+            // organisation's line is exactly what it always was (the screen then reads `Closed Won` and `Closed Lost`).
+            $outcomes = app(DealOutcomes::class);
+            $custom = $outcomes->isCustom($this->tenant);
             foreach ($rows as $r) {
                 $lines[] = ['source' => 'crm', 'id' => (int) $r->id, 'name' => (string) $r->name, 'stage' => $r->sales_stage, 'amount' => $r->amount !== null ? (float) $r->amount : null,
-                    'currency' => $r->currency, 'closing_date' => $this->day($r->closing_date)];
+                    'currency' => $r->currency, 'closing_date' => $this->day($r->closing_date)] + ($custom ? ['closed' => $outcomes->isClosed($this->tenant, $r->sales_stage)] : []);
             }
         }
         if ($gtmId !== null && $this->hasTable('gtm_deals')) {
@@ -396,13 +401,14 @@ final class OrgAccountPresenter
         return [array_slice($lines, 0, self::CAP), $total, $bySource];
     }
 
-    /** How many deals are still open: CRM opportunities not closed won or lost, and GTM deals not closed. Counted over all of them, not only the listed ones. */
+    /** How many deals are still open: CRM opportunities not in the organisation's won or lost stage (`Closed Won` / `Closed Lost` until it chooses its own), and GTM deals not closed. Counted over all of them, not only the listed ones. */
     private function openDeals(?int $crmId, ?int $gtmId): int
     {
         $open = 0;
         if ($crmId !== null && $this->hasTable('crm_opportunities')) {
-            $open += (int) DB::table('crm_opportunities')->where('sub_institute_id', $this->tenant)->where('organization_id', $crmId)->whereNull('deleted_at')
-                ->where(fn ($q) => $q->whereNull('sales_stage')->orWhereNotIn('sales_stage', ['Closed Won', 'Closed Lost']))->count();
+            $crm = DB::table('crm_opportunities')->where('sub_institute_id', $this->tenant)->where('organization_id', $crmId)->whereNull('deleted_at');
+            app(DealOutcomes::class)->whereOpen($crm, $this->tenant);
+            $open += (int) $crm->count();
         }
         if ($gtmId !== null && $this->hasTable('gtm_deals')) {
             $q = DB::table('gtm_deals')->where('sub_institute_id', $this->tenant)->where('account_id', $gtmId)->whereNull('deleted_at');

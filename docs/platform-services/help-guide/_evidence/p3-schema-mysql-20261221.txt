@@ -1,0 +1,58 @@
+connection=mysql host=202.47.117.220 server=10.11.9-MariaDB-log taken=2026-12-21 07:44Z
+
+== help_guide_entries exists
+CREATE TABLE `help_guide_entries` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` bigint(20) unsigned NOT NULL,
+  `scope` varchar(10) NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `module_link` varchar(191) NOT NULL,
+  `place_link` varchar(191) DEFAULT NULL,
+  `content_type` varchar(20) NOT NULL,
+  `required_link` varchar(191) DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `status` varchar(10) NOT NULL DEFAULT 'draft',
+  `summary` varchar(255) DEFAULT NULL,
+  `verified_commit` varchar(40) DEFAULT NULL,
+  `verified_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `hg_entries_placement_unique` (`document_id`,`module_link`,`place_link`),
+  KEY `hg_entries_status_scope_module_idx` (`status`,`scope`,`module_link`),
+  KEY `hg_entries_document_idx` (`document_id`),
+  KEY `hg_entries_org_idx` (`sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows=0
+
+== help_guide_events exists
+CREATE TABLE `help_guide_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `entry_id` bigint(20) unsigned DEFAULT NULL,
+  `kind` varchar(20) NOT NULL,
+  `query` varchar(191) DEFAULT NULL,
+  `module_link` varchar(191) DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hg_events_kind_created_idx` (`kind`,`created_at`),
+  KEY `hg_events_entry_idx` (`entry_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows=0
+
+== menu row
+{"id":525,"parent_id":1,"level":2,"menu_name":"Help Guide","access_link":"\/platform-services\/help-guide","status":0,"sort_order":32,"sub_institute_id":null}
+
+== rights on it grouped by flags
+{"can_view":1,"can_add":0,"can_edit":0,"can_delete":0,"profiles":123}
+{"can_view":1,"can_add":1,"can_edit":1,"can_delete":1,"profiles":33}
+profiles (not deleted)=156, profiles holding a row on the Help menu=156
+
+== migrations recorded
+{"migration":"2027_01_21_090000_create_help_guide_entries_table","batch":558}
+{"migration":"2027_01_21_090100_create_help_guide_events_table","batch":559}
+{"migration":"2027_01_21_090200_add_help_guide_menu_row","batch":560}

@@ -1,0 +1,48 @@
+host 128.199.17.97, version 10.1.48-MariaDB, database hp_erp
+== crm_invoices -> zz_probe_ms_crm_invoices (invoice_no)
+  PASS the scratch table has no rows
+  PASS the single-column unique index is found by its columns
+  PASS and the per-organisation one is not there yet
+  PASS after ONE ALTER the single-column index is gone
+  PASS and the per-organisation one is there under the migration's own name
+  the new key: (sub_institute_id,invoice_no)
+  PASS two organisations now hold the SAME number
+  PASS one organisation may NOT hold it twice (MariaDB error 1062)
+  PASS down() would refuse: the number two organisations hold is named
+  PASS and once only one organisation holds it, it would not refuse
+  PASS the way back: the single-column index is back in ONE ALTER
+  PASS and the per-organisation one is gone
+  scratch table dropped
+== crm_quotes -> zz_probe_ms_crm_quotes (quote_no)
+  PASS the scratch table has no rows
+  PASS the single-column unique index is found by its columns
+  PASS and the per-organisation one is not there yet
+  PASS after ONE ALTER the single-column index is gone
+  PASS and the per-organisation one is there under the migration's own name
+  the new key: (sub_institute_id,quote_no)
+  PASS two organisations now hold the SAME number
+  PASS one organisation may NOT hold it twice (MariaDB error 1062)
+  PASS down() would refuse: the number two organisations hold is named
+  PASS and once only one organisation holds it, it would not refuse
+  PASS the way back: the single-column index is back in ONE ALTER
+  PASS and the per-organisation one is gone
+  scratch table dropped
+== crm_sales_orders -> zz_probe_ms_crm_sales_orders (so_no)
+  PASS the scratch table has no rows
+  PASS the single-column unique index is found by its columns
+  PASS and the per-organisation one is not there yet
+  PASS after ONE ALTER the single-column index is gone
+  PASS and the per-organisation one is there under the migration's own name
+  the new key: (sub_institute_id,so_no)
+  PASS two organisations now hold the SAME number
+  PASS one organisation may NOT hold it twice (MariaDB error 1062)
+  PASS down() would refuse: the number two organisations hold is named
+  PASS and once only one organisation holds it, it would not refuse
+  PASS the way back: the single-column index is back in ONE ALTER
+  PASS and the per-organisation one is gone
+  scratch table dropped
+leftover probe tables: []
+real crm_invoices still: [{"i":"crm_invoices_invoice_no_unique","cols":"invoice_no"}]
+real crm_quotes still: [{"i":"crm_quotes_quote_no_unique","cols":"quote_no"}]
+real crm_sales_orders still: [{"i":"crm_sales_orders_so_no_unique","cols":"so_no"}]
+ALL PASS

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\MasterSetup;
 
+use App\Domain\Crm\Support\TicketSlaCalculator;
 use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
 use App\Domain\MasterSetup\PolicyStore;
 use App\Domain\MasterSetup\Registry\SettingDef;
@@ -14,6 +15,7 @@ use App\Services\TaskManagement\TaskSla;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,6 +34,10 @@ use Tests\TestCase;
  *
  * THE DATES THE FLIPS ARE WORKED ON BY HAND (Mon 4 Jan 2027, checked with a calendar function): the organisation works Monday to Friday 09:00 to 18:00, the Saturday is a half day, Sunday is off,
  * no holiday. "Made" is Kolkata's clock.
+ *
+ * THE SUPPORT TICKET SWITCH (`tickets_working_hours`) is read by `TicketSlaCalculator::forTicket` and is flipped through it: the ticket is made on Fri 1 Jan 2027 at 17:30 in Kolkata (12:00 UTC, which is
+ * what the database holds) with an Urgent response of 4 hours. On a plain clock it is due 4 hours later, Fri 21:30 Kolkata = 16:00 UTC. In working hours, 30 minutes of Friday are left, the other 3
+ * hours 30 minutes are Saturday's (the half day, 09:00 to 13:30) from 09:00: due Sat 2 Jan 12:30 Kolkata = 07:00 UTC. Only the rule for everyone is read (a ticket has no person).
  */
 class WiringLedgerTaskSlaTest extends TestCase
 {
@@ -89,6 +95,15 @@ class WiringLedgerTaskSlaTest extends TestCase
             $t->string('color', 30)->nullable();
             $t->boolean('active')->default(true);
         });
+        Schema::create('crm_sla_policies', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->string('priority', 50);
+            $t->decimal('response_hours', 8, 2);
+            $t->unsignedBigInteger('escalate_to_user_id')->nullable();
+            $t->boolean('auto_reassign_on_breach')->default(false);
+            $t->unsignedBigInteger('sub_institute_id');
+        });
+        DB::table('crm_sla_policies')->insert(['sub_institute_id' => self::T, 'priority' => 'Urgent', 'response_hours' => 4]);
 
         $facts = new class implements SubjectFacts {
             public function many(int $tenant, array $userIds): array
@@ -132,7 +147,28 @@ class WiringLedgerTaskSlaTest extends TestCase
             $cases['levels.' . $key . '.sla_hours'] = [$applied, 2, 6, fn (array $clean) => $this->made(ucfirst($key), '2027-01-04 10:00', $clean)];
         }
 
+        // the support ticket switch: the due moment of one ticket, through the calculator the Tickets screens and the escalation sweep use
+        $cases[TaskPrioritySlaArea::TICKETS_KEY] = [TicketSlaCalculator::class . '::forTicket', false, true, fn (array $clean) => $this->ticketDue($clean)];
+
         return $cases;
+    }
+
+    /**
+     * Save the cleaned policy as the ORGANISATION's own version (a ticket has no person, so only the rule for everyone is read) and ask the calculator, the way the Tickets screens do
+     * (`policiesFor`, then `forTicket`), when the ticket of this suite is due. "Now" is Mon 4 Jan 2027, so the version (from Fri 1 Jan) is in force.
+     *
+     * @param  array<string, mixed>  $clean
+     */
+    private function ticketDue(array $clean): ?string
+    {
+        DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();   // the test's own reset; the application never deletes a version
+        $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $clean, self::TODAY, self::TODAY, null, 1);
+        Carbon::setTestNow('2027-01-04 10:00:00');
+        $this->app->instance(TaskSla::class, $this->sla);
+
+        $ticket = (object) ['priority' => 'Urgent', 'created_at' => '2027-01-01 12:00:00', 'first_response_at' => null];   // 12:00 UTC is 17:30 on Friday in Kolkata
+
+        return TicketSlaCalculator::forTicket($ticket, TicketSlaCalculator::policiesFor(self::T))['dueAt'];
     }
 
     /**
@@ -162,7 +198,7 @@ class WiringLedgerTaskSlaTest extends TestCase
     private function cleanWith(string $key, mixed $value): array
     {
         $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4], 'high' => ['sla_hours' => 8], 'medium' => ['sla_hours' => 12], 'low' => ['sla_hours' => 24]]];
-        if ($key === 'work_start' || $key === 'work_end') {
+        if ($key === 'work_start' || $key === 'work_end' || $key === TaskPrioritySlaArea::TICKETS_KEY) {
             $payload[$key] = $value;
         } else {
             [, $level] = explode('.', $key);
@@ -296,5 +332,62 @@ class WiringLedgerTaskSlaTest extends TestCase
 
         $this->assertSame(3, $shown(3), 'the list shows the hours the organisation wrote');
         $this->assertSame(30, $shown(30));
+    }
+
+    // ── the support ticket switch ─────────────────────────────────────────────
+
+    public function test_the_ticket_flip_answers_are_the_hand_worked_moments(): void
+    {
+        $answer = fn (bool $on) => $this->ticketDue($this->cleanWith(TaskPrioritySlaArea::TICKETS_KEY, $on));
+
+        $this->assertSame('2027-01-01 16:00:00', $answer(false), 'a plain clock: Fri 17:30 + 4 hours is Fri 21:30 in Kolkata, 16:00 UTC');
+        $this->assertSame('2027-01-02 07:00:00', $answer(true), 'working hours: 30 minutes of Friday, then Sat 09:00 + 3 hours 30 minutes = 12:30 in Kolkata, 07:00 UTC');
+
+        // the working day is the organisation's own, the two times tasks use: from 10:00 the half Saturday is 10:00 to 14:00, so Sat 10:00 + 3:30 = 13:30 in Kolkata, 08:00 UTC
+        $opensLater = $this->area->normalise(self::T, ['work_start' => '10:00', 'work_end' => '18:00', 'tickets_working_hours' => true]);
+        $this->assertSame('2027-01-02 08:00:00', $this->ticketDue($opensLater));
+
+        // closing at 17:00 puts the ticket (made 17:30) after closing: it counts from Sat 09:00, whose half day is 09:00 to 13:00; 4 hours fill it and are due AT its close, 13:00 in Kolkata, 07:30 UTC
+        $closesEarlier = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '17:00', 'tickets_working_hours' => true]);
+        $this->assertSame('2027-01-02 07:30:00', $this->ticketDue($closesEarlier));
+    }
+
+    public function test_only_the_rule_for_everyone_decides_a_department_or_a_persons_yes_is_never_asked_about_for_a_ticket(): void
+    {
+        $on = $this->cleanWith(TaskPrioritySlaArea::TICKETS_KEY, true);
+        $off = $this->cleanWith(TaskPrioritySlaArea::TICKETS_KEY, false);
+        $ticket = (object) ['priority' => 'Urgent', 'created_at' => '2027-01-01 12:00:00', 'first_response_at' => null];
+        $due = fn () => TicketSlaCalculator::forTicket($ticket, TicketSlaCalculator::policiesFor(self::T))['dueAt'];
+        Carbon::setTestNow('2027-01-04 10:00:00');
+        $this->app->instance(TaskSla::class, $this->sla);
+        DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();
+
+        $this->store->append(self::T, TaskSla::AREA, Scope::DEPARTMENT, '5', Version::SET, $on, self::TODAY, self::TODAY, null, 1);
+        $this->store->append(self::T, TaskSla::AREA, Scope::EMPLOYEE, (string) self::PERSON, Version::SET, $on, self::TODAY, self::TODAY, null, 1);
+        $this->assertSame('2027-01-01 16:00:00', $due(), 'the organisation has said nothing: round the clock, whatever a department or a person holds');
+
+        $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $on, self::TODAY, self::TODAY, null, 1);
+        $this->assertSame('2027-01-02 07:00:00', $due(), 'the organisation says yes');
+
+        $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $off, self::TODAY, self::TODAY, null, 1);
+        $this->assertSame('2027-01-01 16:00:00', $due(), 'the organisation\'s later no wins, and the yes of the department and the person is still not asked');
+    }
+
+    public function test_the_wiring_ledger_command_lists_every_reader_of_the_area_and_names_this_class_as_its_flip_test(): void
+    {
+        $exit = Artisan::call('master-setup:wiring', ['--csv' => true]);
+        $lines = array_values(array_filter(explode("\n", Artisan::output()), static fn (string $line): bool => str_starts_with($line, '"task.priority_sla"')));
+
+        $pairs = 0;
+        foreach ($this->area->settings() as $setting) {
+            $pairs += count($setting->readers);
+        }
+
+        $this->assertIsInt($exit);
+        $this->assertCount($pairs, $lines, 'one line for every setting and reader');
+        foreach ($lines as $line) {
+            $this->assertStringContainsString('","yes","WiringLedgerTaskSlaTest::test_flipping_a_setting_changes_what_its_reader_does with data set "', $line, 'the reader exists and the flip test is named');
+        }
+        $this->assertGreaterThanOrEqual(6, count(array_filter($lines, static fn (string $line): bool => str_contains($line, '"tickets_working_hours"'))), 'the ticket switch names its readers: the calculator, the sweep and the two answers');
     }
 }

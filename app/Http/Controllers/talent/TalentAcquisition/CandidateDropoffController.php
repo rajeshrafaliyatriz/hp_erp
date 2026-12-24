@@ -4,6 +4,7 @@ namespace App\Http\Controllers\talent\TalentAcquisition;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Talent\HiringStages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -42,59 +43,35 @@ class CandidateDropoffController extends Controller
             $departmentId = $request->input('department_id');
             $experience = $request->input('experience');
 
-            // Fetch aggregated drop-off data filtered by sub_institute_id and optionally department_id and experience
-            $data = DB::table('talent_job_applications as a')
+            // One count for each STORED status, filtered by sub_institute_id and optionally department_id and experience. Which stage a status is in, and what the stage is called, is not decided
+            // here: it is HiringStages' (Master Setup > Hiring stages), the same answer the Recruitment board and the dashboards use.
+            $counts = DB::table('talent_job_applications as a')
                 ->join('talent_job_postings as jp', 'a.job_id', '=', 'jp.id')
-                ->select(
-                    DB::raw("CASE
-                        WHEN a.status IN ('Pending Review', 'Under Review') THEN 'Application'
-                        WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                        WHEN a.status IN ('Assessment', 'Interview Scheduled', 'Completed') THEN 'Interview'
-                        WHEN a.status = 'Offered' THEN 'Offer'
-                        WHEN a.status = 'Hired' THEN 'Hired'
-                        WHEN a.status = 'Rejected' THEN 'Rejected'
-                        ELSE a.status
-                    END as stage"),
-                    DB::raw('0 as voluntary'),
-                    DB::raw('COUNT(*) as involuntary')
-                )
+                ->select('a.status', DB::raw('COUNT(*) as total'))
                 ->where('a.sub_institute_id', $subInstituteId)
-                ->whereIn('a.status', ['Pending Review', 'Under Review', 'Shortlisted', 'Assessment', 'Interview Scheduled', 'Completed', 'Offered', 'Hired', 'Rejected'])
+                ->whereIn('a.status', array_keys(HiringStages::STATUS_STAGE))
                 ->when($departmentId, function ($query) use ($departmentId) {
                     return $query->where('jp.department_id', $departmentId);
                 })
                 ->when($experience, function ($query) use ($experience) {
                     return $query->where('a.experience', 'like', '%' . $experience . '%');
                 })
-                ->groupBy(DB::raw("CASE
-                        WHEN a.status IN ('Pending Review', 'Under Review') THEN 'Application'
-                        WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                        WHEN a.status IN ('Assessment', 'Interview Scheduled', 'Completed') THEN 'Interview'
-                        WHEN a.status = 'Offered' THEN 'Offer'
-                        WHEN a.status = 'Hired' THEN 'Hired'
-                    WHEN a.status = 'Rejected' THEN 'Rejected'
-                    ELSE a.status
-                END"))
-                ->orderByRaw("FIELD(CASE
-                        WHEN a.status IN ('Pending Review', 'Under Review') THEN 'Application'
-                        WHEN a.status = 'Shortlisted' THEN 'Shortlist'
-                        WHEN a.status IN ('Assessment', 'Interview Scheduled', 'Completed') THEN 'Interview'
-                        WHEN a.status = 'Offered' THEN 'Offer'
-                        WHEN a.status = 'Hired' THEN 'Hired'
-                    WHEN a.status = 'Rejected' THEN 'Rejected'
-                    ELSE a.status
-                END, 'Application', 'Shortlist', 'Interview', 'Offer', 'Hired', 'Rejected')")
+                ->groupBy('a.status')
                 ->get();
 
-            // Ensure all stages are present, even with 0 counts
-            $allStages = ['Application', 'Shortlist', 'Interview', 'Offer', 'Hired', 'Rejected'];
+            $perStage = array_fill_keys(HiringStages::STAGES, 0);
+            foreach ($counts as $row) {
+                $perStage[HiringStages::stageOf($row->status)] += (int) $row->total;
+            }
+
+            // Every stage is present, even with 0 counts, in the fixed order, under the organisation's own word for it
+            $words = app(HiringStages::class)->labels((int) $subInstituteId);
             $stageData = [];
-            foreach ($allStages as $stage) {
-                $existing = $data->firstWhere('stage', $stage);
+            foreach (HiringStages::STAGES as $stage) {
                 $stageData[] = [
-                    'stage' => $stage,
-                    'voluntary' => $existing ? $existing->voluntary : 0,
-                    'involuntary' => $existing ? $existing->involuntary : 0,
+                    'stage' => $words[$stage],
+                    'voluntary' => 0,
+                    'involuntary' => $perStage[$stage],
                 ];
             }
 

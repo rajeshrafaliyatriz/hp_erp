@@ -2,18 +2,23 @@
 
 namespace App\Domain\MasterSetup\Areas;
 
+use App\Domain\Crm\Support\TicketSlaCalculator;
+use App\Domain\Crm\Support\TicketSlaClock;
+use App\Domain\Crm\Support\TicketSlaEscalator;
 use App\Domain\MasterSetup\DbSubjectFacts;
 use App\Domain\MasterSetup\PolicyException;
 use App\Domain\MasterSetup\Registry\Area;
 use App\Domain\MasterSetup\Registry\SettingDef;
 use App\Domain\MasterSetup\Scope;
 use App\Domain\MasterSetup\TenantClock;
+use App\Http\Controllers\Api\Crm\CrmTicketController;
 use App\Http\Controllers\Api\TaskManagement\LegacyTaskController;
 use App\Http\Controllers\Api\TaskManagement\MyTasksController;
 use App\Http\Controllers\Api\TaskManagement\SlaDefaultController;
 use App\Services\TaskManagement\TaskOptionSetService;
 use App\Services\TaskManagement\TaskSla;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use UnexpectedValueException;
 
@@ -29,12 +34,22 @@ use UnexpectedValueException;
  *   - `work_start`, `work_end`: the working day the clock runs in (`TaskSla::deadline`);
  *   - `levels.<urgent|high|medium|low>.sla_hours`: the hours a task of that level is given. A new task whose maker typed no due date gets one from it (`TaskSla::applyDefault`, called by
  *     `LegacyTaskController::store` and `MyTasksController::quickAdd`), the Create Task modal shows it before the task is made (`SlaDefaultController::show`, `GET /api/task-management/sla-default`)
- *     and the priority lists show the hours (`TaskOptionSetService::priorities`).
+ *     and the priority lists show the hours (`TaskOptionSetService::priorities`);
+ *   - `tickets_working_hours` (a yes / no, no until the organisation says yes): the SUPPORT TICKET response time is counted in the same working hours (the owner's answer D17 covers Task AND
+ *     Support). It is read by `TicketSlaCalculator::forTicket` (through the organisation's `TicketSlaClock`), so the due time of a ticket, its badge and the escalation sweep follow, and the
+ *     preview below works its example out with the same `TicketSlaCalculator::dueAtFor`. It is read from the organisation's own rule (a ticket has no person yet), and it is stored only when it
+ *     is yes: an organisation that never turns it on keeps exactly the rule it had.
  * All of it is read through `TaskSla`, which the preview below also uses, so what the screen shows is what the task screens do. Tasks already made are not changed.
  */
 final class TaskPrioritySlaArea extends Area
 {
     public const KEY = TaskSla::AREA;
+
+    /** The yes / no of the support ticket clock. */
+    public const TICKETS_KEY = 'tickets_working_hours';
+
+    /** The response time the preview's example ticket is given: an example, not the organisation's own (those are set in Support). */
+    private const TICKET_EXAMPLE_HOURS = 4.0;
 
     private const NOT_A_SETTING = 'This is not a setting of task priorities and deadlines.';
 
@@ -89,22 +104,45 @@ final class TaskPrioritySlaArea extends Area
             );
         }
 
+        // Last, so the order of the six above is the one they always had. Off until the organisation says yes: tickets are timed round the clock, as they were.
+        $settings[] = new SettingDef(
+            self::TICKETS_KEY, 'Count support ticket response time in working hours only', 'flag',
+            [
+                $sla . '::ticketClockFor', TicketSlaCalculator::class . '::policiesFor', TicketSlaCalculator::class . '::forTicket', TicketSlaEscalator::class . '::escalateOverdue',
+                CrmTicketController::class . '::index', CrmTicketController::class . '::show',
+            ],
+            null, null, null, false, [], 'Weekly offs and holidays are skipped, as for tasks.',
+        );
+
         return $settings;
     }
 
     // ── cleaning and checking ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * `{work_start: "HH:MM", work_end: "HH:MM", levels: {urgent: {sla_hours: int|null}, high: ..., medium: ..., low: ...}}` and nothing else. The opening and closing times must be given
+     * `{work_start: "HH:MM", work_end: "HH:MM", levels: {urgent: {sla_hours: int|null}, high: ..., medium: ..., low: ...}}` and nothing else, plus `tickets_working_hours: true` when the
+     * organisation counts support ticket response time in working hours. The opening and closing times must be given
      * and make a working day of 1 to 16 hours; a level's hours are a whole number from 1 to 720, and an empty box means "no automatic due time" (stored as null). A level left out is empty.
      * The stored payload always has all four levels, in the order Urgent, High, Medium, Low.
+     *
+     * `tickets_working_hours` must be a real yes or no (`true` or `false`; anything else is refused next to its own switch). Left out, or `false`, it is no, and a no is NOT stored: an organisation
+     * that never turns it on keeps the very rule (and the very stored text) it had before the switch existed.
      */
     public function normalise(int $tenant, array $payload): array
     {
         $errors = [];
 
-        foreach (array_diff(array_keys($payload), ['work_start', 'work_end', 'levels']) as $extra) {
+        foreach (array_diff(array_keys($payload), ['work_start', 'work_end', 'levels', self::TICKETS_KEY]) as $extra) {
             $errors[(string) $extra] = self::NOT_A_SETTING;
+        }
+
+        $tickets = false;
+        if (array_key_exists(self::TICKETS_KEY, $payload)) {
+            if (is_bool($payload[self::TICKETS_KEY])) {
+                $tickets = $payload[self::TICKETS_KEY];
+            } else {
+                $errors[self::TICKETS_KEY] = 'Choose yes or no.';
+            }
         }
 
         $start = TaskSla::time($payload['work_start'] ?? null);
@@ -165,15 +203,31 @@ final class TaskPrioritySlaArea extends Area
         foreach (TaskSla::LEVELS as $key) {
             $clean['levels'][$key] = ['sla_hours' => $hours[$key]];
         }
+        if ($tickets) {
+            $clean[self::TICKETS_KEY] = true;
+        }
 
         return $clean;
+    }
+
+    /**
+     * The support ticket switch belongs to the whole organisation: a ticket has no department, category or person when it is made, so only the organisation's own rule is ever read for it
+     * (`TaskSla::ticketClockFor`). Saved on a department, a category or a person it would do nothing, so it is refused THERE, next to the switch, instead of being accepted and ignored.
+     */
+    public function beforeSave(int $tenant, string $scopeType, string $scopeId, array $payload, string $today): void
+    {
+        if ($scopeType !== Scope::ORGANISATION && ($payload[self::TICKETS_KEY] ?? false) === true) {
+            throw PolicyException::invalid('Some of these settings need attention.', [
+                self::TICKETS_KEY => 'Support tickets are timed for the whole organisation. Turn this on in the rule for everyone, not for one department, category or person.',
+            ]);
+        }
     }
 
     // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     public function sentences(int $tenant, array $payload): array
     {
-        [$start, $end, $hours] = self::read($payload);
+        [$start, $end, $hours, $tickets] = self::read($payload);
 
         $work = 'Working hours are ' . $start . ' to ' . $end . '.';
         $out = [['key' => 'work', 'label' => 'Working hours', 'sentence' => $work, 'short' => $work]];
@@ -184,6 +238,9 @@ final class TaskPrioritySlaArea extends Area
                 : self::article($key) . ' ' . ucfirst($key) . ' task gets no automatic due time.';
             $out[] = ['key' => $key, 'label' => ucfirst($key), 'sentence' => $sentence, 'short' => $sentence];
         }
+
+        // last, so each sentence above keeps its place
+        $out[] = ['key' => 'tickets', 'label' => 'Support tickets', 'sentence' => self::ticketsSentence($tickets), 'short' => self::ticketsSentence($tickets)];
 
         return $out;
     }
@@ -201,7 +258,7 @@ final class TaskPrioritySlaArea extends Area
      */
     public function preview(int $tenant, array $payload, array $subject): array
     {
-        [$start, $end, $hours] = self::read($payload);
+        [$start, $end, $hours, $tickets] = self::read($payload);
         $asOf = is_string($subject['as_of'] ?? null) && self::isDay($subject['as_of']) ? $subject['as_of'] : TenantClock::today($tenant);
 
         $person = null;
@@ -245,12 +302,28 @@ final class TaskPrioritySlaArea extends Area
             $lines[$key] = self::article($key) . ' ' . $name . ' task made on ' . self::say($made) . ' is due on ' . self::say($due) . '.';
         }
 
+        // The support ticket example. A ticket belongs to the organisation and not to a person, so it is made on the first working day of the organisation's own calendar (no department),
+        // and its due moment is worked out by the SAME `TicketSlaCalculator::dueAtFor` the Tickets screens and the escalation sweep use, with the rule being edited on screen.
+        $lines['tickets'] = self::ticketsSentence($tickets);
+        $ticket = null;
+        $ticketMade = $department === null ? $made : $sla->exampleMadeAt($tenant, null, $asOf, $start, $end);
+        if ($ticketMade !== null) {
+            $clock = TicketSlaClock::given($tenant, $tickets, $start, $end, $sla->calendar($tenant, null));
+            $ticketDue = CarbonImmutable::instance(TicketSlaCalculator::dueAtFor(Carbon::instance($ticketMade), self::TICKET_EXAMPLE_HOURS, $clock));
+
+            $ticket = ['working_hours' => $tickets, 'response_hours' => self::TICKET_EXAMPLE_HOURS, 'made' => $ticketMade->format('Y-m-d H:i'), 'due' => $ticketDue->format('Y-m-d H:i')];
+            $lines['tickets'] = 'A support ticket with a ' . self::sayHours(self::TICKET_EXAMPLE_HOURS) . '-hour response made on ' . self::say($ticketMade) . ' is due on ' . self::say($ticketDue) . '.';
+        } elseif ($tickets) {
+            $lines['tickets'] = 'No example can be shown for a support ticket: the calendar has no working day in the next year.';
+        }
+
         return [
             'as_of' => $asOf,
             'typical' => $person === null,
             'person' => $person,
             'work' => ['start' => $start, 'end' => $end],
             'examples' => $examples,
+            'ticket' => $ticket,
             'lines' => $lines,
         ];
     }
@@ -285,11 +358,11 @@ final class TaskPrioritySlaArea extends Area
     // ── small helpers ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * A payload as the words and the preview read it: the two times and the hours of each level, each falling back to the default when it is missing or not valid (a stored payload is
-     * always clean, but the sentences of an old version are read through here too).
+     * A payload as the words and the preview read it: the two times, the hours of each level and whether support tickets are timed in working hours, each falling back to the default when it
+     * is missing or not valid (a stored payload is always clean, but the sentences of an old version are read through here too; only a real `true` is yes).
      *
      * @param  array<string, mixed>  $payload
-     * @return array{0: string, 1: string, 2: array<string, ?int>}
+     * @return array{0: string, 1: string, 2: array<string, ?int>, 3: bool}
      */
     private static function read(array $payload): array
     {
@@ -302,7 +375,19 @@ final class TaskPrioritySlaArea extends Area
             $hours[$key] = is_array($entry) ? TaskSla::hours($entry['sla_hours'] ?? null) : null;
         }
 
-        return [$start, $end, $hours];
+        return [$start, $end, $hours, ($payload[self::TICKETS_KEY] ?? false) === true];
+    }
+
+    /** What the organisation has chosen for support tickets, in one sentence. */
+    private static function ticketsSentence(bool $workingHours): string
+    {
+        return $workingHours ? 'Support tickets are timed in working hours.' : 'Support tickets are timed round the clock.';
+    }
+
+    /** "4" for 4.0 and "2.5" for 2.5: a number of hours as a person writes it. */
+    private static function sayHours(float $hours): string
+    {
+        return rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.');
     }
 
     private static function isDay(string $date): bool

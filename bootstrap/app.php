@@ -54,6 +54,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // so it is registered bare like the platform routes directly above.
             Route::group([], base_path('routes/communication.php'));
 
+            // Help Guide / Support (Platform Services, 21 Dec 2026): its own prefix (`api/platform/help-guides`) and its own middleware stack, registered bare like the two above.
+            Route::group([], base_path('routes/help_guides.php'));
+
             // Product Master (agentic CRM slice 1). Declares its own prefix and middleware, so it is registered bare like the two above.
             Route::group([], base_path('routes/product_master.php'));
 

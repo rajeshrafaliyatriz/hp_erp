@@ -1,0 +1,35 @@
+== 1. nothing saved: Mobility as it always was
+PASS filters: 200 and the six keys, no ladder key
+PASS a job with a typed grade is accepted
+PASS the typed grade is what the drop-down offers (no list)
+== 2. refusals (nothing saved)
+PASS refused: an empty grade box
+      {"grades.1.grade": "Write the grade, or remove this row."}
+PASS refused: a grade of 21 characters
+      {"grades.0.grade": "A grade can have at most 20 characters."}
+PASS refused: a grade with <
+      {"grades.0.grade": "Do not use < or > in a grade."}
+PASS refused: the same grade twice (capitals do not count)
+      {"grades.1.grade": "Two grades cannot be the same."}
+PASS refused: 31 steps
+      {"grades": "The ladder can have at most 30 grades."}
+PASS refused: an invented code
+      {"grades.0.grade": "This grade is no longer available. Remove it and add it again."}
+== 3. the preview gives each new grade its code
+PASS preview: codes made by the server (the digit 4 of a Gujarati grade gives `grade_4`; a Gujarati grade with no letter or digit of ours gives `grade`)
+== 4. save the ladder through the real API
+PASS save accepted
+PASS filters: the saved grades in the saved order
+PASS filters: the designation of each grade
+PASS filters: the other five keys are still there
+PASS NOTHING is refused: a job with a grade that is not on the ladder still saves
+PASS and one with a grade of the ladder
+== 5. a new order, another organisation, the way back, rights
+PASS the server kept a code for every step
+PASS a new order is accepted (codes sent back)
+PASS filters follow the new order at once
+PASS another organisation is untouched (no ladder key)
+PASS an empty list is accepted: the way back
+PASS typed grades again, no ladder
+PASS an Employee may not save
+ALL PASS

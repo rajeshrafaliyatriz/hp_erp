@@ -461,7 +461,7 @@ class CareersController extends Controller
                     'employment_type' => $application->employment_type,
                     'applied_date' => $application->applied_date,
                 ],
-                'timeline' => $tracking->timeline($application->status),
+                'timeline' => $tracking->timeline($application->status, (int) $link->sub_institute_id),
                 'assessment' => $assessment ? [
                     // 'waiting' is the only state that asks anything of them.
                     'waiting'    => in_array($assessment->status, ['invited', 'started'], true),

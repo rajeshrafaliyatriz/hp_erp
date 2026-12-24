@@ -6,8 +6,8 @@
       "name": "the two seeded reviews exist",
       "ok": true,
       "detail": {
-        "idTen": 172,
-        "idThree": 173
+        "idTen": 180,
+        "idThree": 181
       }
     },
     {
@@ -41,12 +41,22 @@
       ]
     },
     {
-      "name": "title and sentence",
+      "name": "the pill of a review with nothing saved reads \"Waiting for your self-review\"",
       "ok": true,
-      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). Your manager reads it when your review moves on to them. Your rating Choose a rating Your comments 0 of 5,000 characters Canc"
+      "detail": "E2E self-review check (10 points) Due 2 Jan 2027 Waiting for your self-review Your manager Scholar Clone Write your self-review"
     },
     {
-      "name": "Cancel is on; Save is off while nothing is changed",
+      "name": "the pill of a review with words saved reads \"Saved, not sent to your manager yet\"",
+      "ok": true,
+      "detail": "E2E self-review check (3 points) Due 2 Jan 2027 Saved, not sent to your manager yet Your manager Scholar Clone Your rating 2.4 Your comments: Written by HR from a paper f"
+    },
+    {
+      "name": "title and sentence",
+      "ok": true,
+      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). You can save it as you go; your manager reads it only after you send it. Your rating Choose a rating Your comments 0 of 5,000"
+    },
+    {
+      "name": "Cancel is on; Save and Send to my manager are off while there is nothing to save or send",
       "ok": true
     },
     {
@@ -91,7 +101,7 @@
         "axe": [],
         "scopeIs": "dialog",
         "overflowX": 0,
-        "controls": 5,
+        "controls": 6,
         "smallTargets": [],
         "offscreen": [],
         "seriousOrCritical": []
@@ -114,6 +124,10 @@
     },
     {
       "name": "Save is on once something changed",
+      "ok": true
+    },
+    {
+      "name": "and so is Send to my manager (a rating and words are there to send)",
       "ok": true
     },
     {
@@ -188,12 +202,13 @@
       "ok": true,
       "detail": {
         "method": "PUT",
-        "url": "/api/performance/reviews/172",
+        "url": "/api/performance/reviews/180",
         "body": {
           "self_rating": 7,
           "self_comments": "Delivered the self-review check on time."
         },
-        "status": 200
+        "status": 200,
+        "rawBody": "{\"self_rating\":7,\"self_comments\":\"Delivered the self-review check on time.\"}"
       }
     },
     {
@@ -214,7 +229,11 @@
     {
       "name": "the row shows what was saved",
       "ok": true,
-      "detail": "E2E self-review check (10 points) Due 2 Jan 2027 Waiting for your self-review Your manager Scholar Clone Your rating 7.0 Your comments: Delivered the self-review check on time. Edit your self-review"
+      "detail": "E2E self-review check (10 points) Due 2 Jan 2027 Saved, not sent to your manager yet Your manager Scholar Clone Your rating 7.0 Your comments: Delivered the self-review check on time. Edit your self-review"
+    },
+    {
+      "name": "and its pill now reads \"Saved, not sent to your manager yet\"",
+      "ok": true
     },
     {
       "name": "the box shows the rating HR keyed, as it was",
@@ -240,12 +259,13 @@
       "ok": true,
       "detail": {
         "method": "PUT",
-        "url": "/api/performance/reviews/173",
+        "url": "/api/performance/reviews/181",
         "body": {
           "self_rating": 2.4,
           "self_comments": "Written by HR from a paper form. Confirmed by me."
         },
-        "status": 200
+        "status": 200,
+        "rawBody": "{\"self_rating\":2.4,\"self_comments\":\"Written by HR from a paper form. Confirmed by me.\"}"
       }
     },
     {
@@ -256,6 +276,7 @@
         "names": [
           "textarea:Your comments",
           "button:Cancel",
+          "button:Send to my manager",
           "button:Close",
           "button:Your rating"
         ]
@@ -285,7 +306,7 @@
     {
       "name": "the top says it is closed, in the server's words, and the PUT was a 403",
       "ok": true,
-      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). Your manager reads it when your review moves on to them. Your self-review is closed: your manager has your review now. Your rating 7 Your comments Delivered the self-review check on tim"
+      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). You can save it as you go; your manager reads it only after you send it. Your self-review is closed: your manager has your review now. Your rating 7 Your comments Delivered the self-rev"
     },
     {
       "name": "what was saved is shown read only, and what was typed is kept in a box that cannot be edited",
@@ -325,6 +346,103 @@
       }
     },
     {
+      "name": "the question asks before anything is sent",
+      "ok": true,
+      "detail": "Send your self-review to your manager? Your manager can read it as soon as you send it, and you can no longer change it. Cancel Send to my manager"
+    },
+    {
+      "name": "and nothing was sent yet",
+      "ok": true
+    },
+    {
+      "name": "axe+size: send-question",
+      "ok": true,
+      "detail": {
+        "name": "send-question",
+        "axe": [],
+        "scopeIs": "alertdialog",
+        "overflowX": 0,
+        "controls": 2,
+        "smallTargets": [],
+        "offscreen": [],
+        "seriousOrCritical": []
+      }
+    },
+    {
+      "name": "Cancel keeps the sheet and every word, and focus is back on Send to my manager",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Send to my manager",
+        "heading": "",
+        "indicator": true
+      }
+    },
+    {
+      "name": "still nothing sent",
+      "ok": true
+    },
+    {
+      "name": "while it goes the button says Sending… and the sheet cannot be closed",
+      "ok": true,
+      "detail": "Sending… seen"
+    },
+    {
+      "name": "the words were saved first (PUT) and then the review was sent (POST), in that order, both answered 200",
+      "ok": true,
+      "detail": [
+        "PUT 180 200",
+        "POST 180/send-to-manager 200"
+      ]
+    },
+    {
+      "name": "the PUT carries exactly the two fields; the POST carries no body at all",
+      "ok": true,
+      "detail": {
+        "putKeys": [
+          "self_rating",
+          "self_comments"
+        ],
+        "postBody": null
+      }
+    },
+    {
+      "name": "a plain notice says it was sent",
+      "ok": true
+    },
+    {
+      "name": "the row has no button any more and reads the manager's stage",
+      "ok": true,
+      "detail": "E2E self-review check (10 points) Due 2 Jan 2027 With your manager Your manager Scholar Clone Your rating 7.0 Your comments: Delivered the self-review check on time. Edited just before sending."
+    },
+    {
+      "name": "focus is on the review's heading (its button is gone)",
+      "ok": true,
+      "detail": {
+        "tag": "h3",
+        "role": "",
+        "name": "E2E self-review check (10 points)",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": false
+      }
+    },
+    {
+      "name": "Send is on and Save is off (everything is saved)",
+      "ok": true
+    },
+    {
+      "name": "exactly one request: the POST, answered 200, and no PUT",
+      "ok": true,
+      "detail": [
+        "POST 200"
+      ]
+    },
+    {
+      "name": "that row no longer offers a button either",
+      "ok": true
+    },
+    {
       "name": "no failed request other than the one refused save (403)",
       "ok": true,
       "detail": []
@@ -333,30 +451,57 @@
   "puts": [
     {
       "method": "PUT",
-      "url": "/api/performance/reviews/172",
+      "url": "/api/performance/reviews/180",
       "body": {
         "self_rating": 7,
         "self_comments": "Delivered the self-review check on time."
       },
-      "status": 200
+      "status": 200,
+      "rawBody": "{\"self_rating\":7,\"self_comments\":\"Delivered the self-review check on time.\"}"
     },
     {
       "method": "PUT",
-      "url": "/api/performance/reviews/173",
+      "url": "/api/performance/reviews/181",
       "body": {
         "self_rating": 2.4,
         "self_comments": "Written by HR from a paper form. Confirmed by me."
       },
-      "status": 200
+      "status": 200,
+      "rawBody": "{\"self_rating\":2.4,\"self_comments\":\"Written by HR from a paper form. Confirmed by me.\"}"
     },
     {
       "method": "PUT",
-      "url": "/api/performance/reviews/172",
+      "url": "/api/performance/reviews/180",
       "body": {
         "self_rating": 7,
         "self_comments": "Delivered the self-review check on time. One more sentence typed after the manager took the review."
       },
-      "status": 403
+      "status": 403,
+      "rawBody": "{\"self_rating\":7,\"self_comments\":\"Delivered the self-review check on time. One more sentence typed after the manager took the review.\"}"
+    },
+    {
+      "method": "PUT",
+      "url": "/api/performance/reviews/180",
+      "body": {
+        "self_rating": 7,
+        "self_comments": "Delivered the self-review check on time. Edited just before sending."
+      },
+      "status": 200,
+      "rawBody": "{\"self_rating\":7,\"self_comments\":\"Delivered the self-review check on time. Edited just before sending.\"}"
+    },
+    {
+      "method": "POST",
+      "url": "/api/performance/reviews/180/send-to-manager",
+      "body": null,
+      "status": 200,
+      "rawBody": null
+    },
+    {
+      "method": "POST",
+      "url": "/api/performance/reviews/181/send-to-manager",
+      "body": null,
+      "status": 200,
+      "rawBody": null
     }
   ],
   "problems": [

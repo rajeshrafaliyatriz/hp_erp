@@ -11,6 +11,7 @@ use App\Services\Documents\DocumentShareService;
 use App\Services\Documents\DocumentStorageService;
 use App\Services\Documents\Extraction\TextExtractionManager;
 use App\Services\Documents\Search\DocumentSearchService;
+use App\Services\Help\HelpGuidePlacement;
 use App\Support\SubjectAuthority;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -900,6 +901,9 @@ class DocumentLibraryController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
+        // Help Guide (Docs/platform-services/help-guide/02-CONTRACT.md 5.2): somebody who holds Help EDIT may also replace a guide they do not own.
+        $row = $row ?: HelpGuidePlacement::guideForAuthor((int) $id, $userId, (int) $identity['sub_institute_id']);
+
         if (!$row) {
             return $this->notFound();
         }
@@ -911,6 +915,11 @@ class DocumentLibraryController extends Controller
             'document' => 'required|file|mimes:' . $allowedExtensions . '|max:' . $maxKb,
             'change_note' => 'nullable|string|max:255',
         ]);
+
+        // a help guide stays a PDF, whoever replaces it
+        if ($refusal = HelpGuidePlacement::refuseNonPdfVersion((int) $row->id, $request->file('document'))) {
+            return $refusal;
+        }
 
         $file = $request->file('document');
         $storage = new DocumentStorageService();
@@ -1023,8 +1032,11 @@ class DocumentLibraryController extends Controller
             'size' => $stored['size'],
             'mime_type' => $stored['mime_type'],
             'original_file_name' => $stored['original_file_name'],
-            'title' => mb_substr(pathinfo((string) $stored['original_file_name'], PATHINFO_FILENAME), 0, 191),
-            'title_source' => 'filename',
+            // A help guide keeps the title it was filed under (Docs/platform-services/help-guide): a new file name must not retitle it for every organisation. Any other document: as ever.
+            ...(HelpGuidePlacement::keepsTitle((int) $row->id) ? [] : [
+                'title' => mb_substr(pathinfo((string) $stored['original_file_name'], PATHINFO_FILENAME), 0, 191),
+                'title_source' => 'filename',
+            ]),
             'current_version' => $newVersion,
             'extracted_text' => ($extractedText !== null && $extractedText !== '') ? $extractedText : null,
             'processing_status' => 'done',
@@ -1093,10 +1105,21 @@ class DocumentLibraryController extends Controller
             'folder_id' => 'nullable|integer',
         ]);
 
+        // Help Guide (contract 5.1): a request that carries `help_module_link` files a guide; the placement is checked here, before anything is stored.
+        $help = HelpGuidePlacement::fromRequest($request, $tenantId, $actorId, $subjectId);
+        if ($help !== null && ($refusal = $help->refusal($request->file('document')))) {
+            return $refusal;
+        }
+
         $category = $data['category'] ?? 'personnel';
         $visibility = $data['visibility'] ?? 'private';
 
         $documentType = !empty(trim((string) ($data['document_type'] ?? ''))) ? trim($data['document_type']) : null;
+
+        if ($help !== null) {
+            $documentType = $help->documentType();
+            [$category, $visibility] = $help->libraryFields($data['category'] ?? null, $data['visibility'] ?? null);
+        }
 
         $folderId = $data['folder_id'] ?? null;
 
@@ -1189,57 +1212,80 @@ class DocumentLibraryController extends Controller
         // while a deliberately-typed one never is.
         $title = $titleProvided ? $typedTitle : $fileTitle;
 
-        $documentId = DB::table('document_library')->insertGetId([
-            'sub_institute_id' => $tenantId,
-            'owner_id' => $subjectId,
-            'folder_id' => $folderId,
-            'title' => $title,
-            'title_source' => $titleProvided ? 'user' : 'filename',
-            'original_file_name' => $stored['original_file_name'],
-            'mime_type' => $stored['mime_type'],
-            'size' => $stored['size'],
-            'checksum_sha256' => $stored['checksum_sha256'],
-            'storage_path' => $stored['storage_path'],
-            'current_version' => 1,
-            'category' => $category,
-            'document_type' => $documentType,
-            'department_id' => $department,
-            'extracted_text' => $extractedText !== '' ? $extractedText : null,
-            'visibility' => $visibility,
-            'view_principals' => $principals !== [] ? json_encode($principals) : null,
-            // No AI pipeline yet (Phase 2) - a synchronously-extracted upload
-            // is immediately searchable rather than waiting on a review step
-            // that does not exist until classification does.
-            'processing_status' => 'done',
-            'created_by' => $actorId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        if ($help !== null) {
+            // the library row and its placement are ONE write: when the entry cannot be written the document is taken back, and so is its file
+            DB::beginTransaction();
+        }
 
-        DB::table('document_library_history')->insert([
-            'document_id' => $documentId,
-            'entry_type' => 'version',
-            'version_number' => 1,
-            'storage_path' => $stored['storage_path'],
-            'checksum_sha256' => $stored['checksum_sha256'],
-            'size' => $stored['size'],
-            'mime_type' => $stored['mime_type'],
-            'original_file_name' => $stored['original_file_name'],
-            'change_note' => 'Uploaded',
-            'created_by' => $actorId,
-            'created_at' => now(),
-        ]);
+        try {
+            if ($help !== null) {
+                $folderId ??= $help->folderId();
+            }
 
-        // A document filed into an already-shared folder is visible to that
-        // folder's shares (and every ancestor folder's) from this moment,
-        // with no further action needed when the folder was shared earlier -
-        // see DocumentAccess::effectiveViewPrincipalsForDocument()'s own
-        // docblock. Only worth the extra query when the upload actually
-        // targeted a folder; a root-level upload has no folder to inherit from.
-        if ($folderId !== null) {
-            DB::table('document_library')->where('id', $documentId)->update([
-                'view_principals' => json_encode(DocumentAccess::effectiveViewPrincipalsForDocument($documentId)),
+            $documentId = DB::table('document_library')->insertGetId([
+                'sub_institute_id' => $tenantId,
+                'owner_id' => $subjectId,
+                'folder_id' => $folderId,
+                'title' => $title,
+                'title_source' => $titleProvided ? 'user' : 'filename',
+                'original_file_name' => $stored['original_file_name'],
+                'mime_type' => $stored['mime_type'],
+                'size' => $stored['size'],
+                'checksum_sha256' => $stored['checksum_sha256'],
+                'storage_path' => $stored['storage_path'],
+                'current_version' => 1,
+                'category' => $category,
+                'document_type' => $documentType,
+                'department_id' => $department,
+                'extracted_text' => $extractedText !== '' ? $extractedText : null,
+                'visibility' => $visibility,
+                'view_principals' => $principals !== [] ? json_encode($principals) : null,
+                // No AI pipeline yet (Phase 2) - a synchronously-extracted upload
+                // is immediately searchable rather than waiting on a review step
+                // that does not exist until classification does.
+                'processing_status' => 'done',
+                'created_by' => $actorId,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
+
+            DB::table('document_library_history')->insert([
+                'document_id' => $documentId,
+                'entry_type' => 'version',
+                'version_number' => 1,
+                'storage_path' => $stored['storage_path'],
+                'checksum_sha256' => $stored['checksum_sha256'],
+                'size' => $stored['size'],
+                'mime_type' => $stored['mime_type'],
+                'original_file_name' => $stored['original_file_name'],
+                'change_note' => 'Uploaded',
+                'created_by' => $actorId,
+                'created_at' => now(),
+            ]);
+
+            // A document filed into an already-shared folder is visible to that
+            // folder's shares (and every ancestor folder's) from this moment,
+            // with no further action needed when the folder was shared earlier -
+            // see DocumentAccess::effectiveViewPrincipalsForDocument()'s own
+            // docblock. Only worth the extra query when the upload actually
+            // targeted a folder; a root-level upload has no folder to inherit from.
+            if ($folderId !== null) {
+                DB::table('document_library')->where('id', $documentId)->update([
+                    'view_principals' => json_encode(DocumentAccess::effectiveViewPrincipalsForDocument($documentId)),
+                ]);
+            }
+
+            if ($help !== null) {
+                $help->place($documentId);
+                DB::commit();
+            }
+        } catch (\Throwable $failure) {
+            if ($help !== null) {
+                DB::rollBack();
+                $storage->delete($stored['storage_path']);
+            }
+
+            throw $failure;
         }
 
         $this->recordAudit($documentId, $actorId, $request, 'uploaded', [
@@ -1262,7 +1308,7 @@ class DocumentLibraryController extends Controller
             'message' => 'Document uploaded.',
             'warning' => $sameName ? 'A file named "' . $incomingName . '" already exists with different content.' : null,
             'duplicate_name' => $sameName !== null,
-            'data' => ['id' => $documentId],
+            'data' => ['id' => $documentId] + ($help !== null ? ['help_entry_id' => $help->entryId()] : []),
         ]);
     }
 

@@ -122,6 +122,7 @@ return [
         'assignee' => 'assigned_to',
         'deleted' => 'deleted_at',
         'created_by' => 'created_by',
+        // The default: an organisation that chose its own won and lost stages (Master Setup > Won and lost stages) is judged by those two at run time (DealOutcomes::taskLinkOpenSql); this text stays the answer for every other.
         'open' => "sales_stage IS NULL OR sales_stage NOT IN ('Closed Won', 'Closed Lost')",
         'title' => 'Work opportunity: {name}[ ({organization_name})]',
         'description' => "[Stage: {sales_stage}\n][Organization: {organization_name}\n][Next step: {next_step}\n][Expected close: {closing_date}\n]",

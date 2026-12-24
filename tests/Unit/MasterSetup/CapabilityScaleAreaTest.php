@@ -7,6 +7,8 @@ use App\Domain\MasterSetup\PolicyException;
 use App\Domain\MasterSetup\Registry\AreaRegistry;
 use App\Domain\MasterSetup\Scope;
 use App\Services\Competency\CapabilityScale;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -206,11 +208,12 @@ class CapabilityScaleAreaTest extends TestCase
 
         $this->assertSame(['bands', 'minimum'], array_column($sentences, 'key'));
         $this->assertSame(['Score to level', 'Questions needed'], array_column($sentences, 'label'));
+        // slice 2 (D33): each level is named, with the default set of words until the organisation rewords one (the sentence used to end at "is level 5.")
         $this->assertSame(
-            'A score of 90% or more is level 5. A score of 75% or more is level 4. A score of 60% or more is level 3. A score of 40% or more is level 2. A score below 40% is level 1.',
+            'A score of 90% or more is level 5 (Strategic Leadership). A score of 75% or more is level 4 (Advanced Practice). A score of 60% or more is level 3 (Applied Expertise). A score of 40% or more is level 2 (Working Knowledge). A score below 40% is level 1 (Awareness).',
             $sentences[0]['sentence'],
         );
-        $this->assertSame('A score of 90% or more is level 5. A score of 75% or more is level 4.', $sentences[0]['short'], 'the list row shows the first two');
+        $this->assertSame('A score of 90% or more is level 5 (Strategic Leadership). A score of 75% or more is level 4 (Advanced Practice).', $sentences[0]['short'], 'the list row shows the first two');
         $this->assertSame('A level is proposed only when at least 2 scored questions were marked.', $sentences[1]['sentence']);
         $this->assertSame($sentences[1]['sentence'], $sentences[1]['short']);
     }
@@ -219,9 +222,64 @@ class CapabilityScaleAreaTest extends TestCase
     {
         $sentences = $this->area->sentences(self::T, ['bands' => [5 => 97.5, 4 => 82.5, 3 => 60.0, 2 => 1.0], 'min_questions' => 1]);
 
-        $this->assertStringContainsString('A score of 97.5% or more is level 5. A score of 82.5% or more is level 4.', $sentences[0]['sentence']);
-        $this->assertStringContainsString('A score below 1% is level 1.', $sentences[0]['sentence']);
+        $this->assertStringContainsString('A score of 97.5% or more is level 5 (Strategic Leadership). A score of 82.5% or more is level 4 (Advanced Practice).', $sentences[0]['sentence']);
+        $this->assertStringContainsString('A score below 1% is level 1 (Awareness).', $sentences[0]['sentence']);
         $this->assertSame('A level is proposed only when at least 1 scored question was marked.', $sentences[1]['sentence']);
+    }
+
+    /** The table the Levels screen keeps the words in (the real columns, no foreign keys). */
+    private function levelsTable(): void
+    {
+        Schema::create('s_proficiency_levels', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('skill_id')->nullable();
+            $t->string('proficiency_level')->nullable();
+            $t->text('description')->nullable();
+            $t->string('proficiency_type')->nullable();
+            $t->text('type_description')->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->softDeletes();
+            $t->timestamps();
+        });
+    }
+
+    private function word(int $tenant, int $level, ?string $word, array $over = []): void
+    {
+        DB::table('s_proficiency_levels')->insert($over + ['skill_id' => null, 'proficiency_level' => 'Level ' . $level, 'proficiency_type' => (string) $level, 'type_description' => $word, 'sub_institute_id' => $tenant]);
+    }
+
+    public function test_each_level_is_named_with_the_organisations_own_word_for_it_and_never_with_another_organisations(): void
+    {
+        $this->levelsTable();
+        $this->word(self::T, 5, 'Principal');
+        $this->word(self::T, 4, '  Senior ');
+        $this->word(self::T, 1, 'Novice');
+        $this->word(self::T, 3, 'Gone', ['deleted_at' => '2026-12-01 00:00:00']);
+        $this->word(self::T, 2, '   ');
+        $this->word(11, 5, 'Grand Master');
+        $payload = ['bands' => [5 => 90.0, 4 => 75.0, 3 => 60.0, 2 => 40.0], 'min_questions' => 2];
+
+        $mine = $this->area->sentences(self::T, $payload);
+
+        $this->assertSame(
+            'A score of 90% or more is level 5 (Principal). A score of 75% or more is level 4 (Senior). A score of 60% or more is level 3 (Applied Expertise). A score of 40% or more is level 2 (Working Knowledge). A score below 40% is level 1 (Novice).',
+            $mine[0]['sentence'],
+            'reworded: its own word; a removed row and a blank word: the default word of that level',
+        );
+        $this->assertSame('A score of 90% or more is level 5 (Principal). A score of 75% or more is level 4 (Senior).', $mine[0]['short']);
+        $this->assertStringContainsString('level 5 (Grand Master)', $this->area->sentences(11, $payload)[0]['sentence'], 'the other organisation reads its own');
+        $this->assertStringNotContainsString('Principal', $this->area->sentences(11, $payload)[0]['sentence']);
+        $this->assertStringContainsString('level 5 (Strategic Leadership)', $this->area->sentences(12, $payload)[0]['sentence'], 'an organisation with no row of its own');
+    }
+
+    public function test_the_second_sentence_and_the_preview_do_not_change_when_a_level_is_reworded(): void
+    {
+        $this->levelsTable();
+        $this->word(self::T, 5, 'Principal');
+        $payload = ['bands' => [5 => 90.0, 4 => 75.0, 3 => 60.0, 2 => 40.0], 'min_questions' => 2];
+
+        $this->assertSame('A level is proposed only when at least 2 scored questions were marked.', $this->area->sentences(self::T, $payload)[1]['sentence']);
+        $this->assertSame($this->area->preview(11, $payload, ['as_of' => '2026-12-20']), $this->area->preview(self::T, $payload, ['as_of' => '2026-12-20']), 'the worked examples are numbers and levels: a word is not part of them');
     }
 
     // ── preview ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

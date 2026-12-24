@@ -1,0 +1,17 @@
+KILLED     0 anybody may send anybody's review
+KILLED     1 another organisation's review can be found
+KILLED     2 a second press moves the review again
+KILLED     3 the "already sent" answer forgets to say so
+KILLED     4 an empty self-review can be sent
+KILLED     5 a rating alone is refused (and comments alone)
+KILLED     6 spaces count as comments
+KILLED     7 the review jumps further than one step
+KILLED     8 the request can type a rating
+KILLED     9 the feed says the default sentence
+KILLED    10 the answer is not the person's own row (no flags)
+KILLED    11 the success message is the old advance one
+KILLED    12 the self-review is not stamped as submitted
+(index 13 re-run after pinning the overall rating in the test:)
+KILLED    13 the working rating is not taken from the self rating
+KILLED    14 the status stays pending
+survivors: 0 | file restored byte for byte (the lock for update is a no-op on sqlite: not provable here, kept as a guard against two presses at once)
