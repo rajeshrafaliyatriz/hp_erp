@@ -87,6 +87,10 @@ class AiGenerationController extends AiController
                 array_filter([
                     'temperature' => $template->temperature === null ? 0.3 : (float) $template->temperature,
                     'max_tokens' => $template->max_tokens === null ? null : (int) $template->max_tokens,
+                    // A thinking model (gemini-3.6-flash) spends its whole 2048-token output budget on reasoning and answers with 0 tokens
+                    // (seen in ai_usage_events: 397 in / 0 out, STOP), which the field assistant reports as "no content". A small, fixed
+                    // thinking budget leaves the rest for the text. 0 is refused by some models, so 512.
+                    'thinking_budget' => 512,
                     'related_type' => 'ai_templates',
                     'related_id' => (int) $template->id,
                     'user_id' => $scope->userId,
