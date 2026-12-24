@@ -76,9 +76,14 @@ module.exports = {
     })
 
     await w.step(3, 'choose the Accepted offer', async () => {
-      await w.choose('Accepted offer', 'Meera Sample', { within: dialog() })
+      // 24 Dec 2026: the product cannot delete an offer, a candidate or (for the walk) a suspended employee, and earlier runs and readers use up the accepted offers, so the walk takes the FIRST
+      // accepted offer that has no journey yet (any candidate will do) and cleans up after THAT person.
+      await w.choose('Accepted offer', '*', { within: dialog() })
       await page.waitForTimeout(1500)
-      w.notes.push('Start dialog text after choosing: ' + (await dialog().innerText()).replace(/\s+/g, ' ').slice(0, 500))
+      const afterText = (await dialog().innerText()).replace(/\s+/g, ' ')
+      w.notes.push('Start dialog text after choosing: ' + afterText.slice(0, 500))
+      const m = /Candidate\s+([A-Z][a-z]+)\s+([A-Z][a-z]+)/.exec(afterText)
+      if (m) { CAND.first = m[1]; CAND.last = m[2]; CAND.email = m[1].toLowerCase() + '.' + m[2].toLowerCase() + '@g2g-demo.example'; w.notes.push('person of this run: ' + m[1] + ' ' + m[2]) }
       await w.shot('start-dialog', '[role=dialog]', { pad: 8 })
     })
 

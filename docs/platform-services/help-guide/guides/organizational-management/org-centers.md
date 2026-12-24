@@ -15,8 +15,8 @@ flow:
   - Choose a manager
   - Save the centre
 order: 40
-verified: 2026-12-21
-verified_commit: hp_erp@c82cbad44 g2gv0@bd2d9c8c
+verified: 2026-12-24
+verified_commit: hp_erp@613bcf42f g2gv0@3376a0d3
 ---
 
 ## Before you start
@@ -41,7 +41,7 @@ verified_commit: hp_erp@c82cbad44 g2gv0@bd2d9c8c
 6. Select **Add Center** at the bottom of the window to save it.
 
 ## Expected result
-The centre appears in the **Centers** list. A centre can be switched off later with its Deactivate button; an inactive centre no longer appears in pickers.
+The centre appears in the **Centers** list. A centre can be switched off later with the power icon at the end of its row (it has no label; its hover title is Deactivate). The row then reads Inactive, and an inactive centre no longer appears in pickers, for example the All centers picker on the dashboard.
 
 ## Next
 [Create and manage departments](org-departments)

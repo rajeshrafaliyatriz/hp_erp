@@ -15,13 +15,13 @@ flow:
   - Punch In
   - Punch Out
   - Check Recent Attendance
-verified: 2026-12-23
-verified_commit: hp_erp@233a2ce85 g2gv0@30ad51f2
+verified: 2026-12-24
+verified_commit: hp_erp@613bcf42f g2gv0@3376a0d3
 ---
 
 ## Before you start
-- Your profile must have the Attendance Tracking screen. If **Attendance Tracking** is not listed under Attendance Management, ask your administrator to give your profile that screen in Role & Permissions.
-- Punch In and Punch Out write a real record with the time of the click, one row for each day. This screen has no button to undo a punch. Once a day has both a punch in and a punch out, **Punch In** is refused for that day (the screen says the day is already recorded as worked and asks for a correction request): use **Regularize Attendance** to correct a day. This guide does not cover it.
+- Your role must have the Attendance Tracking screen. As shipped, the Employee role sees only the Main Dashboard, so there is no HRIT Management icon in the sidebar until an administrator gives that role the screen in Role & Permissions. If **Attendance Tracking** is not listed under Attendance Management, ask your administrator to do that.
+- Punch In and Punch Out write a real record with the time of the click, one row for each day. The time is read from the clock of the computer you are using (the screen sends it), not from the server: if that clock is wrong, the punch time is wrong too. This screen has no button to undo a punch. Once a day has both a punch in and a punch out, **Punch In** is refused for that day (the screen says the day is already recorded as worked and asks for a correction request): use **Regularize Attendance** to correct a day. This guide does not cover it.
 - Without a working week, the screen says "No shift set" and "No roster configured": it still records your punches, but lateness cannot be worked out. A working week is set on the employee's record (see the guide on adding an employee), or a person asks for one in **My Office Hours** and HR approves it.
 
 ## Steps
@@ -29,6 +29,7 @@ verified_commit: hp_erp@233a2ce85 g2gv0@30ad51f2
    ![Attendance Tracking before the first punch](shots/hrms-attendance/01-first-view.png)
 2. In **Today's Attendance** choose where you are working from: **Office**, **Home** or **Field**. **Office** is already chosen. Changing it before you punch in costs nothing; it only decides what the punch records.
 3. Select **Punch In**. The button turns into **Punch Out**, the screen shows your punch-in time and counts the time worked.
+   > If a red box with a message and the words "Try again" appears instead, "Try again" only loads the screen again: it does not punch. Look at the message, then select **Punch In** once more.
    ![After Punch In](shots/hrms-attendance/03-punched-in.png)
 4. At the end of the day select **Punch Out**. The button reads **Punch In** again and the total hours of the day replace the running count.
    ![After Punch Out](shots/hrms-attendance/04-punched-out.png)

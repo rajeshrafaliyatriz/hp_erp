@@ -15,11 +15,12 @@ flow:
   - Add an event
   - Add a task
 order: 30
-verified: 2026-12-21
-verified_commit: hp_erp@bd5733e51 g2gv0@91a2ee14
+verified: 2026-12-24
+verified_commit: hp_erp@613bcf42f g2gv0@3376a0d3
 ---
 
 ## Before you start
+- Task Management is switched on for your organisation. If it is not, there is no clipboard icon in the sidebar.
 - Tasks with dates appear on the calendar by themselves. Events are meetings and reminders you add here.
 
 ## Example values
@@ -27,12 +28,12 @@ verified_commit: hp_erp@bd5733e51 g2gv0@91a2ee14
 
 ## Steps
 1. The sidebar shows only icons at first. Select the clipboard icon (Task Management), then select **Task Calendar**.
-2. Pick **My Calendar**, **Shared Calendar** or **List View** at the top.
+2. Open the first drop-down at the top (it reads **My Calendar**) and choose **My Calendar**, **Shared Calendar** or **List View**. In List View the choice of month, week and day is not shown.
 3. Choose **month**, **week** or **day** to change how much you see.
 4. Use the arrows and **Today** to move to the day you want.
 5. Select **Add Event**, type the **Title**, then select **Create Event**. **Starts** and **Ends** are filled with today; change them if the event is on another day.
    ![The New Event window](shots/task-calendar/05-event.png)
-6. Select **Add Task** to put a task of your own on a day.
+6. Select **Add Task**, type a **Title** (for example `Weekly support review`) and select **Add Task** again in the window. The button in the window stays pale until a title is typed. The task is saved for today, all day, with no time shown.
 
 ## Expected result
 The event or task shows on its day in the calendar and in the list view.
