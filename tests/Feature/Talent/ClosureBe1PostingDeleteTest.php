@@ -27,7 +27,8 @@ class ClosureBe1PostingDeleteTest extends TestCase
 {
     use BuildsClosureBe1World;
 
-    private const HIRED = 'This requisition has hired people. Close it instead of deleting it.';
+    // the refusal now names the people (BE-4, CR1-11: "This requisition has hired people: A, B and 2 more. If one of them ..."), so only its first words are pinned here; the whole sentence is pinned in ClosureBe4PostingDeleteTest
+    private const HIRED = 'This requisition has hired people';
 
     protected function setUp(): void
     {
@@ -57,11 +58,14 @@ class ClosureBe1PostingDeleteTest extends TestCase
         $job = $this->posting(['title' => $title]);
         $first = $this->application($job, 'Shortlisted');
         $second = $this->application($job, 'Pending Review', ['first_name' => 'Ravi']);
+        // the sent offer has been ANSWERED (declined, and left at "sent"): since BE-4 (CR1-7) a requisition with a sent offer nobody has answered is not deleted at all
+        $sent = $this->offer($job, $first, 'sent');
+        $this->answer($sent, $first, 'declined');
 
         return [
             'job' => $job, 'first' => $first, 'second' => $second,
             'interview' => $this->interview($job, $first), 'evaluation' => $this->evaluation($job, $first),
-            'sent' => $this->offer($job, $first, 'sent'), 'draft' => $this->offer($job, $second, 'draft'),
+            'sent' => $sent, 'draft' => $this->offer($job, $second, 'draft'),
         ];
     }
 
@@ -84,7 +88,7 @@ class ClosureBe1PostingDeleteTest extends TestCase
         [$status, $json] = $this->destroy($this->hr, $world['job']);
 
         $this->assertSame(422, $status, $why . ': ' . json_encode($json));
-        $this->assertSame(self::HIRED, $json['message'], $why);
+        $this->assertStringStartsWith(self::HIRED, $json['message'], $why);
         $this->assertSame($before, $this->everything(), $why . ': a refused delete changes nothing');
     }
 

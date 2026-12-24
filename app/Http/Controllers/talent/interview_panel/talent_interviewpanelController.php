@@ -109,6 +109,7 @@ public function getInterviewPanel(Request $request)
                     's_users_skills.title as skill'
                 )
                 ->where('tbluser.status', 1)
+                ->whereNull('tbluser.deleted_at')
                 ->where('tbluser.sub_institute_id', $this->apiTenantId($request))
                 ->get()
                 ->groupBy('id')

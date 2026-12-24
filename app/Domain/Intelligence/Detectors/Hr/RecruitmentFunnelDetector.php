@@ -61,11 +61,19 @@ final class RecruitmentFunnelDetector extends AbstractHrDetector
             return DetectorResult::dataUnavailable($this, $asOf, 'Recruitment data is not available for this organisation.');
         }
 
+        // An application whose requisition was deleted is not a candidate either. The delete takes the applications with it, so this only matters for one that was added to a deleted
+        // requisition afterwards; skipped on an installation that cannot be asked (no postings table, no deleted_at).
+        $hasPostings = $this->canRead('talent_job_applications', ['job_id']) && $this->canRead('talent_job_postings', ['id', 'sub_institute_id', 'deleted_at']);
+
         $window = $this->thresholds->int('recruitment_window_days');
         $start = $clock->daysAgo($window);
         $apps = fn (): Builder => $this->db->table('talent_job_applications as a')
             ->where('a.sub_institute_id', $caller->tenantId)
             ->when($hasDeleted, fn (Builder $q) => $q->whereNull('a.deleted_at'))
+            ->when($hasPostings, fn (Builder $q) => $q->whereNotExists(function ($sub) use ($caller) {
+                $sub->selectRaw('1')->from('talent_job_postings as deleted_posting')
+                    ->whereColumn('deleted_posting.id', 'a.job_id')->where('deleted_posting.sub_institute_id', $caller->tenantId)->whereNotNull('deleted_posting.deleted_at');
+            }))
             ->where('a.applied_date', '>=', $start);
 
         $total = (int) $apps()->count();

@@ -49,6 +49,8 @@ class CandidateDropoffController extends Controller
                 ->join('talent_job_postings as jp', 'a.job_id', '=', 'jp.id')
                 ->select('a.status', DB::raw('COUNT(*) as total'))
                 ->where('a.sub_institute_id', $subInstituteId)
+                ->whereNull('a.deleted_at')
+                ->whereNull('jp.deleted_at')
                 ->whereIn('a.status', array_keys(HiringStages::STATUS_STAGE))
                 ->when($departmentId, function ($query) use ($departmentId) {
                     return $query->where('jp.department_id', $departmentId);
@@ -107,9 +109,12 @@ class CandidateDropoffController extends Controller
             $experience = $request->input('experience');
 
             // Build base query with joins to get department filtering
+            // an application that was deleted, or whose requisition was, is not a candidate any more
             $baseQuery = DB::table('talent_job_applications as a')
                 ->join('talent_job_postings as jp', 'a.job_id', '=', 'jp.id')
-                ->where('a.sub_institute_id', $subInstituteId);
+                ->where('a.sub_institute_id', $subInstituteId)
+                ->whereNull('a.deleted_at')
+                ->whereNull('jp.deleted_at');
 
             // Apply department filter if provided
             if ($departmentId) {
@@ -219,13 +224,26 @@ class CandidateDropoffController extends Controller
                     COUNT(DISTINCT h.id) AS hires
                 ')
                 ->leftJoin('hrms_departments as d', 'r.department_id', '=', 'd.id')
-                ->leftJoin('talent_interview_schedules as i', 'i.job_id', '=', 'r.id')
-                ->leftJoin('talent_offers as o', 'o.job_id', '=', 'r.id')
+                // What a deleted requisition took with it is not counted: its interviews and applications carry their own deleted_at, and an offer keeps its row (talent_offers has no
+                // deleted_at), so an offer made to an application that was deleted is the one that is left out.
+                ->leftJoin('talent_interview_schedules as i', function ($join) {
+                    $join->on('i.job_id', '=', 'r.id')->whereNull('i.deleted_at');
+                })
+                ->leftJoin('talent_offers as o', function ($join) {
+                    $join->on('o.job_id', '=', 'r.id')
+                        ->whereNotExists(function ($query) {
+                            $query->select(DB::raw(1))->from('talent_job_applications as deleted_application')
+                                ->whereColumn('deleted_application.id', 'o.application_id')
+                                ->whereNotNull('deleted_application.deleted_at');
+                        });
+                })
                 ->leftJoin('talent_job_applications as h', function ($join) {
                     $join->on('h.job_id', '=', 'r.id')
-                        ->where('h.status', '=', 'Hired');
+                        ->where('h.status', '=', 'Hired')
+                        ->whereNull('h.deleted_at');
                 })
                 ->where('r.sub_institute_id', $subInstituteId)
+                ->whereNull('r.deleted_at')
                 ->groupBy('r.id', 'r.positions', 'r.created_by', 'r.created_at', 'd.department', 'r.title', 'r.location', 'r.priority_level', 'r.status');
 
             // ---------------------------------------

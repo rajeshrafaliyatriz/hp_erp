@@ -534,8 +534,8 @@ class talent_jobpostingcontroller extends Controller
                     LEFT JOIN hrms_departments d
                         ON jp.department_id = d.id
                     LEFT JOIN talent_job_applications ja
-                        ON ja.job_id = jp.id
-                    WHERE jp.sub_institute_id = ?
+                        ON ja.job_id = jp.id AND ja.deleted_at IS NULL
+                    WHERE jp.sub_institute_id = ? AND jp.deleted_at IS NULL
                     GROUP BY d.id, d.department
                 ", [$sub_institute_id]);
 
@@ -548,10 +548,10 @@ class talent_jobpostingcontroller extends Controller
                     FROM talent_job_applications ja
                     JOIN talent_job_postings jp ON ja.job_id = jp.id
                     JOIN hrms_departments d ON jp.department_id = d.id
-                    WHERE ja.status = 'hired' AND ja.sub_institute_id = ? AND ja.updated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+                    WHERE ja.status = 'hired' AND ja.sub_institute_id = ? AND ja.deleted_at IS NULL AND jp.deleted_at IS NULL AND ja.updated_at >= ?
                     ORDER BY ja.updated_at DESC
                     LIMIT 5
-                ", [$sub_institute_id]);
+                ", [$sub_institute_id, now()->subDays(30)->toDateTimeString()]);
 
                 foreach ($recentHires as $hire) {
                     $recentTeamUpdates[] = $hire->candidate_name . ' joined ' . $hire->department . ' team';
@@ -570,9 +570,9 @@ class talent_jobpostingcontroller extends Controller
                 // Positions needing attention (deadline within 7 days)
                 $attentionPositions = DB::select("
                     SELECT title FROM talent_job_postings
-                    WHERE status = 'active' AND sub_institute_id = ? AND deadline <= DATE_ADD(NOW(), INTERVAL 7 DAY) AND deleted_at IS NULL
+                    WHERE status = 'active' AND sub_institute_id = ? AND deadline <= ? AND deleted_at IS NULL
                     LIMIT 3
-                ", [$sub_institute_id]);
+                ", [$sub_institute_id, now()->addDays(7)->toDateTimeString()]);
 
                 foreach ($attentionPositions as $pos) {
                     $recentTeamUpdates[] = $pos->title . ' role needs attention';
@@ -581,8 +581,8 @@ class talent_jobpostingcontroller extends Controller
                 // Upcoming interviews
                 $upcomingInterviews = DB::select("
                     SELECT COUNT(*) as count FROM talent_interview_schedules
-                    WHERE sub_institute_id = ? AND interview_date >= CURDATE() AND status = 'scheduled'
-                ", [$sub_institute_id])[0]->count;
+                    WHERE sub_institute_id = ? AND deleted_at IS NULL AND interview_date >= ? AND status = 'scheduled'
+                ", [$sub_institute_id, now()->toDateString()])[0]->count;
 
                 if ($upcomingInterviews > 0) {
                     $recentTeamUpdates[] = $upcomingInterviews . ' interview(s) scheduled';
@@ -592,9 +592,9 @@ class talent_jobpostingcontroller extends Controller
                 $tomorrowInterviews = DB::select("
                     SELECT jp.title FROM talent_interview_schedules tis
                     JOIN talent_job_postings jp ON tis.job_id = jp.id
-                    WHERE tis.sub_institute_id = ? AND tis.interview_date = DATE_ADD(CURDATE(), INTERVAL 1 DAY) AND tis.status = 'scheduled'
+                    WHERE tis.sub_institute_id = ? AND tis.deleted_at IS NULL AND jp.deleted_at IS NULL AND tis.interview_date = ? AND tis.status = 'scheduled'
                     LIMIT 3
-                ", [$sub_institute_id]);
+                ", [$sub_institute_id, now()->addDay()->toDateString()]);
 
                 foreach ($tomorrowInterviews as $interview) {
                     $recentTeamUpdates[] = $interview->title . ' candidate tomorrow';
@@ -968,6 +968,8 @@ class talent_jobpostingcontroller extends Controller
             }
         }
 
+        $refusedLate = null;
+
         try {
             // Check if the job posting exists and belongs to the sub_institute and not already deleted
             $exists = talent_jobposting::where([
@@ -979,16 +981,18 @@ class talent_jobpostingcontroller extends Controller
                 return response()->json(['message' => 'Job posting not found or already deleted'], 404);
             }
 
-            // A requisition that has hired people is closed, never deleted: its applications, offers and the employee records that came out of them would be left without it.
-            if ($this->requisitionHasHires((int) $id, (int) $sub_institute_id)) {
-                return response()->json(['status' => 0, 'message' => 'This requisition has hired people. Close it instead of deleting it.'], 422);
+            // A requisition that has hired people is closed, never deleted (its applications, offers and the employee records that came out of them would be left without it), and one
+            // with an offer that was sent and not answered is not deleted either (the candidate may still answer it today): the sentence says who, or how many.
+            $refusal = $this->requisitionDeleteRefusal((int) $id, (int) $sub_institute_id);
+            if ($refusal !== null) {
+                return response()->json(['status' => 0, 'message' => $refusal], 422);
             }
 
             $actor = $this->g2gActorId($request);
 
             // ONE transaction: a failure anywhere leaves the posting and everything under it exactly as it was (the delete used to soft-delete the feedback, the
             // interviews and the applications and then fail on its last statement, leaving a live posting with nothing in it).
-            $deleted = DB::transaction(function () use ($id, $sub_institute_id, $actor) {
+            $deleted = DB::transaction(function () use ($id, $sub_institute_id, $actor, &$refusedLate) {
                 $now = now();
 
                 // The posting first, and only if it is still there: two deletes at once cannot both go on to delete what is under it.
@@ -999,6 +1003,13 @@ class talent_jobpostingcontroller extends Controller
 
                 if (!$claimed) {
                     return false;
+                }
+
+                // THE SECOND LOOK. The first one was made before this transaction began and nothing held it: an acceptance (or a sent offer) that committed in between would be a hire behind a
+                // deleted requisition. Asked again here, with the posting claimed, and answered with the same sentence; the throw rolls the claim back with everything else.
+                $refusedLate = $this->requisitionDeleteRefusal((int) $id, (int) $sub_institute_id);
+                if ($refusedLate !== null) {
+                    throw new \RuntimeException('The requisition changed while it was being deleted.');
                 }
 
                 // Soft delete related records
@@ -1035,6 +1046,10 @@ class talent_jobpostingcontroller extends Controller
 
             return response()->json(['message' => 'Job posting not found or already deleted'], 404);
         } catch (\Exception $e) {
+            if ($refusedLate !== null) {
+                return response()->json(['status' => 0, 'message' => $refusedLate], 422);
+            }
+
             \Illuminate\Support\Facades\Log::error('talent.job_posting.delete_failed', ['job_id' => $id, 'exception' => $e::class, 'message' => $e->getMessage()]);
 
             return response()->json(['status' => 0, 'message' => 'The job posting could not be deleted. Nothing was changed.'], 500);
@@ -1075,6 +1090,115 @@ class talent_jobpostingcontroller extends Controller
             ->whereNull('deleted_at')
             ->where(fn ($query) => $query->whereIn('offer_id', $offers())->orWhereIn('application_id', $applications()))
             ->exists();
+    }
+
+    /**
+     * Why this requisition may not be deleted, in the words the screen shows, or null when nothing stands in the way. Asked twice by destroy(): before the transaction, and again inside it
+     * right after the posting is claimed (an acceptance can commit between the two).
+     *
+     * Hired people come first (they cannot be undone by anybody here). Then offers that were SENT and have no answer yet: the candidate may still answer today, and a delete used to
+     * close that offer behind their back. An offer that was never sent (a draft) does not stand in the way, nor does one that was answered; the delete closes those.
+     */
+    private function requisitionDeleteRefusal(int $jobId, int $tenant): ?string
+    {
+        if ($this->requisitionHasHires($jobId, $tenant)) {
+            $people = $this->hiredPeopleOf($jobId, $tenant);
+
+            if ($people['named'] === []) {
+                return 'This requisition has hired people. Close it instead of deleting it.';
+            }
+
+            $more = $people['count'] - count($people['named']);
+
+            return 'This requisition has hired people: ' . implode(', ', $people['named']) . ($more > 0 ? ' and ' . $more . ' more' : '') . '.'
+                . ' If one of them was not really hired, move that candidate out of Hired first; otherwise close the requisition instead of deleting it.';
+        }
+
+        $waiting = $this->unansweredSentOffers($jobId, $tenant);
+
+        if ($waiting > 0) {
+            return 'This requisition still has offers that were sent and not answered (' . $waiting . '). Withdraw them first, or close the requisition instead of deleting it.';
+        }
+
+        return null;
+    }
+
+    /**
+     * The offers of this requisition that were sent and that nobody has answered: no accepted or declined answer of this organisation, not deleted (a pending row is the link that was
+     * minted: the candidate has not decided). The same definition the Talent dashboard's "Offer approvals" count uses.
+     */
+    private function unansweredSentOffers(int $jobId, int $tenant): int
+    {
+        return DB::table('talent_offers as o')
+            ->where('o.job_id', $jobId)
+            ->where('o.sub_institute_id', $tenant)
+            ->where('o.status', 'sent')
+            ->whereNotExists(function ($query) use ($tenant) {
+                $query->select(DB::raw(1))->from('talent_offer_acceptances as x')
+                    ->whereColumn('x.offer_id', 'o.id')
+                    ->where('x.sub_institute_id', $tenant)
+                    ->whereIn('x.decision', ['accepted', 'declined'])
+                    ->whereNull('x.deleted_at');
+            })
+            ->count();
+    }
+
+    /**
+     * WHO the requisition hired, for the sentence of the refusal. Every way requisitionHasHires() finds a hire names an application: an accepted answer (the application it names, or else
+     * the application of the offer it names), an application that reads Hired, a live onboarding journey (the application it names, or else the application of its offer). Each application is
+     * counted once, however many ways prove it. The names are read inside the caller's organisation only: an application of another organisation, or one that is nowhere, is counted but never
+     * named. At most three are named, by application id; a candidate with no name is "candidate #N".
+     *
+     * @return array{named: list<string>, count: int}
+     */
+    private function hiredPeopleOf(int $jobId, int $tenant): array
+    {
+        $offers = fn () => DB::table('talent_offers')->select('id')->where('job_id', $jobId)->where('sub_institute_id', $tenant);
+        $applications = fn () => DB::table('talent_job_applications')->select('id')->where('job_id', $jobId)->where('sub_institute_id', $tenant);
+        $offerOf = fn ($join, string $column) => $join->on('o.id', '=', $column)->where('o.sub_institute_id', '=', $tenant);
+
+        $hired = [];   // application id => true; 0 stands for a hire that names no application at all
+
+        $answers = DB::table('talent_offer_acceptances as x')
+            ->leftJoin('talent_offers as o', fn ($join) => $offerOf($join, 'x.offer_id'))
+            ->where('x.sub_institute_id', $tenant)
+            ->where('x.decision', 'accepted')
+            ->whereNull('x.deleted_at')
+            ->where(fn ($query) => $query->whereIn('x.offer_id', $offers())->orWhereIn('x.application_id', $applications()))
+            ->get(['x.application_id as named', 'o.application_id as offered']);
+        foreach ($answers as $answer) {
+            $hired[(int) ($answer->named ?: $answer->offered)] = true;
+        }
+
+        foreach ($applications()->whereRaw('LOWER(status) = ?', ['hired'])->pluck('id') as $applicationId) {
+            $hired[(int) $applicationId] = true;
+        }
+
+        $journeys = DB::table('talent_onboarding_journeys as j')
+            ->leftJoin('talent_offers as o', fn ($join) => $offerOf($join, 'j.offer_id'))
+            ->where('j.sub_institute_id', $tenant)
+            ->whereNull('j.deleted_at')
+            ->where(fn ($query) => $query->whereIn('j.offer_id', $offers())->orWhereIn('j.application_id', $applications()))
+            ->get(['j.application_id as named', 'o.application_id as offered']);
+        foreach ($journeys as $journey) {
+            $hired[(int) ($journey->named ?: $journey->offered)] = true;
+        }
+
+        $ids = array_values(array_filter(array_keys($hired), fn ($id) => $id > 0));
+        $named = $ids === [] ? [] : DB::table('talent_job_applications')
+            ->where('sub_institute_id', $tenant)
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->limit(3)
+            ->get(['id', 'first_name', 'last_name'])
+            ->map(function ($person) {
+                $name = trim(trim((string) $person->first_name) . ' ' . trim((string) $person->last_name));
+
+                return $name !== '' ? $name : 'candidate #' . $person->id;
+            })
+            ->all();
+
+        return ['named' => $named, 'count' => count($hired)];
     }
 
 

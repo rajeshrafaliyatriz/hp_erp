@@ -21,6 +21,8 @@ class ClosureBe1InterviewScheduleTest extends TestCase
 
     private const PANEL_REFUSAL = 'Every interviewer must be a current person of this organisation.';
 
+    private const PANEL_NAMES = 'These interviewers are no longer in your organisation: ';   // BE-4 (CR1-10): the refusal names the people; the whole sentences are pinned in ClosureBe4InterviewersTest
+
     private const REJECTED_REFUSAL = 'An interview cannot be scheduled for a rejected candidate.';
 
     private int $job;
@@ -134,7 +136,7 @@ class ClosureBe1InterviewScheduleTest extends TestCase
 
             $this->assertSame(422, $code, $site . ' ' . json_encode($json));
             $this->assertSame(0, $json['status'], $site);
-            $this->assertSame(self::PANEL_REFUSAL, $json['message'], $site);
+            $this->assertTrue($json['message'] === self::PANEL_REFUSAL || str_starts_with($json['message'], self::PANEL_NAMES), $site . ': ' . $json['message']);
         }
 
         $this->assertSame($before, DB::table('talent_interview_schedules')->get()->map(fn ($row) => (array) $row)->all(), 'nothing was written');

@@ -144,8 +144,8 @@ class talent_interviewschedulescontroller extends Controller
             ], 422);
         }
 
-        if ($this->panelIsNotOfThisOrganisation($request->interviewer_id, (int) $sub_institute_id)) {
-            return response()->json(['status' => 0, 'message' => 'Every interviewer must be a current person of this organisation.'], 422);
+        if ($refusal = $this->panelRefusal($request->interviewer_id, (int) $sub_institute_id)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
         }
 
         $candidate = \App\Models\talent\talent_jobapplication::where('id', $request->applicant_id)
@@ -299,8 +299,8 @@ class talent_interviewschedulescontroller extends Controller
                     return response()->json(['message' => 'interview schedules not found'], 404);
                 }
 
-                if ($this->panelIsNotOfThisOrganisation($request->interviewer_id, (int) $sub_institute_id)) {
-                    return response()->json(['status' => 0, 'message' => 'Every interviewer must be a current person of this organisation.'], 422);
+                if ($refusal = $this->panelRefusal($request->interviewer_id, (int) $sub_institute_id, $this->interviewersOf($interview_schedules))) {
+                    return response()->json(['status' => 0, 'message' => $refusal], 422);
                 }
     
                 // 🧩 Update job info if job_id is changed
@@ -462,8 +462,8 @@ class talent_interviewschedulescontroller extends Controller
                     return response()->json(['message' => 'Interview schedule not found'], 404);
                 }
 
-                if ($this->panelIsNotOfThisOrganisation($request->interviewer_id, (int) $sub_institute_id)) {
-                    return response()->json(['status' => 0, 'message' => 'Every interviewer must be a current person of this organisation.'], 422);
+                if ($refusal = $this->panelRefusal($request->interviewer_id, (int) $sub_institute_id, $this->interviewersOf($interview_schedules))) {
+                    return response()->json(['status' => 0, 'message' => $refusal], 422);
                 }
                 if ($this->schedulesRejectedCandidate($interview_schedules->applicant_id, (string) $request->status)) {
                     return response()->json(['message' => 'An interview cannot be scheduled for a rejected candidate.'], 422);
@@ -533,27 +533,77 @@ class talent_interviewschedulescontroller extends Controller
         //
     }
 
+    private const PANEL_GENERAL = 'Every interviewer must be a current person of this organisation.';
+
     /**
-     * True when the panel names anybody who is not a live (not deleted) person of THIS organisation. `interviewer_id` was only required to be an array and was stored as typed, so a
-     * person of another organisation, a deleted one or an id that is nobody could be put on a panel. Every entry must be a whole number or a string of digits (what is stored is
-     * what was checked: no true, no 1.5, no " 2 "), and every number must be somebody: the people found must be as many as the different numbers asked for. (The form has already
-     * insisted on at least one entry.)
+     * Why this panel cannot be saved, in the words the screen shows, or null when it can. `interviewer_id` was only required to be an array and was stored as typed, so a person of
+     * another organisation, a deleted one or an id that is nobody could be put on a panel. Every entry must be a whole number or a string of digits (what is stored is what was checked: no
+     * true, no 1.5, no " 2 "); an entry that is not a person number, or is 0 or negative, is refused with the general sentence. Every number must be somebody of THIS organisation who is
+     * not deleted; the ones that are not are NAMED: "Name (#12)" for a person of this organisation who has been deleted, "person #12" for an id that is nobody or belongs to another
+     * organisation (a name is never read from another organisation). (The form has already insisted on at least one entry.)
+     *
+     * `$alreadyOnIt` is the interviewers the interview being edited ALREADY has (its stored list): only the ones that are NEW are asked about. The form sends the chosen panel's stored
+     * list with every edit, so an interview whose panel names somebody who has since left could not be edited at all, whatever field was changed; an unchanged list passes, taking
+     * the person off the list passes, adding a departed or foreign person is refused. A new interview has no stored list.
+     *
+     * @param  list<int>  $alreadyOnIt
      */
-    private function panelIsNotOfThisOrganisation(mixed $interviewers, int $tenant): bool
+    private function panelRefusal(mixed $interviewers, int $tenant, array $alreadyOnIt = []): ?string
     {
-        $wanted = [];
+        $wanted = [];   // the person numbers asked for, in the order given, once each
         foreach (is_array($interviewers) ? $interviewers : [] as $entry) {
             if (!is_int($entry) && !(is_string($entry) && ctype_digit($entry))) {
-                return true;
+                return self::PANEL_GENERAL;
             }
             $wanted[(int) $entry] = true;
         }
 
-        return DB::table('tbluser')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->whereIn('id', array_keys($wanted))
-            ->count() !== count($wanted);
+        $new = array_values(array_diff(array_keys($wanted), $alreadyOnIt));
+
+        if ($new === []) {
+            return null;
+        }
+
+        if (min($new) < 1) {
+            return self::PANEL_GENERAL;
+        }
+
+        $here = DB::table('tbluser')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->whereIn('id', $new)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $missing = array_values(array_diff($new, $here));
+
+        if ($missing === []) {
+            return null;
+        }
+
+        $departed = DB::table('tbluser')->where('sub_institute_id', $tenant)->whereIn('id', $missing)->get(['id', 'first_name', 'last_name'])->keyBy('id');
+        $people = array_map(function (int $id) use ($departed) {
+            $person = $departed->get($id);
+            $name = $person ? trim(trim((string) $person->first_name) . ' ' . trim((string) $person->last_name)) : '';
+
+            return $name !== '' ? $name . ' (#' . $id . ')' : 'person #' . $id;
+        }, $missing);
+
+        return 'These interviewers are no longer in your organisation: ' . implode(', ', $people) . '. Remove them from the panel or the list.';
+    }
+
+    /**
+     * The interviewers an interview already has, as person numbers. The column holds a JSON list (of numbers, or of digit strings on rows an older form wrote) or, on the oldest rows,
+     * comma text; what cannot be read as a number is left out.
+     *
+     * @return list<int>
+     */
+    private function interviewersOf(talent_interviewschedules $interview): array
+    {
+        $raw = $interview->getRawOriginal('interviewer_id');
+
+        if (!is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        $entries = is_array($decoded) ? $decoded : explode(',', $raw);
+
+        return array_values(array_map('intval', array_filter($entries, fn ($entry) => is_int($entry) || (is_string($entry) && is_numeric($entry)))));
     }
 
     /**

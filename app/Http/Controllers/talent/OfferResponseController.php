@@ -33,6 +33,12 @@ use Illuminate\Support\Facades\Validator;
  */
 class OfferResponseController extends Controller
 {
+    /**
+     * How the acceptance service starts the sentence it answers when the candidate's address belongs to an account that is DISABLED (EmployeeFactory::findByEmail). That sentence is
+     * written for HR ("HR must enable it, or change the e-mail ..."): the candidate can do neither, so the public route says something else (candidateWords).
+     */
+    private const DISABLED_ACCOUNT = 'An account with this e-mail address exists but is disabled.';
+
     public function __construct(
         private OfferLinkService $links,
         private OfferAcceptanceService $acceptance,
@@ -65,6 +71,12 @@ class OfferResponseController extends Controller
 
         if (!$offer) {
             return $this->gone('not_found');
+        }
+
+        // An offer that a newer one replaced, that its requisition's delete closed (both are `expired`) or that HR rejected can no longer be answered: the candidate is told so before they
+        // read a letter, its pay and a button that could only answer "can no longer be accepted".
+        if (in_array($offer->status, ['expired', 'rejected'], true)) {
+            return $this->gone('closed');
         }
 
         $application = DB::table('talent_job_applications')
@@ -132,7 +144,7 @@ class OfferResponseController extends Controller
             : $this->acceptance->decline($offer, (int) $row->sub_institute_id, $syear, null, 'candidate', $request->input('note'));
 
         if (!$result['ok']) {
-            return response()->json(['status' => 0, 'message' => $result['message']], $result['status']);
+            return response()->json(['status' => 0, 'message' => $this->candidateWords($result['message'])], $result['status']);
         }
 
         // Burn the token only once the answer is safely recorded. A failure above
@@ -184,6 +196,17 @@ class OfferResponseController extends Controller
     }
 
     /**
+     * What the candidate reads of a refusal. Every sentence of the acceptance service goes through unchanged except the one for a disabled account, which tells HR what HR must do (the staff
+     * route, `POST talent-offers/{id}/accept`, still shows it as it is).
+     */
+    private function candidateWords(string $message): string
+    {
+        return str_starts_with($message, self::DISABLED_ACCOUNT)
+            ? 'We could not complete your acceptance online. Please contact the hiring team.'
+            : $message;
+    }
+
+    /**
      * Every failure looks the same from outside.
      *
      * Unknown, expired and already-used all return 410 so the response cannot be
@@ -195,6 +218,7 @@ class OfferResponseController extends Controller
         $message = match ($reason) {
             'expired' => 'This link has expired. Please contact the hiring team for a new one.',
             'used'    => 'This link has already been used. If you need to change your answer, contact the hiring team.',
+            'closed'  => 'This offer is no longer open.',
             default   => 'This link is not valid. Please check you copied the whole address, or contact the hiring team.',
         };
 

@@ -54,6 +54,7 @@ class TalentDashboardOffboardingTest extends TestCase
             $t->id();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->string('title')->nullable();
+            $t->timestamp('deleted_at')->nullable();   // the feed no longer announces what a deleted requisition took with it (BE-4, CR1-2)
         });
         Schema::create('talent_job_applications', function ($t) {
             $t->id();
@@ -64,9 +65,12 @@ class TalentDashboardOffboardingTest extends TestCase
             $t->string('status')->nullable();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->timestamp('updated_at')->nullable();
+            $t->timestamp('deleted_at')->nullable();
         });
         Schema::create('talent_offers', function ($t) {
             $t->id();
+            $t->unsignedBigInteger('application_id')->nullable();
+            $t->unsignedBigInteger('job_id')->nullable();
             $t->string('position')->nullable();
             $t->string('status')->nullable();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
