@@ -57,10 +57,25 @@ class Neo4jGraphCorrectionWriterTest extends TestCase
     {
         Config::set('graph.sync.writes_enabled', true);
 
-        $fake = new class extends Neo4jService {
+        // One matched row (nodeUid=g2g:JobRole:5:2, no prior merge/archive
+        // state) — an EMPTY result here would mean "nothing matched", which
+        // the fixed writer now correctly reports as noop_no_match rather
+        // than a false "applied: true" (the exact bug this pass fixed).
+        $matchedRow = new class {
+            public function get(string $key): mixed
+            {
+                return match ($key) {
+                    'nodeUid' => 'g2g:JobRole:5:2',
+                    'priorMergedInto', 'priorArchived' => null,
+                    default => null,
+                };
+            }
+        };
+
+        $fake = new class($matchedRow) extends Neo4jService {
             public array $calls = [];
 
-            public function __construct()
+            public function __construct(private readonly object $matchedRow)
             {
             }
 
@@ -68,7 +83,7 @@ class Neo4jGraphCorrectionWriterTest extends TestCase
             {
                 $this->calls[] = ['cypher' => $cypher, 'params' => $params];
 
-                return [];
+                return [$this->matchedRow];
             }
         };
 
@@ -85,6 +100,33 @@ class Neo4jGraphCorrectionWriterTest extends TestCase
         $this->assertCount(1, $fake->calls);
         $this->assertStringContainsString('SET d.merged_into', $fake->calls[0]['cypher']);
         $this->assertSame('5', $fake->calls[0]['params']['tenantId']);
+    }
+
+    public function test_apply_reports_noop_no_match_when_nothing_matches(): void
+    {
+        Config::set('graph.sync.writes_enabled', true);
+
+        $fake = new class extends Neo4jService {
+            public function __construct()
+            {
+            }
+
+            public function run(string $cypher, array $params = [])
+            {
+                return [];
+            }
+        };
+
+        $writer = new Neo4jGraphCorrectionWriter($fake);
+
+        $result = $writer->apply([
+            'action' => 'merge_duplicate_entities',
+            'tenant_id' => '5',
+            'proposed_patch' => ['primary_id' => 'g2g:JobRole:5:1', 'merge_ids' => ['does-not-exist']],
+        ]);
+
+        $this->assertFalse($result['applied']);
+        $this->assertSame('noop_no_match', $result['mode']);
     }
 
     public function test_apply_turns_a_thrown_exception_into_an_honest_error_shape(): void

@@ -182,6 +182,64 @@ TaskRunLedger::track(
 );
 
 /*
+ * KNOWLEDGE GRAPH ENRICHMENT ENGINE — THE "SEND DATA IN" HALF OF THE BRIDGE.
+ *
+ * Gap closure (2026-12-25): these 4 commands already existed and their own
+ * client (EbEnrichmentIngestClient) was already configured by default
+ * (config/cross_product.php's eb_base_url falls back to
+ * http://localhost:8000 with no env var needed) — they were simply never
+ * scheduled, so this product's own knowledge-graph audit was correct that
+ * there was "no live pipe from G2G" even though the code to run one already
+ * worked. Now verified end to end against the real hpbrain_backend endpoint
+ * (a real g2g_ingestion_sources row, a real s_user_jobrole posting and a
+ * real g2g_competency_relationship_candidates row each landed as a genuine
+ * entity/recommendation on EB's side, not merely a 200 response). One real
+ * bug was found and fixed along the way: kg:ingest-connector-sources was
+ * sending source_platform/type ("blog_feed", "file", ...) as `document_type`,
+ * which EB's DocumentExtractor reads as the literal GraphVocabulary entity
+ * LABEL, not a description — no such label exists, so every row was
+ * silently rejected (entities_created=0) until it was changed to send the
+ * fixed, valid label "KnowledgeAsset" and fold the real platform/type into
+ * `tags` instead (confirmed live, before/after). kg:ingest-jobrole-postings
+ * and kg:ingest-hr-activity were already correct as written.
+ *
+ * Scoped to --tenant=1 only, deliberately, the same first-rollout caution
+ * g2g:eb-crossref-sync above and next_lms_erp's equivalent schedule entries
+ * use: this pushes real HR/connector/competency data to another service on
+ * a recurring, unattended schedule — widening it to every tenant is a
+ * deliberate decision for whoever owns that call, not a silent default.
+ */
+TaskRunLedger::track(
+    Schedule::command('kg:ingest-connector-sources --tenant=1')
+        ->dailyAt('03:05')->withoutOverlapping(60)->onOneServer()->runInBackground(),
+    'kg.ingest_connector_sources'
+);
+
+TaskRunLedger::track(
+    Schedule::command('kg:ingest-jobrole-postings --tenant=1')
+        ->dailyAt('03:15')->withoutOverlapping(60)->onOneServer()->runInBackground(),
+    'kg.ingest_jobrole_postings'
+);
+
+TaskRunLedger::track(
+    Schedule::command('kg:ingest-hr-activity --source=leave --tenant=1')
+        ->dailyAt('03:25')->withoutOverlapping(60)->onOneServer()->runInBackground(),
+    'kg.ingest_hr_activity_leave'
+);
+
+TaskRunLedger::track(
+    Schedule::command('kg:ingest-hr-activity --source=payroll --tenant=1')
+        ->dailyAt('03:35')->withoutOverlapping(60)->onOneServer()->runInBackground(),
+    'kg.ingest_hr_activity_payroll'
+);
+
+TaskRunLedger::track(
+    Schedule::command('g2g:push-competency-relationships-to-eb --tenant=1')
+        ->dailyAt('03:45')->withoutOverlapping(60)->onOneServer()->runInBackground(),
+    'g2g.push_competency_relationships_to_eb'
+);
+
+/*
  * REACTORS, ON THEIR OWN SCHEDULE AND THEIR OWN COMMAND.
  *
  * Deliberately NOT folded into events:project. A projector is pure and a rebuild

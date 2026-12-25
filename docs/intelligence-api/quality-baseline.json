@@ -1,0 +1,15 @@
+{
+    "dataset_version": "1.0.0",
+    "generated_at": "2026-12-25T05:09:00+00:00",
+    "tenant": 1,
+    "metrics": {
+        "evidence_rag.retrieval_pipeline_pass_rate": 1,
+        "graph_health.governance_case_pass_rate": 1,
+        "isolation.case_pass_rate": 1,
+        "contract.case_pass_rate": 1,
+        "relationship.candidate_review_backlog": 24,
+        "findings.source_error_rate": 0,
+        "findings.undetermined_rate": 0,
+        "findings.validated_fact_rate": 0
+    }
+}
