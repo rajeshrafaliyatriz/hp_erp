@@ -83,7 +83,7 @@ final class OutreachDirectory
             'research' => [
                 'state' => $found > 0 ? 'found' : ($last !== null ? 'none_found' : ($searchOn ? 'not_searched' : 'not_set_up')),
                 'searched_at' => $last['at'] ?? null,
-                'can_search' => $searchOn && $signals !== [],
+                'can_search' => $searchOn || \App\Jobs\EnrichSignalContactsJob::canReadWebsites(),
             ],
         ];
     }
