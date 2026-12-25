@@ -93,6 +93,34 @@ class OutreachImportTest extends TestCase
         $this->assertSame(2, DB::table('g2g_signal_contacts')->where('sub_institute_id', self::T)->count());
     }
 
+    public function test_schools_sharing_a_name_in_different_places_are_each_added_once(): void
+    {
+        $rows = [
+            ['company' => 'Kendriya Vidyalaya', 'state' => 'GUJARAT', 'city' => 'ANAND', 'website' => 'https://vvnagar.kvs.example.org'],
+            ['company' => 'Kendriya Vidyalaya', 'state' => 'GUJARAT', 'city' => 'VADODARA', 'website' => 'https://no4.kvs.example.org'],
+            ['company' => 'Kendriya Vidyalaya', 'state' => 'GUJARAT', 'city' => 'VADODARA', 'website' => 'https://afs.kvs.example.org'],
+            ['company' => 'Kendriya Vidyalaya', 'state' => 'MAHARASHTRA', 'city' => 'PUNE'],
+            ['company' => 'kendriya vidyalaya', 'state' => 'Gujarat', 'city' => 'Anand', 'website' => 'www.vvnagar.kvs.example.org/home'],
+        ];
+        $first = $this->postJson(self::URL, ['rows' => $rows, 'dry_run' => false], $this->admin['h'])->assertOk();
+        $this->assertSame(4, $first->json('data.summary.companies_created'));
+        $this->assertSame(1, $first->json('data.summary.companies_existing'));
+
+        $again = $this->postJson(self::URL, ['rows' => $rows, 'dry_run' => false], $this->admin['h'])->assertOk();
+        $this->assertSame(0, $again->json('data.summary.companies_created'));
+        $this->assertSame(4, DB::table('g2g_companies')->where('sub_institute_id', self::T)->count());
+    }
+
+    public function test_branches_that_differ_only_by_address_are_each_added_once(): void
+    {
+        $branch = ['company' => 'Apollo School', 'state' => 'Gujarat', 'city' => 'Ahmedabad', 'website' => 'apollo.example.org'];
+        $rows = [$branch + ['address' => 'Tragad Road'], $branch + ['address' => 'Vasna, Ahmedabad'], $branch + ['address' => 'vasna  ahmedabad']];
+        foreach ([2, 0] as $new) {
+            $res = $this->postJson(self::URL, ['rows' => $rows, 'dry_run' => false], $this->admin['h'])->assertOk();
+            $this->assertSame($new, $res->json('data.summary.companies_created'));
+        }
+    }
+
     public function test_a_company_of_another_organisation_is_never_reused_or_touched(): void
     {
         DB::table('g2g_companies')->insert(['sub_institute_id' => 2, 'name' => 'Riverdale School', 'normalized_name' => 'riverdale school', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);

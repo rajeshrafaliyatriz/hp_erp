@@ -306,7 +306,7 @@ class SignalOutreachController extends Controller
         if ($v->fails()) {
             return $this->invalid($v);
         }
-        $keys = ['company', 'website', 'industry', 'state', 'city', 'company_phone', 'company_email', 'name', 'designation', 'department', 'email', 'phone', 'linkedin'];
+        $keys = ['company', 'website', 'industry', 'state', 'city', 'address', 'company_phone', 'company_email', 'name', 'designation', 'department', 'email', 'phone', 'linkedin'];
         $rows = array_map(fn ($row) => array_map(fn ($value) => is_scalar($value) ? mb_substr((string) $value, 0, 500) : null, array_intersect_key((array) $row, array_flip($keys))), (array) $request->input('rows'));
         $dry = $request->has('dry_run') ? $request->boolean('dry_run') : true;
         // What the Outreach screen had chosen: the place (names) and the product / sub-product / ICP (filter values). Text only, cut short.
