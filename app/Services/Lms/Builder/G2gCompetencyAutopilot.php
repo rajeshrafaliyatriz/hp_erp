@@ -610,8 +610,8 @@ class G2gCompetencyAutopilot
             return ['started' => false, 'reason' => $why];
         }
         $this->save($inst, $s);
-        $php = PHP_BINDIR . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php');
-        if (! is_file($php) || $this->creator !== null) {
+        $php = G2gAutopilotNudge::phpBinary();
+        if ($this->creator !== null) {
             $r = $this->runOnce($inst, true, $actor);
 
             return ['started' => false, 'ran_here' => true] + $r;

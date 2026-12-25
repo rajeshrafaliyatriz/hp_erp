@@ -48,30 +48,55 @@ class G2gAutopilotNudge
                 if (! Cache::add("course_autopilot_spawn:{$source->key()}:{$inst}", 1, self::DUE_AFTER_SECONDS)) {
                     continue;
                 }
-                $this->spawn($inst, $source->key());
-                $started[] = "{$source->key()}/{$inst}";
+                if ($this->spawn($inst, $source->key())) {
+                    $started[] = "{$source->key()}/{$inst}";
+                }
             }
         }
 
         return $started;
     }
 
-    private function spawn(int $inst, string $sourceKey): void
+    /**
+     * The command-line PHP to start a background cycle with. PHP_BINDIR is the folder PHP was COMPILED for (on Windows it can be
+     * C:\php although PHP lives elsewhere), so the running binary comes first; under php-fpm that binary is not the command line,
+     * so the neighbours are tried, then plain `php` from the PATH.
+     */
+    public static function phpBinary(): string
+    {
+        $exe = PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php';
+        if (PHP_BINARY !== '' && preg_match('/^php(\.exe)?$/i', basename(PHP_BINARY)) === 1 && is_file(PHP_BINARY)) {
+            return PHP_BINARY;
+        }
+        foreach ([PHP_BINDIR, PHP_BINARY !== '' ? dirname(PHP_BINARY) : ''] as $dir) {
+            if ($dir !== '' && is_file($dir . DIRECTORY_SEPARATOR . $exe)) {
+                return $dir . DIRECTORY_SEPARATOR . $exe;
+            }
+        }
+
+        return $exe;
+    }
+
+    /** Starts the cycle detached from this request. Returns false when it could not be started. */
+    private function spawn(int $inst, string $sourceKey): bool
     {
         if ($this->spawner !== null) {
             ($this->spawner)($inst, $sourceKey);
 
-            return;
+            return true;
         }
-        $php = PHP_BINDIR . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php');
-        if (! is_file($php)) {
-            return;   // no command-line PHP to start: the scheduler (if any) is the only clock
+        $off = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        if (! function_exists('popen') || ! function_exists('exec') || in_array('popen', $off, true) || in_array('exec', $off, true)) {
+            return false;   // the host forbids starting processes: only a scheduler (cron) can wake the autopilot there
         }
-        $cmd = escapeshellarg($php) . ' ' . escapeshellarg(base_path('artisan')) . ' ai:competency-course-autopilot --institute=' . $inst . ' --source=' . escapeshellarg($sourceKey);
+        $cmd = escapeshellarg(self::phpBinary()) . ' ' . escapeshellarg(base_path('artisan')) . ' ai:competency-course-autopilot --institute=' . $inst . ' --source=' . escapeshellarg($sourceKey);
         if (PHP_OS_FAMILY === 'Windows') {
-            pclose(popen('start /B "" ' . $cmd . ' > NUL 2>&1', 'r'));
-        } else {
-            exec($cmd . ' > /dev/null 2>&1 &');
+            $h = popen('start /B "" ' . $cmd . ' > NUL 2>&1', 'r');
+
+            return $h !== false && pclose($h) !== -1;
         }
+        exec($cmd . ' > /dev/null 2>&1 &');
+
+        return true;
     }
 }
