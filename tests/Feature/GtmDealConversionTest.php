@@ -106,6 +106,28 @@ class GtmDealConversionTest extends TestCase
         $this->assertEquals($opportunity->amount, $history[0]->amount);
     }
 
+    public function test_the_accounts_people_go_with_the_deal_and_are_not_made_twice(): void
+    {
+        foreach (['2026_11_20_090200_create_crm_contacts_table', '2026_11_24_080400_create_crm_opportunity_contacts_table'] as $m) {
+            (require base_path("database/migrations/{$m}.php"))->up();
+        }
+        $deal = $this->deal('proposal');
+        $account = (int) DB::table('gtm_deals')->where('id', $deal)->value('account_id');
+        $person = fn (string $name, string $status) => DB::table('gtm_contacts')->insertGetId(['sub_institute_id' => self::T, 'account_id' => $account, 'full_name' => $name,
+            'email' => strtolower(strtok($name, ' ')) . '@acme.example', 'status' => $status, 'created_at' => now(), 'updated_at' => now()]);
+        $person('Asha Rao', 'active');
+        $person('Ravi Shah', 'do_not_contact');
+
+        $opportunityId = (int) $this->convert($deal)->getData(true)['data']['crm_opportunity_id'];
+
+        $linked = DB::table('crm_opportunity_contacts as oc')->join('crm_contacts as c', 'c.id', '=', 'oc.contact_id')->where('oc.opportunity_id', $opportunityId)->orderBy('oc.id')->get(['c.last_name', 'c.email_opt_out']);
+        $this->assertSame([['Rao', 0], ['Shah', 1]], $linked->map(fn ($r) => [$r->last_name, (int) $r->email_opt_out])->all());
+
+        $second = DB::table('gtm_deals')->insertGetId(['sub_institute_id' => self::T, 'account_id' => $account, 'name' => 'Second', 'stage' => 'proposal', 'created_at' => now(), 'updated_at' => now()]);
+        $this->convert($second);
+        $this->assertSame(2, DB::table('crm_contacts')->count());
+    }
+
     public function test_the_accounts_place_goes_onto_the_organisation_and_opportunity_and_an_organisation_with_a_place_is_left_alone(): void
     {
         $this->buildGeoWorld();

@@ -108,6 +108,14 @@ class SalesOrderInvoiceReconciliationTest extends TestCase
         $invoiceId = (int) $res->json('data.id');
         $this->assertGreaterThan(0, $invoiceId);
 
+        // A second press makes no second invoice; a cancelled one no longer counts.
+        $this->postJson("/api/crm/invoices/from-sales-order/{$soId}", [], $user['h'])->assertStatus(422);
+        $this->assertSame(1, DB::table('crm_invoices')->where('sales_order_id', $soId)->count());
+        DB::table('crm_invoices')->where('id', $invoiceId)->update(['invoice_stage' => 'Cancelled']);
+        $this->postJson("/api/crm/invoices/from-sales-order/{$soId}", [], $user['h'])->assertCreated();
+        DB::table('crm_invoices')->where('sales_order_id', $soId)->where('id', '!=', $invoiceId)->delete();
+        DB::table('crm_invoices')->where('id', $invoiceId)->update(['invoice_stage' => null]);
+
         // 3. Verify invoice header and reconciliation
         $invoice = DB::table('crm_invoices')->where('id', $invoiceId)->first();
         $this->assertNotNull($invoice);

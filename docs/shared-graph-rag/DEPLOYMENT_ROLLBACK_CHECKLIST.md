@@ -19,14 +19,18 @@ Shared Evidence Contract — see `docs/shared-graph-rag/TEST_RESULTS.md`).
   workstream's commit(s), don't accidentally revert these doc corrections back to the stale claims — they're
   independently true regardless of this workstream's other additions.
 
-## New CI workflow
+## CI workflow — added, then removed
 
-`.github/workflows/backend.yml` was created from scratch for this repo (none existed before). Simpler than
-K-12's — this repo's `phpunit.xml` already overrides to SQLite `:memory:`, so no MySQL service container is
-needed. Single `phpunit` job plus a separate `--group critical-security` step that fails the build on its own.
+`.github/workflows/backend.yml` was created from scratch for this repo (none existed before): a single
+`phpunit` job plus a separate `--group critical-security` step that fails the build on its own. **It no longer
+exists.** It ran the whole suite on every PR/push (about 41–44 minutes each time) and was never a required
+check (main has no branch protection or rulesets); it was switched off in GitHub on 22 Dec 2026, then the file
+itself was deleted the same day at the owner's request (commit `344e9f49e`). Tests still run exactly as that
+workflow did — just by hand: `vendor/bin/phpunit` (or `vendor/bin/phpunit --group critical-security` for the
+security-tagged subset).
 
-- [ ] Confirm the first real CI run passes end to end (less risk here than K-12's MySQL-container case, but
-  still not yet exercised against an actual GitHub Actions runner in this environment).
+- [x] ~~Confirm the first real CI run passes end to end~~ — moot; the workflow was removed before this was
+  checked off.
 
 ## Config to verify
 
@@ -36,7 +40,8 @@ needed. Single `phpunit` job plus a separate `--group critical-security` step th
 ## Rollback
 
 - No destructive migrations were added — rollback is a plain `git revert`.
-- If reverting, also remove `.github/workflows/backend.yml` (this repo had no CI before this workstream).
+- `.github/workflows/backend.yml` is already gone (removed 22 Dec 2026, commit `344e9f49e`) — nothing to remove
+  on rollback.
 - See the doc-correction note above before reverting `DEPENDENCY_GAPS.md`/`SECURITY_AND_PERMISSION_VALIDATION.md`.
 
 ## Known, disclosed limitations

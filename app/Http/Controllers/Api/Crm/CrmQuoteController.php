@@ -77,9 +77,10 @@ class CrmQuoteController extends Controller
         }
 
         // `without_order=1`: only the quotes that have no live sales order (the Sales Orders "Create from Quote" picker). crm_sales_orders.quote_id is indexed; the test is the same as
-        // SalesDocuments::liveOrderFor's (this organisation, not deleted).
+        // SalesDocuments::liveOrderFor's (this organisation, not deleted, not cancelled).
         if (filter_var($request->input('without_order'), FILTER_VALIDATE_BOOLEAN)) {
-            $query->whereNotExists(fn ($so) => $so->selectRaw('1')->from('crm_sales_orders as so')->whereColumn('so.quote_id', 'q.id')->where('so.sub_institute_id', $identity['sub_institute_id'])->whereNull('so.deleted_at'));
+            $query->whereNotExists(fn ($so) => $so->selectRaw('1')->from('crm_sales_orders as so')->whereColumn('so.quote_id', 'q.id')->where('so.sub_institute_id', $identity['sub_institute_id'])->whereNull('so.deleted_at')
+                ->where(fn ($live) => $live->whereNull('so.so_stage')->orWhereNotIn('so.so_stage', ['Cancelled', 'Canceled'])));
         }
 
         // `include=people` (S18): the quotes of a company's list also return the quotes of the live people of that company (whose contact is one of them), each such extra row tagged

@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  *   - `SalesDocuments::salesOrderFromQuote` locks the quote's row first and throws `OrderAlreadyExists` (carrying the order that is there) when a live, not deleted, order of the same organisation
  *     already exists. It carries NO stage or line rule: the automation has its own, and the document-numbers ledger names that method.
- *   - `POST /api/crm/sales-orders/from-quote/{id}` says 409 (with the order's id in the body) for a quote that already has its order, whatever stage the quote is in now; refuses Rejected and
+ *   - `POST /api/crm/sales-orders/from-quote/{id}` says 422 (the words name the order, its id is in the body) for a quote that already has its live order (a cancelled one does not count), whatever stage the quote is in now; refuses Rejected and
  *     Expired quotes and quotes with no line items with a 422; and lets Draft, Sent, Accepted, Revised (and any stage an organisation added, or none) through.
  *   - the `create_sales_order` workflow action records "skipped" when the order appears between its own check and the conversion.
  *   - `GET /api/crm/quotes/{id}` tells which order the quote has led to (`salesOrderId`, null when none) and `GET /api/crm/quotes?without_order=1` leaves out the quotes that have one.
@@ -185,7 +185,7 @@ class QuoteToOrderGuardTest extends TestCase
 
     // ---- the screen's conversion ----
 
-    public function test_a_quote_with_lines_becomes_one_order_and_every_further_press_is_a_409_that_names_it_whatever_the_stage_is_now(): void
+    public function test_a_quote_with_lines_becomes_one_order_and_every_further_press_is_a_422_that_names_it_whatever_the_stage_is_now(): void
     {
         $quote = $this->quote();
 
@@ -193,28 +193,47 @@ class QuoteToOrderGuardTest extends TestCase
         $order = (int) $made->json('data.id');
         $this->assertSame($quote, (int) DB::table('crm_sales_orders')->where('id', $order)->value('quote_id'));
 
+        $number = (string) DB::table('crm_sales_orders')->where('id', $order)->value('so_no');
         $again = $this->convert($quote);
-        $again->assertStatus(409)->assertJsonPath('status', 0)->assertJsonPath('message', 'A sales order already exists for this quote.')->assertJsonPath('data.salesOrderId', (string) $order);
+        $again->assertStatus(422)->assertJsonPath('status', 0)->assertJsonPath('message', 'This Quote already has Sales Order ' . $number . '. Cancel or delete it to make a new one.')->assertJsonPath('data.salesOrderId', (string) $order);
         $this->assertSame(1, $this->liveOrders($quote), 'the second press made nothing');
 
         // said first: a quote that has an order is "already converted" even after somebody rejected or expired it
         foreach (['Accepted', 'Rejected', 'Expired'] as $stage) {
             DB::table('crm_quotes')->where('id', $quote)->update(['quote_stage' => $stage]);
-            $this->convert($quote)->assertStatus(409)->assertJsonPath('data.salesOrderId', (string) $order);
+            $this->convert($quote)->assertStatus(422)->assertJsonPath('data.salesOrderId', (string) $order);
         }
         $this->assertSame(1, $this->liveOrders($quote));
     }
 
-    public function test_an_order_that_appears_between_the_checks_and_the_conversion_is_still_a_409_that_names_it(): void
+    public function test_an_order_that_appears_between_the_checks_and_the_conversion_is_still_a_422_that_names_it(): void
     {
         $quote = $this->quote();
         $raced = $this->orderAppearsAfterTheFirstCheck($quote);
 
         $response = $this->convert($quote);
 
-        $response->assertStatus(409)->assertJsonPath('data.salesOrderId', (string) $raced());
+        $response->assertStatus(422)->assertJsonPath('data.salesOrderId', (string) $raced());
         $this->assertGreaterThan(0, $raced(), 'the listener really made the order after the first check');
         $this->assertSame(1, $this->liveOrders($quote), 'the guard inside the transaction stopped the second order');
+    }
+
+    public function test_a_cancelled_order_does_not_count_so_the_quote_is_offered_and_converted_again(): void
+    {
+        $quote = $this->quote();
+        $first = (int) $this->convert($quote)->assertCreated()->json('data.id');
+        $this->convert($quote)->assertStatus(422);
+
+        DB::table('crm_sales_orders')->where('id', $first)->update(['so_stage' => 'Cancelled']);
+        $this->assertNull(SalesDocuments::liveOrderFor(self::T, $quote), 'a cancelled order is not "the order"');
+        $this->getJson('/api/crm/quotes/' . $quote, $this->seller['h'])->assertOk()->assertJsonPath('data.salesOrderId', null);
+        $offered = collect($this->getJson('/api/crm/quotes?without_order=1&per_page=100', $this->seller['h'])->assertOk()->json('data.items'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($quote, $offered, 'a quote whose only order was cancelled is offered by the "Create from Quote" picker again');
+
+        $second = (int) $this->convert($quote)->assertCreated()->json('data.id');
+        $this->assertNotSame($first, $second);
+        $this->assertSame($second, SalesDocuments::liveOrderFor(self::T, $quote));
+        $this->convert($quote)->assertStatus(422)->assertJsonPath('data.salesOrderId', (string) $second);
     }
 
     public function test_a_rejected_or_an_expired_quote_and_a_quote_without_lines_are_refused_with_a_422_and_make_no_order(): void

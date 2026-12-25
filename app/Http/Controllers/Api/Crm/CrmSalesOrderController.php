@@ -156,6 +156,10 @@ class CrmSalesOrderController extends Controller
             }
         }
 
+        if ($request->filled('quoteId') && ($existing = SalesDocuments::liveOrderFor($identity['sub_institute_id'], (int) $request->input('quoteId'))) !== null) {
+            return $this->alreadyOrdered($existing);
+        }
+
         $data = $this->payload($request);
         /*
          * shipping_handling_amount/adjustment are NOT NULL with a DB-level
@@ -488,9 +492,9 @@ class CrmSalesOrderController extends Controller
             return response()->json(['status' => 0, 'message' => 'Quote not found.'], 404);
         }
 
-        // One live order per quote, said first: a quote that has an order answers "already exists" whatever stage it is in now.
+        // One live order per quote, said first: a quote that has an order answers "already exists" whatever stage it is in now (a cancelled order does not count).
         if (($existing = SalesDocuments::liveOrderFor($identity['sub_institute_id'], $quoteId)) !== null) {
-            return $this->orderAlreadyThere($existing);
+            return $this->alreadyOrdered($existing);
         }
 
         // The stage and line rules live HERE and not in SalesDocuments (the automation asks for its own stage, and a ledger names that method as a reader of the numbers): a rejected or an
@@ -511,7 +515,7 @@ class CrmSalesOrderController extends Controller
         try {
             $id = SalesDocuments::salesOrderFromQuote($quote, $identity['sub_institute_id'], $identity['user_id'], null, $request->filled('subject') ? (string) $request->input('subject') : null);
         } catch (OrderAlreadyExists $e) {
-            return $this->orderAlreadyThere($e->salesOrderId);
+            return $this->alreadyOrdered($e->salesOrderId);
         }
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
@@ -519,10 +523,14 @@ class CrmSalesOrderController extends Controller
         return response()->json(['status' => 1, 'message' => 'Sales order created from quote.', 'data' => $this->resource($row)], 201);
     }
 
-    /** 409: the quote already has its order. The body names it, so a caller that can read the body can open it. */
-    private function orderAlreadyThere(int $salesOrderId): JsonResponse
+    /**
+     * 422: the quote already has its live Sales Order (a cancelled one does not count). The words name it and say how to make a new one; `data.salesOrderId` lets a caller that can read the body open it.
+     */
+    private function alreadyOrdered(int $salesOrderId): JsonResponse
     {
-        return response()->json(['status' => 0, 'message' => 'A sales order already exists for this quote.', 'data' => ['salesOrderId' => (string) $salesOrderId]], 409);
+        $number = DB::table('crm_sales_orders')->where('id', $salesOrderId)->value('so_no');
+
+        return response()->json(['status' => 0, 'message' => 'This Quote already has Sales Order ' . ($number ?: '#' . $salesOrderId) . '. Cancel or delete it to make a new one.', 'data' => ['salesOrderId' => (string) $salesOrderId]], 422);
     }
 
     /** Exports the same rows index() would list (search applied). */

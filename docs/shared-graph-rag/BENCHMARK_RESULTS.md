@@ -2,8 +2,9 @@
 
 **Generated, not hand-typed** — by `php artisan graphrag:benchmark 301 --iterations=20` on 2026-12-16T06:33:03+00:00.
 
-**INFORMATIONAL ONLY — NOT A CI GATE.** No step in `.github/workflows/backend.yml` reads this file or fails a build on
-these numbers. This is a point-in-time measurement against a synthetic, isolated in-memory database (60 seeded
+**INFORMATIONAL ONLY — NOT A CI GATE.** No CI workflow exists in this repo at all (one briefly did; removed
+22 Dec 2026 at the owner's request — see `DEPLOYMENT_ROLLBACK_CHECKLIST.md`), so nothing automated reads this
+file or fails a build on these numbers. This is a point-in-time measurement against a synthetic, isolated in-memory database (60 seeded
 documents, one job-role competency, one HTTP round trip shape) — useful for relative comparison between runs and for spotting a
 step that is unexpectedly slow, never as an absolute production SLA.
 

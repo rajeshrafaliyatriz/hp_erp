@@ -13,7 +13,9 @@ use App\Domain\Gtm\DealAnalyzer;
 use App\Domain\Gtm\DealHealth;
 use App\Domain\Gtm\GtmAccount;
 use App\Domain\Gtm\GtmActivity;
+use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Gtm\GtmAudit;
+use App\Domain\Gtm\OutreachMailer;
 use App\Domain\Gtm\GtmDeal;
 use App\Domain\Gtm\GtmPlaybook;
 use App\Domain\Geo\GeoWriter;
@@ -422,6 +424,8 @@ class DealController extends Controller
                 'created_at' => now(),
             ]);
 
+            $this->copyContactsToCrm($deal, $t, (int) $organizationId, (int) $opportunityId, $assignedTo, (int) $identity['user_id']);
+
             return [$organizationId, $opportunityId];
         });
 
@@ -435,6 +439,35 @@ class DealController extends Controller
             'crm_opportunity_id' => (string) $opportunityId,
             'created' => true,
         ]], 201);
+    }
+
+    /**
+     * The account's people become CRM contacts of the organisation and are linked to the opportunity, oldest first (a Quote takes the first). A person the
+     * organisation already has (same e-mail, or same name when there is none) is linked, not made again. Someone who must not be contacted stays opted out.
+     */
+    private function copyContactsToCrm(GtmDeal $deal, int $t, int $organizationId, int $opportunityId, int $assignedTo, int $actorId): void
+    {
+        $people = DB::table('gtm_contacts')->where('sub_institute_id', $t)->where('account_id', $deal->account_id)->whereNull('deleted_at')->orderBy('id')->get();
+        foreach ($people as $p) {
+            $name = trim((string) $p->full_name);
+            if ($name === '') {
+                continue;
+            }
+            $parts = preg_split('/\s+/u', $name) ?: [$name];
+            $first = count($parts) > 1 ? mb_substr((string) array_shift($parts), 0, 191) : null;
+            $last = mb_substr(implode(' ', $parts), 0, 191);
+
+            $match = DB::table('crm_contacts')->where('sub_institute_id', $t)->where('organization_id', $organizationId)->whereNull('deleted_at');
+            $p->email ? $match->where('email', $p->email) : $match->where('first_name', $first)->where('last_name', $last);
+            $contactId = $match->value('id') ?: ConversionRecords::contact($t, $actorId, $assignedTo, $organizationId, [
+                'first_name' => $first, 'last_name' => $last, 'title' => $p->title, 'email' => $p->email, 'phone' => $p->phone ? mb_substr((string) $p->phone, 0, 30) : null,
+                'email_opt_out' => in_array($p->status, OutreachMailer::BLOCKED_CONTACT, true) ? 1 : 0, 'lead_source' => 'GTM',
+            ]);
+
+            if (! DB::table('crm_opportunity_contacts')->where('opportunity_id', $opportunityId)->where('contact_id', $contactId)->exists()) {
+                DB::table('crm_opportunity_contacts')->insert(['opportunity_id' => $opportunityId, 'contact_id' => $contactId, 'created_at' => now()]);
+            }
+        }
     }
 
     public function destroy(Request $request, int $id): JsonResponse

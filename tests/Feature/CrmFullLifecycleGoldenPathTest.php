@@ -524,13 +524,14 @@ class CrmFullLifecycleGoldenPathTest extends TestCase
         $this->assertNotNull($salesOrder);
         $this->assertEquals(127440.00, (float) $salesOrder->total);
 
-        // 6a'. One order per quote: pressing "convert" again is a 409 that names the order the quote already has, and makes no second one
+        // 6a'. One order per quote: pressing "convert" again is a 422 that names the order the quote already has, and makes no second one
         $again = $this->postJson("/api/crm/sales-orders/from-quote/{$quoteId}", [], $headers);
-        $again->assertStatus(409);
+        $again->assertStatus(422);
         $this->assertSame((string) $salesOrderId, $again->json('data.salesOrderId'));
         $this->assertSame(1, DB::table('crm_sales_orders')->where('quote_id', $quoteId)->whereNull('deleted_at')->count());
 
         // 6b. Convert Sales Order -> Invoice
+
         $toInvoiceRes = $this->postJson("/api/crm/invoices/from-sales-order/{$salesOrderId}", [], $headers);
         $toInvoiceRes->assertStatus(201);
         $invoiceId = (int) $toInvoiceRes->json('data.id');

@@ -543,7 +543,7 @@ final class WorkflowActions
         if (! DB::table('crm_quote_line_items')->where('quote_id', $q->id)->exists() || (float) $q->total <= 0) {
             throw new StepSkipped('The Quote has no line items or total, so no Sales Order was created.');
         }
-        if (DB::table('crm_sales_orders')->where('sub_institute_id', $tenant)->where('quote_id', $q->id)->whereNull('deleted_at')->exists()) {
+        if (\App\Domain\Crm\Sales\SalesDocuments::liveOrderFor($tenant, (int) $q->id) !== null) {
             throw new StepSkipped('A Sales Order already exists for this Quote.');
         }
         // The check above can miss an order made a moment ago; the conversion locks the quote and refuses a second order itself, and that is a step with nothing to do, not a failure.

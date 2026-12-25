@@ -20,12 +20,13 @@ use Illuminate\Support\Str;
 final class SalesDocuments
 {
     /**
-     * The live (not deleted) sales order made from a quote of this organisation, or null; the lowest id when an older duplicate left two. The one definition of "this quote already has an order":
-     * the guard below, the conversion's 409, the quote page's "Open order" and the "Create from Quote" picker all ask it (or its twin in a query).
+     * The live (not deleted, not cancelled) sales order made from a quote of this organisation, or null; the lowest id when an older duplicate left two. The one definition of "this quote already has an order":
+     * the guard below, the conversion's refusal, the quote page's "Open order" and the "Create from Quote" picker all ask it (or its twin in a query).
      */
     public static function liveOrderFor(int $tenant, int $quoteId): ?int
     {
-        $id = DB::table('crm_sales_orders')->where('sub_institute_id', $tenant)->where('quote_id', $quoteId)->whereNull('deleted_at')->orderBy('id')->value('id');
+        $id = DB::table('crm_sales_orders')->where('sub_institute_id', $tenant)->where('quote_id', $quoteId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('so_stage')->orWhereNotIn('so_stage', ['Cancelled', 'Canceled']))->orderBy('id')->value('id');
 
         return $id === null ? null : (int) $id;
     }

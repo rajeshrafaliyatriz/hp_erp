@@ -1244,6 +1244,7 @@ class OpportunityController extends Controller
             'existingOrganizationId' => 'nullable|integer',
             'createOrganization' => 'nullable|boolean',
             'existingContactId' => 'nullable|integer',
+            'signalContactId' => 'nullable|integer',
             'person' => 'nullable|array',
             'person.firstName' => 'nullable|string|max:191',
             'person.lastName' => 'nullable|string|max:191',
@@ -1273,6 +1274,28 @@ class OpportunityController extends Controller
         $result = \App\Domain\Signals\SignalOpportunityConverter::convert($signal, $t, (int) $identity['user_id'], $input);
 
         return response()->json($result['body'], $result['http']);
+    }
+
+    /** The people found at the signal's company, for the Convert to opportunity pop-up to offer (same tier as the conversion). */
+    public function convertPeople(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        $t = $identity['sub_institute_id'];
+        $signal = CompanyOpportunity::where('sub_institute_id', $t)->find($id);
+        if (! $signal) {
+            return response()->json(['status' => 0, 'message' => 'Opportunity not found'], 404);
+        }
+        $companyId = (int) $signal->company_id;
+        $people = $companyId > 0 ? (\App\Domain\Signals\Opportunities\SignalContactStore::forCompanies($t, [$companyId])[$companyId] ?? []) : [];
+
+        return response()->json(['status' => 1, 'data' => array_values(array_map(function ($p) {
+            $p = (object) $p;
+
+            return ['id' => (int) $p->id, 'full_name' => $p->full_name ?? null, 'designation' => $p->designation ?? null, 'email' => $p->email ?? null, 'phone' => $p->phone ?? null];
+        }, is_array($people) ? $people : $people->all()))]);
     }
 
     /** Whether the caller holds Organizations `add` (either CRM branch), by the very rule the organization routes use (RequirePlatformRight). */
