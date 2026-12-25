@@ -34,6 +34,7 @@ class G2gCompetencyAutopilotTest extends TestCase
             $t->string('criticality')->nullable();
             $t->integer('framework_id')->nullable();
             $t->string('status')->default('1');
+            $t->timestamp('created_at')->nullable();
             $t->softDeletes();
         });
         Schema::create('s_user_jobrole', function ($t) {
@@ -277,6 +278,29 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame(5, $pilot->settings(1)['run_as']['user_id']);
         $this->assertNull($s['running']);
         $this->assertSame(['pending' => 1, 'failed' => 0, 'needs_person' => 0, 'created' => 1], $s['counts']);
+    }
+
+    public function test_the_screen_gets_every_competency_with_its_state_and_new_ones_are_marked(): void
+    {
+        DB::table('competency')->insert(['sub_institute_id' => 1, 'name' => 'Just added', 'description' => null, 'status' => '1', 'created_at' => now()->toDateTimeString()]);
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $before = $pilot->status($this->scope());
+
+        $this->assertSame(4, $before['progress']['total']);
+        $this->assertSame(1, $before['progress']['with_course']);   // the one that already had a course
+        $byName = array_column($before['items'], null, 'name');
+        $this->assertSame('existing', $byName['Covered']['state']);
+        $this->assertSame('waiting', $byName['Needs course A']['state']);
+        $this->assertTrue($byName['Just added']['new'], 'a competency created in the last 3 days is marked new');
+        $this->assertFalse($byName['Covered']['new']);
+
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $pilot->runOnce(1);
+        $after = array_column($pilot->status($this->scope())['items'], null, 'name');
+
+        $this->assertSame('waiting', $after['Needs course B']['state']);
+        $this->assertSame(1, $pilot->status($this->scope())['progress']['with_course'], 'the fake LMS writes no map row, so only the real map counts');
     }
 
     public function test_an_organisation_that_switched_it_off_is_not_in_the_scheduled_list(): void

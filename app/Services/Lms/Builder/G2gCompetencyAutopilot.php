@@ -202,7 +202,33 @@ class G2gCompetencyAutopilot
         $departments = DB::table('hrms_departments')->where('sub_institute_id', $inst)->whereNull('deleted_at')->orderBy('department')->get(['id', 'department'])
             ->map(static fn ($d) => ['id' => (int) $d->id, 'label' => (string) $d->department])->all();
 
+        // One row per competency of the organisation, whatever its state, so the screen can show the whole picture.
+        $mapped = DB::table('course_competency_map')->where('sub_institute_id', $inst)->selectRaw('competency_id, min(course_id) as course_id')->groupBy('competency_id')->pluck('course_id', 'competency_id')->all();
+        $all = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])->orderBy('id')->get(['id', 'name', 'created_at']);
+        $waitingBy = [];
+        foreach ($waiting as $w) {
+            $waitingBy[$w['id']] = $w;
+        }
+        $running = $this->liveRunning($s);
+        $rank = ['generating' => 0, 'waiting' => 1, 'failed' => 2, 'partial' => 3, 'blocked' => 3, 'autopilot' => 4, 'existing' => 5];
+        $items = [];
+        foreach ($all as $r) {
+            $id = (int) $r->id;
+            $isNew = $r->created_at !== null && now()->diffInHours(\Illuminate\Support\Carbon::parse($r->created_at)) < 72;
+            if (isset($mapped[$id])) {
+                $by = (($attempts[$id]['status'] ?? '') === 'created') ? 'autopilot' : 'existing';
+                $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => $by, 'course_id' => (int) $mapped[$id], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
+                continue;
+            }
+            $w = $waitingBy[$id] ?? ['state' => 'waiting', 'department' => null, 'jobrole' => null, 'reason' => null];
+            $state = ($running !== null && (int) ($running['competency_id'] ?? 0) === $id) ? 'generating' : $w['state'];
+            $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => $state, 'course_id' => null, 'new' => $isNew, 'department' => $w['department'], 'jobrole' => $w['jobrole'], 'reason' => $w['reason']];
+        }
+        usort($items, static fn ($a, $b) => [$rank[$a['state']] ?? 9, $a['id']] <=> [$rank[$b['state']] ?? 9, $b['id']]);
+        $withCourse = count(array_filter($items, static fn ($i) => $i['course_id'] !== null));
+
         return [
+            'items' => $items, 'progress' => ['with_course' => $withCourse, 'total' => count($items), 'percent' => count($items) > 0 ? (int) round($withCourse * 100 / count($items)) : 100],
             'enabled' => (bool) $s['enabled'], 'department_id' => $s['department_id'], 'batch' => $s['batch'], 'modules' => $s['modules'], 'lessons' => $s['lessons'],
             'questions' => $s['questions'], 'language' => $s['language'], 'switched_on_at' => $s['switched_on_at'], 'last_run' => $s['last_run'],
             'running' => $this->liveRunning($s), 'competencies' => $total, 'without_course' => count($missing),
@@ -251,7 +277,7 @@ class G2gCompetencyAutopilot
         $tokenModel = null;
         try {
             foreach ($todo as $i => $c) {
-                $s['running'] = ['competency' => $c['name'], 'step' => 'Designing the course with the AI team', 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
+                $s['running'] = ['competency_id' => $c['id'], 'competency' => $c['name'], 'step' => 'Designing the course with the AI team', 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
                 $this->save($inst, $s);
                 $a = $s['attempts'][$c['id']] ?? ['count' => 0];
                 $a['count'] = (int) ($a['count'] ?? 0) + 1;
