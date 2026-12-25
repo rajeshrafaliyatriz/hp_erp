@@ -30,7 +30,7 @@ class OutreachImporter
     }
 
     /**
-     * @param list<array<string, mixed>> $rows   keys: company, website, industry, state, city, company_phone, company_email, name, designation, department, email, phone, linkedin
+     * @param list<array<string, mixed>> $rows   keys: company, website, industry, state, city, address, company_phone, company_email, name, designation, department, email, phone, linkedin
      * @param array<string, mixed> $scope        product, sub_product, icp (filter values) and country, state, city (place names) chosen on the screen; all optional
      * @return array{summary: array<string, int>, rows: list<array<string, mixed>>, warnings: list<string>}|array{error: string, problems: list<string>}
      */
@@ -130,6 +130,7 @@ class OutreachImporter
         $made = $this->writer->addCompany($tenant, $actor, array_filter([
             'name' => $company, 'website' => $this->text($row['website'] ?? null), 'industry' => $this->text($row['industry'] ?? null), 'state' => $this->text($row['state'] ?? null),
             'location' => $this->text($row['city'] ?? null), 'phone' => $this->text($row['company_phone'] ?? null), 'email' => $this->text($row['company_email'] ?? null),
+            'address' => $this->text($row['address'] ?? null),
         ], fn ($v) => $v !== null) + $chosen);
 
         $createdCompany = false;

@@ -4017,7 +4017,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'add', 'read'))->group(function () use ($out) {
             Route::post('/companies', [$out, 'storeCompany'])->middleware('throttle:30,1');
             Route::post('/people', [$out, 'storePerson'])->middleware('throttle:60,1');
-            Route::post('/import', [$out, 'import'])->middleware('throttle:10,1');
+            // Its own counter: a big file arrives in parts (checked, then imported), and must not share a limit with every other throttled call.
+            Route::post('/import', [$out, 'import'])->middleware('throttle:60,1,outreach-import');
         });
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'edit', 'read'))->group(function () use ($out) {
             Route::patch('/companies/{id}', [$out, 'updateCompany'])->whereNumber('id');

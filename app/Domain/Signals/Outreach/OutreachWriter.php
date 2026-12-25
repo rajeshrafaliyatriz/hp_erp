@@ -25,6 +25,9 @@ final class OutreachWriter
 {
     private const PERSON_TEXT = ['full_name' => 191, 'designation' => 191, 'department' => 100, 'contact_role' => 40, 'linkedin_url' => 490, 'description' => 2000, 'location' => 191, 'website' => 490];
 
+    /** How a company's street address is kept: in its note, because it has no column of its own. */
+    private const ADDRESS = 'Address: ';
+
     // ── companies ────────────────────────────────────────────────────────────────
 
     /** @param array<string, mixed> $in @return array{ok: true, id: int}|array<string, mixed> */
@@ -35,8 +38,17 @@ final class OutreachWriter
             return $this->fail(422, 'name_required', 'Name the company.');
         }
         $normalized = StructuredAi::normalise($name);
-        $existing = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('normalized_name', $normalized)->whereNull('deleted_at')->first(['id', 'name']);
+        $description = $this->clean($in['description'] ?? null, 2000);
+        $address = $this->clean($in['address'] ?? null, 500);
+        if ($address !== null && $description === null) {
+            $description = self::ADDRESS . $address;
+        }
+        $existing = $this->sameCompany($tenant, $normalized, $in['location'] ?? null, $in['state'] ?? null, $in['website'] ?? null, $description);
         if ($existing) {
+            // Remember an address the stored company lacks, so that another branch with a different one is not taken for it.
+            if ($address !== null && $existing->description === null) {
+                DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $existing->id)->update(['description' => $description, 'updated_at' => now()]);
+            }
             return $this->fail(422, 'exists', "{$existing->name} is already here. Open it instead of adding it again.", ['company_id' => (int) $existing->id]);
         }
         [$email, $phone, $problem] = $this->contactFacts($in['email'] ?? null, $in['phone'] ?? null);
@@ -52,7 +64,7 @@ final class OutreachWriter
             'sub_institute_id' => $tenant, 'name' => mb_substr($name, 0, 191), 'normalized_name' => mb_substr($normalized, 0, 191), 'website' => $website,
             'domain' => $website ? (OrgNormalizer::domain($website) ?: null) : null, 'industry' => $this->clean($in['industry'] ?? null, 191), 'location' => $this->clean($in['location'] ?? null, 191),
             'type' => $this->clean($in['type'] ?? null, 30), 'state' => $this->clean($in['state'] ?? null, 100), 'phone' => $phone, 'email' => $email,
-            'description' => $this->clean($in['description'] ?? null, 2000), 'source' => 'manual', 'assigned_to' => $assigned, 'created_by' => $actor,
+            'description' => $description, 'source' => 'manual', 'assigned_to' => $assigned, 'created_by' => $actor,
             'first_seen_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ];
         // The place (GEO-CONTRACT 2.3): ids picked from the list, else the typed words resolved; nothing named = nothing stored. A host without the columns is written as before.
@@ -112,7 +124,8 @@ final class OutreachWriter
                     return $this->fail(422, 'name_required', 'Name the company.');
                 }
                 $normalized = mb_substr(StructuredAi::normalise($name), 0, 191);
-                $clash = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('normalized_name', $normalized)->where('id', '<>', $id)->whereNull('deleted_at')->value('id');
+                $after = fn (string $k) => array_key_exists($k, $in) ? $in[$k] : $c->{$k};
+                $clash = $this->sameCompany($tenant, $normalized, $after('location'), $after('state'), $after('website'), $after('description'), $id)?->id;
                 if ($clash) {
                     return $this->fail(422, 'exists', 'Another company already has that name.', ['company_id' => (int) $clash]);
                 }
@@ -167,6 +180,54 @@ final class OutreachWriter
         });
 
         return ['ok' => true];
+    }
+
+    /**
+     * Is this company already here? The name alone does not say so: many different schools share one name. A company with the same name is a DIFFERENT one when both sides
+     * name a city, a state, a website or a street address and those disagree (branches of one school share all but the address). A part either side leaves empty never tells them apart. Among several, the one agreeing on the most parts wins.
+     */
+    private function sameCompany(int $tenant, string $normalized, mixed $city, mixed $state, mixed $website, mixed $description, ?int $ignoreId = null): ?object
+    {
+        $wanted = $this->identityFacts($city, $state, $website, $description);
+        $best = null;
+        $bestScore = -1;
+        $rows = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('normalized_name', mb_substr($normalized, 0, 191))->whereNull('deleted_at')
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '<>', $ignoreId))->orderBy('id')->get(['id', 'name', 'location', 'state', 'website', 'description']);
+        foreach ($rows as $row) {
+            $score = 0;
+            foreach ($this->identityFacts($row->location, $row->state, $row->website, $row->description) as $part => $have) {
+                if ($have === '' || $wanted[$part] === '') {
+                    continue;
+                }
+                if ($have !== $wanted[$part]) {
+                    continue 2;
+                }
+                $score++;
+            }
+            if ($score > $bestScore) {
+                [$best, $bestScore] = [$row, $score];
+            }
+        }
+
+        return $best;
+    }
+
+    /** City, state, website host and address in one comparable form. "Surat, Gujarat" is the city Surat; a "city" that only repeats the state or the country names no city. @return array{city: string, state: string, website: string, address: string} */
+    private function identityFacts(mixed $city, mixed $state, mixed $website, mixed $description): array
+    {
+        $s = StructuredAi::normalise((string) $state);
+        $c = StructuredAi::normalise(explode(',', (string) $city)[0]);
+        if ($c === $s || $c === 'india') {
+            $c = '';
+        }
+        $w = strtolower(trim((string) $website));
+        $w = preg_replace('~^[a-z]+:/*~', '', $w) ?? $w;
+        $w = preg_replace('~^www\.~', '', explode('/', $w)[0]) ?? $w;
+
+        $d = (string) $description;
+        $a = str_starts_with($d, self::ADDRESS) ? preg_replace('~[^\p{L}\p{N}]+~u', '', mb_strtolower(substr($d, strlen(self::ADDRESS)))) : '';
+
+        return ['city' => $c, 'state' => $s, 'website' => str_contains($w, '.') ? $w : '', 'address' => (string) $a];
     }
 
     // ── people ───────────────────────────────────────────────────────────────────
