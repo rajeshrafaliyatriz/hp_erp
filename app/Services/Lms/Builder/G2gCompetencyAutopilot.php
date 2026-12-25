@@ -73,13 +73,6 @@ class G2gCompetencyAutopilot
         if (! self::mayManage($scope)) {
             throw new InvalidArgumentException('Only an administrator can switch the course autopilot on or off.');
         }
-        if (array_key_exists('department_id', $in)) {
-            $d = (int) $in['department_id'];
-            if ($d > 0 && ! DB::table('hrms_departments')->where('id', $d)->where('sub_institute_id', $inst)->whereNull('deleted_at')->exists()) {
-                throw new InvalidArgumentException('That department does not belong to this organisation.');
-            }
-            $s['department_id'] = $d > 0 ? $d : null;
-        }
         foreach (['batch' => [1, 3], 'modules' => [1, 3], 'lessons' => [1, 3], 'questions' => [0, 5]] as $k => [$lo, $hi]) {
             if (isset($in[$k])) {
                 $s[$k] = max($lo, min($hi, (int) $in[$k]));
@@ -90,9 +83,6 @@ class G2gCompetencyAutopilot
         }
         if (array_key_exists('enabled', $in)) {
             $on = (bool) $in['enabled'];
-            if ($on && empty($s['department_id'])) {
-                throw new InvalidArgumentException('Choose the department the new courses belong to before switching the autopilot on.');
-            }
             if ($on && ! $s['enabled']) {
                 $s['run_as'] = ['user_id' => $scope->userId, 'role' => $scope->role, 'profile_id' => $scope->userProfileId, 'is_admin' => true];
                 $s['switched_on_by'] = $scope->userId;
@@ -127,16 +117,58 @@ class G2gCompetencyAutopilot
         $covered = DB::table('course_competency_map')->where('sub_institute_id', $inst)->pluck('competency_id')->map(static fn ($i) => (int) $i)->all();
         $rows = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')
             ->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])
-            ->orderBy('id')->get(['id', 'name', 'description', 'code']);
+            ->orderBy('id')->get(['id', 'name', 'description', 'code', 'competency_type', 'criticality', 'framework_id']);
 
         $out = [];
         foreach ($rows as $r) {
             if (! in_array((int) $r->id, $covered, true)) {
-                $out[] = ['id' => (int) $r->id, 'name' => (string) $r->name, 'description' => (string) ($r->description ?? ''), 'code' => (string) ($r->code ?? '')];
+                $out[] = ['id' => (int) $r->id, 'name' => (string) $r->name, 'description' => (string) ($r->description ?? ''), 'code' => (string) ($r->code ?? ''),
+                    'type' => (string) ($r->competency_type ?? ''), 'criticality' => (string) ($r->criticality ?? ''), 'framework_id' => (int) ($r->framework_id ?? 0)];
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Everything the organisation has recorded about one competency, which is all the course is built from: its description,
+     * category and criticality, its framework, the proficiency levels written for it, and the job roles that need it (with the
+     * level each requires). The course's department and job role come from the role that needs it most; no one is asked.
+     *
+     * @param array<string,mixed> $c a row of uncovered()
+     * @return array<string,mixed> ok:bool, reason?:string, department_id, department, jobrole, level, roles, framework, levels
+     */
+    public function contextFor(int $inst, array $c): array
+    {
+        $rows = DB::table('jobrole_competency_map as m')
+            ->join('s_user_jobrole as j', 'j.id', '=', 'm.jobrole_id')
+            ->where('m.sub_institute_id', $inst)->where('m.competency_id', $c['id'])->whereNull('j.deleted_at')
+            ->orderByDesc('m.is_mandatory')->orderByDesc('m.required_proficiency')
+            ->get(['j.id as jobrole_id', 'j.jobrole', 'j.department_id', 'j.department', 'm.required_proficiency', 'm.is_mandatory']);
+        if ($rows->isEmpty()) {
+            return ['ok' => false, 'reason' => 'No job role needs this competency yet, so it is not clear which department the course belongs to. Link a role to it, or create the course by hand.'];
+        }
+        $primary = null;
+        foreach ($rows as $r) {
+            $dept = (int) $r->department_id > 0 ? DB::table('hrms_departments')->where('id', (int) $r->department_id)->where('sub_institute_id', $inst)->whereNull('deleted_at')->first(['id', 'department']) : null;
+            if ($dept !== null) {
+                $primary = ['role' => $r, 'dept' => $dept];
+                break;
+            }
+        }
+        if ($primary === null) {
+            return ['ok' => false, 'reason' => 'The job roles linked to this competency have no department in this organisation, so the course cannot be placed.'];
+        }
+        $framework = $c['framework_id'] > 0 ? (string) DB::table('s_competency_frameworks')->where('id', $c['framework_id'])->value('name') : '';
+        $levels = DB::table('competency_proficiency_levels')->where('sub_institute_id', $inst)->where('competency_id', $c['id'])->orderBy('level')->get(['level', 'descriptor'])
+            ->map(static fn ($l) => 'Level ' . $l->level . ': ' . trim((string) $l->descriptor))->all();
+
+        return [
+            'ok' => true, 'department_id' => (int) $primary['dept']->id, 'department' => (string) $primary['dept']->department,
+            'jobrole' => (string) $primary['role']->jobrole, 'level' => max(1, min(5, (int) $primary['role']->required_proficiency)),
+            'roles' => array_values(array_unique($rows->pluck('jobrole')->map(static fn ($x) => (string) $x)->all())),
+            'framework' => $framework, 'levels' => $levels,
+        ];
     }
 
     /** @return array<string,mixed> */
@@ -153,7 +185,13 @@ class G2gCompetencyAutopilot
             if (($a['status'] ?? '') === 'created') {
                 continue;   // listed under "created"
             }
-            $waiting[] = ['id' => $m['id'], 'name' => $m['name'], 'state' => $a === null ? 'waiting' : (string) ($a['status'] ?? 'waiting'), 'attempts' => (int) ($a['count'] ?? 0), 'reason' => $a['reason'] ?? null, 'last' => $a['at'] ?? null];
+            $ctx = $this->contextFor($inst, $m);
+            $state = $a === null ? 'waiting' : (string) ($a['status'] ?? 'waiting');
+            if (! $ctx['ok'] && $state === 'waiting') {
+                $state = 'blocked';
+            }
+            $waiting[] = ['id' => $m['id'], 'name' => $m['name'], 'state' => $state, 'attempts' => (int) ($a['count'] ?? 0), 'reason' => $ctx['ok'] ? ($a['reason'] ?? null) : $ctx['reason'], 'last' => $a['at'] ?? null,
+                'department' => $ctx['department'] ?? null, 'jobrole' => $ctx['jobrole'] ?? null];
         }
         $made = [];
         foreach ($attempts as $cid => $a) {
@@ -169,7 +207,7 @@ class G2gCompetencyAutopilot
             'questions' => $s['questions'], 'language' => $s['language'], 'switched_on_at' => $s['switched_on_at'], 'last_run' => $s['last_run'],
             'running' => $this->liveRunning($s), 'competencies' => $total, 'without_course' => count($missing),
             'counts' => ['pending' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'waiting')), 'failed' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'failed')),
-                'needs_person' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'partial')), 'created' => count($made)], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
+                'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count($made)], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
             'schedule' => 'Checked every 15 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
     }
@@ -199,7 +237,10 @@ class G2gCompetencyAutopilot
         $todo = [];
         foreach ($this->uncovered($inst) as $c) {
             if ($this->due($s['attempts'][$c['id']] ?? null)) {
-                $todo[] = $c;
+                $c['ctx'] = $this->contextFor($inst, $c);
+                if ($c['ctx']['ok']) {
+                    $todo[] = $c;   // a competency whose department cannot be told is left for a person, and shown as such
+                }
             }
             if (count($todo) >= (int) $s['batch']) {
                 break;
@@ -288,9 +329,6 @@ class G2gCompetencyAutopilot
         if (! $s['enabled'] && ! $force) {
             return 'The autopilot is off for this organisation.';
         }
-        if (empty($s['department_id'])) {
-            return 'Choose the department first, then press "Save settings".';
-        }
         if (empty($s['run_as']['user_id'])) {
             return 'No administrator to act as. Press "Yes, switch it on" or "Run one cycle now" from the screen.';
         }
@@ -362,9 +400,21 @@ class G2gCompetencyAutopilot
      */
     private function plan(AiRequestScope $scope, array $c, array $s): array
     {
+        $x = (array) ($c['ctx'] ?? []);
+        $lines = ["Create a course that develops the competency \"{$c['name']}\"."];
+        foreach ([
+            'What the organisation says it means' => $c['description'], 'Competency type' => $c['type'], 'Criticality' => $c['criticality'], 'Framework' => (string) ($x['framework'] ?? ''),
+            'Job role it is for' => (string) ($x['jobrole'] ?? '') . (isset($x['level']) ? " (the role needs proficiency level {$x['level']} of 5)" : ''),
+            'Other roles that need it' => implode(', ', array_slice(array_diff((array) ($x['roles'] ?? []), [(string) ($x['jobrole'] ?? '')]), 0, 5)),
+            'Written proficiency levels' => implode(' | ', (array) ($x['levels'] ?? [])),
+        ] as $label => $value) {
+            if (trim((string) $value) !== '') {
+                $lines[] = "{$label}: " . trim((string) $value);
+            }
+        }
         $in = [
-            'requirement' => "Create a course that develops the competency \"{$c['name']}\"." . ($c['description'] !== '' ? " What the organisation says it means: {$c['description']}" : ''),
-            'department_id' => (int) $s['department_id'], 'modules' => (int) $s['modules'], 'lessons' => (int) $s['lessons'], 'questions' => (int) $s['questions'], 'language' => (string) $s['language'],
+            'requirement' => implode("\n", $lines), 'department_id' => (int) ($x['department_id'] ?? 0), 'jobrole' => (string) ($x['jobrole'] ?? ''),
+            'modules' => (int) $s['modules'], 'lessons' => (int) $s['lessons'], 'questions' => (int) $s['questions'], 'language' => (string) $s['language'],
         ];
         $r = $this->planner !== null ? (array) ($this->planner)($scope, $in) : app(G2gCourseBuilderAgent::class)->plan($in, $scope);
         if (($r['status'] ?? '') !== 'plan') {
@@ -372,7 +422,7 @@ class G2gCompetencyAutopilot
         }
         $plan = (array) $r['plan'];
         $others = array_values(array_filter((array) ($plan['competencies'] ?? []), static fn ($x) => (int) ($x['id'] ?? 0) !== $c['id']));
-        $plan['competencies'] = array_merge([['id' => $c['id'], 'name' => $c['name'], 'proficiency_level' => 3, 'is_primary' => true]], array_map(static fn ($x) => ['is_primary' => false] + $x, array_slice($others, 0, 2)));
+        $plan['competencies'] = array_merge([['id' => $c['id'], 'name' => $c['name'], 'proficiency_level' => (int) ($x['level'] ?? 3), 'is_primary' => true]], array_map(static fn ($x) => ['is_primary' => false] + $x, array_slice($others, 0, 2)));
 
         return $plan;
     }
