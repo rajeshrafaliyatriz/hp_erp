@@ -1,0 +1,73 @@
+# Customer Portal: progress and resume point
+
+**Resume here.** Read this file, then [PROMPT.md](PROMPT.md), [PLAN.md](PLAN.md) and [CONTRACT.md](CONTRACT.md). Do not redo finished steps.
+
+## Where the work happens
+
+| Thing | Value |
+|---|---|
+| Back-end worktree (private, detached) | `D:\Vivek Work\laravel\hp_erp_portal` (from `origin/Milan-2` = `d2b4c4ebf`) |
+| Front-end worktree (private, detached) | `D:\Vivek Work\next\g2gv0_portal` (from `origin/milan1` = `298cd24e`) |
+| Untouched copy for baseline tests | `D:\Vivek Work\laravel\hp_erp_portal_base` (`d2b4c4ebf`) |
+| Shared trees | `hp_erp` and `g2gv0`: **never touch** (another session's uncommitted files in `hp_erp`) |
+| Publish | push `Milan-2` and `milan1`, fast-forward only; no merge, no deploy, no force |
+| Live DB | `db3`, MariaDB 10.1.48: only migrations `2027_02_01_090000`–`090600`; `zz_probe_` scratch table first (DB-RULES), `--pretend`, one `--path` at a time; no data writes; no menu rows |
+| Dev DB | 202.47.117.220: `/tmp` disk full (25 Dec), unusable |
+| Throwaway rehearsal server | `D:\dev\portal-mariadb101` (official MariaDB 10.1.48, port 3307) |
+| Evidence | `D:\dev\portal-evidence` |
+| Never | send e-mail/SMS/WhatsApp; print or store secrets or personal data |
+
+Back-end tests need `APP_KEY="base64:..."` in the environment (no `.env` in the worktree).
+
+## Steps
+
+| # | Step | State |
+|---|---|---|
+| 1 | Fetch, worktrees, docs, contract, baseline tests | done, except the baseline run (full suite, in the background) |
+| 2 | Security fix: `/table_data` | **done**, commit `318998a5b` |
+| 3 | Migrations, config, route stubs, pointer registries | written; guard tests pass |
+| 3b | Rehearsal on local MariaDB 10.1.48 (up, down, up) | downloading the server |
+| 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | next |
+| 5 | Agent D: G2G screens; integration | todo |
+| 6 | Proof run; then `db3` | todo |
+| 7 | Push, compare links, Gujarati report | todo |
+
+## Facts found (checked against code and data, 24–25 Dec)
+
+See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`, `Wait For Response`, `Closed`; quote stages `Draft, Sent, Accepted, Rejected, Revised, Expired`; invoice stages `Draft, Sent, Paid, Credit Invoice, Cancelled`; task statuses `PENDING, IN-PROGRESS, ON HOLD, COMPLETED`; quote and invoice PDFs write a copy into the document library (the portal must not).
+
+## Decisions
+
+| # | Decision |
+|---|---|
+| D1 | "Product" is `g2g_product_master` (`product_master_id`); `crm_products` rows are all soft-deleted on live |
+| D2 | No "Support Project". One ordinary project per customer product, category `implementation` |
+| D3 | Customers see only items published to them (default deny) |
+| D4 | Task-to-customer is derived from project, ticket and event links; one optional field otherwise |
+| D5 | Portal auth has its own tables; never Sanctum, never `tbluser` |
+| D6 | All contacts of a customer see quotes and invoices; staff can switch billing or tickets off per contact |
+| D7 | One customer product per deal (unique on tenant + opportunity); a product-project link has no unique key, so a product merge never breaks |
+| D8 | Portal invite mail uses the employee-invitation path (`MailSender` + tenant gate): a secret link must not be stored in the message ledger |
+| D9 | One login for several suppliers: the same e-mail or mobile at two tenants asks which, only after the password matched |
+
+## Issues found
+
+| # | Issue | State |
+|---|---|---|
+| I1 | `GET /table_data` answered anonymously: reset tokens, AI keys, database passwords, 2FA secrets and password hashes were readable | fixed in `318998a5b`, **not deployed**; rotate keys and passwords after deploy |
+| I2 | Dev DB server disk full | owner's to fix |
+| I3 | Wider anonymous `table_data` reads by tenant number (e.g. `crm_contacts`) | report only |
+| I4 | The task mentions a screenshot that never arrived | report |
+
+## Tests and evidence
+
+| When | What | Result |
+|---|---|---|
+| 25 Dec | `TableDataCredentialStoresTest` (new) | 5 pass |
+| 25 Dec | existing `/table_data` security tests (with `APP_KEY`) | 344 pass |
+| 25 Dec | guard tests: product/organisation/contact pointers, audit routes, send sites | 86 pass after registering the new columns |
+
+## Log
+
+- 25 Dec: plan approved; fetched; worktrees created; task, prompt and plan saved.
+- 25 Dec: security fix committed. Contract written. Eight migrations written (none run anywhere).
