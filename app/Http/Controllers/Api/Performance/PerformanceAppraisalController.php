@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceAppraisal;
+use App\Services\Performance\CycleLock;
 use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +124,11 @@ class PerformanceAppraisalController extends Controller
         // the tab cannot end up with two competing decisions for one cycle.
         $cycleId = $validated['cycle_id'] ?? ($review->cycle_id ?? null);
 
+        // An appraisal is not added to a CLOSED cycle (25 Dec 2026): neither the cycle it will be stored in nor the cycle of the review it is about may be closed.
+        if ($closed = CycleLock::refusalAny($tenant, [$cycleId, $review->cycle_id ?? null])) {
+            return $this->performanceError($closed, 422);
+        }
+
         // a rating is from 0 up to the scale of the cycle the appraisal is in; the validation above only keeps it within the widest scale (10 points). An appraisal in no cycle has
         // no scale to be held to: it keeps that widest bound and is worded on the default 5 points, as it always was.
         $scale = $this->ratingScaleOf($cycleId ? (int) $cycleId : null);
@@ -193,6 +199,11 @@ class PerformanceAppraisalController extends Controller
 
         if (!$appraisal) {
             return $this->performanceError('Appraisal not found', 404);
+        }
+
+        // An appraisal of a CLOSED cycle is not changed (25 Dec 2026), whichever of its cycle and its review's cycle is the closed one; the way back is the cycle's reopen.
+        if ($closed = CycleLock::refusalAny($tenant, [$appraisal->cycle_id], [$appraisal->review_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($appraisal->status === 'approved' && !$request->boolean('force')) {
@@ -267,6 +278,11 @@ class PerformanceAppraisalController extends Controller
             return $this->performanceError('Appraisal not found', 404);
         }
 
+        // An appraisal of a CLOSED cycle is not decided (25 Dec 2026): no submit, approve or reject until the cycle is reopened.
+        if ($closed = CycleLock::refusalAny($tenant, [$appraisal->cycle_id], [$appraisal->review_id])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $validated = $request->validate([
             'action'  => 'required|in:submit,approve,reject',
             'remarks' => 'nullable|string',
@@ -337,6 +353,13 @@ class PerformanceAppraisalController extends Controller
             'action' => 'required|in:submit,approve,reject',
         ]);
 
+        // ALL OR NOTHING (25 Dec 2026): one appraisal of a CLOSED cycle among the selected ones refuses the whole request, so none of the others is decided either. Only this organisation's rows
+        // are read, so another organisation's cycle can never lock a selection.
+        $selected = PerformanceAppraisal::where('sub_institute_id', $tenant)->whereIn('id', $validated['ids'])->get(['cycle_id', 'review_id']);
+        if ($closed = CycleLock::refusalAny($tenant, $selected->pluck('cycle_id'), $selected->pluck('review_id'))) {
+            return $this->performanceError($closed, 422);
+        }
+
         $target = match ($validated['action']) {
             'submit'  => 'pending_approval',
             'approve' => 'approved',
@@ -397,6 +420,11 @@ class PerformanceAppraisalController extends Controller
 
         if (!$appraisal) {
             return $this->performanceError('Appraisal not found', 404);
+        }
+
+        // An appraisal of a CLOSED cycle is not removed (25 Dec 2026).
+        if ($closed = CycleLock::refusalAny($tenant, [$appraisal->cycle_id], [$appraisal->review_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($appraisal->status === 'approved') {

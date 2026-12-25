@@ -107,7 +107,7 @@ return [
             'paths' => ['api/performance/cycles', 'api/performance/cycles/*', 'api/performance/reviews/bulk', 'DELETE api/performance/reviews/*', 'api/performance/reviews/*/advance',
                 'api/performance/reviews/*/reminder', 'api/performance/goals', 'api/performance/goals/*', 'api/performance/calibration-sessions', 'api/performance/calibration-sessions/*'],
             'action_paths' => ['api/performance/reviews/bulk' => 'add', 'api/performance/reviews/*/advance' => 'edit', 'api/performance/reviews/*/reminder' => 'edit',
-                'api/performance/cycles/*/launch' => 'edit', 'api/performance/cycles/*/close' => 'edit', 'api/performance/calibration-sessions/*/lock' => 'edit'],
+                'api/performance/cycles/*/launch' => 'edit', 'api/performance/cycles/*/close' => 'edit', 'api/performance/cycles/*/reopen' => 'edit', 'api/performance/calibration-sessions/*/lock' => 'edit'],
         ],
 
         // ---- leave (configuration only; applying, withdrawing and cancelling are the caller's own, deciding is the approval chain's) ----------------------------------------

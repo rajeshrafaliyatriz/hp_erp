@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Models\talent\OffboardingCase;
 use App\Services\Talent\HiringStages;
+use App\Support\ColumnExists;
+use App\Support\OrgLocations;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Talent Management dashboard - one aggregate for the whole executive overview.
@@ -29,10 +32,88 @@ use Illuminate\Support\Facades\DB;
  *
  * Filters (department, location, date range) apply consistently to every
  * section, so the page never mixes a filtered card with an unfiltered one.
+ *
+ * THE CENTER FILTER (UI rework of 25 Dec 2026). `location_id` is the id of one of the organisation's centers (org_locations), no longer the free text of a posting. It narrows
+ * every figure that is about PEOPLE (reviews, the review cycle, mobility moves, exits and their clearances, onboarding journeys and the activity of those people) to the people who
+ * work at that center (`OrgLocations::peopleAt`). It cannot narrow hiring: a posting has only a typed location, never a center id, so open positions, candidates, the pipeline,
+ * interviews and offers stay organisation-wide and `meta.center_scope` says so, for the page to print. A person with no center is left out while a center is chosen.
+ * An id that is not one of this organisation's centers, or a database without centers, is ignored: the page then answers for the whole organisation, with `meta.center` null.
  */
 class TalentDashboardController extends Controller
 {
     use ResolvesTalentContext;
+
+    /** What `meta.center_scope` lists while a center is chosen: the figures it narrowed, and the ones that stay organisation-wide (hiring has no center). */
+    private const CENTER_APPLIED = ['performance', 'pending_reviews', 'performance_cycle', 'mobility', 'mobility_applications', 'offboarding', 'clearances_pending', 'onboarding', 'onboarding_progress', 'onboarding_tasks', 'people_activity'];
+
+    private const CENTER_NOT_APPLIED = ['open_positions', 'critical_positions', 'candidates', 'pipeline', 'closing_this_week', 'interview_feedback', 'offer_approvals', 'recruitment_activity'];
+
+    /**
+     * The center the page is narrowed to, as ['id', 'name'], or null for "the whole organisation".
+     *
+     * `location_id` is honoured only when the center columns exist on this database and the id is one of THIS organisation's centers (the same check every center filter makes): 'all', 0,
+     * text, a list, another organisation's center and a deleted one all mean "no center", never an error and never a leak.
+     */
+    private function chosenCenter(Request $request, int $sid): ?array
+    {
+        $raw = $this->activeTalentFilter($request->input('location_id'));
+
+        if ($raw === null || ! ctype_digit($raw) || ! OrgLocations::ready()) {
+            return null;
+        }
+
+        $centerId = (int) $raw;
+        $names = OrgLocations::namesByIds($sid, [$centerId]);
+
+        return isset($names[$centerId]) ? ['id' => $centerId, 'name' => (string) $names[$centerId]] : null;
+    }
+
+    /** Narrow a query on a table that carries an employee id (reviews, transfers, exits ...) to the people of the chosen center. A null center leaves the query as it is. */
+    private function atCenter($query, string $column, int $sid, ?int $centerId)
+    {
+        return $centerId === null ? $query : $query->whereIn($column, OrgLocations::peopleAt($sid, $centerId));
+    }
+
+    /**
+     * Narrow a query on onboarding journeys to the chosen center: the hire's own record says where they work, and a journey started before the person has a record (no employee id yet)
+     * says it in its own `location` text. `$alias` is the table's alias with its dot ("j."), or nothing.
+     */
+    private function journeysAtCenter($query, int $sid, ?int $centerId, string $alias = '')
+    {
+        if ($centerId === null) {
+            return $query;
+        }
+
+        $name = trim((string) (OrgLocations::namesByIds($sid, [$centerId])[$centerId] ?? ''));
+
+        return $query->where(function ($q) use ($sid, $centerId, $name, $alias) {
+            $q->whereIn($alias . 'employee_id', OrgLocations::peopleAt($sid, $centerId));
+
+            if ($name !== '') {
+                $q->orWhere(function ($q2) use ($name, $alias) {
+                    $q2->whereNull($alias . 'employee_id')->where($alias . 'location', $name);
+                });
+            }
+        });
+    }
+
+    /**
+     * Run one section of the page so a failure stays in that section: its answer is empty, `$errors[$section]` says (in a sentence that names no table and no query) that it could not
+     * be loaded, and the rest of the page loads as usual. The real error goes to the log.
+     *
+     * @param  array<string, string>  $errors
+     */
+    private function guarded(string $section, array &$errors, \Closure $build): array
+    {
+        try {
+            return $build();
+        } catch (\Throwable $e) {
+            Log::warning('talent.dashboard.section_failed', ['section' => $section, 'error' => $e->getMessage()]);
+            $errors[$section] = 'This could not be loaded right now.';
+
+            return [];
+        }
+    }
 
     /**
      * The active filter window.
@@ -51,7 +132,7 @@ class TalentDashboardController extends Controller
 
     /* --- KPI cards ---------------------------------------------------------- */
 
-    private function kpis(Request $request, int $sid, string $from, string $to): array
+    private function kpis(Request $request, int $sid, string $from, string $to, ?int $centerId = null): array
     {
         $departmentId = $this->activeTalentFilter($request->input('department_id'));
         $location = $this->activeTalentFilter($request->input('location'));
@@ -111,11 +192,11 @@ class TalentDashboardController extends Controller
             ? round((($currentWindow - $priorWindow) / $priorWindow) * 100, 1)
             : null;
 
-        $journeys = fn () => DB::table('talent_onboarding_journeys')
+        $journeys = fn () => $this->journeysAtCenter(DB::table('talent_onboarding_journeys')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
             ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
-            ->when($location, fn ($q) => $q->where('location', $location));
+            ->when($location, fn ($q) => $q->where('location', $location)), $sid, $centerId);
 
         /*
          * Reviews are not department-filtered here even though the table has a
@@ -123,9 +204,9 @@ class TalentDashboardController extends Controller
          * the recruitment filter to it would make this card disagree with
          * /api/performance/overview for the same tenant.
          */
-        $reviews = fn () => DB::table('s_performance_reviews')
+        $reviews = fn () => $this->atCenter(DB::table('s_performance_reviews')
             ->where('sub_institute_id', $sid)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at'), 'user_id', $sid, $centerId);
 
         /*
          * THE TABLES THE MOBILITY MODULE ACTUALLY WRITES.
@@ -144,22 +225,23 @@ class TalentDashboardController extends Controller
          */
         $activeMove = ['Pending', 'Approved'];
 
-        $transfers = fn () => DB::table('s_mobility_transfers')
+        // a move, an application and an exit belong to the person it is about: a chosen center keeps the people who work there
+        $transfers = fn () => $this->atCenter(DB::table('s_mobility_transfers')
             ->where('sub_institute_id', $sid)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at'), 'user_id', $sid, $centerId);
 
-        $promotions = fn () => DB::table('s_mobility_promotions')
+        $promotions = fn () => $this->atCenter(DB::table('s_mobility_promotions')
             ->where('sub_institute_id', $sid)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at'), 'user_id', $sid, $centerId);
 
-        $mobilityApplications = fn () => DB::table('s_mobility_applications')
+        $mobilityApplications = fn () => $this->atCenter(DB::table('s_mobility_applications')
             ->where('sub_institute_id', $sid)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at'), 'user_id', $sid, $centerId);
 
-        $offboarding = fn () => DB::table('talent_offboarding_cases')
+        $offboarding = fn () => $this->atCenter(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId));
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId)), 'employee_id', $sid, $centerId);
 
         return [
             'open_positions'        => $openPositions,
@@ -182,7 +264,7 @@ class TalentDashboardController extends Controller
 
             // open in either spelling: the HR centre's own words ('Notice Period' ...) and the model's / an Employee's resignation ('initiated' ...)
             'offboarding'           => OffboardingCase::whereOpen($offboarding())->count(),
-            'clearances_pending'    => $this->pendingClearances($sid),
+            'clearances_pending'    => $this->pendingClearances($sid, $centerId),
         ];
     }
 
@@ -327,7 +409,7 @@ class TalentDashboardController extends Controller
      * in_progress / completed - which is what PerformanceReviewController
      * validates against.
      */
-    private function performanceCycle(int $sid): array
+    private function performanceCycle(int $sid, ?int $centerId = null): array
     {
         $cycle = DB::table('s_performance_cycles')
             ->where('sub_institute_id', $sid)
@@ -336,10 +418,11 @@ class TalentDashboardController extends Controller
             ->orderByDesc('id')
             ->first(['id', 'name', 'period_start', 'period_end', 'status']);
 
-        $reviews = fn () => DB::table('s_performance_reviews')
+        // the cycle is the organisation's; the reviews counted in it are those of the people at the chosen center
+        $reviews = fn () => $this->atCenter(DB::table('s_performance_reviews')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->when($cycle, fn ($q) => $q->where('cycle_id', $cycle->id));
+            ->when($cycle, fn ($q) => $q->where('cycle_id', $cycle->id)), 'user_id', $sid, $centerId);
 
         $completed = $reviews()->where('status', 'completed')->count();
         $inProgress = $reviews()->where('status', 'in_progress')->count();
@@ -360,12 +443,12 @@ class TalentDashboardController extends Controller
         ];
     }
 
-    private function onboardingProgress(int $sid, ?string $departmentId): array
+    private function onboardingProgress(int $sid, ?string $departmentId, ?int $centerId = null): array
     {
-        $journeys = fn () => DB::table('talent_onboarding_journeys')
+        $journeys = fn () => $this->journeysAtCenter(DB::table('talent_onboarding_journeys')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId));
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId)), $sid, $centerId);
 
         $completed = $journeys()->where('status', 'completed')->count();
         $inProgress = $journeys()->where('status', 'in-progress')->count();
@@ -404,7 +487,7 @@ class TalentDashboardController extends Controller
      * Openings Closing This Week", which is a real, actionable deadline count
      * from the same table.
      */
-    private function actionItems(int $sid): array
+    private function actionItems(int $sid, ?int $centerId = null): array
     {
         $today = now()->toDateString();
         $weekOut = now()->addDays(7)->toDateString();
@@ -450,18 +533,19 @@ class TalentDashboardController extends Controller
             })
             ->count();
 
-        $reviewsPending = DB::table('s_performance_reviews')
+        // The three hiring rows above have no center (a posting carries a typed location only) and stay organisation-wide; the three below are about people.
+        $reviewsPending = $this->atCenter(DB::table('s_performance_reviews')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->where('status', 'pending')
+            ->where('status', 'pending'), 'user_id', $sid, $centerId)
             ->count();
 
-        $onboardingTasks = DB::table('talent_onboarding_tasks as t')
+        $onboardingTasks = $this->journeysAtCenter(DB::table('talent_onboarding_tasks as t')
             ->join('talent_onboarding_journeys as j', 'j.id', '=', 't.journey_id')
             ->where('t.sub_institute_id', $sid)
             ->whereNull('t.deleted_at')
             ->whereNull('j.deleted_at')
-            ->whereIn('t.status', ['pending', 'in-progress'])
+            ->whereIn('t.status', ['pending', 'in-progress']), $sid, $centerId, 'j.')
             ->count();
 
         return [
@@ -470,7 +554,7 @@ class TalentDashboardController extends Controller
             ['key' => 'offers',       'label' => 'Offer Approvals',                'count' => $offerApprovals,    'tone' => 'danger',  'menu' => 'recruitment'],
             ['key' => 'reviews',      'label' => 'Performance Reviews Pending',    'count' => $reviewsPending,    'tone' => 'warning', 'menu' => 'performance'],
             ['key' => 'onboarding',   'label' => 'Onboarding Tasks Pending',       'count' => $onboardingTasks,   'tone' => 'primary', 'menu' => 'onboarding'],
-            ['key' => 'clearances',   'label' => 'Clearances Pending',             'count' => $this->pendingClearances($sid), 'tone' => 'danger', 'menu' => 'offboarding'],
+            ['key' => 'clearances',   'label' => 'Clearances Pending',             'count' => $this->pendingClearances($sid, $centerId), 'tone' => 'danger', 'menu' => 'offboarding'],
         ];
     }
 
@@ -492,14 +576,14 @@ class TalentDashboardController extends Controller
      * counting those added eight to the tile for each resignation ever withdrawn.
      * The Offboarding centre already treats both as over (OffboardingCase::whereOpen).
      */
-    private function pendingClearances(int $sid): int
+    private function pendingClearances(int $sid, ?int $centerId = null): int
     {
         $open = 0;
 
-        OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
+        OffboardingCase::whereOpen($this->atCenter(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->whereNotNull('clearance_tasks'))
+            ->whereNotNull('clearance_tasks'), 'employee_id', $sid, $centerId))
             ->orderBy('id')
             ->chunk(200, function ($cases) use (&$open) {
                 foreach ($cases as $case) {
@@ -550,13 +634,16 @@ class TalentDashboardController extends Controller
      * one word away from being correct. Fixing the finding rather than the
      * method is how four of these would have survived.
      *
+     * A CHOSEN CENTER (`$centerId`) keeps the rows about the people who work there: onboarding, mobility, exits, and the performance rows tied to one of their reviews. The two hiring
+     * sources (applications and offers) have no center, so they are left out of the feed while one is chosen, rather than shown as if they belonged to it.
+     *
      * @param  bool  $namesVisible  Whether the caller may see who a row is about.
      */
-    private function activity(int $sid, int $limit = 10, bool $namesVisible = true): array
+    private function activity(int $sid, int $limit = 10, bool $namesVisible = true, ?int $centerId = null): array
     {
         $feed = [];
 
-        $applications = DB::table('talent_job_applications as a')
+        $applications = $centerId !== null ? collect() : DB::table('talent_job_applications as a')
             ->leftJoin('talent_job_postings as jp', 'jp.id', '=', 'a.job_id')
             ->where('a.sub_institute_id', $sid)
             ->whereNull('a.deleted_at')
@@ -585,7 +672,7 @@ class TalentDashboardController extends Controller
             ];
         }
 
-        $offers = $this->offersOfLiveRequisitions(DB::table('talent_offers'), 'talent_offers')
+        $offers = $centerId !== null ? collect() : $this->offersOfLiveRequisitions(DB::table('talent_offers'), 'talent_offers')
             ->where('sub_institute_id', $sid)
             ->orderByDesc('updated_at')
             ->limit($limit)
@@ -623,6 +710,16 @@ class TalentDashboardController extends Controller
          */
         $logs = DB::table('s_performance_activity_log')
             ->where('sub_institute_id', $sid)
+            ->when($centerId !== null, function ($q) use ($sid, $centerId) {
+                // a line belongs to a person only through the review it is about; a line with no review (a cycle was launched) belongs to nobody, and so to no center
+                if (! ColumnExists::has('s_performance_activity_log', 'review_id')) {
+                    return $q->whereRaw('1 = 0');
+                }
+
+                return $q->whereIn('review_id', function ($reviews) use ($sid, $centerId) {
+                    $reviews->select('id')->from('s_performance_reviews')->where('sub_institute_id', $sid)->whereIn('user_id', OrgLocations::peopleAt($sid, $centerId));
+                });
+            })
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get(['id', 'description', 'action', 'actor_name', 'subject_name', 'created_at']);
@@ -654,10 +751,10 @@ class TalentDashboardController extends Controller
             ];
         }
 
-        $journeys = DB::table('talent_onboarding_journeys as j')
+        $journeys = $this->journeysAtCenter(DB::table('talent_onboarding_journeys as j')
             ->leftJoin('tbluser as u', 'u.id', '=', 'j.employee_id')
             ->where('j.sub_institute_id', $sid)
-            ->whereNull('j.deleted_at')
+            ->whereNull('j.deleted_at'), $sid, $centerId, 'j.')
             ->orderByDesc('j.updated_at')
             ->limit($limit)
             ->get([
@@ -696,10 +793,10 @@ class TalentDashboardController extends Controller
             ['table' => 's_mobility_transfers',  'verb' => 'transfer',  'to' => 'to_department'],
             ['table' => 's_mobility_promotions', 'verb' => 'promotion', 'to' => 'proposed_designation'],
         ] as $source) {
-            $rows = DB::table($source['table'] . ' as m')
+            $rows = $this->atCenter(DB::table($source['table'] . ' as m')
                 ->leftJoin('tbluser as u', 'u.id', '=', 'm.user_id')
                 ->where('m.sub_institute_id', $sid)
-                ->whereNull('m.deleted_at')
+                ->whereNull('m.deleted_at'), 'm.user_id', $sid, $centerId)
                 ->orderByDesc('m.updated_at')
                 ->limit($limit)
                 ->get([
@@ -730,10 +827,10 @@ class TalentDashboardController extends Controller
         }
 
         // Only exits still open: a withdrawn resignation or a closed exit is not news, and must not take one of the places of the feed from a live one.
-        $exits = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases as c')
+        $exits = OffboardingCase::whereOpen($this->atCenter(DB::table('talent_offboarding_cases as c')
             ->leftJoin('tbluser as u', 'u.id', '=', 'c.employee_id')
             ->where('c.sub_institute_id', $sid)
-            ->whereNull('c.deleted_at'), 'c.status')
+            ->whereNull('c.deleted_at'), 'c.employee_id', $sid, $centerId), 'c.status')
             ->orderByDesc('c.created_at')
             ->limit($limit)
             ->get([
@@ -763,7 +860,10 @@ class TalentDashboardController extends Controller
     /**
      * GET /api/talent/dashboard
      *
-     * Query: token, sub_institute_id, department_id?, location?, from?, to?
+     * Query: token, sub_institute_id, department_id?, location?, location_id? (a center of the organisation), from?, to?
+     *
+     * Answers `data.section_errors` ({action_items?, activity?}: a sentence for each of the two lists that could not be built) and `meta.center` / `meta.center_scope` (see the class
+     * comment). The two lists fail alone: their answer is empty and the rest of the page loads; any other failure is still a 500.
      */
     public function index(Request $request)
     {
@@ -774,24 +874,37 @@ class TalentDashboardController extends Controller
 
         $sid = $context['sub_institute_id'];
         [$from, $to] = $this->window($request);
+        $center = $this->chosenCenter($request, $sid);
+        $centerId = $center['id'] ?? null;
 
         try {
+            // Names in the feed only for callers who may see whose record a row is - see activity(). A read: an auditor and an executive see who a row is about.
+            $namesVisible = SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::HR_ELEVATED);
+            $sectionErrors = [];
+
+            $actionItems = $this->guarded('action_items', $sectionErrors, fn () => $this->actionItems($sid, $centerId));
+            $activity = $this->guarded('activity', $sectionErrors, fn () => $this->activity($sid, 10, $namesVisible, $centerId));
+
             return $this->talentResponse([
-                'kpis'                => $this->kpis($request, $sid, $from, $to),
+                'kpis'                => $this->kpis($request, $sid, $from, $to, $centerId),
                 'pipeline'            => $this->pipeline($request, $sid),
-                'performance_cycle'   => $this->performanceCycle($sid),
-                'onboarding_progress' => $this->onboardingProgress($sid, $this->activeTalentFilter($request->input('department_id'))),
-                'action_items'        => $this->actionItems($sid),
-                // Names in the feed only for callers who may see whose record
-                // a row is - see activity().
-                'activity'            => $this->activity(
-                    $sid,
-                    10,
-                    // A read: an auditor and an executive see who a row is about.
-                    SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::HR_ELEVATED)
-                ),
+                'performance_cycle'   => $this->performanceCycle($sid, $centerId),
+                'onboarding_progress' => $this->onboardingProgress($sid, $this->activeTalentFilter($request->input('department_id')), $centerId),
+                'action_items'        => $actionItems,
+                'activity'            => $activity,
+                // an object, so an empty answer is {} and not []
+                'section_errors'      => (object) $sectionErrors,
             ], 'Success', 200, [
-                'meta' => ['from' => $from, 'to' => $to],
+                'meta' => [
+                    'from' => $from,
+                    'to' => $to,
+                    'center' => $center,
+                    // what the center narrowed and what it could not (hiring has no center): the page prints a note from this, and drops the hiring rows of the feed
+                    'center_scope' => [
+                        'applied' => $center === null ? [] : self::CENTER_APPLIED,
+                        'not_applied' => $center === null ? [] : self::CENTER_NOT_APPLIED,
+                    ],
+                ],
             ]);
         } catch (\Exception $e) {
             return $this->talentError('Failed to load the talent dashboard', 500, ['error' => $e->getMessage()]);
@@ -833,9 +946,15 @@ class TalentDashboardController extends Controller
             ->orderBy('location')
             ->pluck('location');
 
+        // CENTERS: the real places people are assigned to (the Center filter of the page). `locations` above stays for older readers; the page no longer offers it.
+        $centers = OrgLocations::options($sid);
+
         return $this->talentResponse([
             'departments'              => $departments,
             'locations'                => $locations,
+            'centers'                  => $centers,
+            'centers_available'        => $centers !== [],
+            'centers_reason'           => $centers !== [] ? null : 'No centers are set up for this organisation yet. Add them under Organization Setup > Centers.',
             'business_units'           => [],
             'business_units_available' => false,
             'business_units_reason'    => 'No business unit master exists in this schema.',

@@ -2950,6 +2950,9 @@ Route::get('/performance/cycles/{id}', [PerformanceCycleController::class, 'show
 Route::put('/performance/cycles/{id}', [PerformanceCycleController::class, 'update'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/performance/cycles/{id}/launch', [PerformanceCycleController::class, 'launch'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/performance/cycles/{id}/close', [PerformanceCycleController::class, 'close'])->whereNumber('id')->middleware('profile:admin,hr');
+// ---- T3b begin (25 Dec 2026): the way back from `close`. A closed cycle refuses every content write (App\Services\Performance\CycleLock), so closing must be reversible: HR and administrators reopen it here.
+Route::post('/performance/cycles/{id}/reopen', [PerformanceCycleController::class, 'reopen'])->whereNumber('id')->middleware('profile:admin,hr');
+// ---- T3b end
 Route::delete('/performance/cycles/{id}', [PerformanceCycleController::class, 'destroy'])->whereNumber('id')->middleware('profile:admin,hr');
 
 // Employee reviews - the main table, the Review Board and the sidebar.
@@ -3347,6 +3350,11 @@ Route::prefix('mobility')->group(function () {
     // application for a selected employee from the management view.
     Route::post('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'store']);
     Route::get('/transfers', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'index']);
+    /*
+     * T2 (Talent UI rework, 25 Dec 2026): ONE transfer in full, for the drawer a row of the Transfers tab opens. The same self-scoped read tier as the list above: an elevated caller reads
+     * every transfer of the organisation, everybody else only their own move, and anything else is one 404. The approval chain in the answer is for the elevated callers only.
+     */
+    Route::get('/transfers/{id}', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'show'])->whereNumber('id');
     // Phase 9, item 6 - "transfer impact on department skill coverage".
     // Doc-flagged: deterministic graph traversal only, no LLM layer. Same
     // tier as /transfers above - this reads one completed transfer's own
