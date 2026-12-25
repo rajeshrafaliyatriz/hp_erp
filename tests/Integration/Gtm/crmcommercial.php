@@ -163,12 +163,12 @@ try {
     $approve($ro); $so = DB::table('crm_sales_orders')->where('quote_id', $q2->id)->first(); $ids['so'][] = $so->id ?? 0;
     $soLines = DB::table('crm_sales_order_line_items')->where('sales_order_id', $so->id ?? 0)->get();
     $ok('3: approved: one Sales Order from the Quote - same total, same lines, owner = the Quote\'s owner, linked to the Quote and Opportunity', $so && (float) $so->total === (float) DB::table('crm_quotes')->find($q2->id)->total && $soLines->count() === 1 && (int) $so->assigned_to === 28 && (int) $so->opportunity_id === $o2 && (int) $so->organization_id === $orgId, [$so, $soLines->count()]);
-    // parity with the controller's own fromQuote
-    [$c, $j] = $req('POST', "/crm/sales-orders/from-quote/{$q2->id}"); $ids['so'][] = (int) ($j['data']['id'] ?? 0);
-    $ok('3: PARITY: the Sales Order the normal "Create Sales Order from Quote" button makes has the same total and lines', $c === 201 && (float) DB::table('crm_sales_orders')->find($j['data']['id'])->total === (float) $so->total && DB::table('crm_sales_order_line_items')->where('sales_order_id', $j['data']['id'])->count() === $soLines->count(), [$c, $j['data']['total'] ?? null]);
-    $ok('3: crm.sales_order.created was announced (by the automation and by the button) with the Quote id', $events('crm.sales_order.created', (int) $so->id)->count() === 1 && json_decode($events('crm.sales_order.created', (int) $so->id)[0]->payload, true)['quote_id'] === (int) $q2->id);
+    // one order per quote: the controller's own fromQuote (the button) is refused once the automation has made the order
+    [$c, $j] = $req('POST', "/crm/sales-orders/from-quote/{$q2->id}");
+    $ok('3: ONE ORDER PER QUOTE: the normal "Create Sales Order from Quote" button, pressed after the automation made the order, is a 422 that names the order and makes no second one', $c === 422 && str_contains((string) ($j['message'] ?? ''), (string) $so->so_no) && (string) ($j['data']['salesOrderId'] ?? '') === (string) $so->id && DB::table('crm_sales_orders')->where('quote_id', $q2->id)->whereNull('deleted_at')->count() === 1, [$c, $j['message'] ?? null]);
+    $ok('3: crm.sales_order.created was announced (by the automation) with the Quote id', $events('crm.sales_order.created', (int) $so->id)->count() === 1 && json_decode($events('crm.sales_order.created', (int) $so->id)[0]->payload, true)['quote_id'] === (int) $q2->id);
     $deliver('crm.quote.stage_changed', (int) $q2->id); $dupSo = DB::table('crm_sales_orders')->where('quote_id', $q2->id)->count();
-    $ok('3: IDEMPOTENT: re-delivering the acceptance creates no further run (the one the button made is the only extra Sales Order)', DB::table('gtm_workflow_runs')->where('workflow_id', $wfSo)->where('entity_id', $q2->id)->count() === 1 && $dupSo === 2, $dupSo);
+    $ok('3: IDEMPOTENT: re-delivering the acceptance creates no further run and no further Sales Order (still the automation\'s one)', DB::table('gtm_workflow_runs')->where('workflow_id', $wfSo)->where('entity_id', $q2->id)->count() === 1 && $dupSo === 1, $dupSo);
     // stale approval: quote revised before the approval arrives
     $o4 = $mkOpp('Deal Four', [[$p2, 1]]); $req('PUT', "/crm/opportunities/$o4/stage", ['salesStage' => 'Proposal/Quotation']); $deliver('crm.opportunity.stage_changed', $o4); $approve($run($wfPrep, $o4));
     $q4 = DB::table('crm_quotes')->where('opportunity_id', $o4)->first(); $ids['quote'][] = $q4->id;
