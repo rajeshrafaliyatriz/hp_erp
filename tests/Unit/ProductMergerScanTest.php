@@ -36,6 +36,11 @@ class ProductMergerScanTest extends TestCase
         'gtm_campaigns.product_master_id' => [true, []],
         'gtm_outreach_messages.product_master_id' => [true, []],
         'gtm_playbooks.product_master_id' => [true, []],
+        // Customer Portal (25 Dec 2026): none of these four sits in a unique key, so each is a plain move.
+        'crm_customer_products.product_master_id' => [true, []],
+        'crm_product_projects.product_master_id' => [true, []],
+        'crm_implementation_steps.product_master_id' => [true, []],
+        'crm_faqs.product_master_id' => [true, []],
     ];
 
     private static function migrations(): string
@@ -72,7 +77,7 @@ class ProductMergerScanTest extends TestCase
             }
         }
         $this->assertSame(['crm_products.product_master_id'], array_keys(array_filter($handling, fn (array $how): bool => ! $how['moves'])), 'the only pointer left alone is the one that names the Product');
-        $this->assertCount(9, ProductMerger::repointed());
+        $this->assertCount(13, ProductMerger::repointed());
     }
 
     public function test_what_is_left_alone_and_what_is_declared_are_real_pointers_of_the_registry(): void
