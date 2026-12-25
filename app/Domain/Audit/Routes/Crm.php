@@ -6,7 +6,7 @@
  *
  * NOT declared, on purpose, because the controller already writes its own event (the floor stays silent for such a request, so a declaration would only be noise):
  *   the update/delete/stage/payment routes of leads, contacts, organizations, opportunities, quotes, sales orders, invoices, products, campaigns and assets (`recordCrmAudit`, `SalesEvents`),
- *   every route of a contact (bulk, merge, transfer, primary), lead create/import/convert (`LeadFactory`, `LeadConverter`), the GTM deal/outreach/playbook/renewal/segment/suppression/workflow
+ *   every route of a contact (bulk, merge, transfer, primary), lead create/import/convert (`LeadFactory`, `LeadConverter`), the GTM deal/outreach/playbook/segment/suppression/workflow
  *   routes (`GtmAudit`), the workflow-run decisions (`WorkflowEngine`), the product master (`ProductWriteAudit`, `ProductChangeEvents`), the agent gateway (`AgentEvents`).
  * Left generic, with the reason: `POST api/crm/ai-chat` (a chat, writes no business record), `POST api/gtm/workflows/recipes/{key}/install` (re-adding a recipe that already exists answers 200
  * and would be worded as an install), the public webhooks and the public lead form (no signed-in person), and the `api/gtm/agents/{slug}/run` / `api/agent/*` runs (written by their services).

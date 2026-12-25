@@ -259,7 +259,6 @@ class CrmAssignmentMirrorTest extends TestCase
         $contract = $this->record('crm_service_contracts', ['contract_no' => 'C1', 'subject' => 'AMC', 'contract_status' => 'In Progress', 'due_date' => null, 'end_date' => '2026-12-23', 'priority' => 'High']);
         $dealStep = $this->record('gtm_deals', ['name' => 'D1', 'stage' => 'proposal', 'next_step_due' => '2026-12-24', 'expected_close_date' => '2027-02-01'], 'sub_institute_id', 'owner_user_id');
         $dealClose = $this->record('gtm_deals', ['name' => 'D2', 'stage' => 'discovery', 'next_step_due' => null, 'expected_close_date' => '2027-02-02'], 'sub_institute_id', 'owner_user_id');
-        $renewal = $this->record('gtm_renewals', ['name' => 'R1', 'status' => 'upcoming', 'renewal_date' => '2027-03-01'], 'sub_institute_id', 'owner_user_id');
 
         $this->sweep();
 
@@ -270,7 +269,6 @@ class CrmAssignmentMirrorTest extends TestCase
         $this->assertSame('High', $this->taskFor('service_contract', $contract)->task_type);
         $this->assertSame('2026-12-24', $this->taskFor('gtm_deal', $dealStep)->task_date, 'the next step beats the expected close date');
         $this->assertSame('2027-02-02', $this->taskFor('gtm_deal', $dealClose)->task_date);
-        $this->assertSame('2027-03-01', $this->taskFor('gtm_renewal', $renewal)->task_date);
     }
 
     // ── a support ticket ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

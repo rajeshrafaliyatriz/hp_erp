@@ -18,8 +18,8 @@ namespace Tests\Unit\Intelligence\Adversarial;
 class QueryCountBoundsTest extends AdversarialTestCase
 {
     /**
-     * The real maximum observed on the first run was 13 data statements (CustomerRenewalDetector: renewal counts and buckets, the latest snapshot day, band
-     * counts, trend look-ups); DealHealthDetector needed 9. 20 leaves room for one more aggregate without letting a per-record loop through: with 300+ rows
+     * The real maximum observed on the first run was 13 data statements (the customer-renewals detector: renewal counts and buckets, the latest snapshot day, band
+     * counts, trend look-ups; it left with Customer Success on 25 Dec 2026); DealHealthDetector needed 9. 20 leaves room for one more aggregate without letting a per-record loop through: with 300+ rows
      * per source, a loop would show 150+.
      */
     private const MAX_QUERIES_PER_DETECTOR = 20;
@@ -82,7 +82,7 @@ class QueryCountBoundsTest extends AdversarialTestCase
         }
         $this->bulk('talent_onboarding_tasks', $tasks);
 
-        $signals = $runs = $deals = $activities = $contacts = $renewals = $snapshots = $opps = $invoices = [];
+        $signals = $runs = $deals = $activities = $contacts = $opps = $invoices = [];
         for ($i = 0; $i < 120; $i++) {
             $signals[] = ['sub_institute_id' => $t, 'fetch_level' => $i % 2 ? 'search_snippet' : 'page_text', 'event_date' => $i % 3 ? '2026-11-01' : null, 'first_discovered_at' => '2026-11-10 00:00:00',
                 'review_status' => 'New', 'import_source' => null, 'is_sample' => 0];
@@ -103,16 +103,6 @@ class QueryCountBoundsTest extends AdversarialTestCase
         $this->bulk('gtm_deals', $deals);
         $this->bulk('gtm_activities', $activities);
         $this->bulk('gtm_contacts', $contacts);
-        for ($i = 0; $i < 60; $i++) {
-            $renewals[] = ['sub_institute_id' => $t, 'account_id' => $round * 1000 + $i + 1, 'renewal_date' => $i % 2 ? '2026-12-10' : '2026-11-01', 'status' => 'upcoming'];
-        }
-        $this->bulk('gtm_renewals', $renewals);
-        for ($d = 10; $d <= 20; $d++) {
-            for ($a = 1; $a <= 25; $a++) {
-                $snapshots[] = ['sub_institute_id' => $t, 'account_id' => $round * 1000 + $a, 'snapshot_date' => sprintf('2026-11-%02d', $d), 'score' => 40, 'band' => 'at_risk'];
-            }
-        }
-        $this->bulk('gtm_health_snapshots', $snapshots);
         for ($i = 0; $i < 100; $i++) {
             $opps[] = ['sub_institute_id' => $t, 'sales_stage' => 'Prospecting', 'closing_date' => $i % 2 ? '2026-11-01' : '2026-12-30', 'updated_at' => '2026-10-01 00:00:00'];
             $invoices[] = ['sub_institute_id' => $t, 'due_date' => '2026-10-01', 'total' => 100, 'amount_paid' => 0, 'currency' => $i % 3 ? 'USD' : 'EUR'];
@@ -207,7 +197,7 @@ class QueryCountBoundsTest extends AdversarialTestCase
             $this->assertSame($s['total'], $l['total'], "$id: the total number of statements grew with the data");
         }
         fwrite(STDERR, "\n--- query counts on 300 people / 2,000 attendance rows / 500 leaves / 200 certs / 150 deals / 100 invoices (then doubled) ---\n" . implode("\n", $report) . "\n");
-        $this->assertCount(23, $small);
+        $this->assertCount(21, $small);
     }
 
     public function test_the_whole_service_run_is_bounded_and_flat_too(): void
@@ -221,7 +211,7 @@ class QueryCountBoundsTest extends AdversarialTestCase
         $this->assertSame($one, $two, 'the whole run issues the same number of statements on double the data');
         // The bound is detectors x the per-detector maximum (it was written as 11 x 20 when there were 11 detectors and was never raised as detectors were added).
         $this->assertLessThan(count($this->detectors()) * self::MAX_QUERIES_PER_DETECTOR, $one);
-        fwrite(STDERR, "\nwhole service run (all 23 detectors, administrator): $one statements on both sizes\n");
+        fwrite(STDERR, "\nwhole service run (all 21 detectors, administrator): $one statements on both sizes\n");
     }
 
     public function test_every_entity_list_is_capped_at_ten_however_much_data_there_is(): void

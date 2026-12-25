@@ -2,14 +2,12 @@
 
 namespace App\Domain\Intelligence;
 
-use App\Domain\Intelligence\Detectors\Commercial\CustomerRenewalDetector;
 use App\Domain\Intelligence\Detectors\Commercial\DealHealthDetector;
 use App\Domain\Intelligence\Detectors\Commercial\InvoiceAttentionDetector;
 use App\Domain\Intelligence\Detectors\Commercial\PipelineAttentionDetector;
 use App\Domain\Intelligence\Detectors\Commercial\SignalEvidenceQualityDetector;
 use App\Domain\Intelligence\Detectors\Commercial\SignalYieldDetector;
 use App\Domain\Intelligence\Detectors\Cross\LearningCapabilityGapDetector;
-use App\Domain\Intelligence\Detectors\Cross\RenewalInvoiceOverlapDetector;
 use App\Domain\Intelligence\Detectors\Hr\AttendanceHealthDetector;
 use App\Domain\Intelligence\Detectors\Hr\CapabilityDevelopmentDetector;
 use App\Domain\Intelligence\Detectors\Hr\CertificationExpiryDetector;
@@ -61,7 +59,6 @@ final class DetectorRegistry
             new SignalYieldDetector($db, $thresholds),
             new DealHealthDetector($db, $thresholds),
             new PipelineAttentionDetector($db, $thresholds),
-            new CustomerRenewalDetector($db, $thresholds),
             new InvoiceAttentionDetector($db, $thresholds),
             new SchedulerReliabilityDetector($db, $thresholds),
             new IntegrationStatusDetector($db, $thresholds),
@@ -70,7 +67,6 @@ final class DetectorRegistry
             new GovernanceDetector($db, $thresholds),
             new AgentRunHealthDetector($db, $thresholds),
             new LearningCapabilityGapDetector($db, $thresholds),
-            new RenewalInvoiceOverlapDetector($db, $thresholds),
         ];
     }
 

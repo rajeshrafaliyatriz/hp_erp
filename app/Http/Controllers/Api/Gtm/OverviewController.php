@@ -102,7 +102,6 @@ class OverviewController extends Controller
             'no_next_step_count' => $open->filter(fn ($d) => in_array('no_next_step', $assessed[$d->id]['flags'] ?? [], true))->count(),
             'won_30d' => ['count' => $closed->where('stage', 'won')->count(), 'value_by_currency' => $byCurrency($closed->where('stage', 'won'))],
             'lost_30d' => ['count' => $closed->where('stage', 'lost')->count()],
-            'customers' => DB::table('gtm_accounts')->where('sub_institute_id', $t)->whereNull('deleted_at')->where('stage', 'customer')->count(),
         ];
     }
 }

@@ -113,7 +113,7 @@ class PipelineAttentionDetectorTest extends CommercialTestCase
     public function test_authorization_needs_the_deals_or_command_center_right(): void
     {
         $this->assertFalse($this->detector()->authorizes($this->commercialCaller('administrator')));
-        $this->assertFalse($this->detector()->authorizes($this->commercialCaller('administrator', ['/gtm/customers'])));
+        $this->assertFalse($this->detector()->authorizes($this->commercialCaller('administrator', ['/gtm/campaigns'])));
         $this->assertTrue($this->detector()->authorizes($this->commercialCaller('employee', ['/gtm/deals'])));
         $this->assertTrue($this->detector()->authorizes($this->commercialCaller('employee', ['/gtm/command-center'])));
     }

@@ -102,7 +102,7 @@ class ForbiddenDataStaticScanTest extends IntelligenceTestCase
 
     public function test_the_scan_really_sees_the_code(): void
     {
-        $this->assertGreaterThanOrEqual(30, count($this->domain()), 'the domain layer should have contracts, support, 23 detectors and the service');
+        $this->assertGreaterThanOrEqual(30, count($this->domain()), 'the domain layer should have contracts, support, 21 detectors and the service');
         $this->assertArrayHasKey('app/Domain/Intelligence/InsightService.php', $this->domain());
         $this->assertArrayHasKey('app/Http/Controllers/Api/Intelligence/IntelligenceController.php', $this->http());
         // The tokenizer drops comments: the word "payroll" appears in a docblock of Insight/Evidence, but never in code.
@@ -232,6 +232,6 @@ class ForbiddenDataStaticScanTest extends IntelligenceTestCase
         foreach ($ids as $id) {
             $this->assertDoesNotMatchRegularExpression('/payroll|salary|performance|appraisal/i', $id);
         }
-        $this->assertCount(23, array_unique($ids));
+        $this->assertCount(21, array_unique($ids));
     }
 }

@@ -4316,15 +4316,15 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::get('/overview', [$ovr, 'show']);
     });
 
-    // Accounts are read-only over the API: the GTM screens that need one (Deals, Outreach, Campaigns, Customers, Agents) pick it from this list. Accounts and contacts are
+    // Accounts are read-only over the API: the GTM screens that need one (Deals, Outreach, Campaigns, Agents) pick it from this list. Accounts and contacts are
     // made from CRM opportunities (OpportunityGtmSyncBridge), never from a GTM screen. The middleware ORs the `|`-separated links, so a person who holds view on any one of
     // the screens that picks from the list may read it.
-    Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents', 'view'))->group(function () use ($acc) {
+    Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/agents', 'view'))->group(function () use ($acc) {
         Route::get('/accounts', [$acc, 'index']);
         Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
     });
 
-    // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).
+    // Phase 5+ GTM routes (segments, campaigns, workflows, reports, monitoring, inbound ...).
     require __DIR__.'/gtm.php';
 });
 

@@ -142,7 +142,7 @@ class RoleScopeMatrixTest extends AdversarialTestCase
         $ids = array_filter($this->detectorIds('recruiter', ['/module/crm/sales/invoices']), static fn ($id) => str_starts_with($id, 'commercial.'));
         $this->assertSame(['commercial.invoice_attention'], array_values($ids));
 
-        // Holding the GTM deals screen opens the two detectors about deals (deal health and pipeline completeness) and nothing about invoices or renewals.
+        // Holding the GTM deals screen opens the two detectors about deals (deal health and pipeline completeness) and nothing about invoices.
         $ids = array_filter($this->detectorIds('employee', ['/gtm/deals']), static fn ($id) => str_starts_with($id, 'commercial.'));
         $this->assertSame(['commercial.deal_health', 'commercial.pipeline_attention'], array_values($ids));
     }

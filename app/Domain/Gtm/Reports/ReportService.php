@@ -2,11 +2,9 @@
 
 namespace App\Domain\Gtm\Reports;
 
-use App\Domain\Gtm\Customers\CustomerService;
 use App\Domain\Gtm\DealHealth;
 use App\Domain\Gtm\GtmDeal;
 use App\Domain\Gtm\Marketing\CampaignMetrics;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,12 +63,6 @@ final class ReportService
             'filters' => ['status' => 'enum', 'kind' => 'enum', 'date_from' => 'date', 'date_to' => 'date'],
             'columns' => ['id' => ['Id', 'number'], 'name' => ['Campaign', 'text'], 'kind' => ['Type', 'text'], 'status' => ['Status', 'text'], 'industry_pack' => ['Industry pack', 'text'], 'target_accounts' => ['Target accounts', 'number'], 'contacts_reached' => ['Contacts reached', 'number'],
                 'contacts_replied' => ['Contacts replied', 'number'], 'reply_rate_pct' => ['Reply rate %', 'number'], 'deals_created' => ['Deals created after joining', 'number'], 'deals_won' => ['Deals won', 'number'], 'won_value' => ['Won value', 'text'], 'created_at' => ['Created', 'date']]],
-        'customer_health' => ['title' => 'Customer health', 'description' => 'Customers with a computed, explainable health score, risks, and what is missing.', 'pii' => false, 'admin_only' => false,
-            'filters' => ['band' => 'enum'],
-            'columns' => ['account_id' => ['Account id', 'number'], 'name' => ['Customer', 'text'], 'score' => ['Health score', 'number'], 'band' => ['Band', 'text'], 'risks' => ['Risks', 'text'], 'missing' => ['Missing data', 'text'], 'next_renewal' => ['Next renewal', 'date'], 'renewal_status' => ['Renewal status', 'text']]],
-        'renewals' => ['title' => 'Renewals', 'description' => 'Recorded renewals with days remaining and status.', 'pii' => false, 'admin_only' => false,
-            'filters' => ['status' => 'enum', 'owner_user_id' => 'int', 'date_from' => 'date', 'date_to' => 'date'],
-            'columns' => ['id' => ['Id', 'number'], 'name' => ['Renewal', 'text'], 'account' => ['Account', 'text'], 'renewal_date' => ['Renewal date', 'date'], 'days_until' => ['Days until (negative = overdue)', 'number'], 'status' => ['Status', 'text'], 'amount' => ['Amount', 'money'], 'currency' => ['Currency', 'text'], 'owner' => ['Owner', 'text'], 'outcome_note' => ['Outcome note', 'text']]],
         'agent_usage' => ['title' => 'AI agent runs and usage', 'description' => 'Every GTM agent run with its status, duration and tokens, from the agent run log.', 'pii' => false, 'admin_only' => false,
             'filters' => ['agent' => 'enum', 'status' => 'enum', 'user_id' => 'int', 'date_from' => 'date', 'date_to' => 'date'],
             'columns' => ['id' => ['Run id', 'number'], 'agent' => ['Agent', 'text'], 'status' => ['Status', 'text'], 'run_by' => ['Run by', 'text'], 'duration_ms' => ['Duration (ms)', 'number'], 'tokens_used' => ['Tokens', 'number'], 'error' => ['Error', 'text'], 'started_at' => ['Started', 'date']]],
@@ -87,12 +79,12 @@ final class ReportService
         'stage' => ['target', 'engaged', 'opportunity', 'customer', 'churned', 'disqualified', 'discovery', 'qualification', 'proposal', 'negotiation', 'won', 'lost'],
         'source' => ['manual', 'research', 'import'], 'role' => ['champion', 'economic_buyer', 'decision_maker', 'influencer', 'user', 'blocker'],
         'status' => ['active', 'bounced', 'unsubscribed', 'do_not_contact', 'open', 'closed', 'draft', 'pending_approval', 'approved', 'rejected', 'sending', 'sent', 'failed', 'cancelled', 'paused', 'completed', 'archived',
-            'upcoming', 'in_progress', 'renewed', 'churned', 'success', 'error', 'running', 'queued', 'retry_wait', 'succeeded', 'skipped'],
+            'success', 'error', 'running', 'queued', 'retry_wait', 'succeeded', 'skipped'],
         'priority' => ['High', 'Medium', 'Low'], 'review_status' => ['New', 'Reviewed', 'Dismissed', 'Actioned'], 'outcome' => ['replied', 'bounced', 'complained'], 'kind' => ['abm', 'outbound', 'nurture', 'event'],
-        'band' => ['healthy', 'watch', 'at_risk', 'unknown'], 'agent' => ['gtm-prospecting', 'gtm-outreach', 'gtm-deal-coach', 'gtm-revops', 'gtm-customer-success'],
+        'agent' => ['gtm-prospecting', 'gtm-outreach', 'gtm-deal-coach', 'gtm-revops'],
     ];
 
-    public function __construct(private readonly CustomerService $customers, private readonly CampaignMetrics $metrics)
+    public function __construct(private readonly CampaignMetrics $metrics)
     {
     }
 
@@ -188,8 +180,6 @@ final class ReportService
             'discovery' => $this->analyses($tenant, $f, 'discovery_analysis'),
             'outreach' => $this->outreach($tenant, $f),
             'campaigns' => $this->campaignRows($tenant, $f),
-            'customer_health' => $this->health($tenant, $f),
-            'renewals' => $this->renewals($tenant, $f),
             'agent_usage' => $this->agentUsage($tenant, $f),
             'workflows' => $this->workflowRuns($tenant, $f),
             'audit' => $this->audit($tenant, $f),
@@ -359,33 +349,6 @@ final class ReportService
         })->all();
     }
 
-    private function health(int $t, array $f): array
-    {
-        $rows = [];
-        foreach ($this->customers->customers($t) as $c) {
-            if (isset($f['band']) && $c['health']['band'] !== $f['band']) {
-                continue;
-            }
-            $rows[] = ['account_id' => $c['account_id'], 'name' => $c['name'], 'score' => $c['health']['score'], 'band' => $c['health']['band'], 'risks' => implode('; ', $c['health']['risks']), 'missing' => implode('; ', $c['health']['missing']),
-                'next_renewal' => $c['renewal']['date'] ?? null, 'renewal_status' => $c['renewal']['status'] ?? null];
-        }
-
-        return $rows;
-    }
-
-    private function renewals(int $t, array $f): array
-    {
-        $q = DB::table('gtm_renewals as r')->join('gtm_accounts as a', fn ($j) => $j->on('a.id', '=', 'r.account_id')->where('a.sub_institute_id', '=', $t))->where('r.sub_institute_id', $t)->whereNull('r.deleted_at')
-            ->select('r.id', 'r.name', 'a.name as account', 'r.renewal_date', 'r.status', 'r.amount', 'r.currency', 'r.owner_user_id', 'r.outcome_note');
-        $this->eq($q, $f, ['status' => 'r.status', 'owner_user_id' => 'r.owner_user_id']);
-        $this->dates($q, $f, 'r.renewal_date');
-        $users = $this->users($t);
-        $today = now()->startOfDay();
-
-        return $q->orderBy('r.renewal_date')->limit(self::MAX_ROWS + 1)->get()->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'account' => $r->account, 'renewal_date' => $r->renewal_date, 'days_until' => (int) $today->diffInDays(Carbon::parse($r->renewal_date)->startOfDay(), false),
-            'status' => $r->status, 'amount' => $r->amount === null ? null : (float) $r->amount, 'currency' => $r->currency, 'owner' => $users[$r->owner_user_id] ?? null, 'outcome_note' => $r->outcome_note])->all();
-    }
-
     private function agentUsage(int $t, array $f): array
     {
         $q = DB::table('agentic_agent_runs as r')->join('agentic_agents as a', 'a.id', '=', 'r.agent_id')->where('r.sub_institute_id', $t)->whereNull('r.deleted_at')->where('a.sub_module', 'gtm')
@@ -480,7 +443,7 @@ final class ReportService
             return array_map(fn ($c) => $c / 100, $by);
         };
         match ($key) {
-            'pipeline', 'closed_deals', 'renewals' => $s['value_by_currency'] = $sumBy(),
+            'pipeline', 'closed_deals' => $s['value_by_currency'] = $sumBy(),
             'agent_usage' => $s += ['total_tokens' => array_sum(array_map(fn ($r) => (int) ($r['tokens_used'] ?? 0), $rows)), 'failed' => count(array_filter($rows, fn ($r) => $r['status'] !== 'success'))],
             default => null,
         };

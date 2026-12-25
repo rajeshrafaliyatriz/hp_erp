@@ -17,8 +17,8 @@ try {
     [$c] = $run('gtm-prospecting', ['mode' => 'signals'], $E); $ok('run: employee 403', $c === 403, $c);
     [$c, $j] = call($kernel, 'GET', '/gtm/agents', $A);
     $ag = collect($j['data']['agents'] ?? []);
-    $ok('list: 5 agents, ai_configured', $c === 200 && $ag->count() === 5 && $j['data']['ai_configured'] === true, $c);
-    $ok('list: all 5 runnable now that deals exist', $ag->where('runnable', true)->count() === 5, $ag->map(fn ($a) => $a['slug'] . ($a['runnable'] ? ':y' : ':n'))->all());
+    $ok('list: 4 agents, ai_configured', $c === 200 && $ag->count() === 4 && $j['data']['ai_configured'] === true, $c);
+    $ok('list: all 4 runnable now that deals exist', $ag->where('runnable', true)->count() === 4,$ag->map(fn ($a) => $a['slug'] . ($a['runnable'] ? ':y' : ':n'))->all());
     [$c, $j] = $run('gtm-deal-coach', [], $A);   $ok('deal coach without a deal -> 422 (no AI call)', $c === 422, $c);
     [$c, $j] = $run('gtm-revops', [], $A);       $ok('revops with no open deals -> no_data 422', $c === 422 && $j['code'] === 'no_data', $c);
     [$c] = $run('gtm-nonexistent', [], $A);      $ok('unknown agent 404', $c === 404, $c);
@@ -105,16 +105,8 @@ $ok('provider 500 -> 503 ai_provider_busy, provider text not leaked', $c === 503
     $nc = DB::table('gtm_contacts')->insertGetId(['sub_institute_id' => 6, 'account_id' => $noSig, 'full_name' => 'No Signal', 'status' => 'active', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
     [$c, $j] = $run('gtm-outreach', ['account_id' => $noSig, 'contact_id' => $nc, 'mode' => 'email'], $A);   $ok('no sourced signal -> no_data 422, no AI call', $c === 422 && $j['code'] === 'no_data', $c . ' ' . json_encode($j));
 
-    // ---- Customer success ----
-    [$c, $j] = $run('gtm-customer-success', [], $A);   $ok('CS with no customer accounts -> no_data 422', $c === 422 && $j['code'] === 'no_data', $c . ' ' . json_encode($j));
-    DB::table('gtm_accounts')->where('id', 3)->update(['stage' => 'customer']);
-    [$c, $j] = $run('gtm-customer-success', [], $A);
-    $ok('CS with a customer account 200 (real model)', $c === 200 && is_array($j['data']['result']['accounts'] ?? null), $c . ' ' . ($j['message'] ?? ''));
-    if ($c === 200) {
-        $ok('CS shows measured facts beside judgement; ids valid', ($j['data']['result']['facts'][0]['account_id'] ?? 0) === 3 && collect($j['data']['result']['accounts'])->every(fn ($a) => (int) $a['account_id'] === 3));
-        echo "   CS: " . json_encode($j['data']['result']['accounts'][0] ?? null, JSON_UNESCAPED_UNICODE) . "\n";
-    }
-    if ($O) { [$c, $j] = $run('gtm-customer-success', [], $O); $ok('CS other tenant: own data only (no_data/422 or own), never tenant 6 account', ! str_contains(json_encode($j), 'ShikshaNext'), $c); }
+    // ---- the retired Customer Success agent is not a GTM agent any more ----
+    [$c, $j] = $run('gtm-customer-success', [], $A);   $ok('the removed Customer Success agent answers 404 unknown_agent', $c === 404 && ($j['code'] ?? '') === 'unknown_agent', $c . ' ' . json_encode($j));
 
     [$c, $j] = call($kernel, 'GET', '/gtm/agents/runs', $A);
     $ok('run history lists tenant runs, newest first', $c === 200 && count($j['data']['runs']) >= 5 && $j['data']['runs'][0]['id'] > $j['data']['runs'][1]['id'], $c);

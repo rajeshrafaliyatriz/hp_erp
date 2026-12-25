@@ -870,43 +870,6 @@ return [
             ],
         ],
 
-        'gtm_renewals' => [
-            'label' => 'Renewal',
-            'plural' => 'Renewals',
-            'module' => 'crm',
-            'module_label' => 'Sales & Marketing Intelligence',
-            'sub_module' => 'Customers',
-            'table' => 'gtm_renewals',
-            'id_column' => 'id',
-            'org_column' => 'sub_institute_id',
-            'deleted_column' => 'deleted_at',
-            'exclude_when_set' => null,
-            'policy' => [
-                'type' => 'role_set',
-                'view' => ['administrator', 'executive'],
-                'edit' => ['administrator'],
-            ],
-            'surfaces' => [
-                'create' => 'Record renewal',
-                'edit' => 'Edit renewal',
-                'detail' => 'Renewal details',
-            ],
-            'sections' => ['details' => 'Renewal details'],
-            'default_section' => 'details',
-            'guard' => [
-                ['method' => 'POST', 'uri' => 'api/gtm/renewals', 'surface' => 'create', 'id_from' => 'data.renewal.id'],
-                ['method' => 'PATCH', 'uri' => 'api/gtm/renewals/{id}', 'surface' => 'edit'],
-            ],
-            'built_in' => [
-                ['label' => 'Customer account', 'section' => 'details'],
-                ['label' => 'Renewal name', 'section' => 'details'],
-                ['label' => 'Renewal date', 'section' => 'details'],
-                ['label' => 'Amount', 'section' => 'details'],
-                ['label' => 'Currency', 'section' => 'details'],
-                ['label' => 'Owner', 'section' => 'details'],
-            ],
-        ],
-
         's_competency_frameworks' => [
             'label' => 'Competency framework',
             'plural' => 'Competency frameworks',

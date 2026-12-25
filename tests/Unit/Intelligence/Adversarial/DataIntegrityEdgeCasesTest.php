@@ -58,7 +58,7 @@ class DataIntegrityEdgeCasesTest extends AdversarialTestCase
     {
         $results = $this->direct($this->admin());
 
-        $this->assertCount(23, $results,'every detector must authorise the all-rights administrator');
+        $this->assertCount(21, $results,'every detector must authorise the all-rights administrator');
         foreach ($results as $id => $r) {
             $this->assertInstanceOf(DetectorResult::class, $r, "$id threw: " . ($r instanceof \Throwable ? get_class($r) : ''));
             $this->assertSame([], $r->insights, "$id produced an insight out of nothing");
@@ -89,7 +89,6 @@ class DataIntegrityEdgeCasesTest extends AdversarialTestCase
         $this->addDeal($t, ['next_step' => '']);
         $this->addCrmOpp($t, ['updated_at' => '2026-01-01 00:00:00']);
         $this->addInvoice($t, ['due_date' => '2026-01-01']);
-        $this->insertRow('gtm_renewals', ['sub_institute_id' => $t, 'account_id' => 1, 'renewal_date' => '2026-11-01', 'status' => 'upcoming']);
 
         foreach ($this->direct($this->admin()) as $id => $r) {
             $this->assertInstanceOf(DetectorResult::class, $r, $id);
@@ -242,8 +241,8 @@ class DataIntegrityEdgeCasesTest extends AdversarialTestCase
 
         $nullable = ['hrms_attendances', 'hrms_emp_leaves', 'lms_certificates', 'talent_job_applications', 'talent_offers', 'tbluser'];
         foreach (['tbluser', 'hrms_attendances', 'hrms_emp_leaves', 'hrms_leave_approval_steps', 's_competency_certifications', 'lms_certificates', 'talent_job_applications', 'talent_offers',
-            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts', 'gtm_renewals',
-            'gtm_health_snapshots', 'crm_opportunities', 'crm_invoices'] as $table) {
+            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts',
+            'crm_opportunities', 'crm_invoices'] as $table) {
             foreach ($this->db()->table($table)->where('sub_institute_id', self::T1)->get() as $row) {
                 $copy = (array) $row;
                 unset($copy['id']);
@@ -273,7 +272,7 @@ class DataIntegrityEdgeCasesTest extends AdversarialTestCase
         $before = array_map(fn ($c) => $this->snapshot($c), $callers);
 
         foreach (['hrms_attendances', 'hrms_emp_leaves', 's_competency_certifications', 'lms_certificates', 'talent_job_applications', 'talent_onboarding_journeys', 'talent_onboarding_tasks',
-            'gtm_deals', 'gtm_contacts', 'gtm_renewals', 'crm_opportunities', 'crm_invoices'] as $table) {
+            'gtm_deals', 'gtm_contacts', 'crm_opportunities', 'crm_invoices'] as $table) {
             foreach ($this->db()->table($table)->where('sub_institute_id', self::T1)->whereNull('deleted_at')->get() as $row) {
                 $copy = (array) $row;
                 unset($copy['id']);
@@ -314,8 +313,8 @@ class DataIntegrityEdgeCasesTest extends AdversarialTestCase
     public static function missingSources(): iterable
     {
         foreach (['hrms_attendances', 'hrms_emp_leaves', 'hrms_leave_approval_steps', 's_competency_certifications', 'lms_certificates', 'talent_job_applications', 'talent_offers',
-            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts', 'gtm_renewals',
-            'gtm_health_snapshots', 'crm_opportunities', 'crm_invoices'] as $table) {
+            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts',
+            'crm_opportunities', 'crm_invoices'] as $table) {
             yield "table $table" => [$table, null];
         }
         foreach ([['hrms_attendances', 'punchout_time'], ['hrms_leave_approval_steps', 'pending_since'], ['talent_onboarding_journeys', 'probation_end'], ['talent_job_applications', 'deleted_at'],

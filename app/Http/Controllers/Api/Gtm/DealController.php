@@ -284,7 +284,7 @@ class DealController extends Controller
             DB::table('gtm_deal_stage_history')->insert(['sub_institute_id' => $t, 'deal_id' => $deal->id, 'from_stage' => $from, 'to_stage' => $to, 'note' => $request->input('note') ?: $request->input('close_reason'), 'changed_by' => $identity['user_id'], 'changed_at' => now()]);
             GtmActivity::create(['sub_institute_id' => $t, 'account_id' => $deal->account_id, 'deal_id' => $deal->id, 'type' => 'system', 'subject' => "Deal stage: {$from} → {$to}", 'occurred_at' => now(), 'user_id' => $identity['user_id']]);
 
-            // A won deal makes its account a customer - that is what Customer Success reviews.
+            // A won deal makes its account a customer (the GTM segments, reports and Account 360 read that stage).
             if ($to === 'won') {
                 $account = GtmAccount::where('sub_institute_id', $t)->find($deal->account_id);
                 if ($account && $account->stage !== 'customer') {
@@ -341,7 +341,7 @@ class DealController extends Controller
         // Idempotency is per-deal, not per-account: the account's crm_organization_id can
         // already be set by an earlier deal on the same account, and that must not block
         // THIS deal from getting its own Opportunity (a customer account can have more than
-        // one deal over its lifecycle - see Customers/Renewals).
+        // one deal over its lifecycle).
         $existing = DB::table('crm_opportunities')->where('sub_institute_id', $t)->where('converted_from_gtm_deal_id', $deal->id)->first('id');
         if ($existing) {
             return response()->json(['status' => 1, 'data' => [
