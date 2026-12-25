@@ -30,6 +30,7 @@ final class ProductPointerCounts
     public const MASTER_LABELS = [
         'crm_leads' => 'leads', 'crm_opportunities' => 'opportunities', 'crm_campaigns' => 'campaigns', 'g2g_company_opportunities' => 'signals', 'g2g_product_claims' => 'approved claims',
         'g2g_research_runs' => 'research runs', 'gtm_campaigns' => 'GTM campaigns', 'gtm_outreach_messages' => 'outreach messages', 'gtm_playbooks' => 'playbooks',
+        'crm_customer_products' => 'customer products', 'crm_product_projects' => 'linked projects', 'crm_implementation_steps' => 'implementation steps', 'crm_faqs' => 'help articles',
     ];
 
     /** @var array<string, list<string>> table => its columns, read once per instance (an unknown table is an empty list) */

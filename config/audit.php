@@ -196,6 +196,8 @@ return [
         // A route whose controller is shared between modules is told by its path instead (checked before the controller map).
         'paths' => [
             'api/support-queue*' => 'support',
+            // The Customer Portal: what a customer does is Support work. What staff grant or change from G2G goes by the controller map below.
+            'api/portal/*' => 'support',
         ],
         // First match wins, so a finer fragment sits before the coarser one it lives under (Support is inside CRM, Offboarding is not Talent's general area).
         'modules' => [
@@ -231,7 +233,7 @@ return [
             'ai_generated_assessment' => 'platform',
         ],
         'skip_paths' => [
-            'api/audit/*', 'api/login', 'api/logout', 'api/*/login', 'api/*/logout', 'api/auth/*', '*otp*', '*password*', '*two-factor*', '*2fa*', '*/token*', '*refresh-token*',
+            'api/audit/*', 'api/login', 'api/logout', 'api/*/login', 'api/*/logout', 'api/auth/*', 'api/portal/auth/*', '*otp*', '*password*', '*two-factor*', '*2fa*', '*/token*', '*refresh-token*',
             '*heartbeat*', '*telemetry*', '*analytics*', '*/track*', '*search*', '*autocomplete*', '*preview*', '*export*', '*download*', '*dry-run*', '*validate*',
             'api/platform/releases*', // Releases write their own releases.* events; a save that changes nothing writes none, and the floor must not put a generic line in its place
         ],
