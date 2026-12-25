@@ -3,6 +3,7 @@
 namespace App\Domain\AI\Orchestration;
 
 use App\Services\Ai\AiRequestScope;
+use App\Services\Graph\Neo4jTargetGuard;
 use Illuminate\Support\Facades\Log;
 use Laudis\Neo4j\Authentication\Authenticate;
 use Laudis\Neo4j\ClientBuilder;
@@ -12,6 +13,13 @@ use Throwable;
  * Optional Neo4j Knowledge Graph integration for hp_erp (G2G / People & Competency).
  * Connects via laudis/neo4j-php-client when NEO4J_URI is configured, with graceful
  * fallback to SQL/Registry when Neo4j is not configured on this environment.
+ *
+ * Reads connection settings from config('neo4j.*') — never env() directly, which breaks
+ * under `php artisan config:cache` — and runs every URI through the same `Neo4jTargetGuard`
+ * `Neo4jService` uses, so this path can't silently connect to the wrong Neo4j instance
+ * (e.g. K12/LMS+PAL's) if `.env` were ever misconfigured. A guard failure is treated like
+ * any other connection failure here: logged, and the service falls back to null (SQL/Registry),
+ * since callers of this class expect Neo4j to be optional rather than fatal.
  */
 final class OrchestrationGraphService
 {
@@ -25,14 +33,20 @@ final class OrchestrationGraphService
         }
         $this->booted = true;
 
-        $uri = trim((string) env('NEO4J_URI', ''));
+        $uri = trim((string) config('neo4j.uri', ''));
         if ($uri === '') {
             return null;
         }
 
         try {
-            $user = (string) env('NEO4J_USERNAME', 'neo4j');
-            $pass = (string) env('NEO4J_PASSWORD', 'neo4j');
+            Neo4jTargetGuard::assertAllowed(
+                $uri,
+                config('neo4j.expected_port'),
+                config('neo4j.forbidden_ports', [])
+            );
+
+            $user = (string) config('neo4j.username', 'neo4j');
+            $pass = (string) config('neo4j.password', 'neo4j');
             $this->client = ClientBuilder::create()
                 ->withDriver('neo4j', $uri, Authenticate::basic($user, $pass))
                 ->build();

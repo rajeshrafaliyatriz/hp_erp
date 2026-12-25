@@ -22,6 +22,7 @@ use App\Http\Controllers\AI\EvaluationController;
 use App\Http\Controllers\AI\EvidenceRagController;
 use App\Http\Controllers\AI\GraphBrowserController;
 use App\Http\Controllers\AI\GraphHealthController;
+use App\Http\Controllers\AI\GraphIntelligenceQualityController;
 use App\Http\Controllers\AI\ContextGraphController;
 use App\Http\Controllers\AI\RecommendationController;
 use App\Http\Controllers\AI\SharedContextController;
@@ -402,6 +403,18 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             ->prefix('knowledge-graph/health')
             ->group(function () {
                 Route::get('/dashboard', [GraphHealthController::class, 'dashboard']);
+            });
+
+        /*
+         * Engine 8 ("Graph Intelligence Evaluation and Controlled Self-Improvement") — read-only, same
+         * `knowledge-graph,view` right as every other read screen on this tile. There is no write side:
+         * the underlying evaluation only ever runs as a dedicated Artisan process (see
+         * `GraphIntelligenceQualityController`'s own docblock), never from a request.
+         */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')
+            ->prefix('knowledge-graph/quality')
+            ->group(function () {
+                Route::get('/dashboard', [GraphIntelligenceQualityController::class, 'dashboard']);
             });
 
         Route::prefix('knowledge-graph/health')->group(function () {

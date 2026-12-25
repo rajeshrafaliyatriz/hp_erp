@@ -214,10 +214,11 @@ class GraphBrowserController extends AiController
 
             $sampleSize = max(1, min((int) $request->input('sample_size', 12), 30));
             $limit = max(1, min((int) $request->input('limit', 300), 500));
+            $perNodeLimit = max(1, min((int) $request->input('per_node_limit', 10), 50));
 
             return $this->success(
                 'Knowledge graph family subgraph.',
-                $this->browser->graphForFamily($family, $this->tenantId($request), $sampleSize, $limit)
+                $this->browser->graphForFamily($family, $this->tenantId($request), $sampleSize, $limit, $perNodeLimit)
             );
         } catch (Throwable $exception) {
             return $this->handle($exception);
@@ -238,6 +239,7 @@ class GraphBrowserController extends AiController
             $labels = array_values(array_filter((array) $request->input('labels', []), fn ($label) => is_string($label) && $label !== ''));
             $sampleSize = max(1, min((int) $request->input('sample_size', 12), 30));
             $limit = max(1, min((int) $request->input('limit', 300), 500));
+            $perNodeLimit = max(1, min((int) $request->input('per_node_limit', 10), 50));
 
             if ($labels === []) {
                 return $this->failure('At least one label is required.', 422);
@@ -249,7 +251,7 @@ class GraphBrowserController extends AiController
 
             return $this->success(
                 'Knowledge graph labels subgraph.',
-                $this->browser->graphForLabels($labels, $this->tenantId($request), $sampleSize, $limit)
+                $this->browser->graphForLabels($labels, $this->tenantId($request), $sampleSize, $limit, $perNodeLimit)
             );
         } catch (Throwable $exception) {
             return $this->handle($exception);
@@ -278,10 +280,11 @@ class GraphBrowserController extends AiController
 
             $sampleSize = max(1, min((int) $request->input('sample_size', 20), 50));
             $limit = max(1, min((int) $request->input('limit', 250), 500));
+            $perNodeLimit = max(1, min((int) $request->input('per_node_limit', 10), 50));
 
             return $this->success(
                 'Label subgraph.',
-                $this->browser->graph($label, $this->tenantId($request), $sampleSize, $limit)
+                $this->browser->graph($label, $this->tenantId($request), $sampleSize, $limit, $perNodeLimit)
             );
         } catch (Throwable $exception) {
             return $this->handle($exception);

@@ -5,6 +5,7 @@ namespace App\Domain\KnowledgeGraph;
 use App\Domain\AI\Support\SchemaCache;
 use App\Services\Graph\GraphSchema;
 use App\Services\Neo4jService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -50,8 +51,54 @@ class GraphModuleBrowser
 
     private const MAX_RELATIONSHIP_LIMIT = 100;
 
+    // Caps the "how many relationships does this node have" count at a fixed
+    // traversal cost instead of leaving it unbounded. A hub/supernode (this
+    // graph has nodes with tens of thousands of edges) made that count scan
+    // every single one of them before answering; this stops the scan the
+    // moment it has counted this many and reports the count as "capped" (the
+    // UI then shows e.g. "1000+") rather than pretending it's exact. Nothing
+    // about what's stored or traversable changes — only how far the COUNT
+    // itself is willing to walk before giving up on an exact number.
+    private const MAX_RELATIONSHIP_COUNT_CAP = 1000;
+
+    // Short-lived response cache for the two read paths the Knowledge Graph
+    // UI hits hardest: the initial graph sample (graph()/graphForLabels(),
+    // every family/label switch) and a node's own detail (every click,
+    // including "Expand all"'s burst of calls). Real-time writes land via
+    // the outbox/Neo4jProjector pipeline, never through this read path, so a
+    // short TTL here only controls how fresh the BROWSER's view is — it
+    // never delays or drops a single stored relationship. Backed by
+    // whatever `CACHE_DRIVER` the app is configured with (file today; swaps
+    // to Redis automatically if that's enabled later, no code change here).
+    private const GRAPH_CACHE_TTL = 30;
+
+    private const NODE_DETAIL_CACHE_TTL = 20;
+
     public function __construct(private readonly Neo4jService $neo4j, private readonly SchemaCache $schema)
     {
+    }
+
+    /**
+     * Runs $compute and caches a SUCCESSFUL result under $key for $ttl
+     * seconds. A result marked `unavailable` (a Neo4j outage) is deliberately
+     * never cached — freezing a transient failure into "no data" for the
+     * whole TTL window would be worse than the extra round trip.
+     */
+    private function cached(string $key, int $ttl, callable $compute): array
+    {
+        $cached = Cache::get($key);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $result = $compute();
+
+        if (empty($result['unavailable'])) {
+            Cache::put($key, $result, $ttl);
+        }
+
+        return $result;
     }
 
     /** The 6 GraphSchema families, each with how many labels it covers. */
@@ -114,7 +161,7 @@ class GraphModuleBrowser
     }
 
     /** The real connected subgraph for an entire family (all its labels combined). */
-    public function graphForFamily(string $family, ?int $tenantId, int $sampleSizePerLabel = 12, int $limit = 300): array
+    public function graphForFamily(string $family, ?int $tenantId, int $sampleSizePerLabel = 12, int $limit = 300, int $perNodeLimit = 10): array
     {
         $labels = GraphSchema::labelsForFamily($family);
 
@@ -122,7 +169,7 @@ class GraphModuleBrowser
             return ['family' => $family, 'label' => $this->humanize($family), 'labels' => [], 'nodes' => [], 'edges' => []];
         }
 
-        $result = $this->graphForLabels($labels, $tenantId, $sampleSizePerLabel, $limit, 15);
+        $result = $this->graphForLabels($labels, $tenantId, $sampleSizePerLabel, $limit, $perNodeLimit);
 
         return array_merge(['family' => $family, 'label' => $this->humanize($family)], $result);
     }
@@ -141,56 +188,67 @@ class GraphModuleBrowser
      * deliberately does not apply this restriction — there, a connection to
      * a DIFFERENT label is the point.
      */
-    public function graphForLabels(array $labels, ?int $tenantId, int $sampleSizePerLabel = 12, int $limit = 300, int $perNodeLimit = 15): array
+    public function graphForLabels(array $labels, ?int $tenantId, int $sampleSizePerLabel = 12, int $limit = 300, int $perNodeLimit = 10): array
     {
-        $parts = [];
+        $cacheKey = sprintf(
+            'kg:graph-labels:%s:t%s:s%d:l%d:p%d',
+            implode(',', $labels),
+            $tenantId ?? 'all',
+            $sampleSizePerLabel,
+            $limit,
+            $perNodeLimit
+        );
 
-        foreach ($labels as $label) {
-            GraphSchema::assertLabel($label);
-            $parts[] = sprintf(
-                'MATCH (n:G2gNode:%s) '
-                . 'WHERE ($tenantId IS NULL OR n.sub_institute_id = $tenantId) '
-                . 'WITH n LIMIT $sampleSizePerLabel RETURN n',
-                $label
-            );
-        }
+        return $this->cached($cacheKey, self::GRAPH_CACHE_TTL, function () use ($labels, $tenantId, $sampleSizePerLabel, $limit, $perNodeLimit) {
+            $parts = [];
 
-        if ($parts === []) {
-            return ['labels' => $labels, 'nodes' => [], 'edges' => []];
-        }
+            foreach ($labels as $label) {
+                GraphSchema::assertLabel($label);
+                $parts[] = sprintf(
+                    'MATCH (n:G2gNode:%s) '
+                    . 'WHERE ($tenantId IS NULL OR n.sub_institute_id = $tenantId) '
+                    . 'WITH n LIMIT $sampleSizePerLabel RETURN n',
+                    $label
+                );
+            }
 
-        $targetFilterConditions = ['($tenantId IS NULL OR m.sub_institute_id = $tenantId)'];
+            if ($parts === []) {
+                return ['labels' => $labels, 'nodes' => [], 'edges' => []];
+            }
 
-        if (count($labels) > 1) {
-            $targetFilterConditions[] = 'any(l IN labels(m) WHERE l IN $labels)';
-        }
+            $targetFilterConditions = ['($tenantId IS NULL OR m.sub_institute_id = $tenantId)'];
 
-        $targetFilter = 'WHERE ' . implode(' AND ', $targetFilterConditions) . ' ';
+            if (count($labels) > 1) {
+                $targetFilterConditions[] = 'any(l IN labels(m) WHERE l IN $labels)';
+            }
 
-        $cypher = 'CALL { ' . implode(' UNION ', $parts) . ' } '
-            . 'WITH n '
-            . 'CALL { '
-            . '  WITH n '
-            . '  OPTIONAL MATCH (n)-[r]-(m:G2gNode) ' . $targetFilter
-            . '  RETURN r, m '
-            . '  LIMIT $perNodeLimit '
-            . '} '
-            . 'RETURN id(n) AS nId, labels(n) AS nLabels, n AS nProps, '
-            . '       id(r) AS rId, type(r) AS rType, startNode(r) = n AS rOutgoing, '
-            . '       id(m) AS mId, labels(m) AS mLabels, m AS mProps '
-            . 'LIMIT $limit';
+            $targetFilter = 'WHERE ' . implode(' AND ', $targetFilterConditions) . ' ';
 
-        $params = [
-            'tenantId' => $tenantId,
-            'sampleSizePerLabel' => $sampleSizePerLabel,
-            'perNodeLimit' => $perNodeLimit,
-            'limit' => $limit,
-            'labels' => $labels,
-        ];
+            $cypher = 'CALL { ' . implode(' UNION ', $parts) . ' } '
+                . 'WITH n '
+                . 'CALL { '
+                . '  WITH n '
+                . '  OPTIONAL MATCH (n)-[r]-(m:G2gNode) ' . $targetFilter
+                . '  RETURN r, m '
+                . '  LIMIT $perNodeLimit '
+                . '} '
+                . 'RETURN id(n) AS nId, labels(n) AS nLabels, n AS nProps, '
+                . '       id(r) AS rId, type(r) AS rType, startNode(r) = n AS rOutgoing, '
+                . '       id(m) AS mId, labels(m) AS mLabels, m AS mProps '
+                . 'LIMIT $limit';
 
-        $graph = $this->runGraphQuery($cypher, $params);
+            $params = [
+                'tenantId' => $tenantId,
+                'sampleSizePerLabel' => $sampleSizePerLabel,
+                'perNodeLimit' => $perNodeLimit,
+                'limit' => $limit,
+                'labels' => $labels,
+            ];
 
-        return ['labels' => $labels] + $graph;
+            $graph = $this->runGraphQuery($cypher, $params);
+
+            return ['labels' => $labels] + $graph;
+        });
     }
 
     /**
@@ -199,30 +257,34 @@ class GraphModuleBrowser
      * other `:G2gNode` — a different label's connection is the point here,
      * unlike graphForLabels()'s same-family-only expansion.
      */
-    public function graph(string $label, ?int $tenantId, int $sampleSize = 20, int $limit = 250, int $perNodeLimit = 15): array
+    public function graph(string $label, ?int $tenantId, int $sampleSize = 20, int $limit = 250, int $perNodeLimit = 10): array
     {
         GraphSchema::assertLabel($label);
 
-        $cypher = sprintf(
-            'MATCH (n:G2gNode:%s) '
-            . 'WHERE ($tenantId IS NULL OR n.sub_institute_id = $tenantId) '
-            . 'WITH n LIMIT $sampleSize '
-            . 'CALL { '
-            . '  WITH n '
-            . '  OPTIONAL MATCH (n)-[r]-(m:G2gNode) WHERE ($tenantId IS NULL OR m.sub_institute_id = $tenantId) '
-            . '  RETURN r, m '
-            . '  LIMIT $perNodeLimit '
-            . '} '
-            . 'RETURN id(n) AS nId, labels(n) AS nLabels, n AS nProps, '
-            . '       id(r) AS rId, type(r) AS rType, startNode(r) = n AS rOutgoing, '
-            . '       id(m) AS mId, labels(m) AS mLabels, m AS mProps '
-            . 'LIMIT $limit',
-            $label
-        );
+        $cacheKey = sprintf('kg:graph:%s:t%s:s%d:l%d:p%d', $label, $tenantId ?? 'all', $sampleSize, $limit, $perNodeLimit);
 
-        $params = ['tenantId' => $tenantId, 'sampleSize' => $sampleSize, 'perNodeLimit' => $perNodeLimit, 'limit' => $limit];
+        return $this->cached($cacheKey, self::GRAPH_CACHE_TTL, function () use ($label, $tenantId, $sampleSize, $limit, $perNodeLimit) {
+            $cypher = sprintf(
+                'MATCH (n:G2gNode:%s) '
+                . 'WHERE ($tenantId IS NULL OR n.sub_institute_id = $tenantId) '
+                . 'WITH n LIMIT $sampleSize '
+                . 'CALL { '
+                . '  WITH n '
+                . '  OPTIONAL MATCH (n)-[r]-(m:G2gNode) WHERE ($tenantId IS NULL OR m.sub_institute_id = $tenantId) '
+                . '  RETURN r, m '
+                . '  LIMIT $perNodeLimit '
+                . '} '
+                . 'RETURN id(n) AS nId, labels(n) AS nLabels, n AS nProps, '
+                . '       id(r) AS rId, type(r) AS rType, startNode(r) = n AS rOutgoing, '
+                . '       id(m) AS mId, labels(m) AS mLabels, m AS mProps '
+                . 'LIMIT $limit',
+                $label
+            );
 
-        return ['label' => $label] + $this->runGraphQuery($cypher, $params);
+            $params = ['tenantId' => $tenantId, 'sampleSize' => $sampleSize, 'perNodeLimit' => $perNodeLimit, 'limit' => $limit];
+
+            return ['label' => $label] + $this->runGraphQuery($cypher, $params);
+        });
     }
 
     /**
@@ -464,7 +526,47 @@ class GraphModuleBrowser
         $relationshipLimit = max(1, min($relationshipLimit, self::MAX_RELATIONSHIP_LIMIT));
         $skip = max(0, $skip);
 
-        $empty = ['node' => null, 'nodes' => [], 'edges' => [], 'total_incoming' => 0, 'total_outgoing' => 0, 'has_more' => false];
+        $cacheKey = sprintf(
+            'kg:node:%s:%s:t%s:r%d:s%d:rel%s:dir%s',
+            $label,
+            $uid,
+            $tenantId ?? 'all',
+            $relationshipLimit,
+            $skip,
+            $relation ?? '-',
+            $direction ?? '-'
+        );
+
+        return $this->cached($cacheKey, self::NODE_DETAIL_CACHE_TTL, fn () => $this->fetchNodeDetail(
+            $label,
+            $uid,
+            $tenantId,
+            $relationshipLimit,
+            $skip,
+            $relation,
+            $direction
+        ));
+    }
+
+    private function fetchNodeDetail(
+        string $label,
+        string $uid,
+        ?int $tenantId,
+        int $relationshipLimit,
+        int $skip,
+        ?string $relation,
+        ?string $direction
+    ): array {
+        $empty = [
+            'node' => null,
+            'nodes' => [],
+            'edges' => [],
+            'total_incoming' => 0,
+            'total_outgoing' => 0,
+            'total_incoming_capped' => false,
+            'total_outgoing_capped' => false,
+            'has_more' => false,
+        ];
 
         $nodeParams = ['uid' => $uid, 'tenantId' => $tenantId];
 
@@ -507,16 +609,29 @@ class GraphModuleBrowser
             ? 'AND startNode(r) = n '
             : ($direction === 'incoming' ? 'AND endNode(r) = n ' : '');
 
-        $countParams = ['recordId' => $realInternalId, 'tenantId' => $tenantId, 'relation' => $relation];
+        $countParams = [
+            'recordId' => $realInternalId,
+            'tenantId' => $tenantId,
+            'relation' => $relation,
+            'countCap' => self::MAX_RELATIONSHIP_COUNT_CAP,
+        ];
         $inCount = 0;
         $outCount = 0;
 
         try {
+            // Each direction's traversal is capped by its own CALL subquery
+            // (stops after MAX_RELATIONSHIP_COUNT_CAP matches) instead of
+            // walking every relationship this node has before counting —
+            // the fix for a hub node whose real degree runs into the
+            // thousands. When a direction hits the cap, $outCountCapped/
+            // $inCountCapped below mark the count as a floor ("1000+"), not
+            // an exact total; nothing stored is ever skipped or dropped.
             foreach ($this->neo4j->run(
                 'MATCH (n) WHERE id(n) = $recordId '
-                . 'OPTIONAL MATCH (n)-[ro]->(mo:G2gNode) WHERE mo.sub_institute_id = $tenantId OR $tenantId IS NULL ' . ($relation !== null ? 'AND type(ro) = $relation ' : '')
-                . 'OPTIONAL MATCH (n)<-[ri]-(mi:G2gNode) WHERE mi.sub_institute_id = $tenantId OR $tenantId IS NULL ' . ($relation !== null ? 'AND type(ri) = $relation ' : '')
-                . 'RETURN count(DISTINCT ro) AS outCount, count(DISTINCT ri) AS inCount',
+                . 'CALL { WITH n OPTIONAL MATCH (n)-[ro]->(mo:G2gNode) WHERE mo.sub_institute_id = $tenantId OR $tenantId IS NULL ' . ($relation !== null ? 'AND type(ro) = $relation ' : '') . 'RETURN ro LIMIT $countCap } '
+                . 'WITH n, count(ro) AS outCount '
+                . 'CALL { WITH n OPTIONAL MATCH (n)<-[ri]-(mi:G2gNode) WHERE mi.sub_institute_id = $tenantId OR $tenantId IS NULL ' . ($relation !== null ? 'AND type(ri) = $relation ' : '') . 'RETURN ri LIMIT $countCap } '
+                . 'RETURN outCount, count(ri) AS inCount',
                 $countParams
             ) ?? [] as $row) {
                 $outCount = (int) $row->get('outCount');
@@ -526,10 +641,15 @@ class GraphModuleBrowser
             // Relationship counts are a convenience for "load more" — the node itself is still useful without them.
         }
 
+        $outCountCapped = $outCount >= self::MAX_RELATIONSHIP_COUNT_CAP;
+        $inCountCapped = $inCount >= self::MAX_RELATIONSHIP_COUNT_CAP;
+
         if ($direction === 'outgoing') {
             $inCount = 0;
+            $inCountCapped = false;
         } elseif ($direction === 'incoming') {
             $outCount = 0;
+            $outCountCapped = false;
         }
 
         $relParams = ['recordId' => $realInternalId, 'tenantId' => $tenantId, 'skip' => $skip, 'limit' => $relationshipLimit, 'relation' => $relation];
@@ -552,6 +672,8 @@ class GraphModuleBrowser
                 'edges' => [],
                 'total_incoming' => $inCount,
                 'total_outgoing' => $outCount,
+                'total_incoming_capped' => $inCountCapped,
+                'total_outgoing_capped' => $outCountCapped,
                 'has_more' => false,
                 'error' => $this->graphFailure($exception),
                 'unavailable' => true,
@@ -576,7 +698,13 @@ class GraphModuleBrowser
         }
 
         $total = $inCount + $outCount;
-        $hasMore = ($skip + count($edges)) < $total;
+        // Once a direction is capped, $total is a floor, not a real count —
+        // comparing against it would wrongly report "no more" the moment
+        // paging reaches the cap even though thousands of real relationships
+        // remain. A full page is the signal to keep paging instead.
+        $hasMore = ($outCountCapped || $inCountCapped)
+            ? count($edges) >= $relationshipLimit
+            : ($skip + count($edges)) < $total;
 
         return [
             'node' => $centerNode,
@@ -584,6 +712,8 @@ class GraphModuleBrowser
             'edges' => array_values($edges),
             'total_incoming' => $inCount,
             'total_outgoing' => $outCount,
+            'total_incoming_capped' => $inCountCapped,
+            'total_outgoing_capped' => $outCountCapped,
             'has_more' => $hasMore,
         ];
     }
