@@ -249,7 +249,10 @@ class WiringLedgerDocumentNumbersTest extends TestCase
 
     private function viaOrderFromQuote(): string
     {
-        $res = $this->postJson('/api/crm/sales-orders/from-quote/' . $this->aQuote(), [], $this->seller['h'])->assertCreated();
+        // the screen's conversion refuses a quote with no line items (nothing to order, 422), so this one carries a line; SalesDocuments::salesOrderFromQuote (below) has no such rule and still takes the bare quote
+        $quote = $this->aQuote();
+        DB::table('crm_quote_line_items')->insert(['quote_id' => $quote, 'description' => 'A line', 'quantity' => 1, 'unit_price' => 100, 'line_total' => 100, 'sequence_no' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $res = $this->postJson('/api/crm/sales-orders/from-quote/' . $quote, [], $this->seller['h'])->assertCreated();
 
         return $this->seen((string) $res->json('data.soNo'));
     }

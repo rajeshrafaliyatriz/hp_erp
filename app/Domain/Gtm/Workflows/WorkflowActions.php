@@ -546,7 +546,12 @@ final class WorkflowActions
         if (DB::table('crm_sales_orders')->where('sub_institute_id', $tenant)->where('quote_id', $q->id)->whereNull('deleted_at')->exists()) {
             throw new StepSkipped('A Sales Order already exists for this Quote.');
         }
-        $id = \App\Domain\Crm\Sales\SalesDocuments::salesOrderFromQuote($q, $tenant, $this->actor($workflow, $q->assigned_to), $q->assigned_to !== null ? (int) $q->assigned_to : null);
+        // The check above can miss an order made a moment ago; the conversion locks the quote and refuses a second order itself, and that is a step with nothing to do, not a failure.
+        try {
+            $id = \App\Domain\Crm\Sales\SalesDocuments::salesOrderFromQuote($q, $tenant, $this->actor($workflow, $q->assigned_to), $q->assigned_to !== null ? (int) $q->assigned_to : null);
+        } catch (\App\Domain\Crm\Sales\OrderAlreadyExists) {
+            throw new StepSkipped('A Sales Order already exists for this Quote.');
+        }
 
         return ['sales_order_id' => $id, 'quote_id' => (int) $q->id];
     }
