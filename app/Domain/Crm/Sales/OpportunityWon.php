@@ -4,11 +4,15 @@ namespace App\Domain\Crm\Sales;
 
 use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\ConversionRecords;
+use App\Domain\CustomerPortal\CustomerProducts;
+use App\Domain\Gtm\GtmAccount;
+use App\Domain\Gtm\GtmActivity;
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\OrgAccounts\OrgEnsure;
 use App\Domain\OrgAccounts\OrgIdentity;
 use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +25,9 @@ use Illuminate\Support\Facades\Schema;
  *   2. it sets the opportunity's organization,
  *   3. it files the people on the opportunity (and the lead's contact) under that Organization, where they had none,
  *   4. it stamps the lead with the Organization it became (never replacing one),
- *   5. it makes the organization's identity a customer (OrgEnsure, raised on the ladder, never lowered; an archived one stays archived).
+ *   5. it makes the organization's identity a customer (OrgEnsure, raised on the ladder, never lowered; an archived one stays archived), and marks its GTM
+ *      account a customer, which is what Customer Success reviews (a GTM deal does the same when it is won),
+ *   6. it records that the organization now has the deal's product, and gives the deal's quotes, orders and invoices their organization (CustomerProducts).
  *
  * Only the TRANSITION into Closed Won acts (afterChange): saving an old won opportunity again never creates anything, and existing organizations and opportunities are untouched.
  *
@@ -99,6 +105,8 @@ final class OpportunityWon
                     DB::table('crm_leads')->where('id', $lead->id)->update(['converted_organization_id' => $organizationId, 'updated_at' => now()]);
                 }
                 self::makeCustomer($tenant, $organizationId);
+                self::raiseGtmAccount($tenant, $organizationId, $actorId);
+                self::recordPurchase($tenant, $opp, $organizationId, $actorId);
 
                 GtmAudit::record('crm.opportunity.customer_converted', $tenant, 'crm_opportunities', $opportunityId, $actorId,
                     ['organization_id' => $organizationId, 'organization_created' => $created, 'people_linked' => $linked, 'lead_id' => $lead->id ?? null], null, "crm.opportunity.customer_converted:{$tenant}:{$opportunityId}");
@@ -171,6 +179,48 @@ final class OpportunityWon
 
         return (int) DB::table('crm_contacts')->where('sub_institute_id', $tenant)->whereIn('id', array_unique($ids))->whereNull('organization_id')->whereNull('deleted_at')
             ->update(['organization_id' => $organizationId, 'updated_at' => now()]);
+    }
+
+    /**
+     * The deal's product becomes the organisation's, and the deal's documents get the organisation (CustomerProducts::applyPurchaseRule). In its own
+     * savepoint: whatever goes wrong here, the win and the customer stand. A deadlock is the exception: the database has then already undone the whole
+     * transaction, so nothing more may be written on top of it.
+     */
+    private static function recordPurchase(int $tenant, object $opportunity, int $organizationId, ?int $actorId): void
+    {
+        try {
+            DB::transaction(fn () => CustomerProducts::applyPurchaseRule($tenant, $opportunity, $organizationId, $actorId));
+        } catch (DeadlockException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::warning('crm.opportunity.purchase_not_recorded', ['opportunity' => (int) $opportunity->id, 'error' => class_basename($e), 'detail' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Customer Success reviews GTM accounts at stage `customer`. Winning a GTM deal marks its account so (DealController::changeStage); winning a CRM deal marks the
+     * account of the organization the same way. In its own savepoint, like the purchase: bookkeeping never fails the win.
+     */
+    private static function raiseGtmAccount(int $tenant, int $organizationId, ?int $actorId): void
+    {
+        try {
+            DB::transaction(function () use ($tenant, $organizationId, $actorId) {
+                if (! Schema::hasTable('gtm_accounts') || ! ColumnExists::has('gtm_accounts', 'crm_organization_id')) {
+                    return;
+                }
+                $accounts = GtmAccount::query()->where('sub_institute_id', $tenant)->where('crm_organization_id', $organizationId)
+                    ->where(fn ($q) => $q->whereNull('stage')->orWhere('stage', '!=', 'customer'))->get();
+                foreach ($accounts as $account) {
+                    $from = $account->stage;
+                    $account->forceFill(['stage' => 'customer'])->save();
+                    GtmActivity::create(['sub_institute_id' => $tenant, 'account_id' => $account->id, 'type' => 'system', 'subject' => "Stage changed: {$from} → customer (deal won)", 'occurred_at' => now(), 'user_id' => $actorId]);
+                }
+            });
+        } catch (DeadlockException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::warning('crm.opportunity.gtm_account_not_raised', ['organization' => $organizationId, 'error' => class_basename($e)]);
+        }
     }
 
     /** The organization's identity is a customer from now on (never lowered, and an archived one is a person's decision and stays). Bookkeeping: never fails the win. */

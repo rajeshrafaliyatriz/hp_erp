@@ -7,9 +7,11 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Support\ColumnExists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -131,6 +133,8 @@ class CrmFaqController extends Controller
             'status' => 'nullable|string|max:20',
             'productId' => 'nullable|integer',
             'assignedTo' => 'nullable|integer',
+            'portalVisible' => 'nullable|boolean',
+            'productMasterId' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -141,7 +145,11 @@ class CrmFaqController extends Controller
             return $rejection;
         }
 
-        $data = $this->payload($request);
+        if (($rejection = $this->rejectUnknownProduct($request, $identity['sub_institute_id'])) !== null) {
+            return $rejection;
+        }
+
+        $data = $this->payload($request) + $this->portalFields($request);
         $data['status'] = $data['status'] ?: 'Draft';
         $data['faq_no'] = 'FAQ-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
@@ -176,6 +184,8 @@ class CrmFaqController extends Controller
             'status' => 'nullable|string|max:20',
             'productId' => 'nullable|integer',
             'assignedTo' => 'nullable|integer',
+            'portalVisible' => 'nullable|boolean',
+            'productMasterId' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -186,7 +196,11 @@ class CrmFaqController extends Controller
             return $rejection;
         }
 
-        $data = $this->payload($request, forUpdate: true);
+        if (($rejection = $this->rejectUnknownProduct($request, $identity['sub_institute_id'])) !== null) {
+            return $rejection;
+        }
+
+        $data = $this->payload($request, forUpdate: true) + $this->portalFields($request);
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -355,12 +369,47 @@ class CrmFaqController extends Controller
 
     private function baseQuery(int $tenantId)
     {
-        return DB::table('crm_faqs as f')
+        $query = DB::table('crm_faqs as f')
             ->leftJoin('crm_products as p', 'p.id', '=', 'f.product_id')
             ->leftJoin('tbluser as u', 'u.id', '=', 'f.assigned_to')
             ->where('f.sub_institute_id', $tenantId)
             ->whereNull('f.deleted_at')
             ->select('f.*', 'p.name as product_name', DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as assigned_to_name"));
+
+        // The product the question is about for the customer portal, on a host that has its columns.
+        if (ColumnExists::has('crm_faqs', 'product_master_id') && Schema::hasTable('g2g_product_master')) {
+            $query->leftJoin('g2g_product_master as pm', fn ($join) => $join->on('pm.id', '=', 'f.product_master_id')->on('pm.sub_institute_id', '=', 'f.sub_institute_id'))
+                ->addSelect('pm.name as product_master_name');
+        }
+
+        return $query;
+    }
+
+    /** `productMasterId` is a product of this organisation (the product master has no soft delete, so this is not rejectUnknownReference()). */
+    private function rejectUnknownProduct(Request $request, int $tenantId): ?JsonResponse
+    {
+        if (! $request->filled('productMasterId')
+            || DB::table('g2g_product_master')->where('sub_institute_id', $tenantId)->where('id', (int) $request->input('productMasterId'))->exists()) {
+            return null;
+        }
+
+        return response()->json(['status' => 0, 'message' => 'Product not found.'], 422);
+    }
+
+    /** The customer portal's two columns, only when the request names them: `portal_visible` is NOT NULL, and an unnamed one keeps its value. @return array<string, mixed> */
+    private function portalFields(Request $request): array
+    {
+        $data = [];
+
+        if ($request->filled('portalVisible')) {
+            $data['portal_visible'] = $request->boolean('portalVisible') ? 1 : 0;
+        }
+
+        if ($request->has('productMasterId')) {
+            $data['product_master_id'] = $request->filled('productMasterId') ? (int) $request->input('productMasterId') : null;
+        }
+
+        return $data;
     }
 
     private function ownRow(int $tenantId, int $id): ?object
@@ -421,6 +470,10 @@ class CrmFaqController extends Controller
             'assignedToName' => ($row->assigned_to_name ?? '') !== '' ? $row->assigned_to_name : null,
             'createdAt' => $row->created_at,
             'updatedAt' => $row->updated_at,
+            // The customer portal. `??`: a host that has not run its migration has neither column.
+            'portalVisible' => (bool) ($row->portal_visible ?? false),
+            'productMasterId' => ($row->product_master_id ?? null) ? (string) $row->product_master_id : null,
+            'productMasterName' => $row->product_master_name ?? null,
         ];
     }
 }
