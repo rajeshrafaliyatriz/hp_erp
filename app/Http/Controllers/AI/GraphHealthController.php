@@ -127,12 +127,22 @@ class GraphHealthController extends AiController
         }
     }
 
-    /** `POST /knowledge-graph/health/proposals/{proposalId}/approve` */
+    /**
+     * `POST /knowledge-graph/health/proposals/{proposalId}/approve`
+     *
+     * TENANT ISOLATION (confirmed gap, fixed this pass): this and the three
+     * actions below called the governance service with no tenant
+     * parameter at all — any authenticated caller holding this route
+     * group's governance permission in ANY tenant could act on a
+     * DIFFERENT tenant's proposal simply by knowing its id. Fixed by
+     * passing the exact same `tenantKey()` `propose()` above already uses
+     * to tag a new proposal, so the service can refuse a mismatch.
+     */
     public function approve(Request $request, string $proposalId): JsonResponse
     {
         try {
             $comment = (string) $request->input('comment', '');
-            $proposal = $this->governance->approve($proposalId, $this->actor($request), $comment);
+            $proposal = $this->governance->approve($proposalId, $this->tenantKey($request), $this->actor($request), $comment);
 
             return $this->success('Proposal approved.', $proposal);
         } catch (InvalidArgumentException $exception) {
@@ -147,7 +157,7 @@ class GraphHealthController extends AiController
     {
         try {
             $reason = (string) $request->input('reason', '');
-            $proposal = $this->governance->reject($proposalId, $this->actor($request), $reason);
+            $proposal = $this->governance->reject($proposalId, $this->tenantKey($request), $this->actor($request), $reason);
 
             return $this->success('Proposal rejected.', $proposal);
         } catch (InvalidArgumentException $exception) {
@@ -163,7 +173,7 @@ class GraphHealthController extends AiController
         try {
             $before = (array) $request->input('before_state', []);
             $after = (array) $request->input('after_state', []);
-            $result = $this->governance->applyApproved($proposalId, $this->actor($request), $before, $after);
+            $result = $this->governance->applyApproved($proposalId, $this->tenantKey($request), $this->actor($request), $before, $after);
 
             return $this->success('Proposal applied.', $result);
         } catch (InvalidArgumentException $exception) {
@@ -178,7 +188,7 @@ class GraphHealthController extends AiController
     {
         try {
             $reason = (string) $request->input('reason', '');
-            $result = $this->governance->rollback($proposalId, $this->actor($request), $reason);
+            $result = $this->governance->rollback($proposalId, $this->tenantKey($request), $this->actor($request), $reason);
 
             return $this->success('Proposal rolled back.', $result);
         } catch (InvalidArgumentException $exception) {
