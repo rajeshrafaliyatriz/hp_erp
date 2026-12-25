@@ -645,6 +645,19 @@ class AssessmentScoringService
      */
     private function buildProposals(object $attempt, $rows, int $tenantId): int
     {
+        /*
+         * ONLY AN EMPLOYEE'S SITTING PROPOSES A RATING - a candidate's never reaches this table.
+         *
+         * A proposal is read back through `user_id` (competency_kasba_rating, "what the person is rated at today"), and a candidate's `user_id` is a candidate id, not a tbluser id: a
+         * candidate numbered 57 would be shown the rating of the employee numbered 57 as their "current rating", and a row written for them would sit in a queue that
+         * only ever holds employees. Since a hiring paper can now cite KASBA items (the competency strategy, Talent round 2), this is no longer a theoretical path: the guard is here, before
+         * anything is read or written, rather than relying on every reader of the proposal table to filter by subject. Their per-competency result lives with the application
+         * (talent_candidate_competency_scores) and is advisory.
+         */
+        if (($attempt->subject_type ?? 'employee') !== 'employee') {
+            return 0;
+        }
+
         $byItem = [];
 
         foreach ($rows as $row) {

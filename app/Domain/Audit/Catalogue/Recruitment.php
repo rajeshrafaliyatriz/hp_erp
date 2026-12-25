@@ -13,6 +13,7 @@ $application = ['module' => 'recruitment', 'sub_module' => 'Applications', 'tier
 $interview = ['module' => 'recruitment', 'sub_module' => 'Interviews', 'tier' => 'business', 'subject' => 'interview_schedule'];
 $offer = ['module' => 'recruitment', 'sub_module' => 'Offers', 'tier' => 'business', 'subject' => 'job_offer'];
 $team = ['module' => 'recruitment', 'sub_module' => 'Hiring team', 'tier' => 'business', 'subject' => 'hiring_team_member'];
+$teamRole = ['module' => 'recruitment', 'sub_module' => 'Hiring team', 'tier' => 'business', 'subject' => 'hiring_role'];
 $blueprint = ['module' => 'recruitment', 'sub_module' => 'Assessments', 'tier' => 'business', 'subject' => 'assessment_blueprint'];
 $feedback = ['module' => 'recruitment', 'sub_module' => 'Interview feedback', 'tier' => 'business', 'subject' => 'interview_feedback'];
 // Closure run, 24 Dec 2026 (I1): the staff writes that still left only the generic floor line.
@@ -127,14 +128,33 @@ return [
         'user_id' => ['label' => 'Person', 'type' => 'reference', 'ref' => 'user', 'kind' => 'assignment'],
         'department_id' => ['label' => 'Department', 'type' => 'reference', 'ref' => 'department', 'kind' => 'relationship'],
         'role' => ['label' => 'Role in hiring'],
+        'role_id' => ['label' => 'Hiring role number', 'type' => 'number'],
         'active' => ['label' => 'Active', 'type' => 'bool'],
     ]],
     'recruitment.hiring_team_changed' => $team + ['label' => 'Hiring team member changed', 'summary' => '{actor} changed a member of the hiring team', 'fields' => [
         'user_id' => ['label' => 'Person', 'type' => 'reference', 'ref' => 'user', 'kind' => 'assignment'],
         'role' => ['label' => 'Role in hiring'],
+        'role_id' => ['label' => 'Hiring role number', 'type' => 'number'],
         'active' => ['label' => 'Active', 'type' => 'bool'],
     ]],
     'recruitment.hiring_team_removed' => $team + ['label' => 'Hiring team member removed', 'changes' => false, 'summary' => '{actor} removed a member from the hiring team'],
+
+    // The hiring roles (Administration > Hiring team > Manage roles, 25 Dec 2026). `profile_id` is the system role the hiring role is linked to; the two flags are what "Assign recruiter"
+    // and the interview panel picker read. A role is switched off with `active`, never deleted, so there is no "removed" type.
+    'recruitment.hiring_role_created' => $teamRole + ['label' => 'Hiring role added', 'summary' => '{actor} added the hiring role {subject}', 'fields' => [
+        'name' => ['label' => 'Name'],
+        'can_recruit' => ['label' => 'Can be assigned as recruiter', 'type' => 'bool'],
+        'can_interview' => ['label' => 'Can sit on interview panels', 'type' => 'bool'],
+        'profile_id' => ['label' => 'System role', 'type' => 'reference', 'ref' => 'role', 'kind' => 'relationship'],
+    ]],
+    'recruitment.hiring_role_updated' => $teamRole + ['label' => 'Hiring role changed', 'summary' => '{actor} changed the hiring role {subject}', 'fields' => [
+        'name' => ['label' => 'Name'],
+        'can_recruit' => ['label' => 'Can be assigned as recruiter', 'type' => 'bool'],
+        'can_interview' => ['label' => 'Can sit on interview panels', 'type' => 'bool'],
+        'profile_id' => ['label' => 'System role', 'type' => 'reference', 'ref' => 'role', 'kind' => 'relationship'],
+        'active' => ['label' => 'Active', 'type' => 'bool'],
+        'sort_order' => ['label' => 'Order in the list', 'type' => 'number'],
+    ]],
 
     'recruitment.feedback_changed' => $feedback + ['label' => 'Interview feedback saved', 'summary' => '{actor} saved interview feedback', 'fields' => [
         'recommendation' => ['label' => 'Recommendation'],

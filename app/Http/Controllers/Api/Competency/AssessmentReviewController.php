@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\AssessmentOptionNormalizer;
 use App\Services\Competency\CapabilityScale;
+use App\Services\Talent\CandidateAssessmentService;
+use App\Support\Competency\EmployeeTestScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -58,12 +60,15 @@ class AssessmentReviewController extends Controller
         }
         $sid = (int) $context['sub_institute_id'];
 
-        $tests = DB::table('competency_assessment_test as t')
+        $query = DB::table('competency_assessment_test as t')
             ->leftJoin('s_user_jobrole as r', 'r.id', '=', 't.jobrole_id')
             ->leftJoin('competency as c', 'c.id', '=', 't.competency_id')
             ->where('t.sub_institute_id', $sid)
             ->whereNull('t.deleted_at')
-            ->when($request->filled('status'), fn ($q) => $q->where('t.status', $request->input('status')))
+            ->when($request->filled('status'), fn ($q) => $q->where('t.status', $request->input('status')));
+
+        // The hiring papers Recruitment writes (scope 'recruitment') are read in Recruitment > Candidate assessments, not in this console, where they showed up as "whole job role" tests.
+        $tests = EmployeeTestScope::apply($query, 't.scope_type')
             ->orderByDesc('t.id')
             ->get([
                 't.id', 't.title', 't.status', 't.scope_type', 't.model', 't.published_at',
@@ -359,7 +364,7 @@ class AssessmentReviewController extends Controller
         $row = DB::table('competency_assessment_response as r')
             ->join('competency_assessment_question as q', 'q.id', '=', 'r.question_id')
             ->where('r.id', $id)->where('r.sub_institute_id', $sid)
-            ->first(['r.id', 'r.test_id', 'r.user_id', 'q.max_score']);
+            ->first(['r.id', 'r.test_id', 'r.user_id', 'r.subject_type', 'q.max_score']);
 
         if (!$row) {
             return response()->json(['status' => 0, 'message' => 'Answer not found.'], 404);
@@ -379,17 +384,32 @@ class AssessmentReviewController extends Controller
 
         // The totals and the proposals both change when a mark changes, so they
         // are recomputed rather than left to drift.
+        // The subject is part of the sitting's identity: an employee and a candidate can carry the same number.
+        $subject = (string) ($row->subject_type ?: 'employee');
         $attemptId = DB::table('competency_assessment_attempt')
-            ->where('test_id', $row->test_id)->where('user_id', $row->user_id)->value('id');
+            ->where('test_id', $row->test_id)->where('user_id', $row->user_id)
+            ->where('subject_type', $subject)->value('id');
 
         $totals = $attemptId ? $scoring->finalise((int) $attemptId, $sid) : null;
         $automatic = ($attemptId && $totals && (int) ($totals['awaiting'] ?? 0) === 0)
             ? $scoring->autoApplyEligible((int) $attemptId, $sid)
             : null;
 
+        /*
+         * A HIRING SITTING IS DECIDED AGAIN WHEN A PERSON MARKS.
+         *
+         * A candidate's paper is decided once, when they submit it. If the model could not mark a written answer, or a recruiter disagrees with its mark, the human mark used to change the
+         * attempt's total and nothing else: the candidate stayed "not judged" (or kept a pass / fail the new mark no longer supports) and the application never moved. The same rule that
+         * decided at submit now decides again, and the per-competency result is rebuilt with it. Idempotent: marking the same answer twice leaves one result.
+         */
+        $decision = null;
+        if ($attemptId && $subject === 'candidate') {
+            $decision = app(CandidateAssessmentService::class)->redecideForAttempt((int) $attemptId, $sid, (int) $context['user_id']);
+        }
+
         return response()->json([
             'status' => 1,
-            'data'   => ['score' => $score, 'totals' => $totals, 'automatic' => $automatic],
+            'data'   => ['score' => $score, 'totals' => $totals, 'automatic' => $automatic] + ($decision === null ? [] : ['decision' => $decision]),
             'message' => $automatic && ($automatic['applied'] ?? 0) > 0
                 ? 'Answer marked. The passed assessment was applied automatically under the evidence rules.'
                 : 'Answer marked. The result and any rating proposals have been recalculated.',

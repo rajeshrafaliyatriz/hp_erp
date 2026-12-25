@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Api\Talent;
 
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\TenantJobRoles;
 use App\Services\Talent\CandidateAssessmentService;
+use App\Services\Talent\CandidateCompetencyRollup;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
 use App\Support\CandidateLink;
 use App\Support\MailGate;
@@ -77,6 +80,19 @@ class TalentAssessmentController extends Controller
                 'r.jobrole', 'r.sector', 'd.department as department_name',
             ]);
 
+        /*
+         * WHAT EACH TEMPLATE CAN DO TODAY, read once for all of them (grouped queries, not one per card).
+         *
+         * `strategy_today` is how a paper for this role would be written if somebody were invited now - 'competency' when the role has usable competencies with KASBA items, 'catalogue'
+         * when it has only a skills-catalogue link, 'none' when it has neither (no exam can be written for it). It is today's answer, not a property of the template: the invitation
+         * decides again, and records the answer on the sitting. `open_postings` is the number of postings an invitation could match to this template (the matching never reads a posting's
+         * status, only that it is not deleted and carries the role): 0 means the template can never be used.
+         */
+        $roleIds = $rows->pluck('jobrole_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $coverage = TenantJobRoles::kasbaCoverage($sid, $roleIds);
+        $linked = $this->catalogueLinked($sid, $roleIds);
+        $postings = $this->postingCounts($sid, $roleIds);
+
         return response()->json([
             'status' => 1,
             'data' => $rows->map(fn ($b) => [
@@ -95,6 +111,10 @@ class TalentAssessmentController extends Controller
                 'time_limit_minutes'  => $b->time_limit_minutes ? (int) $b->time_limit_minutes : null,
                 'is_active'           => (bool) $b->is_active,
                 'updated_at'          => $b->updated_at,
+                // competencies a paper would be built on (with KASBA items), not the bare map count
+                'competency_count'    => $coverage[(int) $b->jobrole_id]['competencies'] ?? 0,
+                'strategy_today'      => $this->strategyToday((int) $b->jobrole_id, $coverage, $linked),
+                'open_postings'       => $postings[(int) $b->jobrole_id] ?? 0,
             ]),
             'test_types' => RecruitmentAssessmentGenerator::TEST_TYPES,
         ], 200);
@@ -233,6 +253,28 @@ class TalentAssessmentController extends Controller
                 ], 422);
             }
 
+            /*
+             * A REMOVED TEMPLATE FOR THE SAME ROLE IS BROUGHT BACK, NOT INSERTED OVER.
+             *
+             * `tab_tenant_jobrole_unique` is on (sub_institute_id, jobrole_id) and ignores `deleted_at`, so a template that was removed still owns its role's slot: a new insert for the
+             * same role failed with a duplicate-key error (a 500) even though the screen showed no template for that role. The removed row is revived with the fields just sent -
+             * `deleted_at` cleared, everything else replaced - which is what the person pressing "Create template" asked for. Its original author and date stay.
+             */
+            $removed = DB::table('talent_assessment_blueprints')
+                ->where('sub_institute_id', $sid)
+                ->where('jobrole_id', $request->integer('jobrole_id'))
+                ->whereNotNull('deleted_at')
+                ->orderByDesc('id')
+                ->first(['id']);
+
+            if ($removed) {
+                DB::table('talent_assessment_blueprints')->where('id', $removed->id)->update($values + ['deleted_at' => null]);
+
+                return response()->json([
+                    'status' => 1, 'message' => 'Blueprint saved.', 'data' => ['id' => (int) $removed->id, 'revived' => true],
+                ], 200);
+            }
+
             $id = (int) DB::table('talent_assessment_blueprints')->insertGetId($values + [
                 'sub_institute_id' => $sid,
                 'created_by'       => $actor,
@@ -262,11 +304,21 @@ class TalentAssessmentController extends Controller
     }
 
     /**
-     * GET /api/talent/assessment/jobroles?sector=&q=
+     * GET /api/talent/assessment/jobroles?q=
      *
-     * The catalogue picker. `s_jobrole` is a GLOBAL reference table with no
-     * sub_institute_id - every organisation sees the same 3,347 roles, which is
-     * correct and is not a tenancy leak: it carries no customer data.
+     * THE ORGANISATION'S OWN JOB ROLES - the ones a template can really be saved for.
+     *
+     * This used to read `s_jobrole`, the GLOBAL catalogue (3,347 roles, no organisation column, the first 200 only), while storeBlueprint() checks the id against the organisation's
+     * library `s_user_jobrole` and the posting match joins on it. So a role the picker offered was refused ("That job role is not in your organisation's library") or, when an id
+     * happened to exist in both tables, landed on somebody else's role; and the screen swallowed a failed load as an empty list. Every row returned here is one storeBlueprint()
+     * accepts, scoped to the caller's own organisation by the token. No cap: the library is searched with `q` (role name and department), not truncated.
+     *
+     * Per role, so HR can see what an exam for it would stand on BEFORE saving the template:
+     *   competency_count   usable competencies mapped to it in Role Requirements - the same query, and the same number, as Competency's own "New assessment" picker (TenantJobRoles)
+     *   catalogue_linked   it names a role in the skills catalogue (the source of the catalogue strategy)
+     *   strategy           how an exam for it would be written today: 'competency' (competencies with KASBA items), 'catalogue', or 'none' (neither: no exam can be written)
+     *   open_postings      postings an invitation could match to a template for this role (not deleted, carrying the role; the match never reads a posting's status)
+     *   has_template       an active template already exists for it (one per role)
      */
     public function jobroles(Request $request)
     {
@@ -275,23 +327,88 @@ class TalentAssessmentController extends Controller
             return $context;
         }
 
-        $sector = trim((string) $request->query('sector', ''));
-        $q = trim((string) $request->query('q', ''));
+        $sid = (int) $context['sub_institute_id'];
 
-        $roles = DB::table('s_jobrole')
-            ->where('status', 'Active')
-            ->when($sector !== '' && $sector !== 'all', fn ($b) => $b->where('sector', $sector))
-            ->when($q !== '', fn ($b) => $b->where('jobrole', 'like', '%' . $q . '%'))
-            ->orderBy('jobrole')
-            ->limit(200)
-            ->get(['id', 'jobrole', 'sector', 'track']);
+        $roles = TenantJobRoles::withCompetencyCounts($sid, (string) $request->input('q', ''));
+
+        // three tenant-wide grouped reads, not one query per role
+        $coverage = TenantJobRoles::kasbaCoverage($sid);
+        $linked = $this->catalogueLinked($sid);
+        $postings = $this->postingCounts($sid);
+        $templated = DB::table('talent_assessment_blueprints')
+            ->where('sub_institute_id', $sid)->where('is_active', 1)->whereNull('deleted_at')
+            ->pluck('jobrole_id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
 
         return response()->json([
             'status' => 1,
-            'data' => $roles,
-            'sectors' => DB::table('s_jobrole')->where('status', 'Active')
-                ->distinct()->orderBy('sector')->pluck('sector'),
+            'data' => $roles->map(fn ($r) => [
+                'id'               => (int) $r->id,
+                'jobrole'          => $r->name,
+                'department'       => $r->department,
+                'competency_count' => (int) $r->competency_count,
+                'catalogue_linked' => isset($linked[(int) $r->id]),
+                'strategy'         => $this->strategyToday((int) $r->id, $coverage, $linked),
+                'open_postings'    => $postings[(int) $r->id] ?? 0,
+                'has_template'     => isset($templated[(int) $r->id]),
+            ])->values(),
+            'total' => $roles->count(),
         ], 200);
+    }
+
+    /**
+     * How a paper for this role would be written if somebody were invited now: the competency strategy once at least one usable competency has KASBA items, otherwise the catalogue
+     * strategy when the role names a skills-catalogue role, otherwise 'none'. The invitation (RecruitmentAssessmentGenerator) applies the same rule on the day.
+     *
+     * @param  array<int, array{competencies:int, items:int}>  $coverage
+     * @param  array<int, true>  $linked
+     */
+    private function strategyToday(int $roleId, array $coverage, array $linked): string
+    {
+        if (($coverage[$roleId]['items'] ?? 0) > 0) {
+            return RecruitmentAssessmentGenerator::STRATEGY_COMPETENCY;
+        }
+
+        return isset($linked[$roleId]) ? RecruitmentAssessmentGenerator::STRATEGY_CATALOGUE : 'none';
+    }
+
+    /**
+     * Ids of this organisation's roles that name a role in the skills catalogue (`catalogue_jobrole_id`), the source the catalogue strategy needs.
+     *
+     * @param  list<int>|null  $roleIds  null = the whole library
+     * @return array<int, true>
+     */
+    private function catalogueLinked(int $sid, ?array $roleIds = null): array
+    {
+        if ($roleIds !== null && $roleIds === []) {
+            return [];
+        }
+
+        return DB::table('s_user_jobrole')
+            ->where('sub_institute_id', $sid)->whereNull('deleted_at')->whereNotNull('catalogue_jobrole_id')
+            ->when($roleIds !== null, fn ($q) => $q->whereIn('id', $roleIds))
+            ->pluck('id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+    }
+
+    /**
+     * Postings an invitation could match to a template, per role: not deleted, carrying the role. The match (blueprintFor, applications) joins on `jobrole_id` and never reads status, so
+     * neither does this; a posting with no role never matches and is not counted.
+     *
+     * @param  list<int>|null  $roleIds  null = every role
+     * @return array<int, int>
+     */
+    private function postingCounts(int $sid, ?array $roleIds = null): array
+    {
+        if ($roleIds !== null && $roleIds === []) {
+            return [];
+        }
+
+        return DB::table('talent_job_postings')
+            ->where('sub_institute_id', $sid)->whereNull('deleted_at')->whereNotNull('jobrole_id')
+            ->when($roleIds !== null, fn ($q) => $q->whereIn('jobrole_id', $roleIds))
+            ->groupBy('jobrole_id')
+            ->selectRaw('jobrole_id, COUNT(*) as n')
+            ->pluck('n', 'jobrole_id')
+            ->map(fn ($n) => (int) $n)->all();
     }
 
     /**
@@ -340,7 +457,9 @@ class TalentAssessmentController extends Controller
         }
 
         try {
-            $testId = $this->generator->generate($blueprint, $sid, $actor);
+            // The strategy (the role's own competencies, or the skills catalogue) is decided HERE, from what the role's map holds today, and is kept on the sitting.
+            $generated = $this->generator->generateForBlueprint($blueprint, $sid, $actor);
+            $testId = $generated['test_id'];
         } catch (\Throwable $e) {
             return response()->json([
                 'status' => 0,
@@ -355,7 +474,8 @@ class TalentAssessmentController extends Controller
             (int) $blueprint->id,
             $sid,
             $actor,
-            $application->candidate_id ? (int) $application->candidate_id : $applicationId
+            $application->candidate_id ? (int) $application->candidate_id : $applicationId,
+            $generated['strategy']
         );
 
         // Built from the FRONT END origin, not this API's - /assessment/{token}
@@ -406,6 +526,7 @@ class TalentAssessmentController extends Controller
             'data' => [
                 'application_id' => $applicationId,
                 'test_id'        => $testId,
+                'strategy'       => $generated['strategy'],
                 'url'            => $url,
                 'expires_at'     => $minted['expires_at']->toDateTimeString(),
                 'email_sent'     => $mail['sent'],
@@ -505,10 +626,14 @@ class TalentAssessmentController extends Controller
             . ' AVG(a.percent) avg_percent'
         )->first();
 
+        // The two columns 2027_02_03_110000 adds: asked for only on a host that has them, so the list never fails before the migration has run.
+        $hasFit = RecordSchema::hasColumn('talent_candidate_assessments', 'fit_percent');
+        $hasStrategy = RecordSchema::hasColumn('talent_candidate_assessments', 'strategy');
+
         $rows = (clone $base)
             ->orderByDesc('a.invited_at')->orderByDesc('a.id')
             ->forPage($page, $perPage)
-            ->get([
+            ->get(array_merge([
                 'a.id', 'a.application_id', 'a.status', 'a.score', 'a.max_score', 'a.percent',
                 'a.qualified', 'a.invited_at', 'a.submitted_at', 'a.graded_at',
                 'a.token_expires_at', 'a.token_used_at',
@@ -517,7 +642,7 @@ class TalentAssessmentController extends Controller
                 'b.title as blueprint_title', 'b.test_types', 'b.qualification_marks',
                 't.title as paper_title',
                 'u.first_name as invited_by_first', 'u.last_name as invited_by_last',
-            ]);
+            ], $hasFit ? ['a.fit_percent'] : [], $hasStrategy ? ['a.strategy'] : []));
 
         return response()->json([
             'status' => 1,
@@ -537,6 +662,10 @@ class TalentAssessmentController extends Controller
                 'percent'        => $r->percent === null ? null : (float) $r->percent,
                 'pass_mark'      => $r->qualification_marks === null ? null : (int) $r->qualification_marks,
                 'qualified'      => $r->qualified === null ? null : (bool) $r->qualified,
+                // How closely the candidate's competency levels match what the role requires (0-100), or null: not decided yet, or a paper written from the skills catalogue.
+                'fit_percent'    => $hasFit && ($r->fit_percent ?? null) !== null ? (float) $r->fit_percent : null,
+                // How the paper was written: 'competency' | 'catalogue', null when not recorded (a sitting from before the column existed).
+                'strategy'       => $hasStrategy ? ($r->strategy ?? null) : null,
                 // Who pressed the button. An audit answer, not decoration.
                 'invited_by'     => trim(($r->invited_by_first ?: '') . ' ' . ($r->invited_by_last ?: '')) ?: null,
                 'invited_at'     => $r->invited_at,
@@ -697,16 +826,30 @@ class TalentAssessmentController extends Controller
             ->where('a.application_id', $applicationId)
             ->where('a.sub_institute_id', $sid)
             ->whereNull('a.deleted_at')
-            ->first([
+            ->first(array_merge([
                 'a.id', 'a.status', 'a.score', 'a.max_score', 'a.percent', 'a.qualified',
                 'a.invited_at', 'a.submitted_at', 'a.graded_at', 'a.token_expires_at',
                 'a.token_used_at', 'a.attempt_id', 'a.test_id',
                 'b.qualification_marks', 'b.total_marks', 't.title',
-            ]);
+            ],
+                RecordSchema::hasColumn('talent_candidate_assessments', 'fit_percent') ? ['a.fit_percent'] : [],
+                RecordSchema::hasColumn('talent_candidate_assessments', 'strategy') ? ['a.strategy'] : []));
 
         if (!$row) {
             return response()->json(['status' => 1, 'data' => null], 200);
         }
+
+        /*
+         * PER COMPETENCY, as the roll-up kept it (CandidateCompetencyRollup): the level the candidate reached against the level the role requires. Empty for a paper written from the
+         * skills catalogue (nothing cites a competency) and on a host that has not run the migration. `level` and `score_percent` are NULL for a competency that could not be measured
+         * yet - an answer still waits for a mark - which is "not measured", never zero.
+         */
+        $competencies = CandidateCompetencyRollup::available()
+            ? DB::table(CandidateCompetencyRollup::TABLE)
+                ->where('candidate_assessment_id', $row->id)->where('sub_institute_id', $sid)
+                ->orderByDesc('is_mandatory')->orderByDesc('required_level')->orderBy('competency_name')
+                ->get(['competency_id', 'competency_name', 'required_level', 'is_mandatory', 'score_percent', 'level', 'measured_items'])
+            : collect();
 
         $answers = $row->attempt_id
             ? DB::table('competency_assessment_response as r')
@@ -735,6 +878,17 @@ class TalentAssessmentController extends Controller
                 // yet". Collapsing null to false would show a candidate as
                 // failed while their paper is still being marked.
                 'qualified'  => $row->qualified === null ? null : (bool) $row->qualified,
+                'fit_percent' => ($row->fit_percent ?? null) === null ? null : (float) $row->fit_percent,
+                'strategy'   => $row->strategy ?? null,
+                'competencies' => $competencies->map(fn ($c) => [
+                    'competency_id'  => (int) $c->competency_id,
+                    'name'           => $c->competency_name,
+                    'required_level' => $c->required_level === null ? null : (int) $c->required_level,
+                    'level'          => $c->level === null ? null : (int) $c->level,
+                    'score_percent'  => $c->score_percent === null ? null : (float) $c->score_percent,
+                    'measured_items' => (int) $c->measured_items,
+                    'is_mandatory'   => (bool) $c->is_mandatory,
+                ])->values(),
                 'invited_at' => $row->invited_at,
                 'submitted_at' => $row->submitted_at,
                 'graded_at'  => $row->graded_at,
