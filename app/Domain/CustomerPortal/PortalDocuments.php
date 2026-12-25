@@ -101,12 +101,16 @@ final class PortalDocuments
         ];
     }
 
-    /** Paid, balance and payment status are worked out the way the staff screen does (CrmInvoiceController), so both sides read the same figures. */
+    /**
+     * Paid, balance and payment status are worked out the way the staff screen does (CrmInvoiceController), with one difference: an invoice the supplier has
+     * moved to stage Paid is settled for the customer even when no payment was recorded against it, so it never asks them for money again.
+     */
     private static function invoiceSummary(object $row): array
     {
         $total = self::amount($row->total);
         $paid = self::amount($row->amount_paid ?? 0);
-        $balance = round($total - $paid, 2);
+        $settled = strcasecmp((string) $row->invoice_stage, 'Paid') === 0;
+        $balance = $settled ? 0.0 : round($total - $paid, 2);
         $due = CustomerProducts::day($row->due_date);
 
         return [
@@ -121,6 +125,7 @@ final class PortalDocuments
             'amountPaid' => $paid,
             'balanceDue' => $balance,
             'paymentStatus' => match (true) {
+                $settled => 'Paid',
                 $total <= 0.0 || $paid <= 0.0 => 'Unpaid',
                 $balance <= 0.004 => 'Paid',
                 default => 'Partially Paid',

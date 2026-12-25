@@ -131,6 +131,12 @@ class PortalAccessControlTest extends TestCase
         $this->assertSame('Partially Paid', $invoice['paymentStatus']);
         $this->assertTrue($invoice['overdue']);
         $this->assertCount(1, $invoice['items']);
+        // Moved to Paid by staff with no payment recorded: the customer is told it is settled, not asked for the money.
+        DB::table('crm_invoices')->insert(['id' => 706, 'sub_institute_id' => 1, 'organization_id' => 1, 'invoice_no' => 'INV/2026-27/706', 'subject' => 'Settled', 'invoice_stage' => 'Paid',
+            'invoice_date' => now()->subDays(40)->toDateString(), 'due_date' => now()->subDays(10)->toDateString(), 'currency' => 'INR', 'subtotal' => 1000, 'total' => 1000, 'amount_paid' => 0, 'created_at' => now()]);
+        $settled = $this->portal($token)->getJson('/api/portal/invoices/706')->assertOk()->json('data');
+        $this->assertSame(['Paid', false], [$settled['paymentStatus'], $settled['overdue']]);
+        $this->assertEquals(0, $settled['balanceDue']);
         foreach (['quotes/601/pdf', 'invoices/701/pdf'] as $path) {
             $pdf = $this->portal($token)->get("/api/portal/{$path}")->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Content-Type-Options', 'nosniff');
             $this->assertStringStartsWith('%PDF', $pdf->getContent());

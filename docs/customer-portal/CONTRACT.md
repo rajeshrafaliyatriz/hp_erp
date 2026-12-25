@@ -77,7 +77,7 @@ Default steps: Setup, Configuration, Data, Users, Training, Handover (Data and U
 - Login answers never reveal whether an account exists. If one login id matches accounts at several suppliers with the same password, return `choices` and a short-lived encrypted `chooseToken`.
 - `perm_billing` = 0 hides quotes and invoices (404) and billing figures; `perm_tickets` = 0 hides tickets.
 
-**Files.** Types: `config documents.allowed_extensions`; 10 MB each, 5 per message. Stored with `DocumentStorageService`, never in `document_library`. Download only through an endpoint that re-checks ownership and visibility; send `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+**Files.** Types: `config documents.allowed_extensions`; 10 MB each, 5 per message. The portal screens also keep one message under 4 MB in all (`NEXT_PUBLIC_PORTAL_MAX_UPLOAD_MB`), because uploads pass through the front end's server and Vercel limits a request body to 4.5 MB. Stored with `DocumentStorageService`, never in `document_library`. Download only through an endpoint that re-checks ownership and visibility; send `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
 
 **PDFs.** Same Blade views and data as the staff PDF (`crm.quotes.pdf`, `crm.invoices.pdf`), rendered without writing to the document library.
 
@@ -165,7 +165,7 @@ The session token travels as `Authorization: Bearer`. 401 = not signed in (front
 
 `TicketSummary` = `{id, number, subject, status, statusLabel, priority, productName, createdAt, updatedAt, lastReplyAt, needsYou}`. `TicketDetail` = summary + `{description, files[{id,name,size}], messages[{id, from: you|colleague|support, authorName, body, createdAt, files[]}]}`.
 Quote = `{id, number, subject, stage, date, validTill, currency, total}`; detail adds `items[{description, quantity, unitPrice, discountPercent, taxName, taxPercent, total}], subtotal, discountAmount, taxTotal, shipping, adjustment, terms`.
-Invoice = `{id, number, subject, stage, date, dueDate, currency, total, amountPaid, balanceDue, paymentStatus: Unpaid|Partially Paid|Paid, overdue}`; detail as for quote.
+Invoice = `{id, number, subject, stage, date, dueDate, currency, total, amountPaid, balanceDue, paymentStatus: Unpaid|Partially Paid|Paid, overdue}`; detail as for quote. An invoice in stage `Paid` is settled (`balanceDue` 0, `paymentStatus` Paid) even with no payment recorded.
 Lists are newest first and capped at 200.
 
 ## 6. CustomerView (`App\Domain\CustomerPortal\CustomerView`)
