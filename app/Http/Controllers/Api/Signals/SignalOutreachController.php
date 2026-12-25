@@ -237,17 +237,31 @@ class SignalOutreachController extends Controller
         if (! $this->directory->company($t, $id)) {
             return $this->notFound('Company not found.');
         }
-        $signal = CompanyOpportunity::where('sub_institute_id', $t)->where('company_id', $id)->orderByDesc('id')->first(['id']);
-        if (! EnrichSignalContactsJob::isAvailable()) {
+        $search = EnrichSignalContactsJob::isAvailable();
+        $reads = EnrichSignalContactsJob::canReadWebsites();
+        if (! $search && ! $reads) {
             return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
         }
-        if ($signal) {
-            EnrichSignalContactsJob::dispatchFor($t, (int) $signal->id, true);
-        } else {
-            EnrichSignalContactsJob::dispatchForCompany($t, $id, true);
+        $people = fn (): int => DB::table('g2g_signal_contacts')->where('sub_institute_id', $t)->where('company_id', $id)->whereNull('deleted_at')->count();
+        $before = $people();
+        // The company's own website first, here and now: free, and the answer is on screen when this returns.
+        if ($reads) {
+            set_time_limit(120);
+            EnrichSignalContactsJob::readWebsiteNow($t, $id);
         }
+        $added = $people() - $before;
+        // Then the web, in the background, when there is a signal to search from or the website gave nothing.
+        $signal = CompanyOpportunity::where('sub_institute_id', $t)->where('company_id', $id)->orderByDesc('id')->first(['id']);
+        $queued = false;
+        if ($search && $signal) {
+            $queued = EnrichSignalContactsJob::dispatchFor($t, (int) $signal->id, true);
+        } elseif ($search && $added === 0) {
+            $queued = EnrichSignalContactsJob::dispatchForCompany($t, $id, true);
+        }
+        $message = $added > 0 ? "{$added} " . ($added === 1 ? 'contact' : 'contacts') . " added from the company's website."
+            : ($queued ? 'Searching public sources for contacts. They appear here as they are found.' : 'No new contact was found on the website of this company.');
 
-        return response()->json(['status' => 1, 'message' => 'Searching public sources for contacts. Check back in a minute.']);
+        return response()->json(['status' => 1, 'message' => $message]);
     }
 
     /**
@@ -267,8 +281,9 @@ class SignalOutreachController extends Controller
         if ($v->fails()) {
             return $this->invalid($v);
         }
-        if (! EnrichSignalContactsJob::isAvailable()) {
-            return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
+        if ($web ? ! EnrichSignalContactsJob::isAvailable() : ! EnrichSignalContactsJob::canReadWebsites()) {
+            return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => $web
+                ? 'Contact search is not set up: no web-search provider key is configured.' : 'Reading company websites is switched off on this server.'], 422);
         }
         $t = $identity['sub_institute_id'];
         $ids = array_map('intval', (array) $request->input('company_ids', []));

@@ -666,7 +666,9 @@ class SignalOutreachApiTest extends TestCase
 
         \Illuminate\Support\Facades\Queue::fake();
         config(['signals.web_search.driver' => 'tavily', 'signals.web_search.tavily_key' => 'test', 'signals.web_search.tavily_keys' => 'test',
-            'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true]);
+            'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true,
+            'signals_connectors.contact_research.own_pages_allow_in_tests' => true]);
+        \Illuminate\Support\Facades\Http::fake();
         DB::table('g2g_companies')->where('id', $manual)->update(['website' => 'https://greenfield.example.org']);
 
         $this->sendTo('POST', "/companies/{$manual}/find-contacts")->assertOk();

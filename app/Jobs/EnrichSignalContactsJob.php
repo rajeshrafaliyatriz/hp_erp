@@ -56,6 +56,21 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
     }
 
+    /** A company's own website can be read for contacts. This needs no search provider and costs nothing. */
+    public static function canReadWebsites(): bool
+    {
+        return (bool) config('signals_connectors.contact_research.enabled', true) && OwnPageReader::make() !== null;
+    }
+
+    /** Read one company's own website NOW, in this request, so one person asking sees the result at once and needs no queue worker. Never throws. */
+    public static function readWebsiteNow(int $tenantId, int $companyId): void
+    {
+        $job = new static($tenantId, 0, false);
+        $job->companyId = $companyId;
+        $job->websiteOnly = true;
+        $job->handle();
+    }
+
     /** Queue the lookup if contact research is on and a search provider is configured. Never throws: a signal is already saved when this runs. */
     public static function dispatchFor(int $tenantId, int $opportunityId, bool $force = false): bool
     {
@@ -78,7 +93,7 @@ class EnrichSignalContactsJob implements ShouldQueue
     public static function dispatchForCompany(int $tenantId, int $companyId, bool $webSearch): bool
     {
         try {
-            if (! static::isAvailable()) {
+            if ($webSearch ? ! static::isAvailable() : ! static::canReadWebsites()) {
                 return false;
             }
             $job = new static($tenantId, 0, $webSearch);
@@ -182,7 +197,11 @@ class EnrichSignalContactsJob implements ShouldQueue
             return;   // this organisation was searched recently
         }
         $provider = SearchProviderFactory::make();
-        if ($provider === null || ! $provider->isConfigured()) {
+        if ($provider !== null && ! $provider->isConfigured()) {
+            $provider = null;
+        }
+        // With no search provider a company's own website can still be read; a signal's lookup stays as it was.
+        if ($provider === null && ($opp !== null || OwnPageReader::make() === null)) {
             return;
         }
 
@@ -192,7 +211,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         // Both limits are about SEARCHES only: reading the organisation's own pages costs no credit, so when searches are not allowed the lookup still reads them.
         // QUOTA: an AUTOMATIC run (not forced) is free-only unless signals_connectors.contact_research.auto_paid_searches is on: it reuses known contacts and reads the
         // organisation's own pages (no credit) and makes NO search, so no gate/budget applies to it. A person's Find contacts (force) keeps the full, budgeted behaviour.
-        $freeOnly = $this->websiteOnly || (! $this->force && ! (bool) config('signals_connectors.contact_research.auto_paid_searches', false));
+        $freeOnly = $provider === null || $this->websiteOnly || (! $this->force && ! (bool) config('signals_connectors.contact_research.auto_paid_searches', false));
         $gate = null;
         if (! $freeOnly && $provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider && $provider->allKeysResting()) {
             $gate = 'quota';
