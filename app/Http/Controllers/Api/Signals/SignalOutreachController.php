@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\EnrichSignalContactsJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -237,15 +238,54 @@ class SignalOutreachController extends Controller
             return $this->notFound('Company not found.');
         }
         $signal = CompanyOpportunity::where('sub_institute_id', $t)->where('company_id', $id)->orderByDesc('id')->first(['id']);
-        if (! $signal) {
-            return response()->json(['status' => 0, 'code' => 'no_signal', 'message' => 'This company was added by hand, so there is no signal to search from. Add the person yourself.'], 422);
+        if (! EnrichSignalContactsJob::isAvailable()) {
+            return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
+        }
+        if ($signal) {
+            EnrichSignalContactsJob::dispatchFor($t, (int) $signal->id, true);
+        } else {
+            EnrichSignalContactsJob::dispatchForCompany($t, $id, true);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Searching public sources for contacts. Check back in a minute.']);
+    }
+
+    /**
+     * Contact search for many companies at once (queued). With `web_search` the ticked companies (at most 20) are searched on the web, which spends search credits. Without it
+     * only each company's own website is read, at no cost: the ticked ones, or - with none named - every company that has a website and nobody listed yet.
+     */
+    public function findContactsBulk(Request $request): JsonResponse
+    {
+        [$identity, $stop] = $this->start($request);
+        if ($stop) {
+            return $stop;
+        }
+        $web = $request->boolean('web_search');
+        $v = Validator::make($request->all(), [
+            'company_ids' => ($web ? 'required|array|min:1|max:20' : 'sometimes|array|max:500'), 'company_ids.*' => 'integer|min:1', 'web_search' => 'sometimes|boolean',
+        ]);
+        if ($v->fails()) {
+            return $this->invalid($v);
         }
         if (! EnrichSignalContactsJob::isAvailable()) {
             return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
         }
-        EnrichSignalContactsJob::dispatchFor($t, (int) $signal->id, true);
+        $t = $identity['sub_institute_id'];
+        $ids = array_map('intval', (array) $request->input('company_ids', []));
+        $query = DB::table('g2g_companies as c')->where('c.sub_institute_id', $t)->whereNull('c.deleted_at');
+        if ($ids !== []) {
+            $query->whereIn('c.id', $ids);
+        } else {
+            $query->whereNotNull('c.website')->where('c.website', '<>', '')->whereNotExists(fn ($q) => $q->from('g2g_signal_contacts as p')
+                ->whereColumn('p.company_id', 'c.id')->where('p.sub_institute_id', $t)->whereNull('p.deleted_at'));
+        }
+        $queued = 0;
+        foreach ($query->orderBy('c.id')->limit(5000)->pluck('c.id') as $id) {
+            $queued += EnrichSignalContactsJob::dispatchForCompany($t, (int) $id, $web) ? 1 : 0;
+        }
 
-        return response()->json(['status' => 1, 'message' => 'Searching public sources for contacts. Check back in a minute.']);
+        return response()->json(['status' => 1, 'data' => ['queued' => $queued], 'message' => $queued === 0 ? 'There is no company to search.'
+            : "Looking for contacts at {$queued} " . ($queued === 1 ? 'company' : 'companies') . '. Results appear in this list as they are found.']);
     }
 
     public function convertToLead(Request $request, int $id): JsonResponse

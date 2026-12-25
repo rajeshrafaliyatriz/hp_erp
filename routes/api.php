@@ -4025,6 +4025,7 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
             Route::patch('/people/{id}', [$out, 'updatePerson'])->whereNumber('id');
             Route::post('/people/{id}/consent', [$out, 'consent'])->whereNumber('id');
             Route::post('/assign', [$out, 'assign']);
+            Route::post('/companies/find-contacts', [$out, 'findContactsBulk'])->middleware('throttle:20,1,outreach-find-bulk');
             Route::post('/companies/{id}/find-contacts', [$out, 'findContacts'])->whereNumber('id')->middleware('throttle:20,1');
             Route::post('/companies/{id}/convert-to-lead', [$out, 'convertToLead'])->whereNumber('id')->middleware('throttle:30,1');
         });

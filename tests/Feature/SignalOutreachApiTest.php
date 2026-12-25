@@ -659,13 +659,22 @@ class SignalOutreachApiTest extends TestCase
 
     // ── finding contacts ─────────────────────────────────────────────────────────
 
-    public function test_finding_contacts_needs_a_signal_to_search_from_and_a_search_provider(): void
+    public function test_contacts_are_searched_for_a_company_with_no_signal_one_at_a_time_or_many_at_once(): void
     {
         $manual = $this->manualCompany('Greenfield Traders');
-        $found = $this->foundCompany('Riverdale Public School');
+        $this->assertSame('not_set_up', $this->sendTo('POST', "/companies/{$manual}/find-contacts")->assertStatus(422)->json('code'));
 
-        $this->assertSame('no_signal', $this->sendTo('POST', "/companies/{$manual}/find-contacts")->assertStatus(422)->json('code'));
-        $this->assertSame('not_set_up', $this->sendTo('POST', "/companies/{$found}/find-contacts")->assertStatus(422)->json('code'));
+        \Illuminate\Support\Facades\Queue::fake();
+        config(['signals.web_search.driver' => 'tavily', 'signals.web_search.tavily_key' => 'test', 'signals.web_search.tavily_keys' => 'test',
+            'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true]);
+        DB::table('g2g_companies')->where('id', $manual)->update(['website' => 'https://greenfield.example.org']);
+
+        $this->sendTo('POST', "/companies/{$manual}/find-contacts")->assertOk();
+        $this->assertSame(1, $this->sendTo('POST', '/companies/find-contacts', ['company_ids' => [$manual], 'web_search' => true])->assertOk()->json('data.queued'));
+        $this->assertSame(1, $this->sendTo('POST', '/companies/find-contacts', ['web_search' => false])->assertOk()->json('data.queued'));
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\EnrichSignalContactsJob::class, fn ($job) => $job->companyId === $manual && $job->websiteOnly && ! $job->force);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\EnrichSignalContactsJob::class, 3);
+        $this->sendTo('POST', '/companies/find-contacts', ['web_search' => true])->assertStatus(422);
         $this->sendTo('POST', '/companies/999999/find-contacts')->assertStatus(404);
     }
 
