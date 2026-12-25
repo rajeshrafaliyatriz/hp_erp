@@ -1860,6 +1860,18 @@ class OpportunityController extends Controller
             foreach (DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->whereIn('source_company_opportunity_id', $ids)->orderBy('id')->get(['id', 'name', 'source_company_opportunity_id']) as $o) {
                 $converted[(int) $o->source_company_opportunity_id] ??= ['id' => (int) $o->id, 'name' => (string) $o->name];
             }
+
+            // A signal whose LEAD was converted has its opportunity too, even where the opportunity never carried the signal id (a conversion made before Convert Lead began to carry it): the card then
+            // shows it and hides "Convert to opportunity". The signal's own link wins when both exist. An extra lookup: a host that cannot answer it still draws the page.
+            try {
+                foreach (DB::table('crm_leads as l')->join('crm_opportunities as o', 'o.id', '=', 'l.converted_opportunity_id')
+                    ->where('l.sub_institute_id', $tenantId)->whereNull('l.deleted_at')->whereIn('l.source_company_opportunity_id', $ids)
+                    ->where('o.sub_institute_id', $tenantId)->whereNull('o.deleted_at')->orderBy('o.id')->get(['o.id', 'o.name', 'l.source_company_opportunity_id']) as $o) {
+                    $converted[(int) $o->source_company_opportunity_id] ??= ['id' => (int) $o->id, 'name' => (string) $o->name];
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('signals.converted_via_lead_failed', ['error' => class_basename($e)]);
+            }
         }
 
         return $converted;

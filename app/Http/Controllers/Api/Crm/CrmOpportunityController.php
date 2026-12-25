@@ -207,7 +207,8 @@ class CrmOpportunityController extends Controller
             return response()->json(['status' => 0, 'message' => 'Opportunity not found.'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Opportunity.', 'data' => $this->resource($row)]);
+        // The deal's own page also says where it came from (its lead and its signal): read here, never for the list.
+        return response()->json(['status' => 1, 'message' => 'Opportunity.', 'data' => array_merge($this->resource($row), $this->sourceLinks($row, (int) $identity['sub_institute_id']))]);
     }
 
     public function store(Request $request): JsonResponse
@@ -1119,6 +1120,40 @@ class CrmOpportunityController extends Controller
             'loss_reason' => OpportunityRules::lossReason($row->loss_reason_code ?? null, (int) $row->sub_institute_id, $reasons),
             // Region > State > City (GEO-CONTRACT 2.3): the opportunity's own place; null where none is recorded (or this host has no place columns yet).
             ...CrmPlace::ids('opportunity', $row),
+            // The signal the deal carries (Convert Lead and a signal's own conversion stamp it); null where there is none, or where this host has no such column yet.
+            'sourceSignalId' => isset($row->source_company_opportunity_id) && $row->source_company_opportunity_id ? (string) $row->source_company_opportunity_id : null,
+        ];
+    }
+
+    /**
+     * Where a deal came from, for the deal's OWN page only (the list does not pay for it): the lead it was converted from, found by `crm_leads.converted_opportunity_id` (no new column, no
+     * new index), and the signal behind it, by id and title. The signal the deal itself carries wins; a deal converted before Convert Lead carried the signal has the one its lead came
+     * from. Each piece is null when it does not exist; a host that cannot answer (a table or a column it lacks) answers none of them and the page still draws.
+     *
+     * @return array{sourceSignalId: ?string, sourceSignalTitle: ?string, sourceLead: ?array{id: string, leadNo: ?string}}
+     */
+    private function sourceLinks(object $row, int $tenantId): array
+    {
+        $signalId = isset($row->source_company_opportunity_id) && $row->source_company_opportunity_id ? (int) $row->source_company_opportunity_id : null;
+        $lead = null;
+        $title = null;
+
+        try {
+            $lead = DB::table('crm_leads')->where('sub_institute_id', $tenantId)->where('converted_opportunity_id', $row->id)->whereNull('deleted_at')->orderBy('id')->first(['id', 'lead_no', 'source_company_opportunity_id']);
+            $signalId ??= $lead && $lead->source_company_opportunity_id ? (int) $lead->source_company_opportunity_id : null;
+            if ($signalId !== null) {
+                $found = DB::table('g2g_company_opportunities')->where('sub_institute_id', $tenantId)->where('id', $signalId)->value('title');
+                $title = $found !== null ? (string) $found : null;
+                $signalId = $found !== null ? $signalId : null;
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('crm.opportunity.source_links_failed', ['error' => class_basename($e)]);
+        }
+
+        return [
+            'sourceSignalId' => $signalId !== null ? (string) $signalId : null,
+            'sourceSignalTitle' => $title,
+            'sourceLead' => $lead ? ['id' => (string) $lead->id, 'leadNo' => $lead->lead_no !== null ? (string) $lead->lead_no : null] : null,
         ];
     }
 }

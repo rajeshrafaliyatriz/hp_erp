@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  * It writes the records through Crm\Leads\ConversionRecords, the class Convert Lead (LeadConverter) writes them through, so the two never drift. The opportunity is
  * linked back to the signal (`crm_opportunities.source_company_opportunity_id`), which is what makes it idempotent (ONE opportunity per signal, under the signal's row lock)
  * and what lets the signal say "Opportunity: <name>". In the same transaction the signal's history says "Converted to opportunity". No GTM account is made or moved.
+ * A signal whose LEAD was already converted has its opportunity too (Convert Lead carries the signal onto the deal it makes, and an older conversion is found through the lead): that one is
+ * answered, `created: false`, never a second.
  */
 final class SignalOpportunityConverter
 {
@@ -90,6 +92,11 @@ final class SignalOpportunityConverter
                 return self::refuse(404, 'Opportunity not found');
             }
             $existing = DB::table('crm_opportunities')->where('sub_institute_id', $tenant)->where('source_company_opportunity_id', $signal->id)->whereNull('deleted_at')->orderBy('id')->first(['id', 'name', 'organization_id']);
+            // A live lead made from this signal that was already converted has its opportunity, and that IS the signal's opportunity (a conversion made before leads carried the signal on their
+            // opportunity has no signal id on it): answer that one instead of making a second.
+            $existing ??= DB::table('crm_leads as l')->join('crm_opportunities as o', 'o.id', '=', 'l.converted_opportunity_id')
+                ->where('l.sub_institute_id', $tenant)->where('l.source_company_opportunity_id', $signal->id)->whereNull('l.deleted_at')
+                ->where('o.sub_institute_id', $tenant)->whereNull('o.deleted_at')->orderBy('o.id')->first(['o.id', 'o.name', 'o.organization_id']);
             if ($existing) {
                 return ['http' => 200, 'body' => ['status' => 1, 'data' => ['opportunity_id' => (int) $existing->id, 'opportunity_name' => $existing->name, 'organization_id' => $existing->organization_id ? (int) $existing->organization_id : null, 'created' => false]]];
             }
