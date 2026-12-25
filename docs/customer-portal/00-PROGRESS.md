@@ -27,9 +27,9 @@ Back-end tests need `APP_KEY="base64:..."` in the environment (no `.env` in the 
 | 2 | Security fix: `/table_data` | **done**, commit `318998a5b` |
 | 3 | Migrations, config, route stubs, pointer registries | done: `abbee153f`; tests updated in `7204e2f7c` |
 | 3b | Rehearsal on local MariaDB 10.1.48 | **done**: up, down, up and repeat all pass on a copy of live's 668 table definitions |
-| 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | **running** since about 09:20 on 25 Dec; nothing of theirs is committed yet. If they were lost, their files are in the worktrees: check them against CONTRACT section 8 and finish |
-| 5 | Agent D: G2G screens; integration | todo |
-| 6 | Proof run; then `db3` | todo |
+| 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | A done `e54df69e2`, B done `7581a8714` (both reviewed). C written (front-end worktree, not committed): under review |
+| 5 | Agent D: G2G screens; integration | running (front-end worktree) |
+| 6 | Proof run; then `db3` | back-end proof **done** (API flow on MariaDB 10.1.48, 46 of 46); **db3 done** (batches 589-595). Screen pass still to do |
 | 7 | Push, compare links, Gujarati report | todo |
 
 ## Facts found (checked against code and data, 24–25 Dec)
@@ -70,9 +70,14 @@ See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`
 | 25 Dec | migration and MariaDB 10.1 safety tests (16 files) | 156 pass |
 | 25 Dec | rehearsal: `090000`–`090600` on MariaDB 10.1.48 with live's table definitions, no rows | up, down (668 tables again), up, and re-run with the record cleared: all pass |
 | 25 Dec | rehearsal: `090700` (menu) with sample menu and profile rows | one row; rights for the Administrator role only; repeat changes nothing; down removes it |
+| 25 Dec | lifecycle, portal access-control, ticket, won-deal and audit tests after integration | 9, 15+3, 59 and 135 pass; 27 pass after adding the Customer Success account step |
+| 25 Dec | API flow on MariaDB 10.1.48 with live's structure and invented rows: win deal, start implementation, finish a task, invite, activate, log in by e-mail and mobile, products, timeline, quotes, invoices, both PDFs, FAQ, ticket with file, internal note and customer reply, second organisation, wrong-token calls, portal totals against SQL | 46 of 46 (one first failed because my script used a wrong task address) |
+| 25 Dec | db3: the seven files on `zz_probe_` tables, then applied | 12 statements 0 warnings; 9 new tables empty, 8 new columns, no row changed. [evidence](evidence/db3-schema-2026-12-25.txt) |
 
 ## Log
 
 - 25 Dec: plan approved; fetched; worktrees created; task, prompt and plan saved.
 - 25 Dec: security fix committed. Contract written. Eight migrations written (none run anywhere).
 - 25 Dec: agents started. Rehearsal server: `D:\dev\portal-mariadb101` (server, data, schema). Start it with `mysqld.exe --defaults-file=data\my.ini --bind-address=127.0.0.1 --port=3307` plus live's settings (`sql_mode=NO_ENGINE_SUBSTITUTION`, large prefix, Barracuda, compact default row format). `schema.sql` marks live's 52 `Dynamic` tables, which `SHOW CREATE TABLE` does not print. Database `portal_rehearsal`.
+- 25 Dec: end-to-end scripts are in the session scratchpad (seed, flow). Local back end: `php artisan serve --port=8011` from the back-end worktree with `DB_*` and `DB3_*` pointed at the rehearsal server, `DOCUMENTS_DISK=local`, `PORTAL_URL=http://127.0.0.1:3011`.
+- 25 Dec: db3 migrations applied. Menu file `090700` not applied.
