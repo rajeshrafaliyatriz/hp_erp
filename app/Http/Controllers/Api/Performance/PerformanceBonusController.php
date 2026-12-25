@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceBonusAward;
+use App\Services\Performance\CycleLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -119,6 +120,12 @@ class PerformanceBonusController extends Controller
                 ->find($validated['review_id'])
             : null;
 
+        // A bonus is not awarded in a CLOSED cycle (25 Dec 2026): neither the cycle the request names nor the cycle of the review or of the appraisal it is about may be closed (an award is
+        // stored with all three). An award that names none of them is in no cycle and is not locked.
+        if ($closed = CycleLock::refusalAny($tenant, [$validated['cycle_id'] ?? null, $review->cycle_id ?? null], [], [$validated['appraisal_id'] ?? null])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $award = PerformanceBonusAward::create(array_merge($validated, [
             'sub_institute_id' => $tenant,
             'user_id'          => $employeeId,
@@ -164,6 +171,11 @@ class PerformanceBonusController extends Controller
 
         if (!$award) {
             return $this->performanceError('Bonus award not found', 404);
+        }
+
+        // A bonus of a CLOSED cycle is not changed (25 Dec 2026), whichever of its cycle, its review's cycle and its appraisal's cycle is the closed one.
+        if ($closed = CycleLock::refusalAny($tenant, [$award->cycle_id], [$award->review_id], [$award->appraisal_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if (in_array($award->status, ['approved', 'paid'], true) && !$request->boolean('force')) {
@@ -228,6 +240,11 @@ class PerformanceBonusController extends Controller
 
         if (!$award) {
             return $this->performanceError('Bonus award not found', 404);
+        }
+
+        // A bonus of a CLOSED cycle is not decided or paid out (25 Dec 2026): no submit, approve, reject or mark-paid until the cycle is reopened.
+        if ($closed = CycleLock::refusalAny($tenant, [$award->cycle_id], [$award->review_id], [$award->appraisal_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         $validated = $request->validate([
@@ -304,6 +321,13 @@ class PerformanceBonusController extends Controller
             'action' => 'required|in:submit,approve,reject,mark_paid',
         ]);
 
+        // ALL OR NOTHING (25 Dec 2026): one award of a CLOSED cycle among the selected ones refuses the whole request, so none of the others is decided or paid either. Only this organisation's
+        // rows are read, so another organisation's cycle can never lock a selection.
+        $selected = PerformanceBonusAward::where('sub_institute_id', $tenant)->whereIn('id', $validated['ids'])->get(['cycle_id', 'review_id', 'appraisal_id']);
+        if ($closed = CycleLock::refusalAny($tenant, $selected->pluck('cycle_id'), $selected->pluck('review_id'), $selected->pluck('appraisal_id'))) {
+            return $this->performanceError($closed, 422);
+        }
+
         $target = match ($validated['action']) {
             'submit'    => 'pending_approval',
             'approve'   => 'approved',
@@ -377,6 +401,11 @@ class PerformanceBonusController extends Controller
 
         if (!$award) {
             return $this->performanceError('Bonus award not found', 404);
+        }
+
+        // A bonus of a CLOSED cycle is not removed (25 Dec 2026).
+        if ($closed = CycleLock::refusalAny($tenant, [$award->cycle_id], [$award->review_id], [$award->appraisal_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if (in_array($award->status, ['approved', 'paid'], true)) {

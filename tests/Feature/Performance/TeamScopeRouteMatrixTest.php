@@ -60,7 +60,7 @@ class TeamScopeRouteMatrixTest extends TeamScopeWorldTestCase
     private const ROUTES = [
         'GET api/performance/overview' => 'figure', 'GET api/performance/filters' => 'list', 'GET api/performance/team-comparison' => 'figure', 'GET api/performance/timeline' => 'figure',
         'GET api/performance/cycles' => 'figure', 'POST api/performance/cycles' => 'hr_only', 'GET api/performance/cycles/{id}' => 'figure', 'PUT api/performance/cycles/{id}' => 'hr_only',
-        'POST api/performance/cycles/{id}/launch' => 'hr_only', 'POST api/performance/cycles/{id}/close' => 'hr_only', 'DELETE api/performance/cycles/{id}' => 'hr_only',
+        'POST api/performance/cycles/{id}/launch' => 'hr_only', 'POST api/performance/cycles/{id}/close' => 'hr_only', 'POST api/performance/cycles/{id}/reopen' => 'hr_only', 'DELETE api/performance/cycles/{id}' => 'hr_only',
         'GET api/performance/reviews/board' => 'list', 'POST api/performance/reviews/bulk' => 'hr_only', 'GET api/performance/reviews' => 'list', 'GET api/performance/reviews/{id}' => 'review',
         'GET api/performance/reviews/{id}/narrative' => 'review', 'GET api/performance/reviews/{id}/explain' => 'review', 'PUT api/performance/reviews/{id}' => 'review',
         'POST api/performance/reviews/{id}/advance' => 'review', 'POST api/performance/reviews/{id}/send-to-manager' => 'own', 'POST api/performance/reviews/{id}/reminder' => 'review',

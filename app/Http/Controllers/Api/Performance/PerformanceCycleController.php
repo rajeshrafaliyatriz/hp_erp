@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCycle;
+use App\Services\Performance\CycleLock;
 use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -181,6 +182,12 @@ class PerformanceCycleController extends Controller
 
         if (!$cycle) {
             return $this->performanceError('Cycle not found', 404);
+        }
+
+        // A CLOSED cycle is not edited (25 Dec 2026, the owner's "enforce it on the server"): its name, dates and scale are part of what was closed, and `status` is no way back either (a PUT
+        // that sent `status: active` would reopen it without the reopen's own line in the trail). The one door back is POST .../reopen; the sentence is the one every write into a closed cycle gets.
+        if ($cycle->status === 'closed') {
+            return $this->performanceError(CycleLock::MESSAGE, 422);
         }
 
         $validated = $request->validate([
@@ -429,6 +436,53 @@ class PerformanceCycleController extends Controller
         );
 
         return $this->performanceResponse($this->presentCycle($cycle, 0, 0), 'Review cycle closed');
+    }
+
+    /**
+     * POST /api/performance/cycles/{id}/reopen   (profile:admin,hr)
+     *
+     * The way back from `close` (25 Dec 2026): a closed cycle refuses every write into its reviews, goals, appraisals, pay, bonus, calibration, notes and attachments (CycleLock), so
+     * without this the owner's "close it" would be a one-way door. Only a CLOSED cycle can be reopened; it goes back to `active` (the state `launch` leaves a cycle in), its `closed_at` is
+     * cleared (an open cycle has no closing time; closing it again stamps a new one), and the change is recorded exactly as `close` records it, with the old and the new status.
+     *
+     * Answers `{status:1, message:'Cycle reopened.', data:{id, status:'active'}}`: the Performance screen reads the cycle list again after it, so nothing else is sent.
+     */
+    public function reopen(Request $request, $id)
+    {
+        $context = $this->performanceContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $cycle = PerformanceCycle::where('sub_institute_id', $context['sub_institute_id'])->find($id);
+
+        if (!$cycle) {
+            return $this->performanceError('Cycle not found', 404);
+        }
+
+        if ($cycle->status !== 'closed') {
+            return $this->performanceError('Only a closed cycle can be reopened.', 422);
+        }
+
+        $cycle->status = 'active';
+        $cycle->closed_at = null;
+        $cycle->updated_by = $context['user_id'];
+        $cycle->save();
+
+        $this->logPerformanceActivity(
+            $context['sub_institute_id'],
+            $context['user_id'],
+            'reopened_cycle',
+            'reopened review cycle ' . $cycle->name,
+            'cycle',
+            $cycle->id,
+            $cycle->name,
+            [['field' => 'status', 'label' => 'Status', 'old' => 'closed', 'new' => 'active']],
+            null,
+            $cycle->id
+        );
+
+        return $this->performanceResponse(['id' => (int) $cycle->id, 'status' => 'active'], 'Cycle reopened.');
     }
 
     /** DELETE /api/performance/cycles/{id} */

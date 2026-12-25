@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceGoal;
 use App\Services\Events\EventRecorder;
+use App\Services\Performance\CycleLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -168,6 +169,11 @@ class PerformanceGoalController extends Controller
             return $this->performanceOutsideTeam();
         }
 
+        // A goal is not added to a CLOSED cycle (25 Dec 2026): neither the cycle the request names nor the cycle of the review it is about may be closed (a goal is stored with both).
+        if ($closed = CycleLock::refusalAny($tenant, [$validated['cycle_id'] ?? null, $review->cycle_id ?? null])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $goal = PerformanceGoal::create(array_merge($validated, [
             'sub_institute_id' => $tenant,
             'user_id'          => $ownerId,
@@ -249,6 +255,12 @@ class PerformanceGoalController extends Controller
             }
         }
 
+        // A goal of a CLOSED cycle is not changed (25 Dec 2026), whichever of its cycle and its review's cycle is the closed one. Asked after the answers about whose goal it is, so a caller who
+        // may not change it is told that first.
+        if ($closed = CycleLock::refusalAny($tenant, [$goal->cycle_id], [$goal->review_id])) {
+            return $this->performanceError($closed, 422);
+        }
+
         // The owner is never reassigned by an edit: accepting a user column here
         // is exactly how a record gets silently transferred to the actor.
         $changes = $this->diffPerformanceChanges($goal->getOriginal(), $validated, self::AUDIT_LABELS);
@@ -302,6 +314,11 @@ class PerformanceGoalController extends Controller
         // somebody else is to rate. HR, executives and auditors keep every key.
         if ($this->performanceIsOwnRecordOfNonHr($context, $goal->user_id)) {
             return $this->performanceError('You may not delete your own goal.', 403);
+        }
+
+        // A goal of a CLOSED cycle is not removed (25 Dec 2026).
+        if ($closed = CycleLock::refusalAny($tenant, [$goal->cycle_id], [$goal->review_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         $title = $goal->title;

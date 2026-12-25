@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityTransfer;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
 use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
+use App\Support\ColumnExists;
+use App\Support\OrgLocations;
+use App\Support\SubjectAuthority;
 
 class MobilityTransferController extends Controller
 {
@@ -88,6 +91,147 @@ class MobilityTransferController extends Controller
             'page' => $paging['page'],
             'per_page' => $paging['per_page'],
         ]);
+    }
+
+    /**
+     * GET /api/mobility/transfers/{id}
+     *
+     * ONE transfer in full, for the drawer the Transfers tab opens when a row is clicked (UI rework of 25 Dec 2026, track T2): who was moved, from which department and role to which, when,
+     * who recorded it and who last changed it, and where it stands in its approval chain.
+     *
+     * THE SAME REACH AS THE LIST (S10). Any signed-in person of the organisation may ask; an elevated caller (SubjectAuthority::HR_ELEVATED: administrator, HR, executive, auditor) reads every
+     * transfer of the organisation, everybody else only their OWN move (scopeMobilityToSelf, the list's own narrowing). A transfer that is not theirs, one of another organisation, a deleted one
+     * and a number that is no transfer at all are ONE 404 with one sentence, so the answer never says which of them it was.
+     *
+     * The approval chain (who decided each step, and what they wrote) is returned to the elevated callers only. For everybody else the `chain` key is ABSENT (not empty: an empty list
+     * would read as "no chain is set"), while `approval` (the one open step, as the list shows it) stays for whoever may read the row.
+     *
+     * The centre of each side (`from.center`, `to.center`) comes only from the columns the host has (ColumnExists::has: Schema::hasColumn fails on the live MariaDB 10.1); the name stored on the
+     * transfer wins, and the organisation's own centre list fills in a name that was never stored. A host without the columns answers without any centre key. Read only, no migration.
+     */
+    public function show(Request $request, $id)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $subInstituteId = (int) $context['sub_institute_id'];
+
+        $query = MobilityTransfer::where('sub_institute_id', $subInstituteId)->where('id', (int) $id);
+        $this->scopeMobilityToSelf($query, $context);
+        $transfer = $query->first();
+
+        if (!$transfer) {
+            return $this->mobilityError('Transfer record not found', 404);
+        }
+
+        $elevated = SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::HR_ELEVATED);
+
+        // The person moved, and the two people named on the row, all read inside the caller's organisation (mobilityDirectory is tenant-scoped): a name that is not found stays null.
+        $directory = $this->mobilityDirectory($subInstituteId, [(int) $transfer->user_id, (int) $transfer->created_by, (int) $transfer->updated_by]);
+        $person = static function ($userId) use ($directory): ?array {
+            $found = $userId ? ($directory[(int) $userId] ?? null) : null;
+
+            return $found === null ? null : ['id' => (int) $found['id'], 'name' => (string) $found['name']];
+        };
+
+        $transferWorkflow = app(\App\Services\Talent\MobilityTransferApprovalWorkflow::class);
+        $steps = $transferWorkflow->stepsFor((int) $transfer->id);
+
+        // The open step, as the list says it: only a Pending transfer that has a frozen chain.
+        $approval = null;
+        if ($transfer->status === 'Pending' && $steps !== []) {
+            $current = $transferWorkflow->currentStep((int) $transfer->id);
+            $approval = [
+                'pending' => $current !== null,
+                'step_name' => $current['step_name'] ?? null,
+                'approver_role' => $current['approver_role'] ?? null,
+                'step' => $current['step_order'] ?? null,
+                'of' => count($steps),
+            ];
+        }
+
+        $columns = ColumnExists::all('s_mobility_transfers');
+        $side = function (string $which) use ($transfer, $subInstituteId, $columns): array {
+            $block = [
+                'department_id' => $transfer->{$which . '_department_id'} !== null ? (int) $transfer->{$which . '_department_id'} : null,
+                'department' => $transfer->{$which . '_department'},
+                'jobrole' => $transfer->{$which . '_jobrole'},
+            ];
+
+            $hasId = in_array($which . '_location_id', $columns, true);
+            $hasName = in_array($which . '_location', $columns, true);
+            if (!$hasId && !$hasName) {
+                return $block;
+            }
+
+            $centerId = $hasId && $transfer->{$which . '_location_id'} !== null ? (int) $transfer->{$which . '_location_id'} : null;
+            $center = $hasName ? trim((string) $transfer->{$which . '_location'}) : '';
+            if ($center === '' && $centerId !== null && OrgLocations::ready()) {
+                $center = OrgLocations::namesByIds($subInstituteId, [$centerId])[$centerId] ?? '';
+            }
+
+            return $block + ['center_id' => $centerId, 'center' => $center !== '' ? $center : null];
+        };
+
+        $recordedAt = $transfer->created_at;
+        $changedAt = $transfer->updated_at;
+
+        // What happened to this transfer, derived from the row itself (there is no event log for transfers): recorded, then, for an elevated caller, each step that was decided, then the last change.
+        $events = [];
+        if ($recordedAt !== null) {
+            $events[] = ['label' => 'Transfer recorded', 'at' => $recordedAt->toIso8601String(), 'by' => $person($transfer->created_by)['name'] ?? null];
+        }
+        if ($elevated) {
+            foreach ($steps as $step) {
+                if (empty($step['decided_at'])) {
+                    continue;
+                }
+                $decided = ['approved' => 'approved', 'rejected' => 'rejected', 'sent_back' => 'sent back'][$step['decision'] ?? ''] ?? (string) ($step['decision'] ?? 'decided');
+                $events[] = [
+                    'label' => 'Step ' . (int) $step['step_order'] . ' ' . $decided,
+                    'at' => \Illuminate\Support\Carbon::parse($step['decided_at'])->toIso8601String(),
+                    'by' => $step['approver_name'] ?: null,
+                ];
+            }
+        }
+        if ($changedAt !== null && ($recordedAt === null || $changedAt->gt($recordedAt))) {
+            $events[] = [
+                'label' => ['Completed' => 'Transfer completed', 'Cancelled' => 'Transfer cancelled', 'Approved' => 'Transfer approved'][(string) $transfer->status] ?? 'Last updated',
+                'at' => $changedAt->toIso8601String(),
+                'by' => $person($transfer->updated_by)['name'] ?? null,
+            ];
+        }
+        usort($events, static fn (array $a, array $b): int => strcmp((string) $a['at'], (string) $b['at']));
+
+        $data = $transfer->toArray();
+        // The date as the day it was written, not a timestamp that a time zone could move.
+        $data['effective_date'] = substr((string) $transfer->getRawOriginal('effective_date'), 0, 10);
+        $data['employee'] = $directory[(int) $transfer->user_id] ?? null;
+        $data['approval'] = $approval;
+        $data['from'] = $side('from');
+        $data['to'] = $side('to');
+        $data['requested_by'] = $person($transfer->created_by);
+        // On this answer `updated_by` is the person, not the bare id the list carries.
+        $data['updated_by'] = $person($transfer->updated_by);
+        $data['events'] = array_values($events);
+
+        if ($elevated) {
+            $data['chain'] = array_map(static fn (array $step): array => [
+                'step' => (int) $step['step_order'],
+                'step_name' => $step['step_name'] ?? null,
+                'approver_role' => $step['approver_role'] ?? null,
+                // the person who decided it; before a decision, the person the step names, when it names one
+                'approver_name' => ($step['approver_name'] ?? null) ?: ($step['approver_user_name'] ?? null),
+                'status' => $step['status'] ?? null,
+                'decision' => $step['decision'] ?? null,
+                'comment' => $step['comment'] ?? null,
+                'decided_at' => !empty($step['decided_at']) ? \Illuminate\Support\Carbon::parse($step['decided_at'])->toIso8601String() : null,
+            ], $steps);
+        }
+
+        return $this->mobilityResponse($data);
     }
 
     public function store(Request $request)

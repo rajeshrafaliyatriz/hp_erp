@@ -55,6 +55,70 @@ final class OrgLocations
             ->exists();
     }
 
+    /**
+     * The institute's ACTIVE centers as [{value, label}] (value = the center id as text), in the order the HR dashboard's filter uses: sort_order, then name. An empty list when the
+     * feature is not installed on this database or the institute has none: the caller says so ("None set up"), it never falls back to free text.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public static function options(int $tenantId): array
+    {
+        if (! self::ready() || $tenantId <= 0) {
+            return [];
+        }
+
+        return DB::table('org_locations')
+            ->where('sub_institute_id', $tenantId)
+            ->where('status', 1)
+            ->whereNull('deleted_at')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($center) => ['value' => (string) $center->id, 'label' => (string) $center->name])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Names of the institute's centers by id ([id => name]; active or switched off, never deleted, never another institute's). Ids that are not found are simply absent.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return array<int, string>
+     */
+    public static function namesByIds(int $tenantId, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn (int $id): bool => $id > 0)));
+
+        if ($ids === [] || $tenantId <= 0 || ! self::ready()) {
+            return [];
+        }
+
+        return DB::table('org_locations')
+            ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
+            ->whereIn('id', $ids)
+            ->pluck('name', 'id')
+            ->map(fn ($name): string => (string) $name)
+            ->all();
+    }
+
+    /** Is this id one of the institute's centers (not deleted)? A request that names another institute's center, or none, is ignored by the caller. */
+    public static function belongsTo(int $tenantId, int $centerId): bool
+    {
+        return $centerId > 0 && self::namesByIds($tenantId, [$centerId]) !== [];
+    }
+
+    /**
+     * The people who work at one center, as a subquery for `->whereIn('user_id', OrgLocations::peopleAt($tenant, $center))`. Every row that carries an employee id
+     * (reviews, transfers, exits, onboarding journeys) can be narrowed to a center this way; rows with no employee behind them (postings, applications) cannot.
+     */
+    public static function peopleAt(int $tenantId, int $centerId): \Closure
+    {
+        return static function ($query) use ($tenantId, $centerId): void {
+            $query->select('id')->from('tbluser')->where('sub_institute_id', $tenantId)->where('location_id', $centerId);
+        };
+    }
+
     private static function lookup(): bool
     {
         try {
