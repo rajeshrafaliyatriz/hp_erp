@@ -30,8 +30,39 @@ class G2gCompetencyAutopilotTest extends TestCase
             $t->string('name');
             $t->string('code')->nullable();
             $t->text('description')->nullable();
+            $t->string('competency_type')->nullable();
+            $t->string('criticality')->nullable();
+            $t->integer('framework_id')->nullable();
             $t->string('status')->default('1');
+            $t->timestamp('created_at')->nullable();
             $t->softDeletes();
+        });
+        Schema::create('s_user_jobrole', function ($t) {
+            $t->increments('id');
+            $t->integer('sub_institute_id');
+            $t->string('jobrole');
+            $t->string('department')->nullable();
+            $t->integer('department_id')->nullable();
+            $t->softDeletes();
+        });
+        Schema::create('jobrole_competency_map', function ($t) {
+            $t->increments('id');
+            $t->integer('sub_institute_id');
+            $t->integer('jobrole_id');
+            $t->integer('competency_id');
+            $t->integer('required_proficiency')->default(3);
+            $t->boolean('is_mandatory')->default(false);
+        });
+        Schema::create('s_competency_frameworks', function ($t) {
+            $t->increments('id');
+            $t->string('name');
+        });
+        Schema::create('competency_proficiency_levels', function ($t) {
+            $t->increments('id');
+            $t->integer('sub_institute_id');
+            $t->integer('competency_id');
+            $t->integer('level');
+            $t->text('descriptor')->nullable();
         });
         Schema::create('course_competency_map', function ($t) {
             $t->increments('id');
@@ -48,6 +79,17 @@ class G2gCompetencyAutopilotTest extends TestCase
             ['sub_institute_id' => 2, 'name' => 'Other org competency', 'description' => null, 'status' => '1'],
         ]);
         DB::table('course_competency_map')->insert(['sub_institute_id' => 1, 'course_id' => 9, 'competency_id' => 1]);
+        // competency 2 and 3 are needed by a role in Development (id 1); 'Needs course B' also by a second role; none for any other
+        DB::table('s_competency_frameworks')->insert(['name' => 'Software Framework']);
+        DB::table('s_user_jobrole')->insert([
+            ['sub_institute_id' => 1, 'jobrole' => 'Support Engineer', 'department' => 'Development', 'department_id' => 1],
+            ['sub_institute_id' => 1, 'jobrole' => 'Ghost role', 'department' => 'Nowhere', 'department_id' => 99],
+        ]);
+        DB::table('jobrole_competency_map')->insert([
+            ['sub_institute_id' => 1, 'jobrole_id' => 1, 'competency_id' => 2, 'required_proficiency' => 4, 'is_mandatory' => 1],
+            ['sub_institute_id' => 1, 'jobrole_id' => 1, 'competency_id' => 3, 'required_proficiency' => 2, 'is_mandatory' => 0],
+        ]);
+        DB::table('competency_proficiency_levels')->insert(['sub_institute_id' => 1, 'competency_id' => 2, 'level' => 3, 'descriptor' => 'Works alone']);
     }
 
     private function scope(bool $admin = true): AiRequestScope
@@ -79,7 +121,7 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame(['Needs course A', 'Needs course B'], $names);
     }
 
-    public function test_it_needs_an_administrator_and_a_real_department_before_it_can_be_switched_on(): void
+    public function test_only_an_administrator_can_switch_it_on(): void
     {
         $p = []; $m = [];
         $pilot = $this->pilot($p, $m);
@@ -90,19 +132,42 @@ class G2gCompetencyAutopilotTest extends TestCase
         } catch (InvalidArgumentException $e) {
             $this->assertStringContainsString('administrator', $e->getMessage());
         }
-        try {
-            $pilot->configure(['enabled' => true], $this->scope());
-            $this->fail('switched on without a department');
-        } catch (InvalidArgumentException $e) {
-            $this->assertStringContainsString('department', $e->getMessage());
-        }
-        try {
-            $pilot->configure(['department_id' => 2], $this->scope());   // another organisation's department
-            $this->fail('accepted another organisation\'s department');
-        } catch (InvalidArgumentException $e) {
-            $this->assertStringContainsString('does not belong', $e->getMessage());
-        }
         $this->assertFalse($pilot->settings(1)['enabled']);
+        $this->assertTrue($pilot->configure(['enabled' => true], $this->scope())['enabled'], 'no department has to be chosen: it comes from the competency');
+    }
+
+    public function test_the_course_is_built_from_what_the_competency_records_and_nobody_is_asked(): void
+    {
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $pilot->runOnce(1);
+
+        $in = $p[0];
+        $this->assertSame(1, $in['department_id'], "the department is the one of the role that needs the competency");
+        $this->assertSame('Support Engineer', $in['jobrole']);
+        $this->assertStringContainsString('About A', $in['requirement']);
+        $this->assertStringContainsString('level 4 of 5', $in['requirement']);
+        $this->assertSame(4, $m[0]['competencies'][0]['proficiency_level'], 'mapped at the level the role needs');
+    }
+
+    public function test_a_competency_no_role_needs_is_left_for_a_person_with_the_reason_and_never_attempted(): void
+    {
+        DB::table('competency')->insert(['sub_institute_id' => 1, 'name' => 'Orphan', 'description' => null, 'status' => '1']);
+        DB::table('s_user_jobrole')->insert(['sub_institute_id' => 1, 'jobrole' => 'Ghost', 'department' => 'Nowhere', 'department_id' => 99]);
+        DB::table('competency')->insert(['sub_institute_id' => 1, 'name' => 'Ghost only', 'description' => null, 'status' => '1']);
+        DB::table('jobrole_competency_map')->insert(['sub_institute_id' => 1, 'jobrole_id' => 3, 'competency_id' => 7, 'required_proficiency' => 3, 'is_mandatory' => 1]);
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['enabled' => true, 'batch' => 3], $this->scope());
+        $out = $pilot->runOnce(1);
+
+        $this->assertCount(2, $out['created'], 'only the two competencies whose department is known');
+        $waiting = array_column($pilot->status($this->scope())['waiting'], null, 'name');
+        $this->assertSame('blocked', $waiting['Orphan']['state']);
+        $this->assertStringContainsString('No job role', $waiting['Orphan']['reason']);
+        $this->assertSame('blocked', $waiting['Ghost only']['state']);
+        $this->assertStringContainsString('no department', $waiting['Ghost only']['reason']);
     }
 
     public function test_it_does_nothing_while_off_and_prepares_only_the_chosen_batch_when_on(): void
@@ -111,7 +176,7 @@ class G2gCompetencyAutopilotTest extends TestCase
         $pilot = $this->pilot($p, $m);
         $this->assertFalse($pilot->runOnce(1)['ran']);
 
-        $pilot->configure(['department_id' => 1, 'enabled' => true, 'batch' => 1], $this->scope());
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
         $out = $pilot->runOnce(1);
 
         $this->assertTrue($out['ran']);
@@ -135,7 +200,7 @@ class G2gCompetencyAutopilotTest extends TestCase
     {
         $p = []; $m = [];
         $pilot = $this->pilot($p, $m);
-        $pilot->configure(['department_id' => 1, 'enabled' => true, 'batch' => 3], $this->scope());
+        $pilot->configure(['enabled' => true, 'batch' => 3], $this->scope());
         $first = $pilot->runOnce(1);
         // the LMS fake does not write the map; the ledger alone must prevent a second course
         $second = $pilot->runOnce(1);
@@ -163,7 +228,7 @@ class G2gCompetencyAutopilotTest extends TestCase
                 return ['status' => 'created', 'course_id' => 77];
             },
         );
-        $pilot->configure(['department_id' => 1, 'enabled' => true, 'batch' => 3], $this->scope());
+        $pilot->configure(['enabled' => true, 'batch' => 3], $this->scope());
         $out = $pilot->runOnce(1);
 
         $this->assertSame([], $out['created']);
@@ -191,7 +256,7 @@ class G2gCompetencyAutopilotTest extends TestCase
                 return ['status' => 'partial', 'course_id' => 55, 'message' => 'Stopped at "Capability mapping"'];
             },
         );
-        $pilot->configure(['department_id' => 1, 'enabled' => true, 'batch' => 1], $this->scope());
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
         $pilot->runOnce(1);
         $pilot->runOnce(1);
         $pilot->runOnce(1);
@@ -203,7 +268,7 @@ class G2gCompetencyAutopilotTest extends TestCase
     {
         $p = []; $m = [];
         $pilot = $this->pilot($p, $m);
-        $pilot->configure(['department_id' => 1, 'batch' => 1], $this->scope());   // saved, but NOT switched on
+        $pilot->configure(['batch' => 1], $this->scope());   // saved, but NOT switched on
 
         $out = $pilot->start(1, $this->scope());
 
@@ -215,20 +280,51 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame(['pending' => 1, 'failed' => 0, 'needs_person' => 0, 'created' => 1], $s['counts']);
     }
 
-    public function test_run_now_without_a_department_says_what_to_do(): void
+    public function test_the_screen_gets_every_competency_with_its_state_and_new_ones_are_marked(): void
+    {
+        DB::table('competency')->insert(['sub_institute_id' => 1, 'name' => 'Just added', 'description' => null, 'status' => '1', 'created_at' => now()->toDateTimeString()]);
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $before = $pilot->status($this->scope());
+
+        $this->assertSame(4, $before['progress']['total']);
+        $this->assertSame(1, $before['progress']['with_course']);   // the one that already had a course
+        $byName = array_column($before['items'], null, 'name');
+        $this->assertSame('existing', $byName['Covered']['state']);
+        $this->assertSame('waiting', $byName['Needs course A']['state']);
+        $this->assertTrue($byName['Just added']['new'], 'a competency created in the last 3 days is marked new');
+        $this->assertFalse($byName['Covered']['new']);
+
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $pilot->runOnce(1);
+        $after = array_column($pilot->status($this->scope())['items'], null, 'name');
+
+        $this->assertSame('waiting', $after['Needs course B']['state']);
+        $this->assertSame(2, $pilot->status($this->scope())['progress']['with_course'], 'the one that already had a course, plus the one the autopilot just made');
+    }
+
+    public function test_the_screen_gets_the_flow_the_next_check_and_an_activity_log(): void
     {
         $p = []; $m = [];
-        $out = $this->pilot($p, $m)->start(1, $this->scope());
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $this->assertFalse($pilot->status($this->scope())['scheduler_ok'], 'switched on but no check has happened yet');
+        $pilot->runOnce(1);
+        $st = $pilot->status($this->scope());
 
-        $this->assertFalse($out['started']);
-        $this->assertStringContainsString('Choose the department', $out['reason']);
+        $this->assertTrue($st['scheduler_ok']);
+        $this->assertSame(1, $st['flow']['waiting']);
+        $this->assertGreaterThan(0, $st['next_check']['seconds']);
+        $this->assertLessThanOrEqual(900, $st['next_check']['seconds']);
+        $this->assertSame(['created', 'started'], array_column($st['log'], 'type'), 'newest first');
+        $this->assertStringContainsString('Needs course A', $st['log'][1]['text']);
     }
 
     public function test_an_organisation_that_switched_it_off_is_not_in_the_scheduled_list(): void
     {
         $p = []; $m = [];
         $pilot = $this->pilot($p, $m);
-        $pilot->configure(['department_id' => 1, 'enabled' => true], $this->scope());
+        $pilot->configure(['enabled' => true], $this->scope());
         $this->assertSame([1], $pilot->enabledInstitutes());
         $pilot->configure(['enabled' => false], $this->scope());
         $this->assertSame([], $pilot->enabledInstitutes());
