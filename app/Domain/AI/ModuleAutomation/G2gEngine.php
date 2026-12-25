@@ -37,6 +37,7 @@ final class G2gEngine
         private readonly G2gAutomationStore $store,
         private readonly CentralAgentRegistry $registry,
         private readonly mixed $llm = null,
+        private readonly ?G2gCourseIntent $courses = null,
     ) {
     }
 
@@ -57,6 +58,14 @@ final class G2gEngine
         try {
             if ($requirement === '' && $module === '') {
                 throw new InvalidArgumentException('Tell me what you need (at least 10 characters).');
+            }
+
+            // 0. Is this "make my courses from my data" (competencies, skills, ...)? That is work for the course autopilot, not a report.
+            if (in_array($module, ['', 'competency', 'skills', 'skill', 'lms', 'jobrole'], true) && $this->courses !== null) {
+                $course = $this->courses->decide($requirement, $answers, $scope, $this->llm);
+                if ($course !== null) {
+                    return $this->courseReport($started, $course, $scope);
+                }
             }
 
             // 1. Which module is this about?
@@ -155,7 +164,84 @@ final class G2gEngine
         }
     }
 
+    /**
+     * The administrator said yes to a course automation: store the requirement, switch the autopilot on, start the first cycle.
+     *
+     * @param array<string,mixed> $spec source, requirement, filters, language
+     * @return array<string,mixed>
+     */
+    public function approveCourseAutomation(array $spec, AiRequestScope $scope, bool $runNow = true): array
+    {
+        @set_time_limit(120);
+        $started = microtime(true);
+        G2gAgentAi::resetTrace();
+        $steps = [];
+
+        try {
+            if ($this->courses === null) {
+                throw new InvalidArgumentException('Course automation is not available here.');
+            }
+            $r = $this->courses->approve($spec, $scope, $runNow);
+            $steps[] = $this->step('Permission', 'You approved it, so the course autopilot for your ' . strtolower((string) ($r['status']['source_label'] ?? 'data')) . ' is switched on.', true);
+            $steps[] = $this->step('Save the requirement', 'Your words and the filters are stored; only what you asked for is made.', true);
+            $go = (array) ($r['started'] ?? []);
+            $steps[] = $this->step('Start the first course', ! $runNow ? 'Not started now; the scheduler makes the first one within 5 minutes.'
+                : (! empty($go['started']) || ! empty($go['ran_here']) ? 'The first course is being prepared now, one item after another.' : (string) ($go['reason'] ?? 'The first cycle could not start.')), $runNow ? (! empty($go['started']) || ! empty($go['ran_here'])) : true);
+            $src = \App\Services\Lms\Builder\CourseSources\CourseSources::get((string) $spec['source']);
+
+            return $this->report($started, 'answered', 'Done. Courses are now made one after another for your ' . strtolower($src->label()) . '. Open the progress screen to watch them appear.', $src->key(), $steps,
+                $this->courses->agents($src, $scope), ['course_automation_started' => true, 'action' => ['label' => 'Watch the progress', 'href' => '/ai/competency-autopilot?source=' . $src->key()]]);
+        } catch (Throwable $e) {
+            $steps[] = $this->step('Stopped', $this->plainReason($e), false);
+
+            return $this->report($started, 'failed', $this->plainReason($e), '', $steps, [], ['next' => $this->nextFor($e)]);
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
+
+    /**
+     * What to tell the person about a course requirement: a question when a name is unclear, or the plan with real counts and the
+     * agents that do the work, and a request for permission. Nothing has been switched on at this point.
+     *
+     * @param array<string,mixed> $course the answer of G2gCourseIntent::decide
+     * @return array<string,mixed>
+     */
+    private function courseReport(float $started, array $course, AiRequestScope $scope): array
+    {
+        $steps = [$this->step('Understand the requirement', 'This asks for courses to be made automatically from your own data, so it is handled by the course autopilot.', true)];
+        $module = (string) ($course['source'] ?? ($course['plan']['source'] ?? ''));
+
+        if (($course['kind'] ?? '') === 'need_info') {
+            $steps[] = $this->step('Check the names', 'Something you named is not in your data exactly as written; I will not guess it.', false);
+
+            return $this->report($started, 'need_info', 'I need to be sure which one you mean.', $module, $steps, [], ['questions' => $course['questions']]);
+        }
+
+        $p = (array) $course['plan'];
+        $steps[] = $this->step('Find the data', "Your {$p['source_label']}: {$p['total']} record(s) match, {$p['done']} already have a course, {$p['todo']} still need one.", $p['total'] > 0);
+        $existing = count(array_filter((array) $p['agents'], static fn ($a) => $a['origin'] === 'existing'));
+        $steps[] = $this->step('Check the agents', "{$existing} of " . count((array) $p['agents']) . ' agents that do this work already exist in the shared engine, so they are used and nothing new is built.', $existing === count((array) $p['agents']));
+
+        if ($p['total'] === 0) {
+            return $this->report($started, 'cannot', "Nothing in your {$p['source_label']} matches that, so there is nothing to make courses from.", $module, $steps, (array) $p['agents'], ['next' => 'Describe it with the department or category names used in the module.']);
+        }
+        if ($p['todo'] === 0) {
+            return $this->report($started, 'answered', "Every one of those {$p['source_label']} already has a course.", $module, $steps, (array) $p['agents'], ['course_automation' => $p]);
+        }
+        if ($p['already_asked'] && $p['enabled']) {
+            $steps[] = $this->step('Already running', 'This requirement is already switched on; the courses are being made in turn.', true);
+
+            return $this->report($started, 'answered', "This is already being done: {$p['done']} of {$p['total']} are ready, one more is prepared every 5 minutes.", $module, $steps, (array) $p['agents'], [
+                'course_automation' => $p, 'action' => ['label' => 'Watch the progress', 'href' => '/ai/competency-autopilot?source=' . $p['source']],
+            ]);
+        }
+
+        return $this->report($started, 'needs_approval', "I can make a draft course for each of the {$p['todo']} {$p['source_label']} that has none, one after another.", $module, $steps, (array) $p['agents'], [
+            'course_automation' => $p,
+            'permission' => "Switch it on? Each course is a DRAFT that only you can publish. It takes about {$p['todo']} cycles of 5 minutes (more if the AI model's daily limit is reached).",
+        ]);
+    }
 
     /** @param array<string,mixed> $agent @param array<int,array<string,mixed>> $steps @return array<string,mixed> */
     private function useExisting(float $started, string $module, string $requirement, array $agent, string $why, array $steps, AiRequestScope $scope): array

@@ -250,6 +250,35 @@ final class G2gAgentProvider implements AgentProvider
             );
         }
 
+        // 3c-4. Course autopilots: one agent per module whose records can each become a draft course (competencies, skills, ...).
+        // They coordinate the course team above (outline -> lesson writer -> quiz writer) and never publish; a person reviews every draft.
+        foreach (\App\Services\Lms\Builder\CourseSources\CourseSources::all() as $src) {
+            $descriptors['g2g:course_autopilot:' . $src->key()] = new AgentDescriptor(
+                key: 'g2g:course_autopilot:' . $src->key(),
+                name: 'Course Autopilot - ' . $src->label(),
+                product: 'people_competency',
+                domain: 'lms',
+                module: 'lms',
+                source: 'course_autopilot',
+                agentType: 'pipeline',
+                purpose: 'Makes one draft course for each of the organisation\'s ' . strtolower($src->label()) . ' that has none, one after another on a schedule, using the course team. '
+                    . ($src->key() === 'competency' ? 'Works on every competency once switched on.' : 'Works only on what a requirement asks for (for example one department).') . ' Never publishes.',
+                runnerClass: \App\Services\Lms\Builder\G2gCompetencyAutopilot::class,
+                capabilities: ['course_creation', 'course_autopilot', $src->key() . '_courses'],
+                keywords: ['course for every ' . $src->noun(), 'courses from ' . strtolower($src->label()), 'generate courses ' . $src->noun()],
+                entities: ['course', $src->noun(), 'department', 'jobrole'],
+                tools: [],
+                dependencies: ['g2g:course_builder', 'g2g:course_outline', 'g2g:course_lesson_writer', 'g2g:course_quiz_writer'],
+                produces: ['draft_course'],
+                maxVerb: 'recommend',
+                mayExecuteActions: true,
+                allowedRoles: ['admin', 'administrator', 'hr'],
+                roleMatchIgnoresCase: true,
+                available: class_exists(\App\Services\Lms\Builder\G2gCourseBuilderAgent::class),
+                knowledgeSources: ['tables' => $src->tables()],
+            );
+        }
+
         // 3d. Read-only automations an administrator generated and activated for THIS institute (see G2gAutomationService).
         if ($subInstituteId !== null) {
             try {

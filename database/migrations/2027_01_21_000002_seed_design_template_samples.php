@@ -19,50 +19,54 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    private function samples(): array
+    {
+        $path = database_path('data/design_template_samples.json');
+
+        return json_decode((string) file_get_contents($path), true) ?: [];
+    }
+
     public function up(): void
     {
-        if (! Schema::hasTable(document_templates)) {
+        if (! Schema::hasTable('document_templates')) {
             return;
         }
 
-        $samples = json_decode((string) file_get_contents(database_path(data/design_template_samples.json)), true) ?: [];
         $now = now();
 
-        foreach ($samples as $sample) {
-            $exists = DB::table(document_templates)
-                ->where(sub_institute_id, 0)
-                ->where(name, $sample[name])
+        foreach ($this->samples() as $sample) {
+            $exists = DB::table('document_templates')
+                ->where('sub_institute_id', 0)
+                ->where('name', $sample['name'])
                 ->exists();
 
             if ($exists) {
                 continue;
             }
 
-            DB::table(document_templates)->insert([
-                sub_institute_id => 0,
-                name => $sample[name],
-                category => $sample[category],
-                description => $sample[description],
-                content => $sample[content],
-                version => 1,
-                status => published,
-                created_at => $now,
-                updated_at => $now,
+            DB::table('document_templates')->insert([
+                'sub_institute_id' => 0,
+                'name' => $sample['name'],
+                'category' => $sample['category'],
+                'description' => $sample['description'],
+                'content' => $sample['content'],
+                'version' => 1,
+                'status' => 'published',
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
         }
     }
 
     public function down(): void
     {
-        if (! Schema::hasTable(document_templates)) {
+        if (! Schema::hasTable('document_templates')) {
             return;
         }
 
-        $samples = json_decode((string) file_get_contents(database_path(data/design_template_samples.json)), true) ?: [];
-
-        DB::table(document_templates)
-            ->where(sub_institute_id, 0)
-            ->whereIn(name, array_column($samples, name))
+        DB::table('document_templates')
+            ->where('sub_institute_id', 0)
+            ->whereIn('name', array_column($this->samples(), 'name'))
             ->delete();
     }
 };

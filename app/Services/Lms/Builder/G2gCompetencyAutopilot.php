@@ -4,37 +4,55 @@ namespace App\Services\Lms\Builder;
 
 use App\Models\auth\tbluserModel;
 use App\Services\Ai\AiRequestScope;
+use App\Services\Lms\Builder\CourseSources\CompetencySource;
+use App\Services\Lms\Builder\CourseSources\CourseSource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Throwable;
 
 /**
- * Competency course autopilot: for every competency of the organisation that no course develops yet, the Course Builder
- * agent team prepares ONE draft course. It never publishes (a person does that), and it is OFF until an administrator
- * switches it on.
+ * Course autopilot: for every item of ONE module (a "source": competencies, skills, ...) that no course covers yet, the Course
+ * Builder agent team prepares ONE draft course, one item after another. It never publishes (a person does that), and it is OFF
+ * until an administrator switches it on.
  *
- * Real data only: the list of competencies is read from the `competency` table, "covered" means a row in
- * `course_competency_map`, and the course content is written by the same agent team the Course Builder agent uses.
- * A new competency is picked up on the next cycle (the scheduler runs this every 15 minutes), so nobody has to ask.
+ * The class keeps its old name because the competency autopilot was first; with no source given it IS that autopilot, with the
+ * same settings file and the same behaviour. Another source only changes WHERE the items come from (see CourseSources/).
+ *
+ * Real data only: the items are read from the module's own table, and the course content is written by the same agent team the
+ * Course Builder agent uses. A new item is picked up on the next cycle (the scheduler runs this every 5 minutes), so nobody has to ask.
+ *
+ * A "job" is one requirement somebody gave (their own words plus the filters the engine understood from it: a department, a
+ * category ...). The competency autopilot works on every competency when it has no job (as it always did); every other source
+ * works ONLY on what a job asks for, so a requirement can never start thousands of courses nobody asked for.
  *
  * Honest limits, kept in the settings so the screen can show them:
  *  - a cycle prepares at most `batch` courses (default 1): the free Gemini tier allows only ~20 calls a day per model and
  *    one course takes about 3-4 calls; when the model refuses, the cycle stops instead of hammering it;
  *  - the course is created AS the administrator who switched the autopilot on (a short-lived token, deleted afterwards);
- *  - a competency that failed is retried later, at most 3 times, then left for a person.
+ *  - an item that failed is retried later, at most 3 times, then left for a person.
  */
 class G2gCompetencyAutopilot
 {
     private const MAX_ATTEMPTS = 3;
     private const RETRY_AFTER_MINUTES = 180;
+    private const MAX_JOBS = 12;
+    private const LIST_CAP = 300;
+
+    private readonly CourseSource $source;
 
     /**
      * @param (callable(AiRequestScope,array<string,mixed>):array<string,mixed>)|null $planner   scope, input => plan result (a test replaces it)
      * @param (callable(array<string,mixed>,AiRequestScope,string):array<string,mixed>)|null $creator  plan, scope, token => create result (a test replaces it)
      */
-    public function __construct(private readonly mixed $planner = null, private readonly mixed $creator = null)
+    public function __construct(private readonly mixed $planner = null, private readonly mixed $creator = null, ?CourseSource $source = null)
     {
+        $this->source = $source ?? new CompetencySource();
+    }
+
+    public function source(): CourseSource
+    {
+        return $this->source;
     }
 
     /** Same rule as the other automation screens: the admin flag, or an administrator/HR role. */
@@ -55,13 +73,16 @@ class G2gCompetencyAutopilot
 
         return $raw + [
             'enabled' => false, 'department_id' => null, 'batch' => 1, 'modules' => 1, 'lessons' => 2, 'questions' => 3, 'language' => '',
-            'run_as' => null, 'running' => null, 'log' => [], 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null,
+            'run_as' => null, 'running' => null, 'log' => [], 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null, 'jobs' => [],
         ];
     }
 
     /**
      * Switches the autopilot on/off and stores its choices. Switching on needs a department that really belongs to the
      * organisation, and remembers who did it: the courses are created as that person.
+     *
+     * `job` adds a requirement ({requirement, filters, language}); `remove_job` takes one away by its id. Both are administrator-only,
+     * like switching on, because they decide which courses get made.
      *
      * @param  array<string,mixed>  $in
      * @return array<string,mixed>
@@ -81,6 +102,12 @@ class G2gCompetencyAutopilot
         if (array_key_exists('language', $in)) {
             $s['language'] = trim(strip_tags((string) $in['language']));
         }
+        if (isset($in['job']) && is_array($in['job'])) {
+            $s['jobs'] = $this->withJob((array) $s['jobs'], $inst, $in['job'], $scope);
+        }
+        if (isset($in['remove_job'])) {
+            $s['jobs'] = array_values(array_filter((array) $s['jobs'], static fn ($j) => (string) ($j['id'] ?? '') !== (string) $in['remove_job']));
+        }
         if (array_key_exists('enabled', $in)) {
             $on = (bool) $in['enabled'];
             if ($on && ! $s['enabled']) {
@@ -95,11 +122,56 @@ class G2gCompetencyAutopilot
         return $this->status($scope);
     }
 
+    /**
+     * Adds one requirement. Every filter is checked against the organisation's real values: an unknown one is refused, never
+     * dropped, because dropping it would widen the work to more courses than the person asked for.
+     *
+     * @param array<int,array<string,mixed>> $jobs
+     * @param array<string,mixed> $job
+     * @return array<int,array<string,mixed>>
+     */
+    private function withJob(array $jobs, int $inst, array $job, AiRequestScope $scope): array
+    {
+        $options = $this->source->filterOptions($inst);
+        $filters = [];
+        foreach ((array) ($job['filters'] ?? []) as $k => $v) {
+            $k = (string) $k;
+            $v = (string) $v;
+            if ($v === '') {
+                continue;
+            }
+            $ok = isset($options[$k]) && in_array($v, array_map(static fn ($o) => (string) $o['id'], $options[$k]['options']), true);
+            if (! $ok) {
+                throw new InvalidArgumentException("'{$v}' is not a value this organisation has for \"{$k}\" in the {$this->source->label()}.");
+            }
+            $filters[$k] = $v;
+        }
+        ksort($filters);
+        $requirement = mb_substr(trim(strip_tags((string) ($job['requirement'] ?? ''))), 0, 600);
+        $language = trim(strip_tags((string) ($job['language'] ?? '')));
+        $allowed = (array) config('lms.languages', []);
+        if ($language !== '' && $allowed !== [] && ! in_array($language, $allowed, true)) {
+            $language = '';   // not a language the Course Builder offers: the course falls back to the language of the request
+        }
+        foreach ($jobs as $j) {
+            if (($j['filters'] ?? []) == $filters) {
+                return $jobs;   // the same scope again: it is already being done, no second job
+            }
+        }
+        if (count($jobs) >= self::MAX_JOBS) {
+            throw new InvalidArgumentException('There are already ' . self::MAX_JOBS . ' requirements for the ' . $this->source->label() . '. Remove one first.');
+        }
+        $jobs[] = ['id' => substr(md5($requirement . json_encode($filters) . microtime(true)), 0, 8), 'requirement' => $requirement, 'filters' => $filters, 'language' => $language,
+            'by' => $scope->userId, 'at' => now()->toIso8601String()];
+
+        return $jobs;
+    }
+
     /** Institutes whose autopilot is switched on. @return array<int,int> */
     public function enabledInstitutes(): array
     {
         $out = [];
-        foreach (Storage::disk('local')->files('ai/g2g_competency_autopilot') as $f) {
+        foreach (Storage::disk('local')->files($this->dir()) as $f) {
             $inst = (int) pathinfo($f, PATHINFO_FILENAME);
             if ($inst > 0 && ! empty($this->settings($inst)['enabled'])) {
                 $out[] = $inst;
@@ -111,64 +183,115 @@ class G2gCompetencyAutopilot
 
     // -- what is missing -----------------------------------------------------------------------------------------------
 
-    /** Competencies with no course yet, oldest first. @return array<int,array{id:int,name:string,description:string,code:string}> */
+    /**
+     * Items with no course yet that somebody asked for, oldest first. Coverage is read from the LMS when the module has a map to
+     * courses (competencies); otherwise it is what this automation itself made (skills).
+     *
+     * @return array<int,array<string,mixed>>
+     */
     public function uncovered(int $inst): array
     {
-        $covered = DB::table('course_competency_map')->where('sub_institute_id', $inst)->pluck('competency_id')->map(static fn ($i) => (int) $i)->all();
-        $rows = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')
-            ->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])
-            ->orderBy('id')->get(['id', 'name', 'description', 'code', 'competency_type', 'criticality', 'framework_id']);
+        return $this->uncoveredIn($inst, $this->settings($inst));
+    }
 
+    /** @param array<string,mixed> $s @return array<int,array<string,mixed>> */
+    private function uncoveredIn(int $inst, array $s): array
+    {
+        $covered = $this->coverage($inst, $s);
         $out = [];
-        foreach ($rows as $r) {
-            if (! in_array((int) $r->id, $covered, true)) {
-                $out[] = ['id' => (int) $r->id, 'name' => (string) $r->name, 'description' => (string) ($r->description ?? ''), 'code' => (string) ($r->code ?? ''),
-                    'type' => (string) ($r->competency_type ?? ''), 'criticality' => (string) ($r->criticality ?? ''), 'framework_id' => (int) ($r->framework_id ?? 0)];
+        foreach ($this->source->items($inst) as $i) {
+            if (! isset($covered[$i['id']]) && $this->inScope($i, $s)) {
+                $out[] = $i;
             }
         }
 
         return $out;
     }
 
+    /** Item id => course id for everything that already has a course. @param array<string,mixed> $s @return array<int,int> */
+    private function coverage(int $inst, array $s): array
+    {
+        $map = $this->source->courseMap($inst);
+        if (! $this->source->mapsAsCompetency()) {
+            // the LMS keeps no link from a course to this kind of item, so what this automation made is the only record there is
+            foreach ((array) ($s['attempts'] ?? []) as $id => $a) {
+                if (in_array($a['status'] ?? '', ['created', 'partial'], true) && (int) ($a['course_id'] ?? 0) > 0) {
+                    $map[(int) $id] = (int) $a['course_id'];
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /** Whether somebody asked for this item. @param array<string,mixed> $item @param array<string,mixed> $s */
+    private function inScope(array $item, array $s): bool
+    {
+        $jobs = (array) ($s['jobs'] ?? []);
+        if ($jobs === []) {
+            return ! $this->requiresJob();
+        }
+
+        return $this->jobFor($item, $s) !== null;
+    }
+
+    /** The first requirement that covers the item. @param array<string,mixed> $item @param array<string,mixed> $s @return array<string,mixed>|null */
+    private function jobFor(array $item, array $s): ?array
+    {
+        foreach ((array) ($s['jobs'] ?? []) as $j) {
+            if ($this->source->matches($item, (array) ($j['filters'] ?? []))) {
+                return (array) $j;
+            }
+        }
+
+        return null;
+    }
+
     /**
-     * Everything the organisation has recorded about one competency, which is all the course is built from: its description,
-     * category and criticality, its framework, the proficiency levels written for it, and the job roles that need it (with the
-     * level each requires). The course's department and job role come from the role that needs it most; no one is asked.
+     * What a requirement with these filters would cover, from the real data: how many items, how many already have a course, and which
+     * come first. Reads only; nothing is stored.
      *
-     * @param array<string,mixed> $c a row of uncovered()
+     * @param array<string,string> $filters
+     * @return array{total:int,done:int,todo:int,sample:array<int,string>}
+     */
+    public function preview(int $inst, array $filters): array
+    {
+        $s = $this->settings($inst);
+        $covered = $this->coverage($inst, $s);
+        $total = 0;
+        $done = 0;
+        $sample = [];
+        foreach ($this->source->items($inst) as $i) {
+            if (! $this->source->matches($i, $filters)) {
+                continue;
+            }
+            $total++;
+            if (isset($covered[$i['id']])) {
+                $done++;
+            } elseif (count($sample) < 6) {
+                $sample[] = $i['name'];
+            }
+        }
+
+        return ['total' => $total, 'done' => $done, 'todo' => $total - $done, 'sample' => $sample];
+    }
+
+    /** Only the competency autopilot may work without a requirement (it always did); every other source waits to be asked. */
+    private function requiresJob(): bool
+    {
+        return $this->source->key() !== 'competency';
+    }
+
+    /**
+     * Everything the organisation has recorded about one item, which is all the course is built from. The course's department
+     * and job role come from the data itself; no one is asked.
+     *
+     * @param array<string,mixed> $c a row of items()
      * @return array<string,mixed> ok:bool, reason?:string, department_id, department, jobrole, level, roles, framework, levels
      */
     public function contextFor(int $inst, array $c): array
     {
-        $rows = DB::table('jobrole_competency_map as m')
-            ->join('s_user_jobrole as j', 'j.id', '=', 'm.jobrole_id')
-            ->where('m.sub_institute_id', $inst)->where('m.competency_id', $c['id'])->whereNull('j.deleted_at')
-            ->orderByDesc('m.is_mandatory')->orderByDesc('m.required_proficiency')
-            ->get(['j.id as jobrole_id', 'j.jobrole', 'j.department_id', 'j.department', 'm.required_proficiency', 'm.is_mandatory']);
-        if ($rows->isEmpty()) {
-            return ['ok' => false, 'reason' => 'No job role needs this competency yet, so it is not clear which department the course belongs to. Link a role to it, or create the course by hand.'];
-        }
-        $primary = null;
-        foreach ($rows as $r) {
-            $dept = (int) $r->department_id > 0 ? DB::table('hrms_departments')->where('id', (int) $r->department_id)->where('sub_institute_id', $inst)->whereNull('deleted_at')->first(['id', 'department']) : null;
-            if ($dept !== null) {
-                $primary = ['role' => $r, 'dept' => $dept];
-                break;
-            }
-        }
-        if ($primary === null) {
-            return ['ok' => false, 'reason' => 'The job roles linked to this competency have no department in this organisation, so the course cannot be placed.'];
-        }
-        $framework = $c['framework_id'] > 0 ? (string) DB::table('s_competency_frameworks')->where('id', $c['framework_id'])->value('name') : '';
-        $levels = DB::table('competency_proficiency_levels')->where('sub_institute_id', $inst)->where('competency_id', $c['id'])->orderBy('level')->get(['level', 'descriptor'])
-            ->map(static fn ($l) => 'Level ' . $l->level . ': ' . trim((string) $l->descriptor))->all();
-
-        return [
-            'ok' => true, 'department_id' => (int) $primary['dept']->id, 'department' => (string) $primary['dept']->department,
-            'jobrole' => (string) $primary['role']->jobrole, 'level' => max(1, min(5, (int) $primary['role']->required_proficiency)),
-            'roles' => array_values(array_unique($rows->pluck('jobrole')->map(static fn ($x) => (string) $x)->all())),
-            'framework' => $framework, 'levels' => $levels,
-        ];
+        return $this->source->context($inst, $c);
     }
 
     /** @return array<string,mixed> */
@@ -176,16 +299,22 @@ class G2gCompetencyAutopilot
     {
         $inst = $scope->selectedInstituteId;
         $s = $this->settings($inst);
-        $total = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])->count();
-        $missing = $this->uncovered($inst);
+        $noun = $this->source->noun();
+        $everyItem = $this->source->items($inst);
+        $covered = $this->coverage($inst, $s);
+        $scoped = array_values(array_filter($everyItem, fn ($i) => $this->inScope($i, $s)));
+        $total = count($scoped);
+        $missing = $this->uncoveredIn($inst, $s);
         $attempts = (array) $s['attempts'];
         $waiting = [];
+        // Working out where a course belongs costs a few queries per item; a big list (hundreds of skills) shows the first ones only.
+        $budget = $this->source->mapsAsCompetency() ? PHP_INT_MAX : 40;
         foreach ($missing as $m) {
             $a = $attempts[$m['id']] ?? null;
             if (($a['status'] ?? '') === 'created') {
                 continue;   // listed under "created"
             }
-            $ctx = $this->contextFor($inst, $m);
+            $ctx = $budget-- > 0 ? $this->contextFor($inst, $m) : ['ok' => true, 'unchecked' => true];
             $state = $a === null ? 'waiting' : (string) ($a['status'] ?? 'waiting');
             if (! $ctx['ok'] && $state === 'waiting') {
                 $state = 'blocked';
@@ -193,18 +322,10 @@ class G2gCompetencyAutopilot
             $waiting[] = ['id' => $m['id'], 'name' => $m['name'], 'state' => $state, 'attempts' => (int) ($a['count'] ?? 0), 'reason' => $ctx['ok'] ? ($a['reason'] ?? null) : $ctx['reason'], 'last' => $a['at'] ?? null,
                 'department' => $ctx['department'] ?? null, 'jobrole' => $ctx['jobrole'] ?? null];
         }
-        $made = [];
-        foreach ($attempts as $cid => $a) {
-            if (($a['status'] ?? '') === 'created') {
-                $made[] = ['competency_id' => (int) $cid, 'name' => (string) ($a['name'] ?? ''), 'course_id' => (int) ($a['course_id'] ?? 0), 'at' => $a['at'] ?? null];
-            }
-        }
         $departments = DB::table('hrms_departments')->where('sub_institute_id', $inst)->whereNull('deleted_at')->orderBy('department')->get(['id', 'department'])
             ->map(static fn ($d) => ['id' => (int) $d->id, 'label' => (string) $d->department])->all();
 
-        // One row per competency of the organisation, whatever its state, so the screen can show the whole picture.
-        $mapped = DB::table('course_competency_map')->where('sub_institute_id', $inst)->selectRaw('competency_id, min(course_id) as course_id')->groupBy('competency_id')->pluck('course_id', 'competency_id')->all();
-        $all = DB::table('competency')->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotIn('status', ['archived', 'retired', 'inactive', 'deprecated'])->orderBy('id')->get(['id', 'name', 'created_at']);
+        // One row per item of the organisation that somebody asked for, whatever its state, so the screen can show the whole picture.
         $waitingBy = [];
         foreach ($waiting as $w) {
             $waitingBy[$w['id']] = $w;
@@ -212,26 +333,26 @@ class G2gCompetencyAutopilot
         $running = $this->liveRunning($s);
         $rank = ['generating' => 0, 'waiting' => 1, 'failed' => 2, 'partial' => 3, 'blocked' => 3, 'autopilot' => 4, 'existing' => 5];
         $items = [];
-        foreach ($all as $r) {
-            $id = (int) $r->id;
-            $isNew = $r->created_at !== null && now()->diffInHours(\Illuminate\Support\Carbon::parse($r->created_at)) < 24;
-            if (isset($mapped[$id])) {
-                $by = (($attempts[$id]['status'] ?? '') === 'created') ? 'autopilot' : 'existing';
-                $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => $by, 'course_id' => (int) $mapped[$id], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
+        foreach ($scoped as $r) {
+            $id = (int) $r['id'];
+            $isNew = $r['created_at'] !== null && \Illuminate\Support\Carbon::parse($r['created_at'])->diffInHours(now()) < 24;
+            $madeByMe = ($attempts[$id]['status'] ?? '') === 'created' && (int) ($attempts[$id]['course_id'] ?? 0) > 0;
+            if ($madeByMe) {
+                // made by the autopilot; the LMS's own map row may simply not be visible yet
+                $items[] = ['id' => $id, 'name' => $r['name'], 'state' => 'autopilot', 'course_id' => (int) $attempts[$id]['course_id'], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
                 continue;
             }
-            if (($attempts[$id]['status'] ?? '') === 'created' && (int) ($attempts[$id]['course_id'] ?? 0) > 0) {
-                // made by the autopilot; the competency map row is simply not visible yet
-                $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => 'autopilot', 'course_id' => (int) $attempts[$id]['course_id'], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
+            if (isset($covered[$id])) {
+                $items[] = ['id' => $id, 'name' => $r['name'], 'state' => 'existing', 'course_id' => (int) $covered[$id], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
                 continue;
             }
             $w = $waitingBy[$id] ?? ['state' => 'waiting', 'department' => null, 'jobrole' => null, 'reason' => null];
             $state = ($running !== null && (int) ($running['competency_id'] ?? 0) === $id) ? 'generating' : $w['state'];
-            $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => $state, 'course_id' => null, 'new' => $isNew, 'department' => $w['department'], 'jobrole' => $w['jobrole'], 'reason' => $w['reason']];
+            $items[] = ['id' => $id, 'name' => $r['name'], 'state' => $state, 'course_id' => null, 'new' => $isNew, 'department' => $w['department'], 'jobrole' => $w['jobrole'], 'reason' => $w['reason']];
         }
         usort($items, static fn ($a, $b) => [$rank[$a['state']] ?? 9, $a['id']] <=> [$rank[$b['state']] ?? 9, $b['id']]);
         $withCourse = count(array_filter($items, static fn ($i) => $i['course_id'] !== null));
-        // Every competency that has a course, ready to open and publish; the rest stay in the "still to be made" list.
+        // Every item that has a course, ready to open and publish; the rest stay in the "still to be made" list.
         $ids = array_values(array_unique(array_filter(array_map(static fn ($i) => $i['course_id'], $items))));
         try {
             $rowsT = $ids === [] ? collect() : DB::table('sub_std_map')->where('sub_institute_id', $inst)->whereIn('id', $ids)->get(['id', 'display_name', 'status']);
@@ -241,7 +362,7 @@ class G2gCompetencyAutopilot
             $titles = [];
             $published = [];
         }
-        // One row per course (a course can develop several competencies), the primary-first competency names beside it.
+        // One row per course (a course can develop several items), the primary-first names beside it.
         $byCourse = [];
         foreach ($items as $i) {
             if ($i['course_id'] === null) {
@@ -257,9 +378,9 @@ class G2gCompetencyAutopilot
         $made = array_values($byCourse);
         usort($made, static fn ($x, $y) => [$x['by'] === 'autopilot' ? 0 : 1, -$x['course_id']] <=> [$y['by'] === 'autopilot' ? 0 : 1, -$y['course_id']]);
 
-        $next = now()->copy()->startOfHour()->addMinutes(15 * ((int) floor(now()->minute / 15) + 1));
+        $next = now()->copy()->startOfHour()->addMinutes(5 * ((int) floor(now()->minute / 5) + 1));
         $lastCheck = $s['last_run']['at'] ?? null;
-        $schedulerOk = $s['enabled'] ? ($lastCheck !== null && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($lastCheck)) <= 20) : null;
+        $schedulerOk = $s['enabled'] ? ($lastCheck !== null && \Illuminate\Support\Carbon::parse($lastCheck)->diffInMinutes(now()) <= 12) : null;
         $flow = [
             'waiting' => count(array_filter($items, static fn ($i) => $i['state'] === 'waiting')),
             'making' => $running !== null ? 1 : 0,
@@ -267,25 +388,65 @@ class G2gCompetencyAutopilot
             'published' => count(array_filter($made, static fn ($m) => $m['by'] === 'autopilot' && $m['published'])),
             'needs_person' => count(array_filter($items, static fn ($i) => in_array($i['state'], ['blocked', 'partial', 'failed'], true))),
         ];
+        $itemsTotal = count($items);
 
         return [
+            'source' => $this->source->key(), 'source_label' => $this->source->label(), 'noun' => $noun, 'source_note' => $this->source->describe(),
+            'jobs' => $this->jobsView($inst, $s, $everyItem, $covered, $attempts),
+            'needs_requirement' => $this->requiresJob() && (array) $s['jobs'] === [],
+            'filter_options' => $this->source->filterOptions($inst),
             'flow' => $flow, 'log' => array_reverse((array) ($s['log'] ?? [])),
             'next_check' => $s['enabled'] ? ['at' => $next->toIso8601String(), 'seconds' => (int) now()->diffInSeconds($next)] : null,
             'scheduler_ok' => $schedulerOk, 'last_check' => $lastCheck,
-            'items' => $items, 'progress' => ['with_course' => $withCourse, 'total' => count($items), 'percent' => count($items) > 0 ? (int) round($withCourse * 100 / count($items)) : 100],
+            'items' => array_slice($items, 0, self::LIST_CAP), 'items_total' => $itemsTotal,
+            'progress' => ['with_course' => $withCourse, 'total' => $itemsTotal, 'percent' => $itemsTotal > 0 ? (int) round($withCourse * 100 / $itemsTotal) : 100],
             'enabled' => (bool) $s['enabled'], 'department_id' => $s['department_id'], 'batch' => $s['batch'], 'modules' => $s['modules'], 'lessons' => $s['lessons'],
             'questions' => $s['questions'], 'language' => $s['language'], 'switched_on_at' => $s['switched_on_at'], 'last_run' => $s['last_run'],
             'running' => $this->liveRunning($s), 'competencies' => $total, 'without_course' => count($missing),
             'counts' => ['pending' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'waiting')), 'failed' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'failed')),
-                'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count(array_filter($attempts, static fn ($a) => ($a['status'] ?? '') === 'created'))], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
-            'schedule' => 'Checked every 15 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
+                'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count(array_filter($attempts, static fn ($a) => ($a['status'] ?? '') === 'created'))], 'waiting' => array_slice($waiting, 0, self::LIST_CAP), 'created' => $made, 'departments' => $departments,
+            'schedule' => 'Checked every 5 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
+    }
+
+    /**
+     * Each requirement with what it covers and how far it is. An item that two requirements cover is counted under both, but
+     * only ever gets one course.
+     *
+     * @param array<int,array<string,mixed>> $everyItem
+     * @param array<int,int> $covered
+     * @param array<int|string,mixed> $attempts
+     * @return array<int,array<string,mixed>>
+     */
+    private function jobsView(int $inst, array $s, array $everyItem, array $covered, array $attempts): array
+    {
+        $options = $this->source->filterOptions($inst);
+        $out = [];
+        foreach ((array) ($s['jobs'] ?? []) as $j) {
+            $filters = (array) ($j['filters'] ?? []);
+            $mine = array_filter($everyItem, fn ($i) => $this->source->matches($i, $filters));
+            $done = count(array_filter($mine, static fn ($i) => isset($covered[$i['id']]) || ($attempts[$i['id']]['status'] ?? '') === 'created'));
+            $labels = [];
+            foreach ($filters as $k => $v) {
+                $label = (string) $v;
+                foreach ((array) ($options[$k]['options'] ?? []) as $o) {
+                    if ((string) $o['id'] === (string) $v) {
+                        $label = (string) $o['label'];
+                    }
+                }
+                $labels[] = ['key' => (string) $k, 'name' => (string) ($options[$k]['label'] ?? $k), 'value' => $label];
+            }
+            $out[] = ['id' => (string) $j['id'], 'requirement' => (string) ($j['requirement'] ?? ''), 'filters' => $labels, 'language' => (string) ($j['language'] ?? ''),
+                'by' => $j['by'] ?? null, 'at' => $j['at'] ?? null, 'total' => count($mine), 'done' => $done];
+        }
+
+        return $out;
     }
 
     // -- the cycle -----------------------------------------------------------------------------------------------------
 
     /**
-     * One cycle: up to `batch` competencies without a course get a draft course. @return array<string,mixed>
+     * One cycle: up to `batch` items without a course get a draft course. @return array<string,mixed>
      */
     public function runOnce(int $inst, bool $force = false, ?AiRequestScope $actor = null): array
     {
@@ -305,11 +466,11 @@ class G2gCompetencyAutopilot
         $created = [];
         $stopped = null;
         $todo = [];
-        foreach ($this->uncovered($inst) as $c) {
+        foreach ($this->uncoveredIn($inst, $s) as $c) {
             if ($this->due($s['attempts'][$c['id']] ?? null)) {
                 $c['ctx'] = $this->contextFor($inst, $c);
                 if ($c['ctx']['ok']) {
-                    $todo[] = $c;   // a competency whose department cannot be told is left for a person, and shown as such
+                    $todo[] = $c;   // an item whose department cannot be told is left for a person, and shown as such
                 }
             }
             if (count($todo) >= (int) $s['batch']) {
@@ -322,7 +483,12 @@ class G2gCompetencyAutopilot
         try {
             foreach ($todo as $i => $c) {
                 $this->note($s, 'started', "Started the course for \"{$c['name']}\" (" . ($c['ctx']['department'] ?? '') . ' · ' . ($c['ctx']['jobrole'] ?? '') . ')');
-                $s['running'] = ['competency_id' => $c['id'], 'competency' => $c['name'], 'step' => 'Designing the course with the AI team', 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
+                $s['running'] = ['competency_id' => $c['id'], 'competency' => $c['name'], 'step' => "Checking what the organisation recorded about this {$this->source->noun()}", 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
+                $this->save($inst, $s);
+                $x = (array) ($c['ctx'] ?? []);
+                $this->note($s, 'checked', "Checked the data of \"{$c['name']}\": " . ($c['description'] !== '' ? 'description, ' : '') . (($x['framework'] ?? '') !== '' ? "framework {$x['framework']}, " : '')
+                    . count((array) ($x['levels'] ?? [])) . ' written proficiency level(s), ' . count((array) ($x['roles'] ?? [])) . " job role(s) need it; goes to {$x['department']} for {$x['jobrole']} at level {$x['level']}");
+                $s['running']['step'] = 'Designing the course with the AI team';
                 $this->save($inst, $s);
                 $a = $s['attempts'][$c['id']] ?? ['count' => 0];
                 $a['count'] = (int) ($a['count'] ?? 0) + 1;
@@ -365,12 +531,15 @@ class G2gCompetencyAutopilot
                     $a['status'] = 'failed';
                     $a['reason'] = mb_substr($e->getMessage(), 0, 300);
                     if (preg_match('/429|quota|rate.?limit|limit|timed? ?out|timeout|503|unavailable|overloaded/i', $e->getMessage()) === 1) {
-                        $a['count'] = max(0, (int) $a['count'] - 1);   // the model's daily allowance ran out: not this competency's fault, so it keeps its attempts
+                        $a['count'] = max(0, (int) $a['count'] - 1);   // the model's daily allowance ran out: not this item's fault, so it keeps its attempts
                     }
                     $s['attempts'][$c['id']] = $a;
                     $this->note($s, 'failed', "Could not make the course for \"{$c['name']}\": " . $a['reason']);
-                    $stopped = "Stopped at \"{$c['name']}\": " . $a['reason'];
-                    break;   // the model or the LMS refused; do not hammer it with the rest of the batch
+                    $stopped = "\"{$c['name']}\" failed: " . $a['reason'];
+                    if (preg_match('/429|quota|rate.?limit|limit|timed? ?out|timeout|503|unavailable|overloaded/i', $e->getMessage()) === 1) {
+                        break;   // the model itself is out of allowance: the rest of the batch would fail the same way
+                    }
+                    continue;    // this item is set aside with its reason; the next one is taken straight away
                 }
             }
         } finally {
@@ -383,7 +552,7 @@ class G2gCompetencyAutopilot
         $s['last_run'] = ['at' => now()->toIso8601String(), 'created' => count($created), 'stopped' => $stopped, 'looked_at' => count($todo), 'courses' => $created];
         $this->save($inst, $s);
 
-        return ['ran' => true, 'created' => $created, 'stopped' => $stopped, 'looked_at' => count($todo), 'without_course_left' => count($this->uncovered($inst))];
+        return ['ran' => true, 'created' => $created, 'stopped' => $stopped, 'looked_at' => count($todo), 'without_course_left' => count($this->uncoveredIn($inst, $s))];
     }
 
     /** One line in the activity log (newest last, 40 kept). @param array<string,mixed> $s */
@@ -396,11 +565,11 @@ class G2gCompetencyAutopilot
     private function liveRunning(array $s): ?array
     {
         $r = $s['running'] ?? null;
-        if (! is_array($r) || empty($r['started_at']) || now()->diffInMinutes(\Illuminate\Support\Carbon::parse($r['started_at'])) >= 10) {
+        if (! is_array($r) || empty($r['started_at']) || \Illuminate\Support\Carbon::parse($r['started_at'])->diffInMinutes(now()) >= 10) {
             return null;
         }
 
-        return $r + ['seconds' => (int) now()->diffInSeconds(\Illuminate\Support\Carbon::parse($r['started_at']))];
+        return $r + ['seconds' => (int) \Illuminate\Support\Carbon::parse($r['started_at'])->diffInSeconds(now())];
     }
 
     /** Why a cycle cannot start, or null. @param array<string,mixed> $s */
@@ -409,6 +578,9 @@ class G2gCompetencyAutopilot
         if (! $s['enabled'] && ! $force) {
             return 'The autopilot is off for this organisation.';
         }
+        if ($this->requiresJob() && (array) ($s['jobs'] ?? []) === []) {
+            return 'Nobody has said which ' . strtolower($this->source->label()) . ' to make courses for yet. Describe what you need first.';
+        }
         if (empty($s['run_as']['user_id'])) {
             return 'No administrator to act as. Press "Yes, switch it on" or "Run one cycle now" from the screen.';
         }
@@ -416,7 +588,7 @@ class G2gCompetencyAutopilot
             return 'The administrator who switched it on no longer exists. Switch it on again.';
         }
         $r = $s['running'] ?? null;
-        if (is_array($r) && ! empty($r['started_at']) && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($r['started_at'])) < 10) {
+        if (is_array($r) && ! empty($r['started_at']) && \Illuminate\Support\Carbon::parse($r['started_at'])->diffInMinutes(now()) < 10) {
             return 'A cycle is already running (' . ($r['competency'] ?? '') . '). Wait for it to finish.';
         }
 
@@ -444,7 +616,7 @@ class G2gCompetencyAutopilot
 
             return ['started' => false, 'ran_here' => true] + $r;
         }
-        $cmd = escapeshellarg($php) . ' ' . escapeshellarg(base_path('artisan')) . ' ai:competency-course-autopilot --institute=' . $inst . ' --force';
+        $cmd = escapeshellarg($php) . ' ' . escapeshellarg(base_path('artisan')) . ' ai:competency-course-autopilot --institute=' . $inst . ' --source=' . escapeshellarg($this->source->key()) . ' --force';
         if (PHP_OS_FAMILY === 'Windows') {
             pclose(popen('start /B "" ' . $cmd . ' > NUL 2>&1', 'r'));
         } else {
@@ -467,49 +639,62 @@ class G2gCompetencyAutopilot
             return false;
         }
 
-        return empty($a['at']) || now()->diffInMinutes(\Illuminate\Support\Carbon::parse($a['at'])) >= self::RETRY_AFTER_MINUTES;
+        return empty($a['at']) || \Illuminate\Support\Carbon::parse($a['at'])->diffInMinutes(now()) >= self::RETRY_AFTER_MINUTES;
     }
 
     /**
-     * The plan for one competency, built from what the organisation wrote about it. The competency itself is always the
-     * course's primary mapped competency (the model may add others, but only real ones).
+     * The plan for one item, built from what the organisation wrote about it, plus the requirement of the person who asked for it.
+     * A competency is always the course's primary mapped competency (the model may add others, but only real ones); a course made
+     * from any other kind of item is mapped to no competency at all.
      *
-     * @param array{id:int,name:string,description:string,code:string} $c
+     * @param array<string,mixed> $c a row of items() with its `ctx`
      * @param array<string,mixed> $s
      * @return array<string,mixed>
      */
     private function plan(AiRequestScope $scope, array $c, array $s): array
     {
         $x = (array) ($c['ctx'] ?? []);
-        $lines = ["Create a course that develops the competency \"{$c['name']}\"."];
-        foreach ([
-            'What the organisation says it means' => $c['description'], 'Competency type' => $c['type'], 'Criticality' => $c['criticality'], 'Framework' => (string) ($x['framework'] ?? ''),
-            'Job role it is for' => (string) ($x['jobrole'] ?? '') . (isset($x['level']) ? " (the role needs proficiency level {$x['level']} of 5)" : ''),
-            'Other roles that need it' => implode(', ', array_slice(array_diff((array) ($x['roles'] ?? []), [(string) ($x['jobrole'] ?? '')]), 0, 5)),
-            'Written proficiency levels' => implode(' | ', (array) ($x['levels'] ?? [])),
-        ] as $label => $value) {
+        $job = $this->jobFor($c, $s);
+        $lines = [$this->source->mapsAsCompetency() ? "Create a course that develops the competency \"{$c['name']}\"." : "Create a course that teaches the {$this->source->noun()} \"{$c['name']}\"."];
+        $facts = $this->source->promptLines($c, $x);
+        if ($job !== null && trim((string) ($job['requirement'] ?? '')) !== '') {
+            $facts['What the person who asked for this course wrote'] = trim((string) $job['requirement']);
+        }
+        foreach ($facts as $label => $value) {
             if (trim((string) $value) !== '') {
                 $lines[] = "{$label}: " . trim((string) $value);
             }
         }
         $in = [
             'requirement' => implode("\n", $lines), 'department_id' => (int) ($x['department_id'] ?? 0), 'jobrole' => (string) ($x['jobrole'] ?? ''),
-            'modules' => (int) $s['modules'], 'lessons' => (int) $s['lessons'], 'questions' => (int) $s['questions'], 'language' => (string) $s['language'],
+            'modules' => (int) $s['modules'], 'lessons' => (int) $s['lessons'], 'questions' => (int) $s['questions'],
+            'language' => (string) (($job['language'] ?? '') !== '' ? $job['language'] : $s['language']),
         ];
         $r = $this->planner !== null ? (array) ($this->planner)($scope, $in) : app(G2gCourseBuilderAgent::class)->plan($in, $scope);
         if (($r['status'] ?? '') !== 'plan') {
             throw new \RuntimeException((string) ($r['message'] ?? 'the course could not be planned'));
         }
         $plan = (array) $r['plan'];
+        if (! $this->source->mapsAsCompetency()) {
+            $plan['competencies'] = [];
+
+            return $plan;
+        }
         $others = array_values(array_filter((array) ($plan['competencies'] ?? []), static fn ($x) => (int) ($x['id'] ?? 0) !== $c['id']));
         $plan['competencies'] = array_merge([['id' => $c['id'], 'name' => $c['name'], 'proficiency_level' => (int) ($x['level'] ?? 3), 'is_primary' => true]], array_map(static fn ($x) => ['is_primary' => false] + $x, array_slice($others, 0, 2)));
 
         return $plan;
     }
 
+    /** The competency autopilot keeps its original folder, so what was already switched on keeps running. */
+    private function dir(): string
+    {
+        return $this->source->key() === 'competency' ? 'ai/g2g_competency_autopilot' : 'ai/g2g_course_autopilot/' . $this->source->key();
+    }
+
     private function path(int $inst): string
     {
-        return "ai/g2g_competency_autopilot/{$inst}.json";
+        return $this->dir() . "/{$inst}.json";
     }
 
     /** @param array<string,mixed> $s */

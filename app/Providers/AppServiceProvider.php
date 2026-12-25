@@ -166,6 +166,18 @@ class AppServiceProvider extends ServiceProvider
         $this->recordScheduledTaskRuns();
 
         $this->limitSimulationUploads();
+
+        // A switched-on course autopilot must work without anyone starting a scheduler: after each web response, see whether one is due.
+        // Never in the console or in tests, never allowed to break a request.
+        if (! $this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+            $this->app->terminating(static function (): void {
+                try {
+                    app(\App\Services\Lms\Builder\G2gAutopilotNudge::class)->run();
+                } catch (\Throwable) {
+                    // the nudge is a convenience; a failure here must never reach the person
+                }
+            });
+        }
     }
 
     /**

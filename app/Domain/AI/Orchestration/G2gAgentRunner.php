@@ -45,6 +45,7 @@ final class G2gAgentRunner implements AgentRunner
             'assessment_engine' => $this->runAssessmentEngine($scope, $input),
             'course_builder' => $this->runCourseBuilder($scope, $input),
             'course_team' => throw new RuntimeException("'{$descriptor->name}' works as part of the Course Builder agent (g2g:course_builder); run that one with a course requirement."),
+            'course_autopilot' => $this->runCourseAutopilot($descriptor, $scope, $input),
             'generated_automation' => $this->runGeneratedAutomation($descriptor, $scope),
             'agentic_tool' => $this->runAgenticTool($descriptor, $scope, $input),
             'agentic_catalogue' => $this->runAgenticCatalogue($descriptor, $scope, $input, $runReference),
@@ -90,6 +91,37 @@ final class G2gAgentRunner implements AgentRunner
             'counters' => $generate ? ['generated' => (int) ($res['generated_count'] ?? 0)] : [],
             'error' => null,
         ];
+    }
+
+    /**
+     * A course autopilot (one per module: competency, skill). It only COUNTS what still has no course unless the input says
+     * `generate: true`; then it runs ONE cycle of the requirements an administrator already stored for it (the same cycle the
+     * scheduler runs), so a planner that merely selects this agent can never start courses by itself. Drafts only.
+     */
+    private function runCourseAutopilot(AgentDescriptor $descriptor, AiRequestScope $scope, array $input): array
+    {
+        $generate = filter_var($input['generate'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        try {
+            $src = \App\Services\Lms\Builder\CourseSources\CourseSources::get(substr($descriptor->key, strlen('g2g:course_autopilot:')));
+            $pilot = new \App\Services\Lms\Builder\G2gCompetencyAutopilot(null, null, $src);
+            $inst = $scope->selectedInstituteId;
+            if (! $generate) {
+                $p = $pilot->preview($inst, array_filter((array) ($input['filters'] ?? []), 'is_string'));
+                $res = $p + ['source' => $src->key()];
+                $summary = "{$p['todo']} of {$p['total']} {$src->label()} have no course yet. Nothing was generated.";
+            } else {
+                if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+                    throw new RuntimeException('Only an administrator can make courses with the autopilot.');
+                }
+                $res = $pilot->runOnce($inst, true, $scope);
+                $summary = ($res['ran'] ?? false) ? count((array) $res['created']) . ' draft course(s) prepared.' . (($res['stopped'] ?? null) ? ' ' . $res['stopped'] : '') : (string) ($res['reason'] ?? 'It could not run.');
+            }
+        } catch (Throwable $e) {
+            return ['status' => 'failed', 'summary' => 'The course autopilot could not run: ' . $e->getMessage(), 'result' => [], 'agent_run_id' => null, 'counters' => [], 'error' => $e->getMessage()];
+        }
+
+        return ['status' => 'completed', 'summary' => $summary, 'result' => $res, 'agent_run_id' => null, 'counters' => $generate ? ['generated' => count((array) ($res['created'] ?? []))] : [], 'error' => null];
     }
 
     /**

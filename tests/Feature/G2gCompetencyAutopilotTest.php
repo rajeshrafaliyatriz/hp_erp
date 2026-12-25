@@ -316,8 +316,36 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame(1, $st['flow']['waiting']);
         $this->assertGreaterThan(0, $st['next_check']['seconds']);
         $this->assertLessThanOrEqual(900, $st['next_check']['seconds']);
-        $this->assertSame(['created', 'started'], array_column($st['log'], 'type'), 'newest first');
-        $this->assertStringContainsString('Needs course A', $st['log'][1]['text']);
+        $this->assertSame(['created', 'checked', 'started'], array_column($st['log'], 'type'), 'newest first');
+        $this->assertStringContainsString('Needs course A', $st['log'][2]['text']);
+        $this->assertStringContainsString('Development for Support Engineer at level 4', $st['log'][1]['text']);
+    }
+
+    public function test_a_failed_competency_is_set_aside_with_its_reason_and_the_next_one_goes_on(): void
+    {
+        $made = [];
+        $pilot = new G2gCompetencyAutopilot(
+            function ($scope, $in) {
+                if (str_contains($in['requirement'], 'Needs course A')) {
+                    throw new \RuntimeException('The plan came back without any module.');   // not a quota problem
+                }
+
+                return ['status' => 'plan', 'plan' => ['title' => 'B course', 'competencies' => []]];
+            },
+            function ($plan) use (&$made) {
+                $made[] = $plan['title'];
+
+                return ['status' => 'created', 'course_id' => 88];
+            },
+        );
+        $pilot->configure(['enabled' => true, 'batch' => 3], $this->scope());
+        $out = $pilot->runOnce(1);
+
+        $this->assertSame(['Needs course B'], array_column($out['created'], 'competency'), 'B was made although A failed first');
+        $items = array_column($pilot->status($this->scope())['items'], null, 'name');
+        $this->assertSame('failed', $items['Needs course A']['state']);
+        $this->assertStringContainsString('without any module', $items['Needs course A']['reason']);
+        $this->assertContains('failed', array_column($pilot->status($this->scope())['log'], 'type'));
     }
 
     public function test_an_organisation_that_switched_it_off_is_not_in_the_scheduled_list(): void
@@ -328,5 +356,27 @@ class G2gCompetencyAutopilotTest extends TestCase
         $this->assertSame([1], $pilot->enabledInstitutes());
         $pilot->configure(['enabled' => false], $this->scope());
         $this->assertSame([], $pilot->enabledInstitutes());
+    }
+
+    public function test_time_is_measured_forwards_old_competencies_are_not_new_and_a_silent_scheduler_is_noticed(): void
+    {
+        DB::table('competency')->where('id', 2)->update(['created_at' => now()->subDays(3)->toDateTimeString()]);
+        DB::table('competency')->where('id', 3)->update(['created_at' => now()->subHour()->toDateTimeString()]);
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $path = 'ai/g2g_competency_autopilot/1.json';
+
+        $items = array_column($pilot->status($this->scope())['items'], null, 'name');
+        $this->assertFalse($items['Needs course A']['new'], 'three days old is not new');
+        $this->assertTrue($items['Needs course B']['new']);
+
+        $s = json_decode(Storage::disk('local')->get($path), true);
+        $s['last_run'] = ['at' => now()->subMinutes(30)->toIso8601String()];
+        $s['attempts'][2] = ['status' => 'failed', 'count' => 1, 'at' => now()->subHours(4)->toIso8601String(), 'name' => 'Needs course A', 'reason' => 'x'];
+        Storage::disk('local')->put($path, json_encode($s));
+
+        $this->assertFalse($pilot->status($this->scope())['scheduler_ok'], 'no check for 30 minutes while switched on');
+        $this->assertSame('Needs course A', $pilot->runOnce(1)['created'][0]['competency'] ?? '', 'a failure older than 3 hours is retried');
     }
 }
