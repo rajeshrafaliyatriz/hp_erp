@@ -48,6 +48,14 @@ final class TaskCustomers
         return ['organizationId' => null, 'organizationName' => null, 'source' => null, 'editable' => true];
     }
 
+    /** A task is a person's own when they do it, gave it, or made it: they may say which customer it was for. */
+    public static function isOwn(int $tenant, int $taskId, int $userId): bool
+    {
+        return DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+            ->where(fn ($query) => $query->where('task_allocated_to', $userId)->orWhere('task_allocated', $userId)->orWhere('created_by', $userId))
+            ->exists();
+    }
+
     /** Sets or clears (null) the hand-set customer. Refused when the task already gets one from what it belongs to. @return array{ok: bool, code: int, message: string} */
     public static function set(int $tenant, int $actorId, int $taskId, ?int $organizationId): array
     {

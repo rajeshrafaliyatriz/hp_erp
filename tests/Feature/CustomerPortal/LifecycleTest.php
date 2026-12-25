@@ -31,6 +31,8 @@ class LifecycleTest extends TestCase
 
     private const OTHER_STAFF = 98103;
 
+    private const VIEWER = 98104;
+
     private int $owner;
 
     private int $noRights;
@@ -250,6 +252,24 @@ class LifecycleTest extends TestCase
     }
 
     // ── what a customer sees ─────────────────────────────────────────────────────
+
+    public function test_a_person_who_may_only_view_organisations_sets_the_customer_on_their_own_tasks_only(): void
+    {
+        $menu = DB::table('tblmenumaster_g2g')->where('access_link', '/module/crm/support/organizations')->value('id');
+        $this->insert('tblgroupwise_rights_g2g', ['menu_id' => $menu, 'profile_id' => self::VIEWER, 'sub_institute_id' => self::T, 'can_view' => 1, 'can_add' => 0, 'can_edit' => 0, 'can_delete' => 0]);
+        $viewer = $this->insert('tbluser', ['first_name' => 'Vik', 'last_name' => 'Viewer', 'sub_institute_id' => self::T, 'user_profile_id' => self::VIEWER]);
+        $headers = $this->as($viewer);
+        $own = $this->insert('task', ['task_title' => 'My call', 'status' => 'PENDING', 'task_allocated_to' => $viewer, 'created_by' => $viewer, 'sub_institute_id' => self::T]);
+        $theirs = $this->insert('task', ['task_title' => 'Their call', 'status' => 'PENDING', 'task_allocated_to' => $this->owner, 'created_by' => $this->owner, 'sub_institute_id' => self::T]);
+
+        $this->putJson('/api/crm/task-customer', ['taskId' => $own, 'organizationId' => $this->orgA], $headers)->assertOk()->assertJsonPath('data.editable', true);
+        $this->putJson('/api/crm/task-customer', ['taskId' => $theirs, 'organizationId' => $this->orgA], $headers)->assertStatus(403);
+        $this->getJson("/api/crm/task-customer?taskId={$theirs}", $headers)->assertOk()->assertJsonPath('data.editable', false);
+        $this->assertSame([$own], DB::table('crm_task_customers')->pluck('task_id')->all());
+
+        $this->putJson('/api/crm/task-customer', ['taskId' => $theirs, 'organizationId' => $this->orgA], $this->as($this->noRights))->assertStatus(403);
+        $this->putJson('/api/crm/task-customer', ['taskId' => $own, 'organizationId' => $this->orgA], $this->as($this->outsider))->assertStatus(404);
+    }
 
     public function test_a_customer_sees_only_what_is_published_to_their_own_organisation(): void
     {

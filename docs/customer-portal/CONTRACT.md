@@ -110,7 +110,7 @@ Rights: "org" = `platformright:/module/crm/marketing/organizations|/module/crm/s
 | PATCH, DELETE `customer-updates/{id}` | title?, body?, publish? | update |
 | GET `product-projects` | productId or projectId | productId: `[{id, projectId, projectName, projectCode, status, progress, startDate, dueDate}]`; projectId: `{products: [{id, productId, productName}], implementation: null or {customerProductId, productName, organizationId, organizationName}}` |
 | POST `product-projects`, DELETE `product-projects/{id}` | productId, projectId | link |
-| GET, PUT `task-customer` | taskId (PUT also organizationId or null) | `{organizationId, organizationName, source: implementation|project|ticket|calendar|manual|null, editable}` |
+| GET, PUT `task-customer` | taskId (PUT also organizationId or null) | `{organizationId, organizationName, source: implementation|project|ticket|calendar|manual|null, editable}`. Both need organisation view (or tickets view). PUT: organisation edit on any task, otherwise the caller's own task only (`task_allocated_to`, `task_allocated` or `created_by`), else 403; GET says `editable: false` for a task the caller may not set |
 
 `CustomerProduct` = `{id, organizationId, organizationName, productId, productName, status, statusLabel, ownerId, ownerName, purchasedOn, startDate, promisedDate, targetDate, delayReason, wentLiveOn, projectId, projectName, projectCode, opportunityId, opportunityName, progress{done,total,percent}, work{done,total,percent}, openTickets, waitingOnCustomer, overdue, portalVisible, notes, createdAt}` (ids are strings, dates `YYYY-MM-DD`).
 `CustomerProductDetail` = CustomerProduct + `items[{id, kind, title, customerLabel, customerNote, customerVisible, needsCustomer, state, stateSource: task|manual, taskId, taskTitle, assigneeName, dueDate, doneOn, sortOrder}]`, `updates[{id, kind, title, body, publishedAt, authorName, customerProductId}]`.
@@ -203,7 +203,7 @@ A's ticket files logic used by both sides lives in `TicketConversation` (A owns 
 ## 9. As built (25 December): where the code differs from the sections above
 
 - The staff ticket routes `GET tickets/{id}/files/{fileId}` and `PATCH tickets/{id}/portal` are in `routes/customer_products.php`.
-- Rights: customer-product reads need organisation view and writes organisation edit; implementation steps and product links need product view/edit; ticket files and portal settings need ticket view/edit. A user without organisation rights gets 403 on `task-customer`.
+- Rights: customer-product reads need organisation view and writes organisation edit; implementation steps and product links need product view/edit; ticket files and portal settings need ticket view/edit. A user without organisation or ticket view rights gets 403 on `task-customer`; one with view only sets it on their own tasks.
 - Staff ticket answers carry the portal fields only on a host that has run `090500`; a single ticket also lists its own `files[]`.
 - Moving a ticket to another organisation hides it from the portal and unlinks the product.
 - `waitingOnYou` and `waitingOnCustomer` are counts. `delayReason` is sent only while the expected date is later than the promised one. A `date_change` update is written only when there was an earlier expected date.

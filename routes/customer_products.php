@@ -35,6 +35,8 @@ Route::prefix('api/crm')
             Route::get('customer-products/{id}/unlisted-tasks', [CustomerProductController::class, 'unlistedTasks'])->whereNumber('id');
             Route::get('organizations/{orgId}/customer-updates', [CustomerUpdateController::class, 'index'])->whereNumber('orgId');
             Route::get('task-customer', [TaskCustomerController::class, 'show']);
+            // A note on a task, not a change to the organisation: the controller lets a viewer set it on their own tasks only.
+            Route::put('task-customer', [TaskCustomerController::class, 'update']);
         });
 
         Route::middleware($orgEdit)->group(function () {
@@ -48,7 +50,6 @@ Route::prefix('api/crm')
             Route::post('organizations/{orgId}/customer-updates', [CustomerUpdateController::class, 'store'])->whereNumber('orgId');
             Route::patch('customer-updates/{id}', [CustomerUpdateController::class, 'update'])->whereNumber('id');
             Route::delete('customer-updates/{id}', [CustomerUpdateController::class, 'destroy'])->whereNumber('id');
-            Route::put('task-customer', [TaskCustomerController::class, 'update']);
         });
 
         Route::middleware($productView)->group(function () {
