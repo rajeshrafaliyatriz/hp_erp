@@ -3,6 +3,7 @@
 namespace App\Domain\Signals\Outreach;
 
 use App\Domain\Geo\GeoWriter;
+use App\Domain\ProductMaster\ProductIsolation;
 use App\Domain\Signals\Locations\LocationCatalog;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,9 @@ final class OutreachFacets
 
     /** @var array<string, list<string>> */
     private array $columns = [];
+
+    /** @var array<string, bool> */
+    private array $tables = [];
 
     public function __construct(private readonly int $tenant)
     {
@@ -401,7 +405,8 @@ final class OutreachFacets
 
     /**
      * The options of the four filters with live counts: `{products, subProducts, icps, regions, notRecorded, active}`. Each facet is counted over the rows that pass the OTHER three,
-     * options with no row are left out except the chosen one, and "Not recorded" is the number of those rows with nothing in that facet.
+     * every active product and sub-product of the organisation and every ICP is offered,
+     * with 0 when no row has it (owner, 25 Dec 2026), and "Not recorded" is the number of those rows with nothing in that facet.
      *
      * @param  array<int, array<string, mixed>>  $setsById
      * @param  array<string, ?string>  $selection
@@ -444,6 +449,14 @@ final class OutreachFacets
                     $parents[$chosen] = $parent;
                 }
             }
+            foreach ($this->catalogValues($facet) as $key => $entry) {
+                $key = (string) $key;
+                $counts[$key] ??= 0;
+                $labels[$key] ??= $entry['label'];
+                if (($entry['productId'] ?? null) !== null) {
+                    $parents[$key] ??= (int) $entry['productId'];
+                }
+            }
             $none[$facet] = $missing;
             $lists[$facet] = $this->options($facet, $counts, $labels, $parents, $chosen);
         }
@@ -453,6 +466,33 @@ final class OutreachFacets
             'notRecorded' => ['products' => $none[self::PRODUCT], 'subProducts' => $none[self::SUB_PRODUCT], 'icps' => $none[self::ICP], 'regions' => $none[self::REGION]],
             'active' => ['product' => $selection[self::PRODUCT] ?? null, 'subProduct' => $selection[self::SUB_PRODUCT] ?? null, 'icp' => $selection[self::ICP] ?? null, 'region' => $selection[self::REGION] ?? null],
         ];
+    }
+
+    /**
+     * Everything the organisation can choose in a filter, whether or not a row has it: its active products and sub-products (the shared ones only for an organisation that owns
+     * the built-in Products) and the three ICPs. Regions have no catalogue: they are the places the rows name.
+     *
+     * @return array<int|string, array{label: string, productId?: ?int}>
+     */
+    private function catalogValues(string $facet): array
+    {
+        if ($facet === self::ICP) {
+            return array_map(fn (string $label) => ['label' => $label], self::ICP_LABELS);
+        }
+        if ($facet !== self::PRODUCT && $facet !== self::SUB_PRODUCT) {
+            return [];
+        }
+        $this->loadCatalog();
+        $shared = in_array($this->tenant, array_map('intval', ProductIsolation::builtinOwners()), true);
+        $out = [];
+        foreach ($this->masters as $id => $master) {
+            if ($master['kind'] !== ($facet === self::PRODUCT ? 'product' : 'sub_product') || ! $master['active'] || ($master['shared'] && ! $shared)) {
+                continue;
+            }
+            $out[$id] = $facet === self::PRODUCT ? ['label' => $master['name']] : $this->subEntry($master);
+        }
+
+        return $out;
     }
 
     /**
@@ -1026,14 +1066,15 @@ final class OutreachFacets
         $this->catalogLoaded = true;
 
         $table = 'g2g_product_master';
-        $cols = $this->has($table) ? $this->pick($table, ['id', 'sub_institute_id', 'product_key', 'kind', 'parent_id', 'name', 'signal_key', 'portfolio_name', 'offer_row_id']) : [];
+        $cols = $this->has($table) ? $this->pick($table, ['id', 'sub_institute_id', 'product_key', 'kind', 'parent_id', 'name', 'signal_key', 'portfolio_name', 'offer_row_id', 'status']) : [];
         if (array_diff(['id', 'sub_institute_id', 'kind', 'name'], $cols) === []) {
             // Shared rows first, so the organisation's own row wins a clash on a key.
             $rows = DB::table($table)->whereIn('sub_institute_id', [$this->tenant, 0])->orderByRaw('CASE WHEN sub_institute_id = 0 THEN 0 ELSE 1 END')->orderBy('id')->get($cols);
             foreach ($rows as $r) {
                 $id = (int) $r->id;
                 $this->masters[$id] = ['id' => $id, 'kind' => (string) $r->kind, 'parent' => ($r->parent_id ?? null) ? (int) $r->parent_id : null, 'name' => (string) $r->name,
-                    'offer_row' => ($r->offer_row_id ?? null) ? (int) $r->offer_row_id : null];
+                    'offer_row' => ($r->offer_row_id ?? null) ? (int) $r->offer_row_id : null,
+                    'active' => in_array($r->status ?? null, [null, '', 'active'], true), 'shared' => (int) $r->sub_institute_id === 0];
                 if ($r->kind === 'sub_product' && ($r->offer_row_id ?? null)) {
                     $this->subByOfferRow[(int) $r->offer_row_id] = $id;
                 }
@@ -1071,7 +1112,7 @@ final class OutreachFacets
 
     private function has(string $table): bool
     {
-        return Schema::hasTable($table);
+        return $this->tables[$table] ??= Schema::hasTable($table);
     }
 
     /** @return list<string> every column of a table that exists on this host (the portable listing) */
