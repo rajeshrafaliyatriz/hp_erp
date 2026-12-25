@@ -7,6 +7,7 @@ use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Crm\Leads\LeadConversionOptions;
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Sales\OpportunityEvents;
+use App\Domain\Signals\Outreach\OutreachReach;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Review\SignalReviewService;
 use App\Support\ColumnExists;
@@ -68,6 +69,11 @@ final class SignalOpportunityConverter
         }
         if ($person !== null && ($person['last_name'] ?? '') === '') {
             return self::refuse(422, 'A new person needs a last name.');
+        }
+
+        // A new person picked from those found at the company keeps what they said about being contacted: an opt-out must not be lost.
+        if ($person !== null && ! empty($input['signalContactId'])) {
+            $person += self::consentOf($tenant, (int) ($signal->company_id ?? 0), (int) $input['signalContactId']);
         }
 
         // No organization (the new lifecycle): nothing is named or made, and a chosen existing one still wins.
@@ -155,6 +161,22 @@ final class SignalOpportunityConverter
         $row = ['first_name' => $clean('firstName'), 'last_name' => $clean('lastName'), 'email' => $clean('email'), 'phone' => $clean('phone'), 'title' => $clean('title')];
 
         return count(array_filter($row, fn ($v) => $v !== null)) === 0 ? null : ['first_name' => $row['first_name'], 'last_name' => $row['last_name'] ?? '', 'email' => $row['email'], 'phone' => $row['phone'], 'title' => $row['title']];
+    }
+
+    /** @return array<string, mixed> the crm_contacts consent columns of a person found at this company; only columns this host has */
+    private static function consentOf(int $tenant, int $companyId, int $signalContactId): array
+    {
+        $p = DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenant)->where('company_id', $companyId)->where('id', $signalContactId)->first();
+        if (! $p) {
+            return [];
+        }
+        $blocked = ! empty($p->email_opt_out) || in_array((string) ($p->consent_status ?? ''), OutreachReach::CONSENT_BLOCKING, true);
+        $columns = [
+            'email_opt_out' => $blocked ? 1 : 0, 'consent_status' => ($p->consent_status ?? null) ?: 'unknown',
+            'suppressed_at' => $p->suppressed_at ?? null, 'suppressed_reason' => $p->suppressed_reason ?? null,
+        ];
+
+        return array_intersect_key($columns, array_flip(ColumnExists::all('crm_contacts')));
     }
 
     /** @return array{http: int, body: array<string, mixed>} */
