@@ -10,8 +10,7 @@ On 25 Dec the owner asked for the work to be in his own folders. From then on:
 |---|---|
 | Back end | `D:\Vivek Work\laravel\hp_erp`, branch `Milan-2` |
 | Front end | `D:\Vivek Work\next\g2gv0`, branch `milan1` |
-| Test copy of the back end (no `.env`) | `D:\Vivek Work\laravel\hp_erp_portal`: PHPUnit and the local server run here, because the real `.env` points at live `db3` |
-| Build copy of the front end | `D:\Vivek Work\next\g2gv0_portal`: `next build` with the missing packages installed |
+| Test copies | removed after the push; PHPUnit and any write test must run in a copy with no `.env`, because the real `.env` points at live `db3` |
 | Publish | push `Milan-2` and `milan1`, fast-forward only; no merge, no deploy, no force |
 | Live DB | `db3`, MariaDB 10.1.48: only migrations `2027_02_01_090000`–`090600`; no data writes; no menu rows |
 | Dev DB | 202.47.117.220: `/tmp` disk full (25 Dec), unusable |
@@ -19,7 +18,7 @@ On 25 Dec the owner asked for the work to be in his own folders. From then on:
 | Evidence | `D:\dev\portal-evidence` (the two uncommitted documents as they were before the move: `shared-tree-before-25dec`) |
 | Never | send e-mail/SMS/WhatsApp; print or store secrets or personal data |
 
-Back-end tests need `APP_KEY="base64:..."` in the environment (no `.env` in the test copy).
+Back-end tests need `APP_KEY="base64:..."` in the environment and a copy of the repository with no `.env`.
 
 ## Steps
 
@@ -32,7 +31,7 @@ Back-end tests need `APP_KEY="base64:..."` in the environment (no `.env` in the 
 | 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | A done `e54df69e2`, B done `7581a8714` (both reviewed). C done: front-end worktree commit `e0ce0b0e` (reviewed; upload cap added) |
 | 5 | Agent D: G2G screens; integration | **done**, `9f4fdb2a` (reviewed; hidden error messages, and the Customer box missing from the calendar's Add Task, fixed) |
 | 6 | Proof run; then `db3` | back-end proof **done** (API flow on MariaDB 10.1.48, 46 of 46); portal screen pass **done** (25 of 25); G2G screen pass **done** (11 of 11); **db3 done** (batches 589-595) |
-| 7 | Push, compare links, Gujarati report | push in progress |
+| 7 | Push, compare links, Gujarati report | **pushed**: `Milan-2` `93d8e4567` (2 commits of others merged in, no overlap), `milan1` `9f4fdb2a`; test copies removed |
 
 ## Facts found (checked against code and data, 24–25 Dec)
 
