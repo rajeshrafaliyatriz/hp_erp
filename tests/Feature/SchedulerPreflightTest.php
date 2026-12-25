@@ -101,6 +101,20 @@ class SchedulerPreflightTest extends TestCase
         $this->assertStringContainsString('Nothing was written', $output);
     }
 
+    public function test_one_command_scheduled_again_with_other_arguments_is_not_scheduled_twice_but_the_same_line_twice_is(): void
+    {
+        $schedule = app(\Illuminate\Console\Scheduling\Schedule::class);
+        $schedule->command('inspire --source=leave');
+        $schedule->command('inspire --source=payroll');
+
+        [, $output] = $this->preflight();
+        $this->assertMatchesRegularExpression('/PASS\s+a command scheduled twice\s+none/i', $output, 'the same command with other arguments is a different schedule');
+
+        $schedule->command('inspire --source=leave');
+        [, $output] = $this->preflight();
+        $this->assertMatchesRegularExpression('/FAIL\s+a command scheduled twice\s+inspire --source=leave/i', $output, 'the very same line twice still fails, and the line is named');
+    }
+
     public function test_it_counts_what_the_held_jobs_and_the_first_sweeps_would_act_on(): void
     {
         DB::table('document_library')->insert([

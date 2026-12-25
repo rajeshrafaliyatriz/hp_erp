@@ -139,7 +139,9 @@ class SchedulerPreflightCommand extends Command
 
         $this->add($step, count($names) > 0 ? 'PASS' : 'FAIL', 'scheduled lines', count($names) . ' line(s)');
 
-        $twice = array_keys(array_filter(array_count_values($names), fn ($n) => $n > 1));
+        // "Twice" means the same command LINE: one command may be scheduled again with other arguments (kg:ingest-hr-activity --source=leave and --source=payroll).
+        $lines = $events->map(fn (Event $e) => preg_match('/artisan[\'"]?\s+(.+)$/is', (string) $e->command, $m) === 1 ? trim($m[1]) : (string) $e->command)->all();
+        $twice = array_keys(array_filter(array_count_values($lines), fn ($n) => $n > 1));
         $this->add($step, $twice === [] ? 'PASS' : 'FAIL', 'a command scheduled twice', $twice === [] ? 'none' : implode(', ', $twice));
 
         $missing = array_values(array_diff($names, $known));
