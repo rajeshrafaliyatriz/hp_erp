@@ -73,35 +73,82 @@ class ModuleAutomationController extends AiController
         return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->run($v['requirement'], $v['module'] ?? null, $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
     }
 
-    /** Competency course autopilot: what it is set to, which competencies still have no course, and which courses it made. */
+    /**
+     * The course autopilot of one module (`source`: competency by default, or skill): what it is set to, which of its records still
+     * have no course, which requirements it is working on, and which courses it made.
+     */
     public function autopilotStatus(Request $request)
     {
-        return $this->guarded($request, fn ($scope) => ['Loaded.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->status($scope)]);
+        return $this->guarded($request, fn ($scope) => ['Loaded.', $this->autopilot($request)->status($scope)]);
     }
 
-    /** Switch the autopilot on/off and set its department and size (administrators only). */
+    /** The modules course automation can read from, each with how many records, whether it is on, and its requirements. */
+    public function courseSources(Request $request)
+    {
+        return $this->guarded($request, function ($scope) {
+            $inst = $scope->selectedInstituteId;
+            $out = [];
+            foreach (\App\Services\Lms\Builder\CourseSources\CourseSources::all() as $key => $src) {
+                $pilot = new \App\Services\Lms\Builder\G2gCompetencyAutopilot(null, null, $src);
+                $s = $pilot->settings($inst);
+                $out[] = ['source' => $key, 'label' => $src->label(), 'noun' => $src->noun(), 'note' => $src->describe(), 'records' => count($src->items($inst)),
+                    'enabled' => (bool) $s['enabled'], 'requirements' => count((array) $s['jobs']), 'made' => count(array_filter((array) $s['attempts'], static fn ($a) => ($a['status'] ?? '') === 'created'))];
+            }
+
+            return ['Loaded.', ['sources' => $out]];
+        });
+    }
+
+    /**
+     * Switch the autopilot on/off, set its size, add a requirement (`job`) or take one away (`remove_job`). Administrators only.
+     * A requirement's filters must be real values of this organisation or the call is refused.
+     */
     public function autopilotConfigure(Request $request)
     {
         $v = $request->validate([
             'enabled' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
             'modules' => ['nullable', 'integer', 'min:1', 'max:3'], 'lessons' => ['nullable', 'integer', 'min:1', 'max:3'], 'questions' => ['nullable', 'integer', 'min:0', 'max:5'],
-            'language' => ['nullable', 'string', 'max:40'],
+            'language' => ['nullable', 'string', 'max:40'], 'source' => ['nullable', 'string', 'max:30'],
+            'job' => ['nullable', 'array'], 'job.requirement' => ['nullable', 'string', 'max:600'], 'job.filters' => ['nullable', 'array', 'max:6'], 'job.filters.*' => ['nullable', 'string', 'max:191'],
+            'job.language' => ['nullable', 'string', 'max:40'], 'remove_job' => ['nullable', 'string', 'max:20'],
         ]);
 
-        return $this->guarded($request, fn ($scope) => ['Saved.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->configure($v, $scope)]);
+        return $this->guarded($request, fn ($scope) => ['Saved.', $this->autopilot($request)->configure($v, $scope)]);
     }
 
-    /** One cycle now (administrators only), for the organisation's own competencies. */
+    /** One cycle now (administrators only), for the chosen module's records that were asked for. */
     public function autopilotRun(Request $request)
     {
-        return $this->guarded($request, function ($scope) {
+        return $this->guarded($request, function ($scope) use ($request) {
             if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
                 throw new \InvalidArgumentException('Only an administrator can run the course autopilot.');
             }
             @set_time_limit(300);
 
-            return ['Done.', app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class)->start($scope->selectedInstituteId, $scope)];
+            return ['Done.', $this->autopilot($request)->start($scope->selectedInstituteId, $scope)];
         });
+    }
+
+    /** The administrator's yes to a course automation the engine described: stores the requirement, switches it on, starts the first cycle. */
+    public function engineCourseApprove(Request $request)
+    {
+        $v = $request->validate([
+            'source' => ['required', 'string', 'max:30'], 'requirement' => ['nullable', 'string', 'max:600'], 'filters' => ['nullable', 'array', 'max:6'], 'filters.*' => ['nullable', 'string', 'max:191'],
+            'language' => ['nullable', 'string', 'max:40'], 'run_now' => ['nullable', 'boolean'],
+        ]);
+
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->approveCourseAutomation($v, $scope, (bool) ($v['run_now'] ?? true))]);
+    }
+
+    /** The autopilot of the module the request names (competency when it names none), so what already runs for competencies is unchanged. */
+    private function autopilot(Request $request): \App\Services\Lms\Builder\G2gCompetencyAutopilot
+    {
+        $key = strtolower(trim((string) $request->input('source', 'competency')));
+        if ($key === '' || $key === 'competency') {
+            return app(\App\Services\Lms\Builder\G2gCompetencyAutopilot::class);
+        }
+
+        return new \App\Services\Lms\Builder\G2gCompetencyAutopilot(null, null, \App\Services\Lms\Builder\CourseSources\CourseSources::get($key));
     }
 
     /** The person's permission: approve the tried automation, switch it on, run it. */

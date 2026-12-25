@@ -513,6 +513,8 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::get('/competency-autopilot', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotStatus']);
                 Route::post('/competency-autopilot', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotConfigure']);
                 Route::post('/competency-autopilot/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotRun']);
+                Route::get('/course-automation/sources', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'courseSources']);
+                Route::post('/engine/course-automation', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineCourseApprove']);
                 Route::post('/engine/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRun']);
                 Route::post('/engine/{id}/approve', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineApprove'])->where('id', '[A-Za-z0-9_\-]+');
                 Route::post('/automation/ask', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'ask']);

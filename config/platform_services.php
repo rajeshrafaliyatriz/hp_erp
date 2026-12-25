@@ -583,8 +583,8 @@ return [
             'estate_reason' => 'One pass covers every organisation together.',
         ],
         'competency.course_autopilot' => [
-            'label' => 'Competency course autopilot',
-            'description' => 'Every 15 minutes: for each organisation whose administrator switched the autopilot on, prepares a DRAFT course for competencies that no course develops yet. It never publishes. It does nothing for an organisation that has not switched it on.',
+            'label' => 'Course autopilot (competencies, skills)',
+            'description' => 'Every 5 minutes: for each organisation whose administrator switched an autopilot on, prepares ONE DRAFT course at a time for the records nobody has a course for - every competency (as before), or only the skills a requirement asked for. It never publishes. It does nothing for an organisation or a module that has not been switched on.',
             'command' => 'ai:competency-course-autopilot',
             'module' => 'events',
             'component' => 'events.store',
