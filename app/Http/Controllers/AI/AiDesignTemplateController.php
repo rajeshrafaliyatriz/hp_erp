@@ -219,6 +219,8 @@ class AiDesignTemplateController extends AiController
             'status' => $t->status,
             'version' => $t->version,
             'syear' => $t->syear,
+            // sub_institute_id 0 is the platform: ready-made samples every organisation can copy.
+            'is_sample' => (int) $t->sub_institute_id === 0,
             'created_at' => optional($t->created_at)->toDateTimeString(),
             'updated_at' => optional($t->updated_at)->toDateTimeString(),
         ];
@@ -229,16 +231,30 @@ class AiDesignTemplateController extends AiController
         return $row;
     }
 
+    /** The caller's own template. Samples are not returned: they cannot be edited or deleted. */
     private function find(Request $request, $id): ?DocumentTemplate
     {
         return DocumentTemplate::forTenant($this->scope($request)->selectedInstituteId)->find($id);
     }
 
+    /** The caller's own template, or a published platform sample (read-only uses: view, copy). */
+    private function findReadable(Request $request, $id): ?DocumentTemplate
+    {
+        $institute = (int) $this->scope($request)->selectedInstituteId;
+
+        return DocumentTemplate::where('id', $id)
+            ->where(fn ($q) => $q->where('sub_institute_id', $institute)
+                ->orWhere(fn ($s) => $s->where('sub_institute_id', 0)->where('status', 'published')))
+            ->first();
+    }
+
     public function index(Request $request)
     {
         try {
-            $query = DocumentTemplate::forTenant($this->scope($request)->selectedInstituteId)
-                ->select(['id', 'name', 'category', 'description', 'status', 'version', 'syear', 'created_at', 'updated_at']);
+            $institute = (int) $this->scope($request)->selectedInstituteId;
+            $query = DocumentTemplate::where(fn ($q) => $q->where('sub_institute_id', $institute)
+                ->orWhere(fn ($s) => $s->where('sub_institute_id', 0)->where('status', 'published')))
+                ->select(['id', 'sub_institute_id', 'name', 'category', 'description', 'status', 'version', 'syear', 'created_at', 'updated_at']);
 
             if ($c = $request->query('category')) {
                 $query->where('category', $c);
@@ -262,7 +278,7 @@ class AiDesignTemplateController extends AiController
     public function show(Request $request, $id)
     {
         try {
-            $t = $this->find($request, $id);
+            $t = $this->findReadable($request, $id);
 
             return $t ? $this->success('Template resolved.', ['template' => $this->present($t)])
                 : $this->failure('Template not found.', 404);
@@ -361,14 +377,16 @@ class AiDesignTemplateController extends AiController
     {
         try {
             $scope = $this->scope($request);
-            $t = $this->find($request, $id);
+            $t = $this->findReadable($request, $id);
             if (! $t) {
                 return $this->failure('Template not found.', 404);
             }
+            $fromSample = (int) $t->sub_institute_id === 0;
 
             $copy = DocumentTemplate::create([
-                'sub_institute_id' => $t->sub_institute_id,
-                'name' => mb_substr($t->name . ' (copy)', 0, 255),
+                'sub_institute_id' => $scope->selectedInstituteId,
+                // A copy of a sample keeps the sample's name; a copy of your own gets "(copy)".
+                'name' => $fromSample ? $t->name : mb_substr($t->name . ' (copy)', 0, 255),
                 'category' => $t->category,
                 'description' => $t->description,
                 'content' => $t->content,
