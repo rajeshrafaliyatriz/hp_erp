@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  *   Summary  id, productName, status, statusLabel, purchasedOn, startDate, promisedDate, targetDate, wentLiveOn, delayReason (only while the expected date is
  *            later than the promised one), progress{done,total,percent}, nextStep{title,dueDate}|null, waitingOnYou (how many visible steps wait for the
  *            customer), latestUpdate{title,date}|null
- *   Detail   Summary + steps[{id,title,note,state,dueDate,doneOn,needsYou}], updates[Update]
+ *   Detail   Summary + steps[{id,title,note,state,startDate,dueDate,doneOn,needsYou}], updates[Update]; startDate is null when the step has no window (only a date)
  *   Update   id, kind (update|date_change), title, body, date, productName
  */
 final class CustomerView
@@ -49,6 +49,7 @@ final class CustomerView
             'title' => self::title($item),
             'note' => self::text($item->customer_note),
             'state' => $item->state,
+            'startDate' => $item->start,
             'dueDate' => $item->due,
             'doneOn' => $item->done_on,
             'needsYou' => $open && self::needsCustomer($item),

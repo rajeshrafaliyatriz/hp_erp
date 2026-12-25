@@ -41,7 +41,7 @@ final class Implementation
 
     /**
      * The items of these customer products that are not removed, in plan order. Each row is the item plus: `has_task` (a live task stands behind it),
-     * `state`, `due`, `done_on` (all resolved as the class comment says), `task_title` and `assignee_name` (staff only; CustomerView reads neither).
+     * `state`, `due`, `done_on` (all resolved as the class comment says), `start` (the task's planned start, only while it is not after `due`), `task_title` and `assignee_name` (staff only; CustomerView reads neither).
      *
      * `done_on` of a task item is the day the finished task was last saved: `task` keeps no completion date.
      *
@@ -62,13 +62,15 @@ final class Implementation
             ->whereNull('i.deleted_at')
             ->orderBy('i.sort_order')->orderBy('i.id')
             ->get([
-                'i.*', 't.id as live_task_id', 't.task_title', 't.status as task_status', 't.task_date', 't.updated_at as task_updated_at',
+                'i.*', 't.id as live_task_id', 't.task_title', 't.status as task_status', 't.task_date', 't.planned_start_date', 't.updated_at as task_updated_at',
                 'u.first_name', 'u.middle_name', 'u.last_name',
             ])
             ->map(function (object $item) {
                 $item->has_task = $item->live_task_id !== null;
                 $item->state = $item->has_task ? self::stateFromTask($item->task_status) : (string) $item->state;
                 $item->due = CustomerProducts::day($item->due_date) ?? ($item->has_task ? CustomerProducts::day($item->task_date) : null);
+                $start = $item->has_task ? CustomerProducts::day($item->planned_start_date) : null;
+                $item->start = $start !== null && $item->due !== null && $start <= $item->due ? $start : null;
                 $item->done_on = $item->state === 'done' ? CustomerProducts::day($item->has_task ? $item->task_updated_at : $item->done_at) : null;
                 $item->assignee_name = CustomerProducts::personName($item->first_name, $item->middle_name, $item->last_name);
 
@@ -231,11 +233,21 @@ final class Implementation
             DB::table('crm_implementation_items')->where('sub_institute_id', $tenant)->where('customer_product_id', $record->id)->whereNotNull('milestone_id')->whereNull('deleted_at')
                 ->update(['deleted_at' => now(), 'updated_by' => $actorId, 'updated_at' => now()]);
 
+            // Spread evenly, the last step on the due date, unless a step names its own day (never past the due date).
+            $offsets = array_map(
+                fn (array $step, int $index) => $step['offsetDays'] !== null ? min($step['offsetDays'], $days) : (int) round($days * ($index + 1) / count($steps)),
+                $steps,
+                array_keys($steps),
+            );
+
             foreach ($steps as $index => $step) {
-                // Spread evenly, the last step on the due date, unless the step names its own day (never past the due date).
-                $offset = $step['offsetDays'] !== null ? min($step['offsetDays'], $days) : (int) round($days * ($index + 1) / count($steps));
+                $offset = $offsets[$index];
                 $stepDue = $start->copy()->addDays($offset);
                 $title = mb_substr($step['title'], 0, 191);
+                // The work of a step begins when the last step due before it ends (steps due the same day run together), so it has a window: the
+                // team's Gantt and the customer's both draw a bar from these two dates, and a person can move either of them there.
+                $earlier = array_filter($offsets, fn (int $other) => $other < $offset);
+                $stepStart = $start->copy()->addDays($earlier === [] ? 0 : max($earlier) + 1);
 
                 $milestoneId = DB::table('task_management_milestones')->insertGetId([
                     'project_id' => $projectId, 'workstream_id' => $workstreamId, 'name' => $title, 'target_date' => $stepDue->toDateString(), 'status' => 'UPCOMING',
@@ -252,6 +264,7 @@ final class Implementation
                     "cp{$record->id}-p{$projectId}-s{$index}",
                     'Medium',
                 );
+                DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenant)->update(['planned_start_date' => $stepStart->toDateString()]);
                 DB::table('task_management_project_tasks')->insert([
                     'project_id' => $projectId, 'workstream_id' => $workstreamId, 'task_id' => $taskId, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
                 ]);

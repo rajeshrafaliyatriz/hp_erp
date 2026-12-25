@@ -32,6 +32,7 @@ Back-end tests need `APP_KEY="base64:..."` in the environment and a copy of the 
 | 5 | Agent D: G2G screens; integration | **done**, `9f4fdb2a` (reviewed; hidden error messages, and the Customer box missing from the calendar's Add Task, fixed) |
 | 6 | Proof run; then `db3` | back-end proof **done** (API flow on MariaDB 10.1.48, 46 of 46); portal screen pass **done** (25 of 25); G2G screen pass **done** (11 of 11); **db3 done** (batches 589-595) |
 | 7 | Push, compare links, Gujarati report | **pushed**: `Milan-2` `93d8e4567` (2 commits of others merged in, no overlap), `milan1` `9f4fdb2a`; test copies removed |
+| 8 | Portal Gantt, asked by the owner after the report ("like the Task Management project Gantt") | **done**: `Timeline` chart on the portal product page and in staff "View as customer" (`components/portal/ui/step-gantt.tsx`, `lib/portal/timeline.ts`). The back end now sends a step's `startDate`, and "Start implementation" writes each task's `planned_start_date`. Implementations started before this show a diamond (due date only) until a start date is set on the task |
 
 ## Facts found (checked against code and data, 24–25 Dec)
 
@@ -59,9 +60,10 @@ See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`
 | I2 | Dev DB server disk full | owner's to fix |
 | I3 | Wider anonymous `table_data` reads by tenant number (e.g. `crm_contacts`) | report only |
 | I4 | The task mentions a screenshot that never arrived | report |
-| I5 | Local `g2gv0/node_modules` lacks packages that `package.json` lists (`@craftjs/core`, `@tiptap/*`, `jspdf` and others): document templates cannot compile locally | owner: `npm install` |
+| I5 | Local `g2gv0/node_modules` lacks packages that `package.json` lists (`@craftjs/core`, `@tiptap/*`, `jspdf` and others): document templates cannot compile locally | fixed 25 Dec: `npm install` run at the owner's request (89 packages added, `package-lock.json` unchanged) |
 | I6 | `g2gv0/.env.local` names a Supabase service-role key `NEXT_PUBLIC_...`; no code reads it today, but any use would put it in the browser | owner: rename or remove |
 | I7 | A product whose key is `scholar` opens "Product not found": an older alias maps it to the built-in `scholarclone` | report only |
+| I8 | Local `next dev` answered 404 for `/portal/*` and `/login`: a stale Turbopack cache in `g2gv0/.next/dev` from 24 Dec | cache deleted 25 Dec (it rebuilds itself); `npm run dev:clean` if it comes back |
 
 ## Tests and evidence
 
@@ -85,6 +87,9 @@ See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`
 | 25 Dec | G2G screens in Chrome on the local servers, from `g2gv0`: customer products list, organisation products tab, view as customer, start implementation (missing owner is said, then project made), portal access, reply to customer, FAQ toggle, calendar Add Task saving a customer, Assign Task box, product page linking a project, product chip on the project | 11 of 11; no console error and no failed request |
 | 25 Dec | front end after the move: tests near the changes; `tsc`; eslint | 162 of 162; 125 errors, all in files this work did not change (119 changed files: 0); one older eslint error in `create-task-modal.tsx` |
 | 25 Dec | `next build` of the whole front end (test copy at `9f4fdb2a`, missing packages installed) | passes; 154 of 154 static pages; all `/portal` and staff routes built |
+| 25 Dec | Gantt: portal back-end tests (test copy, no `.env`) | 31 of 31 (451 assertions) |
+| 25 Dec | Gantt: portal front-end tests, 9 of them new for the plan builder; eslint on changed files; `tsc` after `npm install` | pass; clean; 15 errors, none in changed files |
+| 25 Dec | Gantt in Chrome on the local servers: portal at 1280 and 360 px, staff "View as customer" | 23 of 23; no console error; axe WCAG 2.x A/AA no serious or critical fault |
 
 ## Log
 
@@ -94,3 +99,4 @@ See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`
 - 25 Dec: end-to-end scripts are in the session scratchpad (seed, flow). Local back end: `php artisan serve --port=8011` from the back-end worktree with `DB_*` and `DB3_*` pointed at the rehearsal server, `DOCUMENTS_DISK=local`, `PORTAL_URL=http://127.0.0.1:3011`.
 - 25 Dec: db3 migrations applied. Menu file `090700` not applied.
 - 25 Dec: owner asked for the work to be in his folders. His two uncommitted documents were backed up (both already upstream apart from one added line there), both folders fast-forwarded, the staff screens committed in `g2gv0`.
+- 25 Dec: owner asked for a proper Gantt on the portal, and how to switch `TASK_LINKS_ENABLED` on. Gantt built and checked (step 8). The switch is the environment line `TASK_LINKS_ENABLED=true` on the back-end server, then `php artisan config:clear`; it was not changed by this work ([runbook](../task-integration/LIVE-RUNBOOK.md)).
