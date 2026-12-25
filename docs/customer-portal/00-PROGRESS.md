@@ -23,11 +23,11 @@ Back-end tests need `APP_KEY="base64:..."` in the environment (no `.env` in the 
 
 | # | Step | State |
 |---|---|---|
-| 1 | Fetch, worktrees, docs, contract, baseline tests | done, except the baseline run (full suite, in the background) |
+| 1 | Fetch, worktrees, docs, contract, baseline tests | done. The full-suite baseline was stopped (slow, and it lacked `APP_KEY`); targeted runs are compared instead |
 | 2 | Security fix: `/table_data` | **done**, commit `318998a5b` |
-| 3 | Migrations, config, route stubs, pointer registries | written; guard tests pass |
-| 3b | Rehearsal on local MariaDB 10.1.48 (up, down, up) | downloading the server |
-| 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | next |
+| 3 | Migrations, config, route stubs, pointer registries | done: `abbee153f`; tests updated in `7204e2f7c` |
+| 3b | Rehearsal on local MariaDB 10.1.48 | **done**: up, down, up and repeat all pass on a copy of live's 668 table definitions |
+| 4 | Three agents: A lifecycle back end, B portal auth/API, C portal screens | **running** since about 09:20 on 25 Dec; nothing of theirs is committed yet. If they were lost, their files are in the worktrees: check them against CONTRACT section 8 and finish |
 | 5 | Agent D: G2G screens; integration | todo |
 | 6 | Proof run; then `db3` | todo |
 | 7 | Push, compare links, Gujarati report | todo |
@@ -66,8 +66,13 @@ See the table in [PLAN.md](PLAN.md). Added on 25 Dec: ticket statuses are `Open`
 | 25 Dec | `TableDataCredentialStoresTest` (new) | 5 pass |
 | 25 Dec | existing `/table_data` security tests (with `APP_KEY`) | 344 pass |
 | 25 Dec | guard tests: product/organisation/contact pointers, audit routes, send sites | 86 pass after registering the new columns |
+| 25 Dec | 40 test files that touch the changed code (1,077 tests) | 10 failures: 9 hard-coded pointer counts and 1 test world without the ticket tables. Fixed; those 6 files then 173 tests, 1 more count, fixed |
+| 25 Dec | migration and MariaDB 10.1 safety tests (16 files) | 156 pass |
+| 25 Dec | rehearsal: `090000`–`090600` on MariaDB 10.1.48 with live's table definitions, no rows | up, down (668 tables again), up, and re-run with the record cleared: all pass |
+| 25 Dec | rehearsal: `090700` (menu) with sample menu and profile rows | one row; rights for the Administrator role only; repeat changes nothing; down removes it |
 
 ## Log
 
 - 25 Dec: plan approved; fetched; worktrees created; task, prompt and plan saved.
 - 25 Dec: security fix committed. Contract written. Eight migrations written (none run anywhere).
+- 25 Dec: agents started. Rehearsal server: `D:\dev\portal-mariadb101` (server, data, schema). Start it with `mysqld.exe --defaults-file=data\my.ini --bind-address=127.0.0.1 --port=3307` plus live's settings (`sql_mode=NO_ENGINE_SUBSTITUTION`, large prefix, Barracuda, compact default row format). `schema.sql` marks live's 52 `Dynamic` tables, which `SHOW CREATE TABLE` does not print. Database `portal_rehearsal`.
