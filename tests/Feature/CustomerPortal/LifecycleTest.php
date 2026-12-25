@@ -157,6 +157,7 @@ class LifecycleTest extends TestCase
         $this->assertSame([$this->owner], $tasks->pluck('task_allocated_to')->unique()->values()->all());
         $this->assertSame(['2026'], $tasks->pluck('SYEAR')->unique()->values()->all());
         $this->assertSame(['2027-02-04', '2027-02-21'], [$tasks->first()->task_date, $tasks->last()->task_date], 'spread evenly, the last on the due date');
+        $this->assertSame(['2027-02-01', '2027-02-05', '2027-02-09', '2027-02-12', '2027-02-15', '2027-02-19'], $tasks->pluck('planned_start_date')->all(), 'each step begins after the one before it ends');
         $this->assertSame(6, DB::table('task_management_milestones')->count());
         $this->assertSame(6, DB::table('task_management_project_tasks')->count());
         $this->assertSame(['Data', 'Users'], DB::table('crm_implementation_items')->where('needs_customer', 1)->orderBy('sort_order')->pluck('title')->all());
@@ -173,6 +174,12 @@ class LifecycleTest extends TestCase
         $view = $this->getJson("/api/crm/customer-products/{$record}/customer-view", $headers)->assertOk()->json('data');
         $this->assertSame(['done' => 1, 'total' => 6, 'percent' => 17], $view['progress']);
         $this->assertSame(['Configuration', 2], [$view['nextStep']['title'], $view['waitingOnYou']]);
+        $this->assertSame(['2027-02-01', '2027-02-05'], [$view['steps'][0]['startDate'], $view['steps'][1]['startDate']], 'the window the customer is drawn');
+        // A date the customer is told that is before the task even starts: a date, not a bar.
+        $second = DB::table('crm_implementation_items')->orderBy('sort_order')->skip(1)->value('id');
+        $this->patchJson("/api/crm/implementation-items/{$second}", ['dueDate' => '2027-02-03'], $headers)->assertOk();
+        $told = CustomerView::product(self::T, $this->orgA, $record)['steps'][1];
+        $this->assertSame([null, '2027-02-03'], [$told['startDate'], $told['dueDate']]);
 
         // A later date needs a reason, tells the customer, and leaves the promise as it was.
         $this->patchJson("/api/crm/customer-products/{$record}", ['targetDate' => '2027-03-05'], $headers)->assertStatus(422);
@@ -281,7 +288,7 @@ class LifecycleTest extends TestCase
         // Bad data on purpose: another tenant's row that carries this organisation's id.
         $foreign = $this->customerProduct(['sub_institute_id' => self::OTHER, 'product_master_id' => $this->otherProduct]);
 
-        $task = $this->insert('task', ['task_title' => 'INTERNAL task', 'status' => 'IN-PROGRESS', 'task_date' => '2027-02-10', 'task_allocated_to' => $this->owner, 'sub_institute_id' => self::T]);
+        $task = $this->insert('task', ['task_title' => 'INTERNAL task', 'status' => 'IN-PROGRESS', 'task_date' => '2027-02-10', 'planned_start_date' => '2027-02-02', 'task_allocated_to' => $this->owner, 'sub_institute_id' => self::T]);
         $item = ['sub_institute_id' => self::T, 'customer_product_id' => $mine];
         $this->insert('crm_implementation_items', $item + ['title' => 'INTERNAL name', 'customer_label' => 'Your data', 'task_id' => $task, 'customer_visible' => 1, 'needs_customer' => 1, 'sort_order' => 1]);
         $this->insert('crm_implementation_items', $item + ['title' => 'INTERNAL review', 'customer_visible' => 0, 'needs_customer' => 1, 'sort_order' => 2]);
@@ -304,8 +311,8 @@ class LifecycleTest extends TestCase
             'id', 'productName', 'status', 'statusLabel', 'purchasedOn', 'startDate', 'promisedDate', 'targetDate', 'wentLiveOn', 'delayReason', 'progress', 'nextStep', 'waitingOnYou', 'latestUpdate',
             'steps', 'updates',
         ], array_keys($detail));
-        $this->assertSame([['id', 'title', 'note', 'state', 'dueDate', 'doneOn', 'needsYou']], array_map('array_keys', $detail['steps']));
-        $this->assertSame(['Your data', 'in_progress', '2027-02-10', true], [$detail['steps'][0]['title'], $detail['steps'][0]['state'], $detail['steps'][0]['dueDate'], $detail['steps'][0]['needsYou']]);
+        $this->assertSame([['id', 'title', 'note', 'state', 'startDate', 'dueDate', 'doneOn', 'needsYou']], array_map('array_keys', $detail['steps']));
+        $this->assertSame(['Your data', 'in_progress', '2027-02-02', '2027-02-10', true], [$detail['steps'][0]['title'], $detail['steps'][0]['state'], $detail['steps'][0]['startDate'], $detail['steps'][0]['dueDate'], $detail['steps'][0]['needsYou']]);
         $this->assertNull($detail['delayReason'], 'a reason is only said while the date is later than promised');
         $titles = array_column(CustomerView::updates(self::T, $this->orgA), 'title');
         sort($titles);
@@ -317,6 +324,17 @@ class LifecycleTest extends TestCase
         $this->assertStringNotContainsString('Olivia', $everything, 'neither the owner nor the assignee is named');
 
         $this->getJson("/api/crm/customer-products/{$hidden}/customer-view", $this->as($this->owner))->assertStatus(404);
+    }
+
+    public function test_steps_due_the_same_day_run_together_and_the_next_one_follows_them(): void
+    {
+        $record = $this->customerProduct();
+        $step = fn (string $title, int $day) => ['title' => $title, 'customerVisible' => true, 'needsCustomer' => false, 'offsetDays' => $day];
+        $this->postJson("/api/crm/customer-products/{$record}/start", [
+            'startDate' => '2027-02-01', 'ownerId' => $this->owner, 'durationDays' => 20, 'steps' => [$step('A', 5), $step('B', 5), $step('C', 12)],
+        ], $this->as($this->owner))->assertStatus(201);
+
+        $this->assertSame(['2027-02-01', '2027-02-01', '2027-02-07'], DB::table('task')->orderBy('id')->pluck('planned_start_date')->all());
     }
 
     // ── ticket replies ───────────────────────────────────────────────────────────
@@ -418,7 +436,7 @@ class LifecycleTest extends TestCase
             'crm_assets' => 'asset_name, sub_institute_id, deleted_at',
             'crm_service_contracts' => 'contract_no, sub_institute_id, deleted_at',
             'crm_faqs' => "legacy_id, faq_no, question, answer, category, status, product_id, assigned_to, sub_institute_id, created_by, updated_by, deleted_by, deleted_at, {$stamps}",
-            'task' => "task_title, task_description, task_date, task_type, kra, kpa, task_allocated, task_allocated_to, status, sub_institute_id, SYEAR, created_by, deleted_at, {$stamps}",
+            'task' => "task_title, task_description, task_date, planned_start_date, task_type, kra, kpa, task_allocated, task_allocated_to, status, sub_institute_id, SYEAR, created_by, deleted_at, {$stamps}",
             'task_management_idempotency_keys' => 'sub_institute_id, idempotency_key, task_id, created_at',
             'task_management_projects' => "code, name, category, description, manager_id, priority, status, start_date, due_date, client_name, crm_organization_id, crm_opportunity_id, regulatory_flags, sub_institute_id, syear, created_by, {$stamps}",
             'task_management_project_members' => "project_id, user_id, role, created_by, {$stamps}",

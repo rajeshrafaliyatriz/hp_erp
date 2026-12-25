@@ -484,7 +484,7 @@ class PortalAccessControlTest extends TestCase
         $table('crm_contacts', ['sub_institute_id' => 'integer', 'organization_id' => 'integer', 'first_name', 'last_name', 'email', 'mobile',
             'is_primary' => 'integer', 'email_opt_out' => 'integer', 'deleted_at' => 'timestamp']);
         $table('g2g_product_master', ['sub_institute_id' => 'integer', 'name']);
-        $table('task', ['sub_institute_id' => 'integer', 'task_title', 'status', 'task_date' => 'date', 'task_allocated_to' => 'integer',
+        $table('task', ['sub_institute_id' => 'integer', 'task_title', 'status', 'task_date' => 'date', 'planned_start_date' => 'date', 'task_allocated_to' => 'integer',
             'updated_at' => 'timestamp', 'deleted_at' => 'timestamp']);
         $table('crm_tickets', ['ticket_no', 'title', 'organization_id' => 'integer', 'contact_id' => 'integer', 'service_contract_id' => 'integer', 'status',
             'priority', 'description' => 'text', 'hours' => 'integer', 'days' => 'integer', 'assigned_to' => 'integer', 'created_by' => 'integer',
