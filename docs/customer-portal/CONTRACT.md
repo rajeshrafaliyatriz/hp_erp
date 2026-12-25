@@ -199,3 +199,16 @@ CustomerView::updates(int $tenant, int $organizationId, ?int $customerProductId 
 | D: G2G screens | g2gv0: employee-app components and pages listed in section 7 |
 
 A's ticket files logic used by both sides lives in `TicketConversation` (A owns it): `TicketConversation::storeFiles(int $tenant, int $ticketId, ?int $commentId, array $uploadedFiles, string $visibility, ?int $contactId, ?int $userId): array` and `TicketConversation::filesFor(int $tenant, int $ticketId, bool $customerOnly): array`. B calls these.
+
+## 9. As built (25 December): where the code differs from the sections above
+
+- The staff ticket routes `GET tickets/{id}/files/{fileId}` and `PATCH tickets/{id}/portal` are in `routes/customer_products.php`.
+- Rights: customer-product reads need organisation view and writes organisation edit; implementation steps and product links need product view/edit; ticket files and portal settings need ticket view/edit. A user without organisation rights gets 403 on `task-customer`.
+- Staff ticket answers carry the portal fields only on a host that has run `090500`; a single ticket also lists its own `files[]`.
+- Moving a ticket to another organisation hides it from the portal and unlinks the product.
+- `waitingOnYou` and `waitingOnCustomer` are counts. `delayReason` is sent only while the expected date is later than the promised one. A `date_change` update is written only when there was an earlier expected date.
+- Winning a CRM deal also marks the organisation's GTM account `customer` (what Customer Success reviews), as winning a GTM deal does.
+- Invitations: a login held by an account that no longer works is taken over; a mobile held by a working account is left out (that person signs in by e-mail). "Invite all" skips working accounts, reports revoked ones, and does not e-mail contacts who opted out.
+- Changing a password ends the current session too. A wrong current password is 422.
+- Portal passwords are passed through HMAC-SHA384 before bcrypt (bcrypt reads 72 bytes). Only `PortalPasswords::hash()` may create one.
+- What customers do is not written to the audit log: it records staff identities only.

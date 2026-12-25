@@ -196,7 +196,8 @@ return [
         // A route whose controller is shared between modules is told by its path instead (checked before the controller map).
         'paths' => [
             'api/support-queue*' => 'support',
-            // The Customer Portal: what a customer does is Support work. What staff grant or change from G2G goes by the controller map below.
+            // The Customer Portal: what a customer does is Support work. This only names the module (every change route must): the floor records staff
+            // identities, and a customer's session is not one, so their actions are not written here. Staff changes go by the controller map below.
             'api/portal/*' => 'support',
         ],
         // First match wins, so a finer fragment sits before the coarser one it lives under (Support is inside CRM, Offboarding is not Talent's general area).
