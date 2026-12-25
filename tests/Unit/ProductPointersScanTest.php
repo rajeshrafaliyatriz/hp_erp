@@ -30,6 +30,8 @@ class ProductPointersScanTest extends TestCase
         'crm_campaigns.product_master_id', 'crm_leads.product_master_id', 'crm_opportunities.product_master_id', 'crm_products.product_master_id',
         'g2g_company_opportunities.product_master_id', 'g2g_product_claims.product_master_id', 'g2g_research_runs.product_master_id', 'gtm_campaigns.product_master_id',
         'gtm_outreach_messages.product_master_id', 'gtm_playbooks.product_master_id',
+        // Customer Portal (25 Dec 2026)
+        'crm_customer_products.product_master_id', 'crm_product_projects.product_master_id', 'crm_implementation_steps.product_master_id', 'crm_faqs.product_master_id',
     ];
 
     private const KNOWN_OWN = ['g2g_product_master.crm_product_id', 'g2g_product_master.offer_row_id', 'g2g_product_master.parent_id'];
@@ -285,14 +287,14 @@ class ProductPointersScanTest extends TestCase
     public function test_the_registry_has_the_shape_the_checker_relies_on(): void
     {
         $this->assertCount(11, ProductPointers::toCrmProduct(), '11 columns at crm_products.id');
-        $this->assertCount(10, ProductPointers::toMaster(), '10 columns at g2g_product_master.id');
-        $this->assertCount(21, ProductPointers::all());
+        $this->assertCount(14, ProductPointers::toMaster(), '14 columns at g2g_product_master.id (four came with the Customer Portal)');
+        $this->assertCount(25, ProductPointers::all());
         $this->assertCount(3, ProductPointers::masterOwn());
         // CHANGED ON PURPOSE (slice 15, WPA1, G-E2): the migration scan now also knows the numeric pointers at the About row, so columns() is 21 + the master row's own three + the
         // one column of ProductPointers::toOffer() (g2g_offer_readiness_log.offer_row_id). all(), the census and the checker's I1 are the 21 (22 until the Purchase Orders module went, 26 Nov 2026).
-        $this->assertCount(25, ProductPointers::columns(), '21 + the master row\'s own three + the About row\'s one');
+        $this->assertCount(29, ProductPointers::columns(), '25 + the master row\'s own three + the About row\'s one');
         $this->assertCount(1, ProductPointers::toOffer(), 'the readiness history is the one numeric pointer at the About row');
-        $this->assertCount(19, ProductPointers::tables(), '11 + 10 columns live in 19 tables (crm_campaigns holds one of each family)');
+        $this->assertCount(22, ProductPointers::tables(), '11 + 14 columns live in 22 tables (crm_campaigns and crm_faqs hold one of each family)');
         $this->assertCount(10, array_unique(array_column(ProductPointers::toCrmProduct(), 'table')), 'the 11 columns at crm_products.id are in 10 tables');
 
         foreach (ProductPointers::toCrmProduct() as $e) {

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Crm\Support\TicketSlaCalculator;
 use App\Domain\Crm\Support\TicketStatusLedger;
+use App\Domain\CustomerPortal\CustomerProducts;
+use App\Domain\CustomerPortal\TicketConversation;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
@@ -11,11 +13,16 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmDocuments;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Support\ColumnExists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -102,6 +109,11 @@ class CrmTicketController extends Controller
 
         if ($assignedTo = $request->input('assigned_to')) {
             $query->where('t.assigned_to', $assignedTo);
+        }
+
+        // `source=portal`: the tickets customers raised themselves in the portal.
+        if ($request->input('source') === 'portal') {
+            ColumnExists::has('crm_tickets', 'source') ? $query->where('t.source', 'portal') : $query->whereRaw('1 = 0');
         }
 
         $sortableColumns = ['title', 'status', 'priority', 'created_at'];
@@ -267,6 +279,14 @@ class CrmTicketController extends Controller
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
+        // Showing a ticket to a customer was decided for ITS organisation. Moved to another one, it is hidden again (and loses the other
+        // organisation's product) until somebody decides for the new one.
+        if (array_key_exists('organization_id', $data) && (int) $data['organization_id'] !== (int) $oldTicket->organization_id
+            && ColumnExists::has('crm_tickets', 'portal_visible')) {
+            $data['portal_visible'] = 0;
+            $data['customer_product_id'] = null;
+        }
+
         // The FULL new state of the 4 fields applyContractConsumption() cares
         // about - not just whatever this request happened to touch. A plain
         // PUT that only changes `priority`, say, must still see the ticket's
@@ -412,17 +432,13 @@ class CrmTicketController extends Controller
             return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
         }
 
-        $rows = DB::table('crm_ticket_comments as tc')
-            ->leftJoin('tbluser as u', 'u.id', '=', 'tc.created_by')
-            ->where('tc.ticket_id', $id)
-            ->orderBy('tc.created_at')
-            ->select('tc.*', DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as created_by_name"))
-            ->get();
+        $rows = $this->commentQuery($id)->orderBy('tc.created_at')->orderBy('tc.id')->get();
+        $files = $this->filesByComment($identity['sub_institute_id'], $id);
 
         return response()->json([
             'status' => 1,
             'message' => 'Ticket comments.',
-            'data' => $rows->map(fn ($row) => $this->commentResource($row))->all(),
+            'data' => $rows->map(fn ($row) => $this->commentResource($row, $files))->all(),
         ]);
     }
 
@@ -440,35 +456,132 @@ class CrmTicketController extends Controller
             return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
         }
 
-        $validator = Validator::make($request->all(), ['comment' => 'required|string']);
+        $validator = Validator::make($request->all(), [
+            'comment' => 'required|string',
+            'visibility' => ['nullable', Rule::in([TicketConversation::INTERNAL, TicketConversation::CUSTOMER])],
+        ]);
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
-        $commentId = DB::table('crm_ticket_comments')->insertGetId([
-            'ticket_id' => $id,
-            'sub_institute_id' => $identity['sub_institute_id'],
-            'comment' => $request->input('comment'),
-            'created_by' => $identity['user_id'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // A reply is an internal note unless somebody says it is for the customer, and the customer can only be written to on a ticket they see.
+        $visibility = $request->input('visibility') === TicketConversation::CUSTOMER ? TicketConversation::CUSTOMER : TicketConversation::INTERNAL;
 
-        // The SLA "first response" - set once, on this ticket's very first comment, and
-        // never overwritten by any comment after it (there is no public ticket-submission
-        // portal in this product, so every comment is a staff response by construction).
-        if ($ticket->first_response_at === null) {
-            DB::table('crm_tickets')->where('id', $id)->update(['first_response_at' => now()]);
+        if ($visibility === TicketConversation::CUSTOMER && ! ($ticket->portal_visible ?? false)) {
+            return response()->json(['status' => 0, 'message' => 'The customer does not see this ticket. Show it in the portal first, or keep the reply internal.'], 422);
         }
 
-        $row = DB::table('crm_ticket_comments as tc')
-            ->leftJoin('tbluser as u', 'u.id', '=', 'tc.created_by')
-            ->where('tc.id', $commentId)
-            ->select('tc.*', DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as created_by_name"))
-            ->first();
+        // Checked before anything is written, so a refused file never leaves half a reply behind.
+        $files = array_values(array_filter(Arr::wrap($request->file('files'))));
 
-        return response()->json(['status' => 1, 'message' => 'Comment added.', 'data' => $this->commentResource($row)], 201);
+        if (($problem = TicketConversation::fileProblem($files)) !== null) {
+            return response()->json(['status' => 0, 'message' => $problem], 422);
+        }
+
+        $commentId = DB::transaction(function () use ($request, $identity, $ticket, $id, $visibility, $files) {
+            $comment = [
+                'ticket_id' => $id,
+                'sub_institute_id' => $identity['sub_institute_id'],
+                'comment' => $request->input('comment'),
+                'created_by' => $identity['user_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            if (ColumnExists::has('crm_ticket_comments', 'visibility')) {
+                $comment['visibility'] = $visibility;
+            }
+
+            $commentId = DB::table('crm_ticket_comments')->insertGetId($comment);
+            TicketConversation::storeFiles($identity['sub_institute_id'], $id, $commentId, $files, $visibility, null, $identity['user_id']);
+
+            // The SLA "first response": set once and never overwritten. On a ticket the customer raised in the portal it is our first reply THEY
+            // can read (an internal note answers nobody); on every other ticket it is the first comment, as before.
+            $answers = ($ticket->source ?? null) !== 'portal' || $visibility === TicketConversation::CUSTOMER;
+
+            if ($answers && $ticket->first_response_at === null) {
+                DB::table('crm_tickets')->where('id', $id)->whereNull('first_response_at')->update(['first_response_at' => now()]);
+            }
+
+            return $commentId;
+        });
+
+        $row = $this->commentQuery($id)->where('tc.id', $commentId)->first();
+
+        return response()->json(['status' => 1, 'message' => 'Comment added.', 'data' => $this->commentResource($row, $this->filesByComment($identity['sub_institute_id'], $id))], 201);
+    }
+
+    // ── The customer portal's side of a ticket (docs/customer-portal/CONTRACT.md 4.2) ──
+
+    /** PATCH tickets/{id}/portal: whether the customer sees this ticket in their portal, and which of their products it is about. */
+    public function portal(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $ticket = $this->ownRow($identity['sub_institute_id'], $id);
+
+        if (! $ticket) {
+            return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), ['portalVisible' => 'nullable|boolean', 'customerProductId' => 'nullable|integer']);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $changes = [];
+
+        if ($request->has('customerProductId')) {
+            $productId = $request->filled('customerProductId') ? (int) $request->input('customerProductId') : null;
+
+            if ($productId !== null
+                && (int) (CustomerProducts::find($identity['sub_institute_id'], $productId)->organization_id ?? 0) !== (int) ($ticket->organization_id ?: -1)) {
+                return response()->json(['status' => 0, 'message' => "That product does not belong to the ticket's organisation."], 422);
+            }
+
+            $changes['customer_product_id'] = $productId;
+        }
+
+        if ($request->filled('portalVisible')) {
+            $visible = $request->boolean('portalVisible');
+
+            if ($visible && ! $ticket->organization_id) {
+                return response()->json(['status' => 0, 'message' => 'Give the ticket an organisation before showing it to the customer.'], 422);
+            }
+
+            $changes['portal_visible'] = $visible ? 1 : 0;
+        }
+
+        if ($changes !== []) {
+            DB::table('crm_tickets')->where('id', $id)->update($changes + ['updated_by' => $identity['user_id'], 'updated_at' => now()]);
+            $this->recordCrmAudit('crm.ticket.updated', $identity['sub_institute_id'], $this->auditEntityType(), $id, $identity['user_id'], (array) $ticket, array_merge((array) $ticket, $changes));
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Saved.', 'data' => $this->singleResource($this->ownRowJoined($identity['sub_institute_id'], $id), $identity['sub_institute_id'])]);
+    }
+
+    /** GET tickets/{id}/files/{fileId}: staff may download every file of their organisation's ticket, internal ones included. */
+    public function downloadFile(Request $request, int $id, int $fileId): Response
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        if (! $this->ownRow($identity['sub_institute_id'], $id)) {
+            return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
+        }
+
+        $file = TicketConversation::find($identity['sub_institute_id'], $id, $fileId, false);
+
+        return ($file ? TicketConversation::download($file) : null) ?? response()->json(['status' => 0, 'message' => 'File not found.'], 404);
     }
 
     // ── Status history sub-resource (append-only - no soft-deletes) ────────
@@ -630,9 +743,40 @@ class CrmTicketController extends Controller
         return $exists ? null : 'not found.';
     }
 
+    /** A ticket's comments with who wrote them: a member of staff, or (on a host with the portal's columns) a contact of the customer. */
+    private function commentQuery(int $ticketId)
+    {
+        $query = DB::table('crm_ticket_comments as tc')
+            ->leftJoin('tbluser as u', 'u.id', '=', 'tc.created_by')
+            ->where('tc.ticket_id', $ticketId)
+            ->select('tc.*', DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as created_by_name"));
+
+        if (ColumnExists::has('crm_ticket_comments', 'contact_id')) {
+            $query->leftJoin('crm_contacts as cc', fn ($join) => $join->on('cc.id', '=', 'tc.contact_id')->on('cc.sub_institute_id', '=', 'tc.sub_institute_id'))
+                // A contact may have no first name, and on MariaDB one NULL part turns the whole CONCAT into NULL.
+                ->addSelect(DB::raw("TRIM(CONCAT(COALESCE(cc.first_name, ''), ' ', COALESCE(cc.last_name, ''))) as contact_author_name"));
+        }
+
+        return $query;
+    }
+
+    /** @return array<string, list<array<string, mixed>>> the files sent with a comment, by comment id */
+    private function filesByComment(int $tenantId, int $ticketId): array
+    {
+        $files = [];
+
+        foreach (TicketConversation::filesFor($tenantId, $ticketId, false) as $file) {
+            if ($file['commentId'] !== null) {
+                $files[$file['commentId']][] = ['id' => $file['id'], 'name' => $file['name'], 'size' => $file['size'], 'mimeType' => $file['mimeType']];
+            }
+        }
+
+        return $files;
+    }
+
     private function baseQuery(int $tenantId)
     {
-        return DB::table('crm_tickets as t')
+        $query = DB::table('crm_tickets as t')
             ->leftJoin('crm_organizations as o', 'o.id', '=', 't.organization_id')
             ->leftJoin('crm_contacts as c', 'c.id', '=', 't.contact_id')
             ->leftJoin('crm_products as p', 'p.id', '=', 't.product_id')
@@ -650,6 +794,15 @@ class CrmTicketController extends Controller
                 'sc.contract_no as service_contract_no',
                 DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as assigned_to_name"),
             );
+
+        // The customer's product the ticket is about, on a host that has the portal's columns.
+        if (ColumnExists::has('crm_tickets', 'customer_product_id') && Schema::hasTable('crm_customer_products') && Schema::hasTable('g2g_product_master')) {
+            $query->leftJoin('crm_customer_products as cp', fn ($join) => $join->on('cp.id', '=', 't.customer_product_id')->on('cp.sub_institute_id', '=', 't.sub_institute_id'))
+                ->leftJoin('g2g_product_master as pm', fn ($join) => $join->on('pm.id', '=', 'cp.product_master_id')->on('pm.sub_institute_id', '=', 'cp.sub_institute_id'))
+                ->addSelect('pm.name as customer_product_name');
+        }
+
+        return $query;
     }
 
     private function ownRow(int $tenantId, int $id): ?object
@@ -719,8 +872,41 @@ class CrmTicketController extends Controller
     private function singleResource(object $row, int $tenantId): array
     {
         $policies = TicketSlaCalculator::policiesFor($tenantId);
+        $answer = $this->resource($row, $policies, TicketSlaCalculator::finishMomentsFor([$row], $policies));
+        if (! $this->hasPortalColumns($row)) {
+            return $answer;
+        }
 
-        return $this->resource($row, $policies, TicketSlaCalculator::finishMomentsFor([$row], $policies));
+        $files = TicketConversation::filesFor($tenantId, (int) $row->id, false);
+
+        return $answer + [
+            // Files attached to the ticket itself (a portal ticket is raised with them); a reply's files are on the reply.
+            'files' => array_values(array_filter($files, fn (array $file) => $file['commentId'] === null)),
+        ];
+    }
+
+    /**
+     * Whether this host has run the customer portal's ticket migration. Without it the answer stays exactly what it was before the portal.
+     */
+    private function hasPortalColumns(object $row): bool
+    {
+        return property_exists($row, 'portal_visible');
+    }
+
+    /** @return array<string, mixed> */
+    private function portalFields(object $row): array
+    {
+        if (! $this->hasPortalColumns($row)) {
+            return [];
+        }
+
+        return [
+            'source' => $row->source,
+            'portalVisible' => (bool) $row->portal_visible,
+            'customerProductId' => $row->customer_product_id ? (string) $row->customer_product_id : null,
+            'customerProductName' => $row->customer_product_name ?? null,
+            'lastCustomerReplyAt' => $row->last_customer_reply_at,
+        ];
     }
 
     /**
@@ -774,18 +960,28 @@ class CrmTicketController extends Controller
             'assignedToName' => ($row->assigned_to_name ?? '') !== '' ? $row->assigned_to_name : null,
             'createdAt' => $row->created_at,
             'updatedAt' => $row->updated_at,
-        ];
+        ] + $this->portalFields($row);
     }
 
-    /** @return array<string, mixed> */
-    private function commentResource(object $row): array
+    /**
+     * @param  array<string, list<array<string, mixed>>>  $files  From filesByComment().
+     * @return array<string, mixed>
+     */
+    private function commentResource(object $row, array $files = []): array
     {
+        $fromCustomer = ! empty($row->contact_id);
+        $author = (string) ($fromCustomer ? ($row->contact_author_name ?? '') : ($row->created_by_name ?? ''));
+
         return [
             'id' => (string) $row->id,
             'comment' => $row->comment,
             'createdBy' => $row->created_by ? (string) $row->created_by : null,
             'createdByName' => ($row->created_by_name ?? '') !== '' ? $row->created_by_name : null,
             'createdAt' => $row->created_at,
+            'visibility' => $row->visibility ?? TicketConversation::INTERNAL,
+            'authorType' => $fromCustomer ? 'customer' : 'staff',
+            'authorName' => $author !== '' ? $author : null,
+            'files' => $files[(string) $row->id] ?? [],
         ];
     }
 

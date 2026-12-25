@@ -20,7 +20,8 @@ use App\Support\TaskManagement\ApiTime;
 class ProjectController extends Controller
 {
     private const STATUSES = ['PLANNING', 'IN PROGRESS', 'AT RISK', 'COMPLETED', 'ARCHIVED'];
-    private const CATEGORIES = ['it', 'healthcare', 'finance', 'real_estate', 'rd', 'marketing'];
+    // `implementation`: the project a customer's product is set up in (CustomerPortal\Implementation::start makes it).
+    private const CATEGORIES = ['it', 'healthcare', 'finance', 'real_estate', 'rd', 'marketing', 'implementation'];
     private const MEMBER_ROLES = ['MEMBER', 'LEAD', 'SPONSOR'];
 
     public function index(Request $request)
