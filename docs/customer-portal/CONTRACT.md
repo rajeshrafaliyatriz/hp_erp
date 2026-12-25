@@ -179,7 +179,9 @@ CustomerView::updates(int $tenant, int $organizationId, ?int $customerProductId 
 ```
 
 `Summary` = `{id, productName, status, statusLabel, purchasedOn, startDate, promisedDate, targetDate, wentLiveOn, delayReason, progress{done,total,percent}, nextStep: null or {title, dueDate}, waitingOnYou, latestUpdate: null or {title, date}}`.
-`Detail` = Summary + `{steps[{id, title, note, state, dueDate, doneOn, needsYou}], updates: Update[]}`. `title` is the customer label when set. Nothing internal (notes, owner, task ids, assignee names) appears.
+`Detail` = Summary + `{steps[{id, title, note, state, startDate, dueDate, doneOn, needsYou}], updates: Update[]}`. `title` is the customer label when set. Nothing internal (notes, owner, task ids, assignee names) appears.
+`startDate` is the planned start of the step's task (`task.planned_start_date`), and null when there is none, when it is after the shown date, or when the step has no task: the screen then draws a single date, not a bar.
+Starting an implementation sets each task's planned start to the day after the last step due before it, or the implementation's start date; the team can move it in the project's Gantt and the customer sees the move.
 `Update` = `{id, kind, title, body, date, productName}`.
 
 ## 7. Front end (g2gv0)
