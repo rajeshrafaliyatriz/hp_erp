@@ -155,6 +155,10 @@ class CrmSalesOrderController extends Controller
             }
         }
 
+        if ($request->filled('quoteId') && $this->liveOrderFor($identity['sub_institute_id'], (int) $request->input('quoteId')) !== null) {
+            return $this->alreadyOrdered($identity['sub_institute_id'], (int) $request->input('quoteId'));
+        }
+
         $data = $this->payload($request);
         /*
          * shipping_handling_amount/adjustment are NOT NULL with a DB-level
@@ -488,11 +492,35 @@ class CrmSalesOrderController extends Controller
         }
 
         // The conversion lives in SalesDocuments (moved there unchanged) so the workflow action runs the same code.
-        $id = SalesDocuments::salesOrderFromQuote($quote, $identity['sub_institute_id'], $identity['user_id'], null, $request->filled('subject') ? (string) $request->input('subject') : null);
+        // One live Sales Order per Quote. The quote's row is locked, so two presses at once cannot both get through.
+        $id = DB::transaction(function () use ($request, $identity, $quote) {
+            DB::table('crm_quotes')->where('id', $quote->id)->lockForUpdate()->first(['id']);
+
+            return $this->liveOrderFor($identity['sub_institute_id'], (int) $quote->id) !== null
+                ? null
+                : SalesDocuments::salesOrderFromQuote($quote, $identity['sub_institute_id'], $identity['user_id'], null, $request->filled('subject') ? (string) $request->input('subject') : null);
+        });
+        if ($id === null) {
+            return $this->alreadyOrdered($identity['sub_institute_id'], (int) $quote->id);
+        }
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
 
         return response()->json(['status' => 1, 'message' => 'Sales order created from quote.', 'data' => $this->resource($row)], 201);
+    }
+
+    /** The number of the Quote's live Sales Order (not deleted, not cancelled), or null. */
+    private function liveOrderFor(int $tenantId, int $quoteId): ?string
+    {
+        $row = DB::table('crm_sales_orders')->where('sub_institute_id', $tenantId)->where('quote_id', $quoteId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('so_stage')->orWhereNotIn('so_stage', ['Cancelled', 'Canceled']))->first(['id', 'so_no']);
+
+        return $row ? (string) ($row->so_no ?: '#' . $row->id) : null;
+    }
+
+    private function alreadyOrdered(int $tenantId, int $quoteId): JsonResponse
+    {
+        return response()->json(['status' => 0, 'message' => 'This Quote already has Sales Order ' . $this->liveOrderFor($tenantId, $quoteId) . '. Cancel or delete it to make a new one.'], 422);
     }
 
     /** Exports the same rows index() would list (search applied). */

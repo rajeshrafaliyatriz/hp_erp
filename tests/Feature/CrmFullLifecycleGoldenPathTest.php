@@ -525,6 +525,9 @@ class CrmFullLifecycleGoldenPathTest extends TestCase
         $this->assertEquals(127440.00, (float) $salesOrder->total);
 
         // 6b. Convert Sales Order -> Invoice
+        // One live Sales Order per Quote.
+        $this->postJson("/api/crm/sales-orders/from-quote/{$quoteId}", [], $headers)->assertStatus(422);
+
         $toInvoiceRes = $this->postJson("/api/crm/invoices/from-sales-order/{$salesOrderId}", [], $headers);
         $toInvoiceRes->assertStatus(201);
         $invoiceId = (int) $toInvoiceRes->json('data.id');

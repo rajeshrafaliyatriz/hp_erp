@@ -134,6 +134,23 @@ class SignalOpportunityConversionTest extends TestCase
         $this->assertSame('Decision maker', DB::table('crm_contacts')->where('id', $person->id)->value('contact_role'));
     }
 
+    public function test_a_person_picked_from_the_company_keeps_their_opt_out(): void
+    {
+        if (! Schema::hasTable('g2g_signal_contacts')) {
+            (require base_path('database/migrations/2026_12_28_100000_create_g2g_signal_contacts_table.php'))->up();
+        }
+        if (! Schema::hasColumn('g2g_signal_contacts', 'email_opt_out')) {
+            Schema::table('g2g_signal_contacts', fn ($t) => $t->boolean('email_opt_out')->default(false));
+        }
+        $signal = $this->signal();
+        $found = DB::table('g2g_signal_contacts')->insertGetId(['sub_institute_id' => self::T, 'company_id' => $signal->company_id, 'full_name' => 'Asha Rao', 'email' => 'asha@greenfield.example', 'email_opt_out' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->getJson("/api/signals/opportunities/{$signal->id}/convert-people", $this->admin['h'])->assertOk()->assertJsonPath('data.0.full_name', 'Asha Rao');
+        $this->convert($signal->id, ['signalContactId' => $found, 'person' => ['firstName' => 'Asha', 'lastName' => 'Rao', 'email' => 'asha@greenfield.example']])->assertCreated();
+
+        $this->assertSame(1, (int) DB::table('crm_contacts')->sole()->email_opt_out);
+    }
+
     public function test_an_existing_organization_and_an_existing_person_are_used_not_duplicated(): void
     {
         $signal = $this->signal();

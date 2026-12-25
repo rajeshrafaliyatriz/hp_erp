@@ -228,6 +228,9 @@ class CrmAssignmentMirrorRegistryTest extends TestCase
     public function test_the_address_of_each_type_resolves_to_a_page_in_the_front_end(): void
     {
         $frontEnd = dirname(base_path()) . DIRECTORY_SEPARATOR . 'g2gv0';
+        if (! is_dir($frontEnd)) {
+            $frontEnd = dirname(base_path()) . DIRECTORY_SEPARATOR . 'g2gf';
+        }
         if (! is_dir($frontEnd . DIRECTORY_SEPARATOR . 'app')) {
             $this->markTestSkipped('The front-end checkout (../g2gv0) is not next to this repository.');
         }
