@@ -55,7 +55,7 @@ class G2gCompetencyAutopilot
 
         return $raw + [
             'enabled' => false, 'department_id' => null, 'batch' => 1, 'modules' => 1, 'lessons' => 2, 'questions' => 3, 'language' => '',
-            'run_as' => null, 'running' => null, 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null,
+            'run_as' => null, 'running' => null, 'log' => [], 'attempts' => [], 'last_run' => null, 'switched_on_by' => null, 'switched_on_at' => null,
         ];
     }
 
@@ -214,10 +214,15 @@ class G2gCompetencyAutopilot
         $items = [];
         foreach ($all as $r) {
             $id = (int) $r->id;
-            $isNew = $r->created_at !== null && now()->diffInHours(\Illuminate\Support\Carbon::parse($r->created_at)) < 72;
+            $isNew = $r->created_at !== null && now()->diffInHours(\Illuminate\Support\Carbon::parse($r->created_at)) < 24;
             if (isset($mapped[$id])) {
                 $by = (($attempts[$id]['status'] ?? '') === 'created') ? 'autopilot' : 'existing';
                 $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => $by, 'course_id' => (int) $mapped[$id], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
+                continue;
+            }
+            if (($attempts[$id]['status'] ?? '') === 'created' && (int) ($attempts[$id]['course_id'] ?? 0) > 0) {
+                // made by the autopilot; the competency map row is simply not visible yet
+                $items[] = ['id' => $id, 'name' => (string) $r->name, 'state' => 'autopilot', 'course_id' => (int) $attempts[$id]['course_id'], 'new' => $isNew, 'department' => null, 'jobrole' => null, 'reason' => null];
                 continue;
             }
             $w = $waitingBy[$id] ?? ['state' => 'waiting', 'department' => null, 'jobrole' => null, 'reason' => null];
@@ -226,14 +231,53 @@ class G2gCompetencyAutopilot
         }
         usort($items, static fn ($a, $b) => [$rank[$a['state']] ?? 9, $a['id']] <=> [$rank[$b['state']] ?? 9, $b['id']]);
         $withCourse = count(array_filter($items, static fn ($i) => $i['course_id'] !== null));
+        // Every competency that has a course, ready to open and publish; the rest stay in the "still to be made" list.
+        $ids = array_values(array_unique(array_filter(array_map(static fn ($i) => $i['course_id'], $items))));
+        try {
+            $rowsT = $ids === [] ? collect() : DB::table('sub_std_map')->where('sub_institute_id', $inst)->whereIn('id', $ids)->get(['id', 'display_name', 'status']);
+            $titles = $rowsT->pluck('display_name', 'id')->all();
+            $published = $rowsT->filter(static fn ($r) => (string) $r->status !== '0')->pluck('id')->map(static fn ($i) => (int) $i)->all();
+        } catch (Throwable) {
+            $titles = [];
+            $published = [];
+        }
+        // One row per course (a course can develop several competencies), the primary-first competency names beside it.
+        $byCourse = [];
+        foreach ($items as $i) {
+            if ($i['course_id'] === null) {
+                continue;
+            }
+            $cid = (int) $i['course_id'];
+            $byCourse[$cid] ??= ['course_id' => $cid, 'title' => (string) ($titles[$cid] ?? ''), 'competencies' => [], 'by' => 'existing', 'published' => in_array($cid, $published, true)];
+            $byCourse[$cid]['competencies'][] = $i['name'];
+            if ($i['state'] === 'autopilot') {
+                $byCourse[$cid]['by'] = 'autopilot';
+            }
+        }
+        $made = array_values($byCourse);
+        usort($made, static fn ($x, $y) => [$x['by'] === 'autopilot' ? 0 : 1, -$x['course_id']] <=> [$y['by'] === 'autopilot' ? 0 : 1, -$y['course_id']]);
+
+        $next = now()->copy()->startOfHour()->addMinutes(15 * ((int) floor(now()->minute / 15) + 1));
+        $lastCheck = $s['last_run']['at'] ?? null;
+        $schedulerOk = $s['enabled'] ? ($lastCheck !== null && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($lastCheck)) <= 20) : null;
+        $flow = [
+            'waiting' => count(array_filter($items, static fn ($i) => $i['state'] === 'waiting')),
+            'making' => $running !== null ? 1 : 0,
+            'ready' => count(array_filter($made, static fn ($m) => $m['by'] === 'autopilot' && ! $m['published'])),
+            'published' => count(array_filter($made, static fn ($m) => $m['by'] === 'autopilot' && $m['published'])),
+            'needs_person' => count(array_filter($items, static fn ($i) => in_array($i['state'], ['blocked', 'partial', 'failed'], true))),
+        ];
 
         return [
+            'flow' => $flow, 'log' => array_reverse((array) ($s['log'] ?? [])),
+            'next_check' => $s['enabled'] ? ['at' => $next->toIso8601String(), 'seconds' => (int) now()->diffInSeconds($next)] : null,
+            'scheduler_ok' => $schedulerOk, 'last_check' => $lastCheck,
             'items' => $items, 'progress' => ['with_course' => $withCourse, 'total' => count($items), 'percent' => count($items) > 0 ? (int) round($withCourse * 100 / count($items)) : 100],
             'enabled' => (bool) $s['enabled'], 'department_id' => $s['department_id'], 'batch' => $s['batch'], 'modules' => $s['modules'], 'lessons' => $s['lessons'],
             'questions' => $s['questions'], 'language' => $s['language'], 'switched_on_at' => $s['switched_on_at'], 'last_run' => $s['last_run'],
             'running' => $this->liveRunning($s), 'competencies' => $total, 'without_course' => count($missing),
             'counts' => ['pending' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'waiting')), 'failed' => count(array_filter($waiting, static fn ($w) => $w['state'] === 'failed')),
-                'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count($made)], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
+                'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count(array_filter($attempts, static fn ($a) => ($a['status'] ?? '') === 'created'))], 'waiting' => $waiting, 'created' => $made, 'departments' => $departments,
             'schedule' => 'Checked every 15 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
     }
@@ -277,6 +321,7 @@ class G2gCompetencyAutopilot
         $tokenModel = null;
         try {
             foreach ($todo as $i => $c) {
+                $this->note($s, 'started', "Started the course for \"{$c['name']}\" (" . ($c['ctx']['department'] ?? '') . ' · ' . ($c['ctx']['jobrole'] ?? '') . ')');
                 $s['running'] = ['competency_id' => $c['id'], 'competency' => $c['name'], 'step' => 'Designing the course with the AI team', 'position' => $i + 1, 'of' => count($todo), 'started_at' => now()->toIso8601String()];
                 $this->save($inst, $s);
                 $a = $s['attempts'][$c['id']] ?? ['count' => 0];
@@ -304,6 +349,7 @@ class G2gCompetencyAutopilot
                             $a['course_id'] = (int) $r['course_id'];
                             $a['reason'] = mb_substr((string) ($r['message'] ?? ''), 0, 300);
                             $s['attempts'][$c['id']] = $a;
+                            $this->note($s, 'partial', "Course #{$a['course_id']} for \"{$c['name']}\" was started but needs a person: " . $a['reason'], (int) $a['course_id']);
                             $stopped = "Course #{$a['course_id']} for \"{$c['name']}\" was started but needs a person: " . $a['reason'];
                             break;
                         }
@@ -313,6 +359,7 @@ class G2gCompetencyAutopilot
                     $a['course_id'] = (int) $r['course_id'];
                     $a['reason'] = null;
                     $created[] = ['competency' => $c['name'], 'course_id' => (int) $r['course_id'], 'title' => (string) ($plan['title'] ?? '')];
+                    $this->note($s, 'created', "Course #{$r['course_id']} \"" . ($plan['title'] ?? '') . "\" is ready for you to review and publish (for \"{$c['name']}\")", (int) $r['course_id']);
                     $s['attempts'][$c['id']] = $a;
                 } catch (Throwable $e) {
                     $a['status'] = 'failed';
@@ -321,6 +368,7 @@ class G2gCompetencyAutopilot
                         $a['count'] = max(0, (int) $a['count'] - 1);   // the model's daily allowance ran out: not this competency's fault, so it keeps its attempts
                     }
                     $s['attempts'][$c['id']] = $a;
+                    $this->note($s, 'failed', "Could not make the course for \"{$c['name']}\": " . $a['reason']);
                     $stopped = "Stopped at \"{$c['name']}\": " . $a['reason'];
                     break;   // the model or the LMS refused; do not hammer it with the rest of the batch
                 }
@@ -336,6 +384,12 @@ class G2gCompetencyAutopilot
         $this->save($inst, $s);
 
         return ['ran' => true, 'created' => $created, 'stopped' => $stopped, 'looked_at' => count($todo), 'without_course_left' => count($this->uncovered($inst))];
+    }
+
+    /** One line in the activity log (newest last, 40 kept). @param array<string,mixed> $s */
+    private function note(array &$s, string $type, string $text, ?int $courseId = null): void
+    {
+        $s['log'] = array_slice(array_merge((array) ($s['log'] ?? []), [['at' => now()->toIso8601String(), 'type' => $type, 'text' => $text, 'course_id' => $courseId]]), -40);
     }
 
     /** The cycle that is running right now, unless it is stale (a crashed process). @param array<string,mixed> $s @return array<string,mixed>|null */

@@ -300,7 +300,24 @@ class G2gCompetencyAutopilotTest extends TestCase
         $after = array_column($pilot->status($this->scope())['items'], null, 'name');
 
         $this->assertSame('waiting', $after['Needs course B']['state']);
-        $this->assertSame(1, $pilot->status($this->scope())['progress']['with_course'], 'the fake LMS writes no map row, so only the real map counts');
+        $this->assertSame(2, $pilot->status($this->scope())['progress']['with_course'], 'the one that already had a course, plus the one the autopilot just made');
+    }
+
+    public function test_the_screen_gets_the_flow_the_next_check_and_an_activity_log(): void
+    {
+        $p = []; $m = [];
+        $pilot = $this->pilot($p, $m);
+        $pilot->configure(['enabled' => true, 'batch' => 1], $this->scope());
+        $this->assertFalse($pilot->status($this->scope())['scheduler_ok'], 'switched on but no check has happened yet');
+        $pilot->runOnce(1);
+        $st = $pilot->status($this->scope());
+
+        $this->assertTrue($st['scheduler_ok']);
+        $this->assertSame(1, $st['flow']['waiting']);
+        $this->assertGreaterThan(0, $st['next_check']['seconds']);
+        $this->assertLessThanOrEqual(900, $st['next_check']['seconds']);
+        $this->assertSame(['created', 'started'], array_column($st['log'], 'type'), 'newest first');
+        $this->assertStringContainsString('Needs course A', $st['log'][1]['text']);
     }
 
     public function test_an_organisation_that_switched_it_off_is_not_in_the_scheduled_list(): void
