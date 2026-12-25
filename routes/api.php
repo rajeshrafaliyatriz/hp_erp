@@ -4663,6 +4663,8 @@ Route::prefix('crm')->group(function () {
     Route::post('tickets/{id}/documents', [$crmTicket, 'attachDocument'])->whereNumber('id')->middleware("platformright:{$ticketLink},edit");
     Route::get('tickets/{id}/emails', [$crmTicket, 'getEmails'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
     Route::get('tickets/{id}/history', [$crmTicket, 'history'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
+    // The task that stands for the ticket (the card on the ticket page); read only.
+    Route::get('tickets/{id}/task', [$crmTicket, 'task'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
 
     // Sales & Marketing gap-closure, Wave 4: support SLA timers, admin policy config.
     $crmSlaPolicy = \App\Http\Controllers\Api\Crm\CrmSlaPolicyController::class;
