@@ -106,7 +106,7 @@ class ModuleAutomationController extends AiController
     public function autopilotConfigure(Request $request)
     {
         $v = $request->validate([
-            'enabled' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'enabled' => ['nullable', 'boolean'], 'retry_failed' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
             'modules' => ['nullable', 'integer', 'min:1', 'max:3'], 'lessons' => ['nullable', 'integer', 'min:1', 'max:3'], 'questions' => ['nullable', 'integer', 'min:0', 'max:5'],
             'language' => ['nullable', 'string', 'max:40'], 'source' => ['nullable', 'string', 'max:30'],
             'job' => ['nullable', 'array'], 'job.requirement' => ['nullable', 'string', 'max:600'], 'job.filters' => ['nullable', 'array', 'max:6'], 'job.filters.*' => ['nullable', 'string', 'max:191'],
