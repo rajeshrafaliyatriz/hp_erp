@@ -1,0 +1,20 @@
+{
+ "repo": "C:/Users/MILAN/Downloads/g2gv0",
+ "test": "lib/task/sla-default-screen.test.tsx",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/3e74afa1-f290-4cab-8754-5a548eebbe41/scratchpad/c2/mut-fe",
+ "mutations": [
+  {
+   "name": "w9-template-priority-set-directly",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    if (fill.priority) pickPriority(fill.priority)",
+   "replace": "    if (fill.priority) setPriority(fill.priority)",
+   "expect": [
+    "picks the priority of a template as any other pick"
+   ],
+   "count": 1
+  }
+ ]
+}

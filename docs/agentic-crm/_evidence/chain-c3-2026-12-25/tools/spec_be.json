@@ -1,0 +1,442 @@
+{
+ "runner": "phpunit",
+ "root": "C:/Users/MILAN/Downloads/hp_erp",
+ "mutations": [
+  {
+   "label": "be-org-delivery-guard-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOrganizationController.php",
+   "replace": [
+    [
+     "        if ($this->isDeliveryProject($tenant, (int) $project->id)) {\n            return response()->json(['status' => 0, 'message' => 'This project delivers a product the customer bought, so it stays linked. Remove the product to unlink it.'], 422);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OrganizationProjects/UnlinkDeliveryProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-org-delivery-tenant-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOrganizationController.php",
+   "replace": [
+    [
+     "DB::table('crm_customer_products')->where('sub_institute_id', $tenantId)->where('project_id', $projectId)",
+     "DB::table('crm_customer_products')->where('project_id', $projectId)"
+    ]
+   ],
+   "test": "tests/Feature/OrganizationProjects/UnlinkDeliveryProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-org-delivery-deleted-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOrganizationController.php",
+   "replace": [
+    [
+     "->where('project_id', $projectId)->whereNull('deleted_at')->exists();",
+     "->where('project_id', $projectId)->exists();"
+    ]
+   ],
+   "test": "tests/Feature/OrganizationProjects/UnlinkDeliveryProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-org-delivery-table-guard-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOrganizationController.php",
+   "replace": [
+    [
+     "return \\Illuminate\\Support\\Facades\\Schema::hasTable('crm_customer_products')\n            && DB::table('crm_customer_products')",
+     "return DB::table('crm_customer_products')"
+    ]
+   ],
+   "test": "tests/Feature/OrganizationProjects/UnlinkProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-unlink-delivery-guard-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($this->isDeliveryProject($tenant, (int) $project->id)) {\n            return response()->json(['status' => 0, 'message' => 'This project delivers a product the customer bought, so it stays linked. Remove the product to unlink it.'], 422);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-delivery-tenant-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "DB::table('crm_customer_products')->where('sub_institute_id', $tenantId)->where('project_id', $projectId)",
+     "DB::table('crm_customer_products')->where('project_id', $projectId)"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-delivery-deleted-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->where('project_id', $projectId)->whereNull('deleted_at')->exists();",
+     "->where('project_id', $projectId)->exists();"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-delivery-table-guard-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "return Schema::hasTable('crm_customer_products')\n            && DB::table('crm_customer_products')",
+     "return DB::table('crm_customer_products')"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-unlink-not-linked-check-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "if (! $project || $project->crm_opportunity_id === null || (int) $project->crm_opportunity_id !== $id) {",
+     "if (! $project) {"
+    ],
+    [
+     "->where('sub_institute_id', $tenant)->where('crm_opportunity_id', $id)\n            ->update(['crm_opportunity_id' => null,",
+     "->where('sub_institute_id', $tenant)\n            ->update(['crm_opportunity_id' => null,"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-unlink-writes-the-organization-too",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->update(['crm_opportunity_id' => null, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);",
+     "->update(['crm_opportunity_id' => null, 'crm_organization_id' => null, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-audit-fact-unlink-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        $this->handToAuditFloor($request, $project);\n        $changed = DB::table('task_management_projects')->where('id', $project->id)->where('sub_institute_id', $tenant)->where('crm_opportunity_id', $id)",
+     "        $changed = DB::table('task_management_projects')->where('id', $project->id)->where('sub_institute_id', $tenant)->where('crm_opportunity_id', $id)"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-delivery-guard-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($this->isDeliveryProject($tenant, (int) $project->id)) {\n            return response()->json(['status' => 0, 'message' => 'This project delivers a product the customer bought. It stays with that product and cannot be linked to a deal.'], 422);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-organization-mismatch-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($belongsTo !== null && (int) $belongsTo->id !== $dealOrganization) {\n            $name = trim((string) $belongsTo->name);\n\n            return response()->json(['status' => 0, 'message' => 'This project belongs to ' . ($name !== '' ? $name : 'another organization') . ', not to the organization of this opportunity.'], 422);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-held-by-another-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($held !== null && ($holder = $this->ownRow($tenant, $held)) !== null) {\n            return $this->alreadyLinkedAnswer($holder->name);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-replay-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($held === $id) {\n            return response()->json(['status' => 1, 'message' => 'Project linked.', 'data' => $this->projectLinkRow($project), 'replayed' => true]);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-replayed-flag-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "'data' => $this->projectLinkRow($project), 'replayed' => true]);",
+     "'data' => $this->projectLinkRow($project)]);"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-update-guard-on-the-holder-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "            ->where(fn ($q) => $held === null ? $q->whereNull('crm_opportunity_id') : $q->where('crm_opportunity_id', $held))\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-update-guard-on-the-organization-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "            ->where(fn ($q) => $project->crm_organization_id === null ? $q->whereNull('crm_organization_id') : $q->where('crm_organization_id', $project->crm_organization_id))\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-archived-check-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        if ($project->archived_at !== null || strtoupper((string) $project->status) === 'ARCHIVED') {\n            return response()->json(['status' => 0, 'message' => 'An archived project cannot be linked.'], 422);\n        }\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-project-lookup-unscoped",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "return DB::table('task_management_projects')->where('id', $projectId)->where('sub_institute_id', $tenantId)\n            ->first(['id', 'code', 'name', 'status', 'priority', 'crm_organization_id', 'crm_opportunity_id', 'archived_at']);",
+     "return DB::table('task_management_projects')->where('id', $projectId)\n            ->first(['id', 'code', 'name', 'status', 'priority', 'crm_organization_id', 'crm_opportunity_id', 'archived_at']);"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-link-writes-the-organization-too",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->update(['crm_opportunity_id' => $id, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);",
+     "->update(['crm_opportunity_id' => $id, 'crm_organization_id' => $deal->organization_id, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-audit-fact-link-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "        $this->handToAuditFloor($request, $project);\n        $held = $project->crm_opportunity_id === null ? null : (int) $project->crm_opportunity_id;",
+     "        $held = $project->crm_opportunity_id === null ? null : (int) $project->crm_opportunity_id;"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-other-organization-always-null",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "'other_organization' => $row->org_id === null || (int) $row->org_id === $dealOrganization ? null : ['id' => (string) $row->org_id, 'name' => $row->org_name],",
+     "'other_organization' => null,"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-organization-join-unscoped",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->on('org.id', '=', 'p.crm_organization_id')->where('org.sub_institute_id', $tenant)->whereNull('org.deleted_at'))",
+     "->on('org.id', '=', 'p.crm_organization_id')->whereNull('org.deleted_at'))"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-holder-join-unscoped",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->on('holder.id', '=', 'p.crm_opportunity_id')->where('holder.sub_institute_id', $tenant)->whereNull('holder.deleted_at'))",
+     "->on('holder.id', '=', 'p.crm_opportunity_id')->whereNull('holder.deleted_at'))"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-order-ignores-the-organization-rule",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "\"CASE WHEN holder.id IS NULL AND NOT ({$elsewhere}) THEN 0 ELSE 1 END\", $dealOrganization === null ? [] : [$dealOrganization])",
+     "\"CASE WHEN holder.id IS NULL THEN 0 ELSE 1 END\")"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-archived-date-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "            ->whereNull('p.archived_at')\n            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere",
+     "            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-archived-status-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "            ->whereNull('p.archived_at')\n            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere",
+     "            ->whereNull('p.archived_at');\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-tenant-filter-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "            ->where('p.sub_institute_id', $tenant)\n            ->whereNull('p.archived_at')\n            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere",
+     "            ->whereNull('p.archived_at')\n            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));\n\n        $search = trim((string) $request->input('search', ''));\n        if ($search !== '') {\n            $query->where(fn ($q) => $q->where('p.name', 'like', \"%{$search}%\")->orWhere('p.code', 'like', \"%{$search}%\"));\n        }\n\n        // A project belongs elsewhere"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-opp-options-limit-removed",
+   "target": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+   "replace": [
+    [
+     "->orderBy('p.name')->orderBy('p.id')->limit(50)\n            ->get(['p.id', 'p.code', 'p.name', 'p.status', 'p.priority', 'holder.id as holder_id'",
+     "->orderBy('p.name')->orderBy('p.id')\n            ->get(['p.id', 'p.code', 'p.name', 'p.status', 'p.priority', 'holder.id as holder_id'"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-audit-declaration-link-removed",
+   "target": "app/Domain/Audit/Routes/Crm.php",
+   "replace": [
+    [
+     "    'POST api/crm/opportunities/{id}/projects' => $opp + ['type' => 'crm.opportunity.project_linked'],\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-audit-declaration-unlink-removed",
+   "target": "app/Domain/Audit/Routes/Crm.php",
+   "replace": [
+    [
+     "    'DELETE api/crm/opportunities/{id}/projects/{projectId}' => $opp + ['type' => 'crm.opportunity.project_unlinked'],\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-audit-catalogue-link-removed",
+   "target": "app/Domain/Audit/Catalogue/Crm.php",
+   "replace": [
+    [
+     "    'crm.opportunity.project_linked' => $opp + ['label' => 'Project connected to an opportunity', 'changes' => false, 'summary' => '{actor} connected the project {with:project|(a project)} to the opportunity {subject}'],\n",
+     ""
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectAuditTest.php",
+   "restore": "copy"
+  },
+  {
+   "label": "be-route-link-needs-only-view",
+   "target": "routes/api.php",
+   "replace": [
+    [
+     "Route::post('opportunities/{id}/projects', [$crmOpportunity, 'linkProject'])->whereNumber('id')->middleware(\"platformright:{$oppLink},edit\");",
+     "Route::post('opportunities/{id}/projects', [$crmOpportunity, 'linkProject'])->whereNumber('id')->middleware(\"platformright:{$oppLink},view\");"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/LinkOpportunityProjectTest.php",
+   "restore": "inverse"
+  },
+  {
+   "label": "be-route-unlink-needs-only-view",
+   "target": "routes/api.php",
+   "replace": [
+    [
+     "Route::delete('opportunities/{id}/projects/{projectId}', [$crmOpportunity, 'unlinkProject'])->whereNumber(['id', 'projectId'])->middleware(\"platformright:{$oppLink},edit\");",
+     "Route::delete('opportunities/{id}/projects/{projectId}', [$crmOpportunity, 'unlinkProject'])->whereNumber(['id', 'projectId'])->middleware(\"platformright:{$oppLink},view\");"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/UnlinkOpportunityProjectTest.php",
+   "restore": "inverse"
+  },
+  {
+   "label": "be-route-options-needs-edit",
+   "target": "routes/api.php",
+   "replace": [
+    [
+     "Route::get('opportunities/{id}/projects/options', [$crmOpportunity, 'projectOptions'])->whereNumber('id')->middleware(\"platformright:{$oppLink},view\");",
+     "Route::get('opportunities/{id}/projects/options', [$crmOpportunity, 'projectOptions'])->whereNumber('id')->middleware(\"platformright:{$oppLink},edit\");"
+    ]
+   ],
+   "test": "tests/Feature/OpportunityProjects/OpportunityProjectOptionsTest.php",
+   "restore": "inverse"
+  }
+ ]
+}

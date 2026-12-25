@@ -1,0 +1,45 @@
+W9 frontend mutation proofs: PARTIAL (g2gv0, 2026-12-25). The runner crashed on a Windows decoding bug (fixed afterwards in scratchpad/c2/mutate_fe.py) after 6 of 21 mutations of task-templates.test.tsx; every file was restored (cmp YES). NOT run: the other 15 of spec-w9-fe.json, all 26 of spec-w7-fe.json, spec-w9-pin-sla.json, spec-w7-pin-priority.json.
+Mutation 6 (w9-delete-offered-to-everybody) was 'killed' by a CRASH (a failing assert.equal on a DOM node ran node out of memory), not by a named assertion: see HANDOVER-C2.md section (e).
+
+BASELINE lib/task/task-templates.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 27 pass 27 fail 0
+MUTATION w9-apply-writes-assignees: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: never changes who the task is for: the assignees and the observer stay, and so do the department and job role; the template bar of the Assign Task form
+    expected one of ['never changes who the task is for']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-off: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: never changes who the task is for: the assignees and the observer stay, and so do the department and job role; leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken; the temp
+    expected one of ['never changes who the task is for', 'leaves the observer alone']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-forgets-the-observer: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken; the template bar of the Assign Task form
+    expected one of ['leaves the observer alone']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-payload-carries-the-word-not-the-key: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: saves what is on the form as a template, with the priority KEY and no person; the template bar of the Assign Task form
+    expected one of ['saves what is on the form as a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-payload-carries-a-person: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: saves what is on the form as a template, with the priority KEY and no person; the template bar of the Assign Task form
+    expected one of ['saves what is on the form as a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-offered-to-everybody: KILLED | exit 1 | tests 23 pass 22 fail 1
+    failing tests: lib\\task\\task-templates.test.tsx
+    expected one of ['does not offer Delete to somebody the server says may not', "shows the delete control on the server's word"]: NO
+    file restored byte for byte (cmp): YES
+
+=== spec-w9-pin-guards (COMPLETE: the pin in lib/task/edit-form-guards.test.ts)
+BASELINE lib/task/edit-form-guards.test.ts (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 36 pass 36 fail 0
+MUTATION w9-apply-writes-assignees: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-forgets-the-observer: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-applied-without-the-rule: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/edit-form-guards.test.ts: exit 0: tests 36 pass 36 fail 0
+TOTAL killed=3 survived=0 invalid=0

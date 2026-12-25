@@ -1,0 +1,29 @@
+W7 backend: repeat really repeats (hp_erp, 2026-12-25, safe-stop run)
+command: bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/TaskManagement/TaskRecurrenceMaterializeTest.php --testdox
+
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:07.498, Memory: 100.00 MB
+
+Task Recurrence Materialize (Tests\Feature\TaskManagement\TaskRecurrenceMaterialize)
+ ✔ The task is occurrence one and the copies follow each day up to and including until
+ ✔ Every third day makes a copy on the until day only when the interval reaches it
+ ✔ An until that is the first day makes no copy
+ ✔ An until beyond ninety days is made as far as the horizon and the rest follows later
+ ✔ A copy carries the details of the task and starts on its own day
+ ✔ A copy does not inherit progress remarks hours or a decision
+ ✔ A private task repeats as private
+ ✔ A host whose task table lacks the optional columns still repeats
+ ✔ The same rule sent again changes nothing
+ ✔ A later until adds only the dates that are missing
+ ✔ Only the people of a task may set or stop its repeat
+ ✔ A task that stands for a record cannot repeat and nothing is made
+ ✔ An ongoing responsibility does not repeat
+ ✔ A task with no date has nothing to repeat from
+ ✔ A task of another organisation is not found and nothing is made
+ ✔ The rule is checked before anything is made
+
+OK (16 tests, 122 assertions)

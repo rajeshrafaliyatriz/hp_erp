@@ -1,0 +1,96 @@
+CHAIN A, W1 backend  Quote -> Order guard, quote answers, compose second link      25 Dec 2026
+Tags: [verified] = a command ran and its output is below; [read in source] = read, not run; [unverified] = not run.
+
+Files (hp_erp)
+  added    app/Domain/Crm/Sales/OrderAlreadyExists.php           the exception (carries salesOrderId and quoteId)
+  changed  app/Domain/Crm/Sales/SalesDocuments.php              liveOrderFor() = the one definition of "this quote has a live order"; salesOrderFromQuote() locks the quote first, then throws OrderAlreadyExists
+  changed  app/Http/Controllers/Api/Crm/CrmSalesOrderController.php   fromQuote: 409 first, then the 422 stage and line rules, then the conversion (409 again if the guard fires late)
+  changed  app/Http/Controllers/Api/Crm/CrmQuoteController.php       index ?without_order=1 ; show() adds salesOrderId (one query, null when none; FAIL-SOFT: a failed lookup is logged as crm.quote.order_lookup_failed and the quote is still returned)
+  changed  app/Http/Controllers/Api/Crm/CrmEmailController.php       compose: optional alsoLinked {linkedType, linkedId}
+  changed  app/Domain/Gtm/Workflows/WorkflowActions.php              create_sales_order: OrderAlreadyExists -> StepSkipped (only that mapping)
+  tests    tests/Feature/QuoteToOrderGuardTest.php (new), tests/Feature/CrmEmailComposeLinksTest.php (new), tests/Unit/MasterSetup/WiringLedgerDocumentNumbersTest.php (edited), tests/Feature/CrmFullLifecycleGoldenPathTest.php (edited)
+
+Design as built  [verified by the tests below; the lock itself is NOT provable on sqlite]
+  - SalesDocuments::salesOrderFromQuote: first statement of its transaction = SELECT id FROM crm_quotes WHERE id AND tenant ... FOR UPDATE; then liveOrderFor(tenant, quote) and
+    throw new OrderAlreadyExists(orderId, quoteId). No stage or line rule in the domain method (the ledger test still calls it with a bare quote).
+  - Controller order of answers: 404 (no such quote) -> 409 (a live order exists, said first, whatever the stage is now) -> 422 rejected -> 422 expired -> 422 no line items -> convert.
+    A guard that fires late (the order appears after the controller's own check) is mapped to the same 409. 409 body: {status:0, message:"A sales order already exists for this quote.", data:{salesOrderId:"<id>"}}.
+    Stage rule is a deny-list (rejected, expired; case-insensitive), so Draft, Sent, Accepted, Revised, an organisation's own stage and no stage may convert.
+  - Quote show(): data.salesOrderId (string or null), looked up inside a try/catch: a host that cannot answer it (no crm_sales_orders table) still returns the quote with salesOrderId null and writes
+    Log::warning('crm.quote.order_lookup_failed'); the conversion itself asks again and refuses a second order. List: ?without_order=1|true leaves out quotes with a live order of this organisation
+    (NOT EXISTS on crm_sales_orders.quote_id).
+  - Compose: alsoLinked is validated (array, type in the same list as linkedType, id integer), its record must be live and of the caller's organisation (422 "The second linked record was not found."),
+    the same record as the first link is one link, and the second link is written in the same transaction AFTER the first. CrmOutreachMailer::send still gets the FIRST link: opt-out and unsubscribe unchanged.
+  - NO new call of OpportunityWon::afterChange( was added; no new route (audit declarations unchanged).
+
+Deviation from the plan, with the reason
+  - The controller asks "does an order exist" BEFORE the stage rule (the plan only said 409 maps from the guard). Reason: a quote that has an order and was later Rejected or Expired must still answer
+    "already exists" (and name the order), not "a rejected quote cannot be converted". Pinned by test_a_quote_with_lines_becomes_one_order_..._whatever_the_stage_is_now.
+  - WiringLedgerDocumentNumbersTest::viaOrderFromQuote (the CONTROLLER path) needed one quote line item: the 422 "no line items" rule applies there. The SalesDocuments path (line 259 of the test) still takes a bare quote.
+  - show()'s order lookup is fail-soft (added AFTER a neighbour run, not in the first design). Reason: CrmPricingLifecycleTest builds a world with no crm_sales_orders table and its quote show() call
+    failed with a 500 once the lookup was added (1 failure of 9). A quote's page must not depend on an extra. Pinned by test_the_quote_still_draws_when_the_order_lookup_cannot_be_answered (mutation C7).
+
+Test results  [verified]   (one file per call through bash D:/g2g-wpa1-work/phpunit-lock.sh)
+  file                                             before (tests/assertions)   after
+  QuoteToOrderGuardTest (new)                      -                           13 / 119    (12 / 114 before the fail-soft test)
+  CrmEmailComposeLinksTest (new)                   -                           7 / 57
+  WiringLedgerDocumentNumbersTest                  25 / 1180                   25 / 1180   (8 failures right after the guard until viaOrderFromQuote got its line item; then identical)
+  CrmFullLifecycleGoldenPathTest                   1 / 56                      1 / 59      (+3: the 409 and "one live order" assertions)
+  FieldCrmGuardTest                                9 / 168                     9 / 168
+  QuoteSweepTest                                   22 / 214                    22 / 214
+  SalesOrderInvoiceReconciliationTest              1 / 10                      1 / 10
+  GtmWorkflowCatalogApiTest                        4 / 346                     4 / 346
+  OpportunityWonTest                               18 / 117                    18 / 117    (19 / 123 at the end of the run: one W2 test was added to this file later, see the W2 file)
+  extra neighbours, run after the change (all green): CrmPricingLifecycleTest 9 / 118 (1 failure until show() became fail-soft), CrmOrganizationPeopleIncludeTest 11 / 144, CrmLineCurrencyMismatchTest 10 / 67,
+    SalesTermsDocumentsTest 13 / 175, WiringLedgerSalesTermsTest 11 / 308, CrmGeoPipelineTest 16 / 166, FactsConsentRecorderTest 18 / 132, LeadsTenantSweepTest 7 / 270, PipelineStageHistoryTest 18 / 107,
+    CrmAssignmentMirrorMiddlewareTest 18 / 49
+  php -l on all six changed PHP files and OrderAlreadyExists.php: No syntax errors detected.
+
+Mutation proofs (scratch runner: baseline proved green first; every search string occurs once; target restored from a copy and compared byte for byte; `cmp` against a copy taken before: identical for all five files)
+  SalesDocuments.php (QuoteToOrderGuardTest)
+    A1 guard no longer throws                     KILLED  test_a_quote_that_already_has_a_live_order_is_refused_... (+2)
+    A2 lockForUpdate removed                      KILLED  test_the_lock_is_the_first_thing_the_conversion_asks_...
+    A3 deleted order still counts                 KILLED  test_a_deleted_order_does_not_count_...  (+1)
+    A4 another organisation's order counts        KILLED  test_a_deleted_order_does_not_count_and_an_order_of_another_organisation_does_not_count
+    A5 lock statement gone altogether             KILLED  test_the_lock_is_the_first_thing_the_conversion_asks_...
+    A6 newest live order answered, not oldest     KILLED  test_a_deleted_order_does_not_count_...
+  CrmSalesOrderController.php (QuoteToOrderGuardTest + CrmFullLifecycleGoldenPathTest)
+    B1 no "already exists" first                  KILLED  test_a_quote_with_lines_becomes_one_order_... (+1)
+    B2 late guard not mapped to 409               KILLED  test_an_order_that_appears_between_the_checks_and_the_conversion_is_still_a_409_...
+    B3 Rejected may convert                       KILLED  test_a_rejected_or_an_expired_quote_and_a_quote_without_lines_...
+    B4 Expired may convert                        KILLED  (same test)
+    B5 no-line quote may convert                  KILLED  (same test)
+    B6 stage test case sensitive                  KILLED  (same test)
+    B7 409 becomes 422                            KILLED  test_a_quote_with_lines_... (+2, incl. the golden path)
+    B8 409 body without the order id              KILLED  test_a_quote_with_lines_... (+2, incl. the golden path)
+  CrmQuoteController.php (QuoteToOrderGuardTest)
+    C1 without_order ignored                      KILLED  test_without_order_leaves_out_the_quotes_...
+    C2 keeps only quotes WITH an order            KILLED  (same)
+    C3 other organisation's order hides a quote   KILLED  (same)
+    C4 deleted order hides a quote                KILLED  (same)
+    C5 show() has no salesOrderId                 KILLED  test_the_quote_says_which_order_it_has_led_to_...
+    C6 without_order=false treated as true        KILLED  test_without_order_leaves_out_the_quotes_...
+    C7 a failing order lookup stops the page      KILLED  test_the_quote_still_draws_when_the_order_lookup_cannot_be_answered  AND  CrmPricingLifecycleTest::test_a_quote_no_longer_reads_or_returns_a_price_book_...
+  CrmEmailController.php (CrmEmailComposeLinksTest)
+    D1 second link never written                  KILLED  test_also_linked_adds_a_second_link_... (+1)
+    D2 second record not checked                  KILLED  test_a_second_record_that_is_missing_or_belongs_to_another_organisation_is_refused_...
+    D3 same record twice written twice            KILLED  test_the_same_record_named_twice_is_one_link
+    D4 second link's type not required            KILLED  test_a_second_link_of_the_wrong_shape_is_refused
+    D5 mailer keyed on the second link            KILLED  test_the_opt_out_and_the_send_are_decided_by_the_first_link_never_the_second
+    D6 second record of another organisation OK   KILLED  (D2's test)
+    D7 deleted second record accepted             KILLED  (D2's test)
+  WorkflowActions.php (QuoteToOrderGuardTest)
+    E1 OrderAlreadyExists not mapped              KILLED  test_the_create_sales_order_action_skips_a_quote_whose_order_appears_after_its_own_check
+    E2 wrong skip words                           KILLED  (same)
+  30 mutations, 30 killed.   (CrmQuoteController.php restored byte for byte after C7 too: sha256 identical to the copy taken before.)
+
+NOT proved here  [unverified]
+  - The row lock. SQLite ignores lockForUpdate (its grammar renders no FOR UPDATE), so two presses at the same moment are not exercised. What is pinned instead: the lock is the first
+    statement of the transaction and comes before the check and the insert (a source-order test, mutation A2/A5), and every caller copes with the guard firing late (listener tests).
+    The caller's two-process check on dev is the proof of the race.
+  - Nothing ran against dev or live. No migration, no seed.
+
+NOT changed by me, needs the caller  [read in source]
+  - tests/Integration/Gtm/crmcommercial.php lines 167-171 (a manual dev script, not a PHPUnit test): the button's POST /crm/sales-orders/from-quote/{id} AFTER the automation already made the order now
+    answers 409 (it used to make a second order). Its PARITY assertion (`$c === 201`) and `$dupSo === 2` must become: the button answers 409 and names `$so->id`, and `$dupSo === 1`.
+    I did not edit it (not a file my brief gives me). Run it only on a rehearsal host, never live.

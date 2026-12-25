@@ -1,0 +1,28 @@
+.next/dev/types/validator.ts(1151,39): error TS2307: Cannot find module '../../../app/organization/readiness/page.js' or its corresponding type declarations.
+.next/dev/types/validator.ts(1160,39): error TS2307: Cannot find module '../../../app/organization/setup/page.js' or its corresponding type declarations.
+.next/types/validator.ts(449,39): error TS2307: Cannot find module '../../app/integration/page.js' or its corresponding type declarations.
+.next/types/validator.ts(962,39): error TS2307: Cannot find module '../../app/module/crm/support/projects/[id]/page.js' or its corresponding type declarations.
+.next/types/validator.ts(971,39): error TS2307: Cannot find module '../../app/module/crm/support/projects/page.js' or its corresponding type declarations.
+.next/types/validator.ts(1178,39): error TS2307: Cannot find module '../../app/organization/readiness/page.js' or its corresponding type declarations.
+.next/types/validator.ts(1187,39): error TS2307: Cannot find module '../../app/organization/setup/page.js' or its corresponding type declarations.
+.next/types/validator.ts(1304,39): error TS2307: Cannot find module '../../app/platform-services/integration/page.js' or its corresponding type declarations.
+components/domain/help-guides/help-guide-registry.test.tsx(58,67): error TS2353: Object literal may only specify known properties, and 'helpGuide' does not exist in type 'Pick<PlatformServicesAccessResult, "anyModule" | "processBuilder" | "documentLibrary" | "eventBus" | "audit" | "platformAdministration" | "whatsComing">'.
+components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx(227,32): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Error | ServerMessages | null | undefined'.
+lib/signals/outreach-filters-companies.test.tsx(27,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-companies.test.tsx(27,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(104,24): error TS2339: Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(105,24): error TS2339: Property 'region_state' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(264,30): error TS2353: Object literal may only specify known properties, and 'region' does not exist in type 'OutreachFilters'.
+lib/signals/outreach-filters-people.test.tsx(23,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-people.test.tsx(23,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "sub_product" | "icp" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-model.ts(119,151): error TS2322: Type '"region_country"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,178): error TS2322: Type '"region_state"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,201): error TS2322: Type '"region_city"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/signal-parts.test.tsx(203,53): error TS2352: Conversion of type '{ evidence_quote: null; source_url: null; date_info: null; id?: number | undefined; title?: string | undefined; company_name?: string | undefined; review_status?: ReviewStatus | undefined; ... 29 more ...; sources?: SignalSource[] | undefined; }' to type 'Partial<SignalRow>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'date_info' are incompatible.
+    Type 'null' is not comparable to type 'DateInfo | undefined'.
+exit=2

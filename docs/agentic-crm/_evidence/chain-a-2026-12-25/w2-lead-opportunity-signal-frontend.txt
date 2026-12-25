@@ -1,0 +1,67 @@
+CHAIN A, W2 front end  A converted lead links to what it made; a deal says where it came from      25 Dec 2026
+Tags: [verified] = a command ran and its output is below; [read in source] = read, not run; [unverified] = not run.   (g2gv0, branch milan1)
+
+Files (g2gv0)
+  added    components/domain/crm/lead-converted-links.tsx          useLeadConvertedLinks(lead) + LeadConvertedChips: "Open organization", "Open person", "Open opportunity"
+  added    components/domain/crm/opportunity-source-fields.tsx     the deal's two Details fields: "Source lead" and "Source signal"
+  added    lib/leads/lead-converted-links.test.tsx (5 tests), lib/opportunities/source-links.test.tsx (10 tests)
+  changed  components/domain/crm/lead-detail-page.tsx              imports + `const convertedLinks = useLeadConvertedLinks(lead)`; the banner keeps its ONE data-lead-converted line
+  changed  components/domain/crm/opportunity-detail-page.tsx       one import + one line: <OpportunitySourceFields opportunity={opportunity} /> before the convertedFromGtmDealId field
+  changed  lib/opportunities/model.ts                              readOpportunityExtras reads sourceSignalId / source_signal_id, sourceSignalTitle, sourceLead (readSourceLead); nonsense reads as none
+  shared (small single-anchor Edit calls only)
+    types/crm.ts   CrmOpportunity.sourceSignalId? / sourceSignalTitle? / sourceLead? and the OpportunitySourceLead interface (anchor `  lossReason?: OpportunityLossReasonRef | null`)
+
+Design as built  [verified by the tests below]
+  - Lead page, after conversion: the banner says "This lead was converted." and, beside it, one chip for each record the conversion really made. A chip is drawn ONLY when the lead has that
+    record AND this person's menu has a page for it (resolveAccessLink does not answer '/dashboard'): no link is drawn rather than a broken one.
+      Open organization  -> the Organizations page of the marketing menu, else the support one      Open person -> personHref(...) (the one way to link a person)      Open opportunity -> the Opportunities page
+    When there is no chip to draw, the old sentence stays as it was. A lead that was not converted draws nothing and asks for nothing.
+  - Deal page, Details: "Source lead" (the lead number, else "Lead #<id>"; a link to the lead only when the menu has the Leads page, plain text otherwise) and "Source signal" (the signal's title,
+    a link only when the menu holds the Signals page; "Signal #<id>" when the title is not known). A field is drawn only for a source the deal has; a deal with no source draws neither and none
+    of the page's other Details change.
+  - Model: the server's `sourceSignalId` (or source_signal_id) is read as an id, anything else as none ("the server said none" is kept apart from "the server did not say"); the lead is read the
+    same way (id, leadNo). Plain English, no new colour, no new route, no new dependency; components/domain/signals/** untouched.
+
+Test results  [verified]   (node --import tsx --test <file>, one file per call)
+  lib/leads/lead-converted-links.test.tsx       5 pass / 0 fail   (new)
+  lib/opportunities/source-links.test.tsx       10 pass / 0 fail  (new, includes the page-level test "the deal's own page: the Details tab")
+  neighbours kept green (all 0 fail): lib/leads/{lead-detail-screen 7, lead-detail 21, convert-lead-dialog 29, leads-list 27, model 53, convert-model 18, leads-service 9, create-lead-modal 9,
+    contrast 23, notice-contrast 5}, lib/opportunities/{model 33, opportunity-detail 10, opportunity-form 33, opportunity-list 12, opportunity-board 30, opportunities-service 6, contrast 23,
+    mobile-width 7, deal-outcomes-lost-stage 14, deal-outcomes-lost-stage-board 6, opportunity-projects-tab 2}, lib/signals/{signal-funnel 6, funnel 6}, lib/campaigns/lead-campaign 7,
+    lib/crm/opportunity-suggested-value 7
+  (the whole end-of-run set, 37 files: 583 pass / 0 fail; see w-final-checks.txt)
+
+Mutation proofs (scratch runner mutate_fe.py: baseline proved green first; each file restored from a copy and compared byte for byte; sha256 identical to before for all five files)
+  18 mutations, 18 killed.
+  components/domain/crm/lead-converted-links.tsx (6)
+    FE-L2 an organization chip without an Organizations page          KILLED  "draws no chip for a page the person's menu does not have..." (+2)
+    FE-L3 a person chip with no page to open it in                    KILLED  (same three)
+    FE-L4 an opportunity chip without an Opportunities page           KILLED  (same three)
+    FE-L5 the support Organizations page is not looked for            KILLED  "uses the support Organizations page when that is the one the person has" (+3)
+    FE-L6 a person opens without its company's People tab             KILLED  "draws one chip for each record the conversion made, and each opens that record" (+1)
+    FE-L7 the chip says something else                                KILLED  (same two)
+  components/domain/crm/lead-detail-page.tsx (2)
+    FE-P1 the lead page never draws the chips                         KILLED  4 tests of lead-converted-links.test.tsx
+    FE-P2 the lead page asks for the links of an unconverted lead     KILLED  4 tests of lead-converted-links.test.tsx
+  components/domain/crm/opportunity-source-fields.tsx (5)
+    FE-S1 the deal never says its source lead                         KILLED  "names the lead by its number and the signal by its title, and each opens its own page" (+3)
+    FE-S2 the deal always says a source signal                        KILLED  "draws a field only for a source the deal has" (+3)
+    FE-S3 the source lead is a button where the menu has no Leads page   KILLED  "names a lead with no number by its id, and shows plain text where the menu has no Leads page" (+1)
+    FE-S4 a lead with no number has no name                           KILLED  (same two)
+    FE-S5 the source signal is never a link                           KILLED  "names the lead by its number and the signal by its title..." (+1)
+  lib/opportunities/model.ts (4)
+    FE-M1 a nonsense signal id is read as an id                       KILLED  "reads nonsense as none, never as a link" (+3)
+    FE-M2 the source lead is taken as the server sent it              KILLED  "reads nonsense as none, never as a link" (+2)
+    FE-M3 the snake_case spelling of the signal id is not read        KILLED  "reads the signal id, its title and the lead from whichever spelling the server used" (+1)
+    FE-M4 the signal title is taken as the server sent it             KILLED  "reads nonsense as none, never as a link" (+2)
+  components/domain/crm/opportunity-detail-page.tsx (1)
+    FE-O1 the deal's page does not draw the two source fields         KILLED  "draws Source lead and Source signal in its Details when the server says them" (+1)
+  (Not mutated, by choice: types/crm.ts is a shared file other tracks edit at the same time; its new optional fields are exercised by every test above.)
+
+Defect found and NOT mine  [verified]
+  components/domain/crm/lead-detail-page.tsx has 2 ESLint errors that are already there at HEAD: react-hooks/set-state-in-effect (line 149, `if (tab === 'comments') void loadComments()`;
+  148 at HEAD) and react/no-unescaped-entities (line 272; 269 at HEAD). My edit adds none. They are left alone (the lines are not part of this work).
+
+Not verified  [unverified]
+  - No browser run: the lead and deal pages were exercised in jsdom with the sidebar menu faked. Which pages a real person's menu holds (so which chips appear) is the caller's browser look.
+  - The server half is in w2-lead-opportunity-signal-backend.txt; the two halves were only ever run against each other through the made-up answers of the tests.

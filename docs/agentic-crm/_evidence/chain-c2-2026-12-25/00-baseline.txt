@@ -1,0 +1,26 @@
+Chain C2 baseline, 2026-12-25 (before any edit by this track)
+
+hp_erp   branch Milan-2 : git status --short = 129 lines (other tracks' edits; none in my files)
+g2gv0    branch milan1  : git status --short =  76 lines (other tracks' edits; none in my files)
+Saved copies: scratchpad/c2/baseline-hp_erp-status.txt, scratchpad/c2/baseline-g2gv0-status.txt
+
+My files at baseline (all unmodified, none in the status lists):
+  hp_erp : app/Services/TaskManagement/CalendarRecurrenceService.php
+           app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php
+           app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php
+           app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php
+  g2gv0  : components/domain/task/create-task-modal.tsx
+           components/domain/task/task-detail/task-detail-panel.tsx
+           services/task/index.ts
+
+tsc baseline (g2gv0):  node node_modules/typescript/bin/tsc --noEmit -p .
+  21 errors, ZERO in my files. Where:
+    .next/types/validator.ts                                  6   (generated Next types)
+    .next/dev/types/validator.ts                              2   (generated Next types)
+    components/domain/help-guides/help-guide-registry.test.tsx 1
+    components/domain/hrms/.../LeaveTypesTab.tsx              1
+    lib/signals/outreach-filters-companies.test.tsx           2
+    lib/signals/outreach-filters-model.test.ts                3
+    lib/signals/outreach-filters-people.test.tsx              2
+    lib/signals/outreach-model.ts                             3
+    lib/signals/signal-parts.test.tsx                         1

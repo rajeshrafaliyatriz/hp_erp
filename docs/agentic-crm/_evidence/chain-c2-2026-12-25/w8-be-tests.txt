@@ -1,0 +1,30 @@
+W8 backend: time tracking rules (hp_erp, 2026-12-25)
+command: bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/TaskManagement/TaskTimeTrackingRulesTest.php
+
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:02.466, Memory: 100.00 MB
+
+Task Time Tracking Rules (Tests\Feature\TaskManagement\TaskTimeTrackingRules)
+ ✔ The assignee starts and stops a timer and the minutes roll up into the tasks actual hours
+ ✔ A stop adds to the hours the task already has and a timer under a minute counts as one
+ ✔ A second start while a timer runs is refused and opens nothing
+ ✔ Only the assignee or an administrator starts a timer
+ ✔ Somebody who cannot open the task gets the answer a missing task gets
+ ✔ A task of another organisation is not found even for an administrator of this one
+ ✔ Start is refused on a completed task and works again once it is reopened
+ ✔ A timer that was running when the task was completed can still be stopped
+ ✔ Somebody else cannot stop a timer and the assignees timer keeps running
+ ✔ The person who was the assignee can still stop the timer they started
+ ✔ Stop never touches a task of another organisation
+ ✔ The entries are for the people who may open the task
+ ✔ Everyone may read the entries of a task that is on a project of the organisation
+ ✔ A private task that stands for a record is not read by the person who gave it
+ ✔ The total is of every entry and not of the hundred that are listed
+ ✔ Running is the callers own timer and nobody elses
+ ✔ No token is a 401
+
+OK (17 tests, 84 assertions)

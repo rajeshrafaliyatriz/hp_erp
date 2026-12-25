@@ -1,0 +1,33 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+
+--- query counts on 300 people / 2,000 attendance rows / 500 leaves / 200 certs / 150 deals / 100 invoices (then doubled) ---
+hr.attendance_health                   data queries  4 ->  4 (+11 introspection)      10.2 ms ->     9.2 ms
+hr.leave_attention                     data queries  3 ->  3 (+20 introspection)       4.3 ms ->     3.8 ms
+hr.certification_expiry                data queries  6 ->  6 (+28 introspection)       3.7 ms ->     3.9 ms
+hr.recruitment_funnel                  data queries  6 ->  6 (+33 introspection)       3.0 ms ->     2.8 ms
+hr.onboarding_probation                data queries  6 ->  6 (+32 introspection)       4.2 ms ->     2.9 ms
+hr.organisation_structure              data queries  4 ->  4 (+18 introspection)       2.1 ms ->     2.0 ms
+hr.task_workflow                       data queries  0 ->  0 (+1 introspection)       0.1 ms ->     0.1 ms
+hr.learning_assignments                data queries  0 ->  0 (+1 introspection)       0.1 ms ->     0.1 ms
+hr.capability_development              data queries  0 ->  0 (+2 introspection)       0.1 ms ->     0.1 ms
+commercial.signal_evidence_quality     data queries  6 ->  6 (+0 introspection)       0.8 ms ->     0.9 ms
+commercial.signal_yield                data queries  5 ->  5 (+0 introspection)       0.6 ms ->     0.7 ms
+commercial.deal_health                 data queries 11 -> 11 (+0 introspection)      10.2 ms ->     6.9 ms
+commercial.pipeline_attention          data queries  6 ->  6 (+0 introspection)       1.0 ms ->     0.9 ms
+commercial.invoice_attention           data queries  6 ->  6 (+0 introspection)       0.8 ms ->     0.9 ms
+platform.scheduler_reliability         data queries  6 ->  6 (+20 introspection)       2.5 ms ->     1.9 ms
+platform.integration_status            data queries  1 ->  1 (+11 introspection)       1.0 ms ->     0.6 ms
+platform.event_delivery                data queries  5 ->  5 (+16 introspection)       2.7 ms ->     1.5 ms
+platform.ai_usage                      data queries  5 ->  5 (+35 introspection)       3.1 ms ->     2.4 ms
+platform.governance                    data queries  4 ->  4 (+16 introspection)       1.4 ms ->     1.1 ms
+agentic.run_health                     data queries  8 ->  8 (+24 introspection)       2.6 ms ->     2.4 ms
+cross.learning_capability_gap          data queries  0 ->  0 (+1 introspection)       0.1 ms ->     0.1 ms
+
+whole service run (all 21 detectors, administrator): 361 statements on both sizes
+Time: 00:01.510, Memory: 88.00 MB
+
+OK (3 tests, 195 assertions)

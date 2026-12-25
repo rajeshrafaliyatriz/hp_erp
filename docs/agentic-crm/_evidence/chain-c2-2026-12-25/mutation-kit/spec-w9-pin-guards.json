@@ -1,0 +1,40 @@
+{
+ "repo": "C:/Users/MILAN/Downloads/g2gv0",
+ "test": "lib/task/edit-form-guards.test.ts",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/3e74afa1-f290-4cab-8754-5a548eebbe41/scratchpad/c2/mut-fe",
+ "mutations": [
+  {
+   "name": "w9-apply-writes-assignees",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    setTitleSource('custom'); setSelectedTaskId(''); setTaskSearch(''); setTaskDropdownOpen(false)",
+   "replace": "    setTitleSource('custom'); setSelectedTaskId(''); setTaskSearch(''); setTaskDropdownOpen(false); setAssignees([])",
+   "expect": [
+    "applying a template writes the task's own fields and never a person"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-place-guard-forgets-the-observer",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "hasPlaceOrPeople: Boolean(department || jobRole || assignees.length || observerId),",
+   "replace": "hasPlaceOrPeople: Boolean(department || jobRole || assignees.length),",
+   "expect": [
+    "applying a template writes the task's own fields and never a person"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-place-applied-without-the-rule",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const spot = fill.place ? resolvePlace(fill.place, directory) : null",
+   "replace": "const spot = resolvePlace({ departmentId: payload.department_id ?? '', jobRoleId: payload.job_role_id ?? '' }, directory)",
+   "expect": [
+    "applying a template writes the task's own fields and never a person"
+   ],
+   "count": 1
+  }
+ ]
+}

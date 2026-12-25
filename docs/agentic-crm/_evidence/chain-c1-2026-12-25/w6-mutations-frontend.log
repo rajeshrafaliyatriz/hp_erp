@@ -1,0 +1,120 @@
+BASELINE GREEN (# pass 10) sha256 10c83ecd133a components/domain/crm/organization-detail-page.tsx
+W6-P1  KILLED    the Tickets tab is shown to everybody (the rights gate on the tab list is gone)
+      caught by: is a tab for a person who holds the Tickets row, right after Quotes, and not for a person who does not
+      caught by: the Tickets tab of an organization
+      restored: cmp identical sha256 10c83ecd133a -> 10c83ecd133a
+W6-P2  KILLED    ?tab=tickets is not turned into Details for a person without the Tickets row
+      caught by: opens on ?tab=tickets for a person who holds the row, and on Details for anyone else
+      caught by: the Tickets tab of an organization
+      restored: cmp identical sha256 10c83ecd133a -> 10c83ecd133a
+W6-P3  KILLED    the product chip opens the tab even for a person who may not see tickets
+      caught by: lib\\crm\\organization-tickets-tab.test.tsx
+      restored: cmp identical sha256 10c83ecd133a -> 10c83ecd133a
+W6-P4  KILLED    a tab button does not clear the product filter
+      caught by: lib\\crm\\organization-tickets-tab.test.tsx
+      restored: cmp identical sha256 10c83ecd133a -> 10c83ecd133a
+W6-P5  SURVIVED  the tab content is drawn for a person without the right (only the guard on content is gone)
+      restored: cmp identical sha256 10c83ecd133a -> 10c83ecd133a
+DONE 5 mutations, 1 survived or were not applied
+BASELINE GREEN (# pass 10) sha256 5810d9cb1ba1 components/domain/crm/organization-tickets-tab.tsx
+W6-T1  KILLED    the list is not limited to this organization
+      caught by: lists the tickets of THIS organization with their SLA badge, asks for the first 100, and opens a ticket on a click
+      caught by: the Tickets tab of an organization
+      caught by: opens the Tickets tab on that product's open tickets, says so, and "Show all tickets" goes back to every ticket of the organization
+      caught by: the "Open tickets: N" chip of a bought product
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+W6-T2  KILLED    the product filter is not sent
+      caught by: opens the Tickets tab on that product's open tickets, says so, and "Show all tickets" goes back to every ticket of the organization
+      caught by: the "Open tickets: N" chip of a bought product
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+W6-T3  KILLED    the open-only filter is not sent
+      caught by: opens the Tickets tab on that product's open tickets, says so, and "Show all tickets" goes back to every ticket of the organization
+      caught by: the "Open tickets: N" chip of a bought product
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+W6-T4  KILLED    the Tickets row is not what the tab asks for (any row will do)
+      caught by: reads the Support Tickets menu row: view needs the row, and a row that names no flag is a row the server already filtered to viewable
+      caught by: who gets the Tickets tab
+      caught by: is a tab for a person who holds the Tickets row, right after Quotes, and not for a person who does not
+      caught by: opens on ?tab=tickets for a person who holds the row, and on Details for anyone else
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+W6-T5  KILLED    a ticket row does not open the ticket
+      caught by: lists the tickets of THIS organization with their SLA badge, asks for the first 100, and opens a ticket on a click
+      caught by: the Tickets tab of an organization
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+W6-T6  KILLED    the 100-row note is never said
+      caught by: says when the list is only the first 100 of more
+      caught by: the Tickets tab of an organization
+      restored: cmp identical sha256 5810d9cb1ba1 -> 5810d9cb1ba1
+DONE 6 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 13) sha256 bf2942bdffa5 components/domain/crm/ticket-task-card.tsx
+W6-K1  KILLED    the card is drawn even when linked tasks are off
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K2  KILLED    Open task is offered for a task the person may not open
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K3  KILLED    a task the person may not open is not said to be unopenable
+      caught by: shows a task this person may not open as text, with no link and no way to open it
+      caught by: the task card of a ticket
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K4  KILLED    a double press sends two claims
+      caught by: does not send two claims for a double press
+      caught by: the pick-up of a ticket nobody holds
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K5  KILLED    a refused pick-up never reads the card again
+      caught by: says why a pick-up was refused (somebody was first, the ticket is gone, the switch is off) and reads the card again when the ticket changed
+      caught by: the pick-up of a ticket nobody holds
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K6  KILLED    a successful pick-up does not tell the page
+      caught by: offers "Pick up this ticket" for a ticket that can be picked up, and the press is the existing claim (no person is named), then reads the card again and tells the page
+      caught by: the pick-up of a ticket nobody holds
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K7  KILLED    a ticket with nothing to show still draws an empty card
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K8  KILLED    the pick-up is offered even when the server says it cannot be
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+W6-K9  KILLED    a read error still shows a card (the stale state is kept)
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      restored: cmp identical sha256 bf2942bdffa5 -> bf2942bdffa5
+DONE 9 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 7) sha256 7ca3895676c6 components/domain/task/my-tasks-view.tsx
+W6-M1  KILLED    My Tasks does not take the key out of the address after reading it
+      caught by: opens that task's panel once, and takes the key out of the address
+      caught by: keeps the other keys of the address (?group=ongoing) and still opens the task
+      caught by: My Tasks opened with ?task=<id>
+      restored: cmp identical sha256 7ca3895676c6 -> 7ca3895676c6
+W6-M2  KILLED    My Tasks does not open the task the address names
+      caught by: opens that task's panel once, and takes the key out of the address
+      caught by: keeps the other keys of the address (?group=ongoing) and still opens the task
+      caught by: My Tasks opened with ?task=<id>
+      restored: cmp identical sha256 7ca3895676c6 -> 7ca3895676c6
+W6-M3  KILLED    My Tasks rewrites the address even when it names no task
+      caught by: opens no panel for an address that names no task, or something that is not a task id, and leaves that address alone
+      caught by: My Tasks opened with ?task=<id>
+      restored: cmp identical sha256 7ca3895676c6 -> 7ca3895676c6
+DONE 3 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 19) sha256 ef620a775493 lib/task/task-link.ts
+W6-L1  KILLED    task 0 is a task
+      caught by: reads a whole positive number and nothing else
+      caught by: readTaskParam: the task a link asks for
+      caught by: opens no panel for an address that names no task, or something that is not a task id, and leaves that address alone
+      caught by: My Tasks opened with ?task=<id>
+      restored: cmp identical sha256 ef620a775493 -> ef620a775493
+W6-L2  KILLED    a person with no My Tasks (the dashboard) still gets a link
+      caught by: lib\\crm\\ticket-task-card.test.tsx
+      caught by: is nothing for a person who has no My Tasks (the sidebar answers the dashboard), for an address that is not a plain path here, and for an id that is not a whole number
+      caught by: myTasksTaskHref: where "Open task" goes
+      restored: cmp identical sha256 ef620a775493 -> ef620a775493
+W6-L3  KILLED    the base route is not checked for being a plain path
+      caught by: is nothing for a person who has no My Tasks (the sidebar answers the dashboard), for an address that is not a plain path here, and for an id that is not a whole number
+      caught by: myTasksTaskHref: where "Open task" goes
+      restored: cmp identical sha256 ef620a775493 -> ef620a775493
+W6-L4  KILLED    the key is not removed from the address
+      caught by: takes the key out and keeps everything else
+      caught by: withoutTaskParam: the same address without it
+      caught by: opens that task's panel once, and takes the key out of the address
+      caught by: keeps the other keys of the address (?group=ongoing) and still opens the task
+      restored: cmp identical sha256 ef620a775493 -> ef620a775493
+DONE 4 mutations, 0 survived or were not applied

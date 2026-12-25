@@ -1,0 +1,119 @@
+{
+  "repo": "C:/Users/MILAN/Downloads/hp_erp",
+  "test": "tests/Feature/TaskManagement/TaskTimeTrackingRulesTest.php",
+  "backup_dir": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/3e74afa1-f290-4cab-8754-5a548eebbe41/scratchpad/c2/mut",
+  "mutations": [
+    {
+      "name": "w8-start-assignee-rule-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "if (!$this->mayTrack($task, $userId)) {",
+      "replace": "if (false) {",
+      "expect": ["test_only_the_assignee_or_an_administrator_starts_a_timer"]
+    },
+    {
+      "name": "w8-stop-gate-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "            return $this->mayTrack($task, $userId)",
+      "replace": "            return true",
+      "expect": ["test_somebody_else_cannot_stop_a_timer_and_the_assignees_timer_keeps_running"]
+    },
+    {
+      "name": "w8-stop-literal-brief-no-owner-exception",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "        $entry = $this->openEntry($id, $tenant, $userId);\n",
+      "replace": "        $entry = $this->openEntry($id, $tenant, $userId);\n        $literal = DB::table('task')->where('id', $id)->where('sub_institute_id', $tenant)->first(['id', 'task_allocated_to']);\n        if ($literal && !$this->mayTrack($literal, $userId)) {\n            return $this->fail('Only the person this task is assigned to can track time on it.', 403);\n        }\n",
+      "expect": ["test_the_person_who_was_the_assignee_can_still_stop_the_timer_they_started"]
+    },
+    {
+      "name": "w8-completed-refusal-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "if (strtoupper(trim((string) $task->status)) === 'COMPLETED') {",
+      "replace": "if (false) {",
+      "expect": ["test_start_is_refused_on_a_completed_task_and_works_again_once_it_is_reopened"]
+    },
+    {
+      "name": "w8-stop-tenant-filter-on-no-timer-lookup-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "                ->where('sub_institute_id', $tenant)\n                ->whereNull('deleted_at')\n                ->first(['id', 'task_allocated_to']);",
+      "replace": "                ->whereNull('deleted_at')\n                ->first(['id', 'task_allocated_to']);",
+      "expect": ["test_a_task_of_another_organisation_is_not_found"]
+    },
+    {
+      "name": "w8-stop-tenant-filter-on-rollup-update-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "DB::table('task')->where('id', $id)->where('sub_institute_id', $tenant)->update([",
+      "replace": "DB::table('task')->where('id', $id)->update([",
+      "expect": ["test_stop_never_touches_a_task_of_another_organisation"]
+    },
+    {
+      "name": "w8-stop-rollback-when-task-not-in-tenant-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "            if ($rolled === 0) {\n                DB::rollBack();\n\n                return $this->fail('Task not found.', 404);\n            }\n",
+      "replace": "",
+      "expect": ["test_stop_never_touches_a_task_of_another_organisation"]
+    },
+    {
+      "name": "w8-circle-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "        if (!$privileged) {",
+      "replace": "        if (false) {",
+      "expect": ["test_the_entries_are_for_the_people_who_may_open_the_task", "test_somebody_who_cannot_open_the_task"]
+    },
+    {
+      "name": "w8-circle-tenant-filter-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "            ->where('t.sub_institute_id', $tenant)\n            ->whereNull('t.deleted_at');",
+      "replace": "            ->whereNull('t.deleted_at');",
+      "expect": ["test_a_task_of_another_organisation_is_not_found"]
+    },
+    {
+      "name": "w8-linked-visibility-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "        LinkedTaskService::whereVisibleTo($query, 't', $userId, $privileged);",
+      "replace": "        // mutated away",
+      "expect": ["test_a_private_task_that_stands_for_a_record_is_not_read_by_the_person_who_gave_it"]
+    },
+    {
+      "name": "w8-total-of-listed-rows-only",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "        $total = (int) DB::table('task_management_time_entries')\n            ->where('task_id', $id)\n            ->where('sub_institute_id', $tenant)\n            ->sum('minutes');",
+      "replace": "        $total = (int) $rows->sum(fn ($row) => $row['minutes'] ?? 0);",
+      "expect": ["test_the_total_is_of_every_entry_and_not_of_the_hundred_that_are_listed"]
+    },
+    {
+      "name": "w8-one-timer-per-person-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "if ($this->openEntry($id, $tenant, $userId) !== null) {",
+      "replace": "if (false) {",
+      "expect": ["test_a_second_start_while_a_timer_runs_is_refused_and_opens_nothing"]
+    },
+    {
+      "name": "w8-minutes-truncated-not-rounded",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "(int) round(Carbon::parse",
+      "replace": "(int) floor(Carbon::parse",
+      "expect": ["test_the_assignee_starts_and_stops_a_timer"]
+    },
+    {
+      "name": "w8-at-least-one-minute-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "$minutes = max(1, (int) round(",
+      "replace": "$minutes = max(0, (int) round(",
+      "expect": ["test_a_stop_adds_to_the_hours_the_task_already_has_and_a_timer_under_a_minute_counts_as_one"]
+    },
+    {
+      "name": "w8-started-at-without-offset",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "['id' => (string) $entryId, 'started_at' => ApiTime::iso($startedAt)]",
+      "replace": "['id' => (string) $entryId, 'started_at' => $startedAt->toDateTimeString()]",
+      "expect": ["test_the_assignee_starts_and_stops_a_timer"]
+    },
+    {
+      "name": "w8-stop-only-open-timer-guard-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTimeTrackingController.php",
+      "find": "                ->whereNull('ended_at')\n                ->update(['ended_at' => $endedAt, 'minutes' => $minutes]);",
+      "replace": "                ->update(['ended_at' => $endedAt, 'minutes' => $minutes]);",
+      "expect": []
+    }
+  ]
+}
