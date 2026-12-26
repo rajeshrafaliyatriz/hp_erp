@@ -75,3 +75,7 @@ A production `next build`; the guest's invitation e-mail through a real send (it
 ## 8. Files here
 
 `images/` the screens (no passcode in any: the dialogs that show one were left out; the Interview ID filled into the phone form is a throwaway of the local copy and is not a secret by design, it is in the link), `clone/` the before / after images and apply logs, `tools/` the rig.
+
+## 9. After the integration (verified)
+
+The owner merged the other session's pull requests while this ran, so the commits were cherry-picked onto the new remote tips (no conflict) and the integrated back end was started again on the same copy of the dev data: `tools/check_integrated.py` ran 9 checks through the real routes and middleware and all passed (the guest door's one refusal; 401 without a token; the templates list 200 with both tests; the plan counts different candidates; the report of a candidate who passed both tests shows two rounds and the verdict advance; the interview list names the candidate; the employee's list and brief, the brief lists the guest on the panel; an employee asking for a passcode gets 403). The tokens were deleted, the servers stopped, the clone's mail profile and gate left as found.
