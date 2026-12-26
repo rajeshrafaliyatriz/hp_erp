@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Api\Platform;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
+use App\Services\IndustryPack\IndustryPackApplier;
+use App\Services\IndustryPack\PackBuilder;
 use App\Services\Organization\TenantProvisioner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creating an organisation — the internal operator's surface.
@@ -71,13 +75,16 @@ class PlatformOrganizationController extends Controller
     }
 
     /** GET /api/platform/organizations */
-    public function index(Request $request)
+    public function index(Request $request, IndustryPackApplier $packs)
     {
         $identity = $this->resolveApiIdentity($request);
 
         if (!is_array($identity)) {
             return $identity;
         }
+
+        // Whether each organisation received its industry's starter content: none, partial or complete (one query, not one per row).
+        $packStatus = $packs->overallByTenant();
 
         /*
          * The list exists so the operator can see what they have already created
@@ -91,13 +98,14 @@ class PlatformOrganizationController extends Controller
             ->whereNull('s.deleted_at')
             ->orderByDesc('s.id')
             ->get(['s.id', 's.SchoolName', 's.ShortCode', 's.Email', 's.created_at', 's.expire_date', 's.outbound_email_enabled', 'o.industry'])
-            ->map(function ($row) {
+            ->map(function ($row) use ($packStatus) {
                 return [
                     'id' => (int) $row->id,
                     'name' => $row->SchoolName,
                     'short_code' => $row->ShortCode,
                     'email' => $row->Email,
                     'industry' => $row->industry,
+                    'industry_pack_status' => $packStatus[(int) $row->id] ?? 'none',
                     'created_at' => $row->created_at,
                     'expires_on' => $row->expire_date,
                     // Whether App\Support\MailGate will let this organisation's
@@ -157,13 +165,17 @@ class PlatformOrganizationController extends Controller
     }
 
     /** POST /api/platform/organizations */
-    public function store(Request $request, TenantProvisioner $provisioner)
+    public function store(Request $request, TenantProvisioner $provisioner, IndustryPackApplier $packs)
     {
         $identity = $this->resolveApiIdentity($request);
 
         if (!is_array($identity)) {
             return $identity;
         }
+
+        // The industry is one of the list (the same 43 names the create form offers) or "Other". Free text is what left `institute_type` holding '50', 'IT' and
+        // three spellings of one school, and a typo can never find a pack.
+        $industries = array_column($packs->industries(), 'industry');
 
         $data = $request->validate([
             'name' => [
@@ -176,7 +188,10 @@ class PlatformOrganizationController extends Controller
             'contact_person' => ['nullable', 'string', 'max:191'],
             'mobile' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:191'],
-            'industry' => ['nullable', 'string', 'max:191'],
+            'industry' => ['nullable', 'string', 'max:191', Rule::in(array_merge($industries, ['Other']))],
+            // What was ticked on the form (departments, roles, tasks, skills, kasba, competencies). Applied AFTER the organisation exists, one component per request.
+            'pack_components' => ['nullable', 'array'],
+            'pack_components.*' => ['string', Rule::in(IndustryPackApplier::COMPONENTS)],
             'syear' => ['nullable', 'string', 'max:50'],
             // Create this organisation as a BRANCH of an existing parent institute (a group; see App\Services\Group\GroupAccess). Depth is two: the parent must
             // itself be top-level. Absent = an ordinary stand-alone organisation, exactly as before.
@@ -193,7 +208,27 @@ class PlatformOrganizationController extends Controller
             'name.unique' => 'An organisation with this name already exists.',
             'admin_email.unique' => 'This email address already belongs to somebody in another organisation. Every account on the platform needs its own address.',
             'short_code.unique' => 'That short code is already taken.',
+            'industry.in' => 'Pick one of the listed industries, or "Other / not listed".',
         ]);
+
+        // A pack that cannot be applied is refused NOW, before the organisation exists: nobody should create an organisation and then learn its starter content was never possible.
+        $pack = null;
+        $plan = null;
+        $industry = PackBuilder::clean($data['industry'] ?? '');
+
+        if (! empty($data['pack_components'])) {
+            $pack = $industry !== '' && $industry !== 'Other' ? $packs->publishedPack($industry) : null;
+
+            if (! $pack) {
+                throw ValidationException::withMessages(['pack_components' => ['There is no starter content for this industry.']]);
+            }
+
+            try {
+                $plan = $packs->order(0, $pack, $data['pack_components']);
+            } catch (\InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['pack_components' => [$e->getMessage()]]);
+            }
+        }
 
         // `nullable` keeps absent keys out of the validated array entirely, so
         // this reads through ?? rather than assuming the key is there.
@@ -206,6 +241,15 @@ class PlatformOrganizationController extends Controller
         } catch (\InvalidArgumentException $e) {
             // A refused link (the parent is itself a branch, ...) rolls the whole organisation back; say why.
             return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        try {
+            Audit::event('organization.created')->tenant($result['tenant_id'])->actor($identity['user_id'])->subject('organisation', $result['tenant_id'], (string) $data['name'])
+                ->with(array_filter(['name' => $data['name'], 'short_code' => $data['short_code'], 'institute_type' => $industry !== '' ? $industry : null], fn ($v) => $v !== null && $v !== ''))
+                ->idempotency('organization.created:' . $result['tenant_id'])->write();
+        } catch (\Throwable $e) {
+            // The audit trail never decides whether an organisation exists.
+            report($e);
         }
 
         return response()->json([
@@ -227,6 +271,8 @@ class PlatformOrganizationController extends Controller
                 // exactly what the old two-call flow forced on it.
                 'profiles' => $result['profiles'],
                 'rights_granted' => $result['rights'],
+                // What the screen applies next, one component per request, in this order. Null when no starter content was asked for.
+                'pack' => $pack ? ['industry' => $pack->industry, 'pack_id' => (int) $pack->id, 'version' => (int) $pack->version, 'components' => $plan] : null,
             ],
         ], 201);
     }

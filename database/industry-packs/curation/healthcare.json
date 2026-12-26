@@ -1,0 +1,338 @@
+{
+  "industry": "Healthcare",
+  "source_note": "Drafted on 2026-12-26 by Claude at the owner's instruction, WITHOUT a clinical review (the owner chose not to review it). The competencies are generic descriptors, not clinical protocols. Each organisation owns its copy and should adapt it.",
+  "competencies": [
+    {
+      "code": "HC-CLIN-01",
+      "name": "Clinical Assessment and Triage",
+      "description": "Assess a patient's condition systematically, recognise deterioration early and set the priority of care.",
+      "competency_type": "clinical",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Taking a focused patient history"},
+        {"type": "skill", "label": "Measuring and interpreting vital signs"},
+        {"type": "skill", "label": "Prioritising patients by urgency"},
+        {"type": "knowledge", "label": "Physiological assessment fundamentals and the warning signs of deterioration"},
+        {"type": "ability", "label": "Prioritising under time pressure"},
+        {"type": "attitude", "label": "Willingness to reassess when a patient's condition changes"},
+        {"type": "behaviour", "label": "Records findings and priority decisions at the time they are made"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|orthop|general internal medicine|family medicine|dentist|emergency medical|paramedic|acute care|critical care|clinical nurse)", "exclude": "(educator|researcher|informatics|technician)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-MED-01",
+      "name": "Medication Safety",
+      "description": "Prepare, check, give and record medicines safely, and report errors and near misses.",
+      "competency_type": "clinical",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Checking the right patient, medicine, dose, route and time before giving a medicine"},
+        {"type": "skill", "label": "Calculating doses accurately"},
+        {"type": "knowledge", "label": "Common medicine classes, their effects and their main risks"},
+        {"type": "knowledge", "label": "Local medication policy and storage rules for controlled medicines"},
+        {"type": "ability", "label": "Staying focused despite interruptions during a medicine round"},
+        {"type": "attitude", "label": "Treats every medicine check as non-negotiable"},
+        {"type": "behaviour", "label": "Reports medication errors and near misses promptly and openly"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|pharmac|emergency medical|paramedic)", "exclude": "(educator|researcher|informatics|aide)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-IPC-01",
+      "name": "Infection Prevention and Control",
+      "description": "Apply standard precautions consistently to protect patients, colleagues and visitors from infection.",
+      "competency_type": "clinical",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Hand hygiene at the five moments of care"},
+        {"type": "skill", "label": "Using personal protective equipment correctly"},
+        {"type": "skill", "label": "Cleaning and decontaminating equipment and surfaces"},
+        {"type": "knowledge", "label": "How infections spread and the principles of isolation"},
+        {"type": "knowledge", "label": "Safe handling and disposal of sharps and clinical waste"},
+        {"type": "attitude", "label": "Takes personal responsibility for infection safety"},
+        {"type": "behaviour", "label": "Speaks up when a colleague or visitor breaks a precaution"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|dental|therap|physio|audiolog|chiropract|acupunctur|dietitian|dietetic|technolog|technician|sonographer|dosimetrist|phlebotom|pharmac|orderl|endoscopy|equipment preparer|support worker|community care|emergency medical|paramedic|patient service)", "exclude": "(researcher|engineer|scientist|informatics|transcription)", "level": 3, "senior_level": 3, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-PSAF-01",
+      "name": "Patient Safety and Incident Reporting",
+      "description": "Recognise risks to patient safety, act to reduce them and report incidents so the organisation can learn from them.",
+      "competency_type": "clinical",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Identifying hazards in the care environment"},
+        {"type": "skill", "label": "Completing an incident report clearly and factually"},
+        {"type": "knowledge", "label": "The organisation's incident reporting and escalation process"},
+        {"type": "knowledge", "label": "Common causes of patient harm such as falls, pressure injuries and wrong-site errors"},
+        {"type": "ability", "label": "Noticing small deviations before they become incidents"},
+        {"type": "attitude", "label": "Sees reporting as learning, not blame"},
+        {"type": "behaviour", "label": "Reports incidents and near misses within the same shift"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|dental|therap|physio|audiolog|dietitian|technolog|technician|sonographer|dosimetrist|phlebotom|pharmac|emergency medical|paramedic|patient service|community care|home health aide|medical assistant|manager|director)", "exclude": "(researcher|engineer|scientist|informatics|transcription)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-DOC-01",
+      "name": "Clinical Documentation and Records",
+      "description": "Keep accurate, timely and confidential records of the care given.",
+      "competency_type": "functional",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Writing clear, factual and time-stamped clinical notes"},
+        {"type": "skill", "label": "Using the electronic patient record correctly"},
+        {"type": "knowledge", "label": "Legal and policy requirements for patient records"},
+        {"type": "knowledge", "label": "Standard abbreviations and terminology approved for use"},
+        {"type": "ability", "label": "Summarising a patient's status concisely"},
+        {"type": "attitude", "label": "Treats an action that is not recorded as an action not done"},
+        {"type": "behaviour", "label": "Completes entries before the end of the shift"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|therap|physio|audiolog|dietitian|medical records|medical secretar|health information|registrar|patient service|community care|home health aide|medical assistant)", "exclude": "(researcher|engineer|scientist)", "level": 3, "senior_level": 3, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-COMM-01",
+      "name": "Patient Communication and Empathy",
+      "description": "Communicate with patients and families clearly, respectfully and with empathy, including when they are distressed.",
+      "competency_type": "behavioural",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Explaining a condition or procedure in plain language"},
+        {"type": "skill", "label": "Active listening and checking understanding"},
+        {"type": "skill", "label": "Communicating through an interpreter or with a patient who has a communication difficulty"},
+        {"type": "knowledge", "label": "Principles of person-centred communication"},
+        {"type": "ability", "label": "Staying calm and respectful with a distressed patient or family"},
+        {"type": "attitude", "label": "Shows empathy in distressing situations"},
+        {"type": "behaviour", "label": "Introduces self, explains what will happen and asks before acting"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|dental|therap|physio|audiolog|dietitian|chiropract|acupunctur|patient service|community care|home health aide|medical assistant|emergency medical|paramedic|genetic counsel|healthcare assistant|care assistant)", "exclude": "(researcher|engineer|scientist)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-HAND-01",
+      "name": "Handover and Escalation",
+      "description": "Pass on patient information accurately at a change of shift and escalate concerns promptly to the right person.",
+      "competency_type": "functional",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Giving a structured handover of situation, background, assessment and recommendation"},
+        {"type": "skill", "label": "Escalating a deteriorating patient to the right person"},
+        {"type": "knowledge", "label": "The organisation's escalation pathway and early warning score"},
+        {"type": "ability", "label": "Judging when a concern needs to be escalated now"},
+        {"type": "attitude", "label": "Prefers to escalate early rather than wait"},
+        {"type": "behaviour", "label": "Confirms the receiver has understood before leaving"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|emergency medical|paramedic|acute care|critical care|therap|physio|healthcare assistant|care assistant)", "exclude": "(educator|researcher|informatics)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-CARE-01",
+      "name": "Care Planning and Coordination",
+      "description": "Plan care with the patient and coordinate the people and services involved, from admission to discharge.",
+      "competency_type": "functional",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Developing and updating a care plan with the patient"},
+        {"type": "skill", "label": "Coordinating referrals, appointments and discharge with other teams"},
+        {"type": "knowledge", "label": "Care pathways for the common conditions the service treats"},
+        {"type": "ability", "label": "Balancing the needs of several patients at once"},
+        {"type": "attitude", "label": "Involves the patient and family in decisions"},
+        {"type": "behaviour", "label": "Follows up referrals until the outcome is confirmed"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|therap|physio|dietitian|community care|genetic counsel|physician|family medicine|general internal medicine)", "exclude": "(educator|researcher|informatics|aide)", "level": 3, "senior_level": 4, "mandatory": false}
+      ]
+    },
+    {
+      "code": "HC-EMER-01",
+      "name": "Emergency Response and Basic Life Support",
+      "description": "Recognise a medical emergency, start life support and call for help until the emergency team takes over.",
+      "competency_type": "clinical",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Performing cardiopulmonary resuscitation and using a defibrillator"},
+        {"type": "skill", "label": "Calling for help and communicating clearly during a medical emergency"},
+        {"type": "skill", "label": "Supporting a patient's airway, breathing and circulation until help arrives"},
+        {"type": "knowledge", "label": "Recognising cardiac arrest, choking, severe bleeding and anaphylaxis"},
+        {"type": "ability", "label": "Acting decisively and calmly in an emergency"},
+        {"type": "attitude", "label": "Stays prepared and keeps life-support skills current"},
+        {"type": "behaviour", "label": "Takes part in drills and renews certification before it lapses"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dentist|dental|therap|physio|emergency medical|paramedic|acute care|critical care|athletic trainer|healthcare assistant|care assistant|technologist)", "exclude": "(educator|researcher|informatics|veterinary)", "level": 3, "senior_level": 3, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-CONS-01",
+      "name": "Consent, Privacy and Ethics",
+      "description": "Respect the patient's right to decide, to privacy and to dignity, and handle patient information lawfully.",
+      "competency_type": "functional",
+      "criticality": "high",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Obtaining and recording informed consent"},
+        {"type": "skill", "label": "Handling patient information securely"},
+        {"type": "knowledge", "label": "Principles of patient confidentiality, dignity and autonomy"},
+        {"type": "knowledge", "label": "Applicable health-data protection requirements"},
+        {"type": "ability", "label": "Recognising an ethical dilemma and seeking guidance"},
+        {"type": "attitude", "label": "Respects the patient's right to decide"},
+        {"type": "behaviour", "label": "Shares patient information only with those who need it"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dermatolog|allergist|psychiatr|pediatric|obstetric|neurolog|oncolog|urolog|ophthalmolog|general internal medicine|family medicine|dentist|dental|therap|physio|audiolog|dietitian|medical records|medical secretar|transcription|health information|registrar|patient service|community care|home health aide|medical assistant|genetic counsel|technolog|technician|sonographer)", "exclude": "(researcher|engineer|scientist)", "level": 3, "senior_level": 3, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-TEAM-01",
+      "name": "Interprofessional Teamwork",
+      "description": "Work with colleagues from other professions to deliver safe, joined-up care.",
+      "competency_type": "behavioural",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Contributing to multidisciplinary team discussions"},
+        {"type": "skill", "label": "Delegating and accepting tasks clearly"},
+        {"type": "knowledge", "label": "The roles and limits of each profession in the care team"},
+        {"type": "ability", "label": "Resolving disagreements constructively"},
+        {"type": "attitude", "label": "Values every team member's contribution"},
+        {"type": "behaviour", "label": "Offers help to colleagues when the workload is uneven"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|physician|hospitalist|midwi|surgeon|surgical assist|radiologist|orthodont|prosthodont|podiatr|optometr|anesthesiolog|cardiolog|dentist|dental|therap|physio|audiolog|dietitian|pharmac|technolog|technician|sonographer|community care|patient service|emergency medical|paramedic|healthcare assistant|care assistant)", "exclude": "(researcher|engineer|scientist|informatics)", "level": 3, "senior_level": 4, "mandatory": false}
+      ]
+    },
+    {
+      "code": "HC-SUP-01",
+      "name": "Team Supervision and Clinical Leadership",
+      "description": "Lead a team or unit: allocate work to match patient need, coach staff and take accountability for the standard of care.",
+      "competency_type": "leadership",
+      "criticality": "medium",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Allocating staff and tasks to match patient needs"},
+        {"type": "skill", "label": "Giving constructive feedback and coaching"},
+        {"type": "skill", "label": "Leading a unit handover and daily huddle"},
+        {"type": "knowledge", "label": "Workforce, rostering and competency requirements of the unit"},
+        {"type": "ability", "label": "Making sound decisions under pressure"},
+        {"type": "attitude", "label": "Accountable for the standard of care of the whole team"},
+        {"type": "behaviour", "label": "Is visible and approachable on the unit"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(manager|director|head|chief|principal|supervisor|clinician|chief nurse|senior principal)", "exclude": "(educator|researcher|engineer|scientist)", "level": 4, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-QUAL-01",
+      "name": "Quality Improvement and Clinical Audit",
+      "description": "Measure the quality of care and use the results to make practical, lasting improvements.",
+      "competency_type": "functional",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Collecting and analysing quality indicators"},
+        {"type": "skill", "label": "Running a small improvement cycle"},
+        {"type": "skill", "label": "Carrying out a clinical audit against a standard"},
+        {"type": "knowledge", "label": "The organisation's quality standards and accreditation requirements"},
+        {"type": "ability", "label": "Turning audit findings into practical changes"},
+        {"type": "attitude", "label": "Curious about how care can be done better"},
+        {"type": "behaviour", "label": "Shares audit results and agreed actions with the team"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(manager|director|head|chief|principal|educator|clinician|specialist)", "exclude": "(researcher|engineer|scientist)", "level": 4, "senior_level": 4, "mandatory": false}
+      ]
+    },
+    {
+      "code": "HC-REHAB-01",
+      "name": "Rehabilitation and Mobility Support",
+      "description": "Help patients regain function and move safely, through goal-based programmes agreed with them.",
+      "competency_type": "clinical",
+      "criticality": "medium",
+      "requires_assessment": 1,
+      "items": [
+        {"type": "skill", "label": "Designing a graded rehabilitation programme with the patient"},
+        {"type": "skill", "label": "Assisting safe transfers and mobilisation"},
+        {"type": "skill", "label": "Measuring progress against agreed functional goals"},
+        {"type": "knowledge", "label": "Principles of recovery, exercise and falls prevention"},
+        {"type": "ability", "label": "Adapting a programme to the patient's tolerance on the day"},
+        {"type": "attitude", "label": "Encourages independence and shows patience"},
+        {"type": "behaviour", "label": "Reviews goals with the patient at agreed intervals"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(physiotherap|occupational therap|speech therap|speech-language|therapy assistant|therapy support|exercise physiolog|athletic trainer|recreational therap|respiratory therap|rehabilitation|orthotist|prosthetist|massage therap)", "exclude": "(educator|researcher)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    },
+    {
+      "code": "HC-HLTH-01",
+      "name": "Health Education and Patient Self-Care",
+      "description": "Teach patients and families to manage a condition and stay well, and check that the message was understood.",
+      "competency_type": "functional",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Teaching a patient to manage a condition at home"},
+        {"type": "skill", "label": "Using teach-back to confirm understanding"},
+        {"type": "knowledge", "label": "Common long-term conditions and how they are self-managed"},
+        {"type": "ability", "label": "Tailoring advice to the person's literacy, culture and circumstances"},
+        {"type": "attitude", "label": "Believes patients can manage their own health with support"},
+        {"type": "behaviour", "label": "Provides written or visual information in the patient's language where possible"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(nurse|nursing|therap|physio|dietitian|dietetic|community care|educator|genetic counsel|dental hygienist|oral health)", "exclude": "(researcher|aide)", "level": 3, "senior_level": 4, "mandatory": false}
+      ]
+    },
+    {
+      "code": "HC-OPS-01",
+      "name": "Healthcare Operations and Resource Management",
+      "description": "Keep a clinic or unit running: schedule patients, manage supplies and equipment, and avoid delay and waste.",
+      "competency_type": "functional",
+      "criticality": "medium",
+      "requires_assessment": 0,
+      "items": [
+        {"type": "skill", "label": "Scheduling appointments and managing patient flow"},
+        {"type": "skill", "label": "Managing stock and supplies of consumables and equipment"},
+        {"type": "skill", "label": "Preparing and maintaining equipment for use"},
+        {"type": "knowledge", "label": "Basic costing, billing and stock-control practices of the service"},
+        {"type": "ability", "label": "Organising work to avoid delays and waste"},
+        {"type": "attitude", "label": "Treats resources as limited and shared"},
+        {"type": "behaviour", "label": "Reports shortages and equipment faults early"}
+      ],
+      "levels": [],
+      "roles": [
+        {"match": "(patient service|medical secretar|medical records|orderl|equipment preparer|support worker|pharmacy technician|pharmacy aide|health services manager|endoscopy)", "exclude": "(researcher|engineer)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    }
+  ]
+}

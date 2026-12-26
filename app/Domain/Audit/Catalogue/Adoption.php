@@ -69,6 +69,11 @@ return [
         'module' => 'organization', 'sub_module' => 'Organisation setup', 'tier' => 'business', 'label' => 'Organisation created', 'subject' => 'organisation', 'changes' => false,
         'summary' => '{actor} created the organisation {subject}',
     ],
+    // One event per component added (departments, roles, tasks, skills, KASBA items, competencies). `with` carries the industry, the pack version and how many rows were created, reused and left alone.
+    'organization.industry_pack_applied' => [
+        'module' => 'organization', 'sub_module' => 'Organisation setup', 'tier' => 'business', 'label' => 'Industry pack content added', 'subject' => 'organisation', 'changes' => false,
+        'summary' => '{actor} added the {with:component|starter content} of the {with:industry|industry} pack to {subject}',
+    ],
 
     // ---- Departments: employees moved in and out ----------------------------------------------------------------------------------------------------------------------------
     // One event per employee moved. A request that moves more than 200 people writes ONE event carrying the count (`with.employees`), and says so (`with.individual_events`).
