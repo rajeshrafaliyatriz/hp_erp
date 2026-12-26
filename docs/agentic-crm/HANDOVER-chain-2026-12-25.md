@@ -186,7 +186,7 @@ Tags as in the header. All numbers are in `_evidence/chain-smoke-2026-12-25/FINA
 - PR drafts (English, with the test numbers): `D:\dev\chain-merge\pr\PR-BE.md`, `PR-FE.md`, copies in `_evidence/chain-smoke-2026-12-25/PR-BE.md` and `PR-FE.md`.
 - Size against `origin/main`: back end 415 files (+33,695 / -3,268, 16 deleted), front end 102 files (+6,885 / -2,226).
 - The local stack is STOPPED (ports 3307 / 8000 / 3080 empty). Still on disk: `C:\Users\MILAN\Downloads\g2gv0-smoke` (private FE copy, `node_modules` junction), `D:\dev\talent-e2e-db` (local clone), the two scratch worktrees, `D:\dev\chain-merge\{smoke,race,scripts,snap,snap2,backup,logs,pr}`.
-- Backups: bundles and `refs/backup/chain-2026-12-25/*` were refreshed to the 26 Dec tips (see FINAL-CHECKS).
+- Backups (local only, refreshed 26 Dec 11:35 IST): refs `refs/backup/chain-2026-12-25/{be-tip,be-tip-with-talent,be-talent-merge-tested}` in the hp_erp repo and `{fe-tip,fe-tip-with-talent}` in the g2gv0 repo; bundles `D:\dev\chain-merge\backup\hp_erp-chain-2026-12-26.bundle` and `g2gv0-chain-2026-12-26.bundle` (only the commits after `origin/main` and `origin/Milan-2` / `origin/milan1`; restore with `git fetch <bundle> <ref>` into a repo that has those); the 25 Dec bundles are kept as `...-2026-12-25-at-the-stop.bundle`; patches of the 25 Dec code commits in `backup\hp_erp-patches` and `backup\g2gv0-patches`.
 
 ### 13.4 What remains, in order
 1. **The owner's answer A or B** (section 13.2). Until then nothing is pushed.
