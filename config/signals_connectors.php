@@ -44,10 +44,10 @@ return [
         'min_decision_makers' => (int) env('SIGNALS_CONTACT_MIN_DECISION_MAKERS', 2),   // role searches run only while fewer decision-makers than this are known
         // The organisation's OWN website is read directly (no search credit): home page + the contact / about / leadership pages it links to.
         'own_pages_enabled' => (bool) env('SIGNALS_CONTACT_OWN_PAGES', true),
-        'own_pages_max' => (int) env('SIGNALS_CONTACT_OWN_PAGES_MAX', 4),                  // page fetches per lookup, home page included
+        'own_pages_max' => (int) env('SIGNALS_CONTACT_OWN_PAGES_MAX', 8),                  // page fetches per lookup, home page included
         'own_pages_max_bytes' => (int) env('SIGNALS_CONTACT_OWN_PAGES_MAX_BYTES', 600000), // bytes read per page
         'own_pages_timeout' => (int) env('SIGNALS_CONTACT_OWN_PAGES_TIMEOUT', 8),          // seconds per page
-        'own_pages_total_seconds' => (int) env('SIGNALS_CONTACT_OWN_PAGES_TOTAL_SECONDS', 25), // one budget for all pages and robots.txt
+        'own_pages_total_seconds' => (int) env('SIGNALS_CONTACT_OWN_PAGES_TOTAL_SECONDS', 45), // one budget for all pages and robots.txt
     ],
     // Email domains that are OUR OWN organisation's (comma separated, e.g. "scholarclone.com"): never shown as a prospect's contact.
     'own_contact_domains' => (string) env('SIGNALS_OWN_CONTACT_DOMAINS', ''),

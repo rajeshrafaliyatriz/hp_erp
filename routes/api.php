@@ -4017,13 +4017,15 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'add', 'read'))->group(function () use ($out) {
             Route::post('/companies', [$out, 'storeCompany'])->middleware('throttle:30,1');
             Route::post('/people', [$out, 'storePerson'])->middleware('throttle:60,1');
-            Route::post('/import', [$out, 'import'])->middleware('throttle:10,1');
+            // Its own counter: a big file arrives in parts (checked, then imported), and must not share a limit with every other throttled call.
+            Route::post('/import', [$out, 'import'])->middleware('throttle:60,1,outreach-import');
         });
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'edit', 'read'))->group(function () use ($out) {
             Route::patch('/companies/{id}', [$out, 'updateCompany'])->whereNumber('id');
             Route::patch('/people/{id}', [$out, 'updatePerson'])->whereNumber('id');
             Route::post('/people/{id}/consent', [$out, 'consent'])->whereNumber('id');
             Route::post('/assign', [$out, 'assign']);
+            Route::post('/companies/find-contacts', [$out, 'findContactsBulk'])->middleware('throttle:20,1,outreach-find-bulk');
             Route::post('/companies/{id}/find-contacts', [$out, 'findContacts'])->whereNumber('id')->middleware('throttle:20,1');
             Route::post('/companies/{id}/convert-to-lead', [$out, 'convertToLead'])->whereNumber('id')->middleware('throttle:30,1');
         });

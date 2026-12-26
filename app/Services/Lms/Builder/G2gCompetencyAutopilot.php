@@ -34,6 +34,9 @@ use Throwable;
  */
 class G2gCompetencyAutopilot
 {
+    /** Errors that say the AI provider itself is out of allowance, balance or reach: every other competency would fail the same way, and none of them is to blame. */
+    private const PROVIDER_PROBLEM = '/\\b(?:429|503|402|401|403)\\b|quota|rate.?limit|limit|timed? ?out|timeout|unavailable|overloaded|insufficient|balance|billing|credit|api.?key|permission denied|refused the request/i';
+
     private const MAX_ATTEMPTS = 3;
     private const RETRY_AFTER_MINUTES = 180;
     private const MAX_JOBS = 12;
@@ -107,6 +110,14 @@ class G2gCompetencyAutopilot
         }
         if (isset($in['remove_job'])) {
             $s['jobs'] = array_values(array_filter((array) $s['jobs'], static fn ($j) => (string) ($j['id'] ?? '') !== (string) $in['remove_job']));
+        }
+        if (! empty($in['retry_failed'])) {
+            // After the cause was fixed (a topped-up balance, a new key): give every failed item its turn again at once.
+            foreach ((array) $s['attempts'] as $id => $a) {
+                if (($a['status'] ?? '') === 'failed') {
+                    unset($s['attempts'][$id]);
+                }
+            }
         }
         if (array_key_exists('enabled', $in)) {
             $on = (bool) $in['enabled'];
@@ -530,13 +541,13 @@ class G2gCompetencyAutopilot
                 } catch (Throwable $e) {
                     $a['status'] = 'failed';
                     $a['reason'] = mb_substr($e->getMessage(), 0, 300);
-                    if (preg_match('/429|quota|rate.?limit|limit|timed? ?out|timeout|503|unavailable|overloaded/i', $e->getMessage()) === 1) {
+                    if (preg_match(self::PROVIDER_PROBLEM, $e->getMessage()) === 1) {
                         $a['count'] = max(0, (int) $a['count'] - 1);   // the model's daily allowance ran out: not this item's fault, so it keeps its attempts
                     }
                     $s['attempts'][$c['id']] = $a;
                     $this->note($s, 'failed', "Could not make the course for \"{$c['name']}\": " . $a['reason']);
                     $stopped = "\"{$c['name']}\" failed: " . $a['reason'];
-                    if (preg_match('/429|quota|rate.?limit|limit|timed? ?out|timeout|503|unavailable|overloaded/i', $e->getMessage()) === 1) {
+                    if (preg_match(self::PROVIDER_PROBLEM, $e->getMessage()) === 1) {
                         break;   // the model itself is out of allowance: the rest of the batch would fail the same way
                     }
                     continue;    // this item is set aside with its reason; the next one is taken straight away

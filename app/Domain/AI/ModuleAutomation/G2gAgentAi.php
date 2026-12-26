@@ -32,8 +32,58 @@ class G2gAgentAi
      */
     public function json(array $messages, int $inst, int $userId, array $meta): array
     {
-        $provider = strtolower((string) config('ai.agent_builder_provider', 'gemini'));
+        $primary = strtolower((string) config('ai.agent_builder_provider', 'gemini'));
+        $primary = $primary === 'deepseek' ? 'deepseek' : 'gemini';
+        $other = $primary === 'gemini' ? 'deepseek' : 'gemini';
 
+        try {
+            return $this->viaProvider($primary, $messages, $inst, $userId, $meta);
+        } catch (\Throwable $e) {
+            // Only a provider-level problem (quota, balance, key, outage) switches provider;
+            // a bad answer or a truncated course is not fixed by asking someone else.
+            $providerProblem = preg_match(self::PROVIDER_PROBLEM, $e->getMessage()) === 1;
+            if (! $providerProblem || ! (bool) config('ai.agent_builder_failover', true) || ! $this->configured($other)) {
+                throw $e;
+            }
+
+            self::$trace[] = ['provider' => $primary, 'model' => null, 'failed' => mb_substr($e->getMessage(), 0, 160)];
+
+            try {
+                return $this->viaProvider($other, $messages, $inst, $userId, $meta);
+            } catch (\Throwable $second) {
+                throw new RuntimeException(
+                    'Both AI providers failed. '.ucfirst($primary).': '.mb_substr($e->getMessage(), 0, 160)
+                    .' | '.ucfirst($other).': '.mb_substr($second->getMessage(), 0, 160),
+                    0,
+                    $second
+                );
+            }
+        }
+    }
+
+    private const PROVIDER_PROBLEM = '/\b(?:429|503|402|401|403)\b|quota|rate.?limit|timed? ?out|timeout|unavailable|overloaded|insufficient|balance|billing|credit|api.?key|permission denied|refused the request|not configured/i';
+
+    private function configured(string $provider): bool
+    {
+        try {
+            if ($provider === 'deepseek') {
+                return app(DeepSeekService::class)->isConfigured();
+            }
+
+            // Gemini keys may live in the env or in ai_api_keys; a missing one fails with its own clear reason.
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * @param  array<int,array{role:string,content:string}>  $messages
+     * @param  array{module:string,related_type:string,deepseek_tables?:list<string>}  $meta
+     * @return array<string,mixed>
+     */
+    private function viaProvider(string $provider, array $messages, int $inst, int $userId, array $meta): array
+    {
         if ($provider === 'deepseek') {
             $ai = app(DeepSeekService::class);
             if (! $ai->isConfigured()) {
