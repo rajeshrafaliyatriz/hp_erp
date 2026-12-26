@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Me;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Http\Controllers\Api\Onboarding\OnboardingTaskController;
 use App\Http\Controllers\Controller;
+use App\Services\Talent\InterviewBrief;
 use App\Services\Talent\OffboardingCaseFactory;
 use App\Support\OrgLocations;
 use Illuminate\Http\JsonResponse;
@@ -89,6 +90,8 @@ class MyTalentController extends Controller
                 'last_working_day' => $this->day($case->last_working_day),
             ] : null,
             'internal_jobs_open' => $this->openInternalJobs($tenant),
+            // The interviews the person is on that are still to come (not cancelled, not finished); the screen shows one linked row only when this is above 0. Additive.
+            'interviews'         => ['upcoming' => $this->upcomingInterviews($tenant, $userId)],
         ]);
     }
 
@@ -772,6 +775,21 @@ class MyTalentController extends Controller
         $name = trim(($person->first_name ?? '') . ' ' . ($person->last_name ?? ''));
 
         return $name !== '' ? $name : (($person->user_name ?? '') !== '' ? (string) $person->user_name : 'Employee');
+    }
+
+    /**
+     * How many interviews the person is on that are still to come: the same rows "My interviews" lists as upcoming (InterviewBrief), so the two cannot disagree. A host without the
+     * interview tables, or any failure while counting, is 0: this number is a courtesy on the summary and must never take the summary down.
+     */
+    private function upcomingInterviews(int $tenant, int $userId): int
+    {
+        try {
+            return app(InterviewBrief::class)->upcomingCount($tenant, $userId);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
     }
 
     /** Open internal jobs of the organisation: the same count the Mobility overview shows (status 'Open', not deleted). */
