@@ -1,9 +1,11 @@
-# The interviewer programme: how to put it live, in order (DRAFT of 26 Dec 2026, finished after wave 3)
+# The interviewer programme: how to put it live, in order (26 Dec 2026, after wave 3 and the real-browser run)
 
-Nothing of this is applied or pushed yet. Everything below waits for the owner's word, one step at a time. The order protects live: the code tolerates a missing table or column on every path (a host that has not run a migration behaves exactly as before), so the code and the migrations can arrive in either order EXCEPT the menu row, which must come last.
+Nothing of this is applied on live or pushed yet. Everything below waits for the owner's word, one step at a time. The order protects live: the code tolerates a missing table or column on every path (a host that has not run a migration behaves exactly as before), so the code and the migrations can arrive in either order EXCEPT the menu row, which must come last.
 
-## 0. What is already on live (applied 26 Dec 2026 with the owner's "haa")
-The two round-2 tables: `talent_team_roles` (+ `talent_team_members.role_id`) and `talent_candidate_competency_scores` (+ `fit_percent`, `strategy` on `talent_candidate_assessments`). Batches 598 and 599. Evidence: `live/`.
+## 0. What is already on live
+- Applied 26 Dec 2026 with the owner's "haa": the two round-2 tables `talent_team_roles` (+ `talent_team_members.role_id`) and `talent_candidate_competency_scores` (+ `fit_percent`, `strategy` on `talent_candidate_assessments`). Batches 598 and 599. Evidence: `live/`.
+- Nothing of the interviewer programme: none of the six migrations below, no code (the programme's commits are local; see `../../HANDOVER-INTERVIEWER-PORTAL-2026-12-26.md` section 3).
+- **Rehearsed on a real MariaDB (the local copy of the dev data), 26 Dec 2026**: all six, each run twice, no error, no duplicate, no row lost, exactly the planned columns and keys (`smoke/SMOKE-RESULTS.md` section 2, `smoke/clone/`). That is NOT the `zz_probe_` rehearsal on live's own server (10.1.48) that section 2 asks for: that one still comes first, with the owner's word.
 
 ## 1. The code (the owner merges; I never merge)
 1. Front end first (Vercel): everything new is hidden unless the server says it is ready (`rounds_ready`, `tracks_scorecards`, a report that answers), so an older server draws today's screens.
@@ -31,7 +33,8 @@ Reload PHP after the last one (the probes are memoised per process).
 
 ## 5. Smoke checks after each step (read-only first)
 - Candidates > a candidate > Screening: "Hiring rounds" and "Shortlist decision" appear; Print works (print preview once).
-- Candidate assessments > Exam templates: the plan cards appear (only after step 2); add Test 1 (simple) with a pasted paper and Test 2 (competency); publish; send; open the candidate link; submit; see the result and "Needs a decision".
+- Candidate assessments > Exam templates: the plan cards appear (only after step 2); add Test 1 (simple) with a pasted paper and Test 2 (competency); publish; send; open the candidate link; submit; see the result and "Needs a decision". **Look first at whether the list shows at all**: before the back-end fix of 26 Dec (commit "Fix: four things a real-browser run ...") `GET talent/assessment/blueprints` selected `s_user_jobrole.sector`, a column live does not have (read-only `SHOW CREATE TABLE` on live), so the screen is expected to read "No exam templates yet" on live today, whatever is saved. The fix ships with the back end. A card is moved on by the rule only if it is already in the Assessment stage: drag it there first (the invitation does not move it).
+- The e-mail of an invitation or of the next test: it goes only if the organisation's mail gate is open AND `FRONTEND_URL` is a real public address (a candidate-reachable one). Otherwise HR copies the link, and the rule, which cannot reach the candidate, leaves "Invite to test 2" to a person.
 - Employee login > Talent Management > My Interviews (after step 4): the list, a brief, the scorecard form, Submit; the others show as a count until your own is in.
 - HR > Recruitment > Interviews > a row > "Open brief and scorecards"; add a guest; "Access details" shows the link, the ID and the passcode; open the link in a private window and sign in with them; revoke; the old details stop.
 - Mail: with the e-mail service OFF the guest's "Send e-mail" is disabled with its reason and the details can be copied; nothing is sent by any of this unless the organisation's mail gate is open.
@@ -40,4 +43,7 @@ Reload PHP after the last one (the probes are memoised per process).
 `tests/Feature/SchedulerHardeningTest.php` fails on the pristine `origin/Milan-2` already (3 failures): the other session's `kg:` and `audit:` jobs are not pinned in it and `kg:ingest-hr-activity` is scheduled twice (plus one Windows-only line about `runInBackground`). It is theirs to fix; the interviewer sweep's own line (`talent:interview-sweep` => 30) is in it and proved by `InterviewSweepScheduleTest`. `lib/platform/registry-onboarding.test.tsx` fails 2 tests ("the strip keeps its Knowledge Graph pill") on the pristine `origin/milan1`: also the other session's.
 
 ## 6. What stays a decision of the owner
-Whether `advanceTo('Completed')` should keep landing the card in the Hired column; the word "Round N" on the Interviews tab; a screen for HR to type a scorecard FOR somebody (the server side exists); the resume-file privacy and the same-name overwrite fix (wave 4).
+Whether `advanceTo('Completed')` should keep landing the card in the Hired column; the word "Round N" on the Interviews tab; a screen for HR to type a scorecard FOR somebody (the server side exists); the resume-file privacy and the same-name overwrite fix (wave 4); whether guests are mailed when an interview moves or is cancelled (today HR presses Send e-mail by hand); whether production sits behind a reverse proxy (`TrustProxies` is configured nowhere: if it does, every per-address throttle is one bucket for the whole site). Small things the real-browser run saw and left (`smoke/SMOKE-RESULTS.md` section 6): "Send the next test" after the last test; today's ended interviews under "Upcoming"; the dead details still shown after "Switch off".
+
+## 7. The first look on the real server (a person, once, after step 4)
+The things the run on the copy could not prove (`smoke/SMOKE-RESULTS.md` section 7): a production front-end build, the guest's invitation e-mail through a real send (what it says, that it carries no candidate name or score), a competency test (the AI writes its paper), `php artisan talent:interview-sweep --dry-run --tenant=<id>` on real rows, and the resume button on the real storage (a presigned address works on the real adapter: proved with fake keys; the local disk cannot sign).
