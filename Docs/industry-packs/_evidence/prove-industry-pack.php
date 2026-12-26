@@ -120,6 +120,15 @@ try {
     printf("   organisation %d holds before the pack: %d departments, %d roles, %d competencies\n", $tenant,
         $db->table('hrms_departments')->where('sub_institute_id', $tenant)->count(), $db->table('s_user_jobrole')->where('sub_institute_id', $tenant)->count(), $db->table('competency')->where('sub_institute_id', $tenant)->count());
 
+    // ── 1b. the capability engine is on for the new organisation, as the owner decided on 7 Dec (E1) ───────────────────────────────
+    // Read through the engine's own reader, not by counting rows: that is what decides what a person sees.
+    $engine = (new \App\Services\Competency\EngineSwitches())->for($tenant);
+    $engineRows = (int) $db->table('s_competency_settings')->where('sub_institute_id', $tenant)->where('scope', 'engine')->whereNull('scope_id')->count();
+    $engineOn = $engine === ['no_target_is_not_met' => true, 'self_rating_is_unverified' => true, 'stale_after_days' => 180];
+    printf("   engine switches read back: %s, %d rows  %s\n", json_encode($engine), $engineRows, $engineOn && $engineRows === 3 ? 'CORRECT' : 'WRONG');
+    $sixth = (new \App\Services\Competency\EngineSwitches())->for(6);
+    printf("   tenant 6 for comparison: %s  %s\n", json_encode($sixth), $sixth === $engine ? 'the same' : 'DIFFERENT');
+
     // ── 2. a preview, then the components one request at a time ─────────────────────────────────
     [$code, $dry] = $call('POST', "/api/platform/organizations/{$tenant}/industry-pack/apply", ['components' => 'all', 'dry_run' => true], $ownerToken);
     printf("\n2. preview (dry run) -> HTTP %d: %s\n", $code, implode('  ', array_map(fn ($r) => $r['component'] . ' +' . $r['created'], $dry['data']['results'] ?? [])));
