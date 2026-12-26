@@ -61,7 +61,7 @@ trait BuildsBulkRecruitingWorld
     /** The request of the last `asPerson()` call: what the controller put on it for the Audit floor is read from here. */
     private ?Request $bwLastRequest = null;
 
-    protected function buildBulkRecruitingWorld(bool $applyMigration = true): void
+    protected function buildBulkRecruitingWorld(bool $applyMigration = true, bool $applyHiringRoles = true): void
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
@@ -182,6 +182,12 @@ trait BuildsBulkRecruitingWorld
             $this->bwApplyMigration();
         }
 
+        // The hiring roles (2027_02_03_100000): the table of roles and `talent_team_members.role_id`, added on top of the table above. A test of "this host has not had that update
+        // yet" (members found by their label, the three built-in roles) passes false.
+        if ($applyHiringRoles) {
+            $this->bwApplyHiringRolesMigration();
+        }
+
         // lock 1: the service that every controller in this test gets cannot send
         $this->mail = $this->bwRecordMail();
     }
@@ -214,6 +220,17 @@ trait BuildsBulkRecruitingWorld
     {
         $this->bwMigration()->up();
         BulkRecruitingSchema::forget();
+    }
+
+    /** The hiring roles migration (Talent round 2, 25 Dec 2026), loaded from its file. */
+    protected function bwHiringRolesMigration(): object
+    {
+        return require base_path('database/migrations/2027_02_03_100000_create_talent_team_roles_and_member_role_id.php');
+    }
+
+    protected function bwApplyHiringRolesMigration(): void
+    {
+        $this->bwHiringRolesMigration()->up();
     }
 
     /**

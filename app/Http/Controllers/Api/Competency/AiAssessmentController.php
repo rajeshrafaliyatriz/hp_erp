@@ -8,8 +8,10 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\AssessmentOptionNormalizer;
 use App\Services\Competency\CapabilityScale;
+use App\Services\Competency\TenantJobRoles;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
+use App\Support\Competency\EmployeeTestScope;
 use App\Support\Competency\UsableCompetencies;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -490,25 +492,8 @@ class AiAssessmentController extends Controller
         $sid = (int) $context['sub_institute_id'];
 
         // FO11: a role whose only requirements are archived (or, with the approval gate ON, not approved) has nothing to assess; the count and "assessable" follow the generator.
-        $hidden = UsableCompetencies::hiddenIds($sid);
-
-        $roles = DB::table('s_user_jobrole as j')
-            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid, $hidden) {
-                $join->on('m.jobrole_id', '=', 'j.id')->where('m.sub_institute_id', '=', $sid);
-                if ($hidden !== []) {
-                    $join->whereNotIn('m.competency_id', $hidden);
-                }
-            })
-            ->where('j.sub_institute_id', $sid)
-            ->whereNull('j.deleted_at')
-            ->groupBy('j.id', 'j.jobrole', 'j.department')
-            ->orderBy('j.jobrole')
-            ->get([
-                'j.id',
-                'j.jobrole as name',
-                'j.department',
-                DB::raw('COUNT(m.id) as competency_count'),
-            ]);
+        // The query is TenantJobRoles', shared with Recruitment > Candidate assessments (TalentAssessmentController::jobroles), so the two role lists cannot drift apart.
+        $roles = TenantJobRoles::withCompetencyCounts($sid);
 
         $assessable = $roles->where('competency_count', '>', 0)->count();
 
@@ -590,12 +575,14 @@ class AiAssessmentController extends Controller
         $superseded = 0;
         DB::transaction(function () use (&$superseded, $sid, $test, $wants) {
             if ($wants) {
-                $superseded = DB::table('competency_assessment_test')
-                    ->where('sub_institute_id', $sid)
-                    ->where('jobrole_id', $test->jobrole_id)
-                    ->where('id', '!=', $test->id)
-                    ->where('status', 'published')
-                    ->update(['status' => 'superseded', 'updated_at' => now()]);
+                // A hiring paper (scope 'recruitment') shares this table and the 'published' state, but it is not the employees' test of the role: it is never superseded here.
+                $superseded = EmployeeTestScope::apply(
+                    DB::table('competency_assessment_test')
+                        ->where('sub_institute_id', $sid)
+                        ->where('jobrole_id', $test->jobrole_id)
+                        ->where('id', '!=', $test->id)
+                        ->where('status', 'published')
+                )->update(['status' => 'superseded', 'updated_at' => now()]);
             }
 
             DB::table('competency_assessment_test')->where('id', $test->id)->update([
@@ -654,10 +641,12 @@ class AiAssessmentController extends Controller
             ]);
         }
 
-        $test = DB::table('competency_assessment_test')
-            ->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)
-            ->where('status', 'published')->whereNull('deleted_at')
-            ->orderByDesc('published_at')->first(['id', 'title', 'instructions', 'published_at']);
+        // Never a hiring paper: Recruitment writes one per invitation (scope 'recruitment', published), and it is not this employee's test.
+        $test = EmployeeTestScope::apply(
+            DB::table('competency_assessment_test')
+                ->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)
+                ->where('status', 'published')->whereNull('deleted_at')
+        )->orderByDesc('published_at')->first(['id', 'title', 'instructions', 'published_at']);
 
         if (!$test) {
             return response()->json([

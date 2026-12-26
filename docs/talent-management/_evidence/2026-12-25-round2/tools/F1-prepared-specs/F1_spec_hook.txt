@@ -1,0 +1,37 @@
+@@@ FILE hooks/use-talent-dashboard.ts
+@@@ OLD
+const DEFAULT_FILTERS: TalentDashboardFilters = {
+  departmentId: 'all',
+  centerId: 'all',
+  businessUnit: 'all',
+  from: toDateParam(startOfMonth()),
+  to: toDateParam(endOfMonth()),
+}
+@@@ NEW
+const DEFAULT_FILTERS: TalentDashboardFilters = {
+  departmentId: 'all',
+  centerId: 'all',
+  businessUnit: 'all',
+  from: toDateParam(startOfMonth()),
+  to: toDateParam(endOfMonth()),
+}
+
+/** The period the page opens on, this month: an empty date in the "More filters" popover means this one. */
+const DEFAULT_RANGE = { from: DEFAULT_FILTERS.from, to: DEFAULT_FILTERS.to }
+@@@ END
+
+@@@ FILE hooks/use-talent-dashboard.ts
+@@@ OLD
+    resetFilters,
+    rangeLabel: formatRangeLabel(filters.from, filters.to),
+@@@ NEW
+    resetFilters,
+    rangeLabel: formatRangeLabel(filters.from, filters.to),
+    /** True while the page differs from the way it opens (a department, a center, or another period than this month): the filter row draws "Clear filters" only then. */
+    filtered:
+      filters.departmentId !== DEFAULT_FILTERS.departmentId
+      || filters.centerId !== DEFAULT_FILTERS.centerId
+      || filters.from !== DEFAULT_RANGE.from
+      || filters.to !== DEFAULT_RANGE.to,
+    defaultRange: DEFAULT_RANGE,
+@@@ END

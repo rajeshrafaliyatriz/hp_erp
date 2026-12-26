@@ -10,6 +10,8 @@ $application = ['table' => 'talent_job_applications', 'tenant' => 'sub_institute
 $interview = ['table' => 'talent_interview_schedules', 'tenant' => 'sub_institute_id', 'label' => []];
 $offer = ['table' => 'talent_offers', 'tenant' => 'sub_institute_id', 'label' => ['position']];
 $team = ['table' => 'talent_team_members', 'tenant' => 'sub_institute_id', 'label' => ['role']];
+// The hiring roles a team member is given a role from (Administration > Hiring team > Manage roles, 25 Dec 2026). The organisation column keeps another organisation's role out of this one's log.
+$teamRole = ['table' => 'talent_team_roles', 'tenant' => 'sub_institute_id', 'label' => ['name']];
 $blueprint = ['table' => 'talent_assessment_blueprints', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 $feedback = ['table' => 'talent_evaluation_form', 'tenant' => 'sub_institute_id', 'label' => []];
 
@@ -49,6 +51,9 @@ return [
     'POST api/talent/hiring-team' => $team + ['type' => 'recruitment.hiring_team_added', 'create' => true],
     'PUT api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_changed'],
     'DELETE api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_removed'],
+    // A role is switched off, never deleted, so there is no DELETE. A rename and a change of flags or of the linked system role are the same PUT.
+    'POST api/talent/hiring-roles' => $teamRole + ['type' => 'recruitment.hiring_role_created', 'create' => true],
+    'PUT api/talent/hiring-roles/{id}' => $teamRole + ['type' => 'recruitment.hiring_role_updated'],
 
     'POST api/evaluation' => $feedback + ['type' => 'recruitment.feedback_changed', 'create' => true],
     'PUT api/feedback/{id}' => $feedback + ['type' => 'recruitment.feedback_changed'],

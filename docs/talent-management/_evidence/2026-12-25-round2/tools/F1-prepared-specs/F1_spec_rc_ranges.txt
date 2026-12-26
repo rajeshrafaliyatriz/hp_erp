@@ -1,0 +1,71 @@
+@@@ FILE components/domain/talent/recruitment/recruitment-center.tsx
+@@@ RANGE 801 826
+@@@ FIRST       {activeTab !== 'candidates' && activeTab !== 'candidate-assessments' && activeTab !== 'signals' && (
+@@@ LAST
+@@@ NEW
+@@@ END
+
+@@@ FILE components/domain/talent/recruitment/recruitment-center.tsx
+@@@ RANGE 860 1015
+@@@ FIRST             {/* Filter / Search Bar */}
+@@@ LAST             </div>
+@@@ NEW
+            {/*
+              THE ONE FILTER ROW: the search first, then Job, Stage, Source and Recruiter, then "More filters" for Location, Tag and (only when the server answers for it) Consent, then
+              "Clear filters" while anything is on, and the view switch at the right end. Every choice narrows the loaded list on this screen and asks the server for nothing.
+            */}
+            <div className="mb-4">
+              <DashboardFilters
+                ariaLabel="Candidate filters"
+                search={{ value: searchQuery, onSearch: changeSearch, placeholder: 'Search candidates...', label: 'Search candidates' }}
+                fields={[
+                  selectField({ key: 'job', label: 'Job', value: selectedJob, options: uniqueJobs.map((j) => ({ label: j, value: j })), onChange: changeJob }),
+                  /*
+                   * PIPELINE_STAGES PLUS REJECTED.
+                   *
+                   * PIPELINE_STAGES deliberately omits 'Rejected' because the
+                   * kanban board below should not have a Rejected column. This
+                   * FILTER reused the same list, so although CandidateStage
+                   * includes 'Rejected' and the table happily renders rejected
+                   * candidates, there was no way to filter for them - the one
+                   * stage a recruiter most often wants to review in bulk.
+                   */
+                  selectField({
+                    key: 'stage',
+                    label: 'Stage',
+                    value: selectedStage,
+                    options: [...stages.map((s) => ({ label: s.label, value: s.id })), { label: stageLabels.Rejected, value: 'Rejected' }],
+                    onChange: changeStage,
+                  }),
+                  selectField({ key: 'source', label: 'Source', value: selectedSource, options: uniqueSources.map((s) => ({ label: s, value: s })), onChange: changeSource }),
+                  selectField({
+                    key: 'recruiter',
+                    label: 'Recruiter',
+                    value: selectedRecruiter,
+                    options: [
+                      ...uniqueRecruiters.map((r) => ({ label: r, value: r })),
+                      ...(someoneHasNoRecruiter ? [{ label: 'No recruiter', value: NO_RECRUITER }] : []),
+                    ],
+                    onChange: changeRecruiter,
+                  }),
+                ]}
+                more={[
+                  moreSelect({ key: 'location', label: 'Location', value: selectedLocation, options: uniqueLocations.map((l) => ({ label: l, value: l })), onChange: changeLocation }),
+                  moreSelect({ key: 'tag', label: 'Tag', value: selectedTag, options: uniqueTags.map((t) => ({ label: t, value: t })), onChange: changeTag }),
+                  // READ ONLY, and only when the server answers for consent: the box narrows the list by what the server says is on file, and writes, defaults and sends nothing.
+                  ...(consent.known
+                    ? [moreSelect({
+                      key: 'consent',
+                      label: 'Consent',
+                      value: selectedConsent,
+                      options: [{ label: 'Not recorded', value: 'not_recorded' }, { label: 'Recorded', value: 'recorded' }],
+                      onChange: changeConsent,
+                    })]
+                    : []),
+                ]}
+                canReset={activeFilterCount > 0}
+                onReset={clearCandidateFilters}
+                trailing={<SegmentedControl ariaLabel="Candidate view" options={CANDIDATE_VIEWS} value={candidateView} onChange={setCandidateView} />}
+              />
+            </div>
+@@@ END

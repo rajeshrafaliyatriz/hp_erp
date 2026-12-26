@@ -11,7 +11,7 @@
 Right after `CareersController::apply()` has saved the application (and nowhere in the browser): a queued job on the server that is only dispatched when the organisation has switched it on. Writing its output into `talent_screening_results` keeps the existing candidate screen working with no change.
 
 ## What must be decided before anyone builds it (explain each to the owner in simple Gujarati with an example, then record the answer here)
-1. **Switch:** per organisation, default OFF, switched by an administrator (a column on the organisation's settings or an Administration > Configuration control). Today Administration > Configuration is an honest "not available yet" placeholder.
+1. **Switch:** per organisation, default OFF, switched by an administrator (a column on the organisation's settings or a Master Setup control). Administration > Configuration was retired on 25 Dec 2026 (Administration keeps only the Hiring team and Templates; see ADMINISTRATION-SLIMMED-2026-12-25.md), so the future switch's home is Master Setup.
 2. **Consent:** a sentence on the public application form that tells the candidate their application may be read by an automatic tool, stored with the time and the wording's version. No consent, no screening.
 3. **Cost cap:** a monthly limit per organisation and a limit per run; when the cap is reached the application is simply not screened and HR sees "not screened (limit reached)".
 4. **Human review:** the score is a suggestion shown with its reasons; it never rejects, moves a stage or e-mails a candidate by itself; a person decides.

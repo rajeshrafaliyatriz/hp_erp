@@ -4,6 +4,9 @@ namespace App\Http\Controllers\talent;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Talent\HiringTeamReader;
+use App\Services\Talent\TalentTeamRoles;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -38,114 +41,164 @@ use Illuminate\Support\Facades\Validator;
  * predicate lives INSIDE the id lookup rather than as a fetch-then-compare, and
  * a row belonging to another institute answers 404, not 403 - a 403 would
  * confirm that the row exists.
+ *
+ * ── ROLES AND RIGHTS (25 Dec 2026, Talent round 2) ──────────────────────────
+ *
+ * The roles a member can hold are rows of `talent_team_roles` (App\Services\Talent\TalentTeamRoles), edited by HiringRolesController; this controller only GIVES one to
+ * a person. Who may read and write the roster is decided by Roles & Permissions (the Administration screen's Edit to read, and Add / Edit / Delete to write; see routes/api.php:
+ * View alone is not enough to read), and the answer carries `permissions` so the screen hides what the server would refuse. A hiring role never changes the person's system role: each member is shown with the
+ * system role they really have and whether it can open Recruitment (App\Services\Talent\HiringTeamReader).
  */
 class HiringTeamController extends Controller
 {
     use ResolvesApiIdentity;
 
     /**
-     * The roles a hiring team member can hold.
-     *
-     * This was an ENUM on the column until the 2026_09_03_170000 migration. The
-     * house rule is VARCHAR plus a const precisely so that adding a role is a
-     * change here rather than an ALTER TABLE rebuild on a live database.
+     * The roles the roster offers while this host has no `talent_team_roles` table yet: the three every organisation starts with. Kept as a constant for the callers that name
+     * them. The live list is the table (App\Services\Talent\TalentTeamRoles), edited under Manage roles; this was an ENUM on the column until the 2026_09_03_170000 migration and
+     * a constant here until the 2027_02_03_100000 one.
      */
     public const ROLES = ['HR Manager', 'Recruiter', 'Interviewer'];
 
-    /** GET /api/talent/hiring-team */
+    /** Most employees the Add dialog is shown at once: the person narrows the list by typing, and the answer says how many there are in all. */
+    public const ASSIGNABLE_CAP = 50;
+
+    /**
+     * GET /api/talent/hiring-team
+     *
+     * Every fact about a member (the role and whether it is switched on, the person's system role, whether that role can open Recruitment) comes from HiringTeamReader, the same
+     * reader the Employee Directory drawer uses, so the two screens cannot disagree.
+     */
     public function index(Request $request)
     {
-        $tenant = $this->apiTenantId($request);
+        $identity = $this->resolveApiIdentity($request);
 
-        if (!$tenant) {
-            return response()->json(['status' => 0, 'message' => 'Unauthenticated'], 401);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $role = trim((string) $request->input('role'));
-        $search = trim((string) $request->input('search'));
-        $active = $request->input('active');
+        $tenant = $identity['sub_institute_id'];
+        $permissions = HiringTeamReader::permissionsFor($tenant, $identity['user']);
 
-        $rows = DB::table('talent_team_members as m')
-            ->leftJoin('tbluser as u', 'u.id', '=', 'm.user_id')
-            ->leftJoin('hrms_departments as d', 'd.id', '=', 'm.department_id')
-            ->where('m.sub_institute_id', $tenant)
-            ->whereNull('m.deleted_at')
-            ->when($role !== '' && $role !== 'all', fn ($q) => $q->where('m.role', $role))
-            ->when($active !== null && $active !== '' && $active !== 'all',
-                fn ($q) => $q->where('m.active', filter_var($active, FILTER_VALIDATE_BOOLEAN) ? 1 : 0))
-            ->when($search !== '', fn ($q) => $q->where(function ($w) use ($search) {
-                $w->where('u.first_name', 'like', "%{$search}%")
-                  ->orWhere('u.last_name', 'like', "%{$search}%")
-                  ->orWhere('u.employee_id', 'like', "%{$search}%")
-                  ->orWhere('d.department', 'like', "%{$search}%");
-            }))
-            ->orderBy('m.role')
-            ->orderBy('u.first_name')
-            ->get([
-                'm.id', 'm.user_id', 'm.department_id', 'm.role', 'm.active', 'm.created_at',
-                'u.first_name', 'u.last_name', 'u.employee_id', 'u.email',
-                'd.department as department_name',
-            ]);
+        // The three built-in roles are added the first time an organisation opens its hiring team (nothing happens while the table is absent). A failure here must not take
+        // the roster down: it then reads the roles that are stored.
+        try {
+            TalentTeamRoles::ensureFor($tenant);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
-        // Counts per role, for the roster header. Every role appears even at
-        // zero, so the header does not change shape as people are added.
-        $counts = array_fill_keys(self::ROLES, 0);
-        foreach ($rows as $r) {
-            if (isset($counts[$r->role])) {
-                $counts[$r->role]++;
+        $members = HiringTeamReader::presentMany($tenant, HiringTeamReader::rows($tenant, [
+            'role' => $request->input('role'),
+            'active' => $request->input('active'),
+            'search' => $request->input('search'),
+        ]));
+
+        $roles = $this->activeRoles($tenant);
+
+        // Counts per role, for the roster header. Every ACTIVE role appears even at zero, so the header does not change shape as people are added.
+        $counts = [];
+        foreach ($roles as $role) {
+            $counts[$role['name']] = 0;
+        }
+        foreach ($members as $member) {
+            if (array_key_exists($member['role'], $counts)) {
+                $counts[$member['role']]++;
             }
         }
+
+        // Only a person who may add somebody is shown the employees who could be added: a recruiter, or a role that holds Edit on the screen, may read the roster without it.
+        $assignable = $permissions['can_add']
+            ? $this->assignable($tenant, trim((string) $request->input('q')))
+            : ['items' => [], 'total' => 0];
 
         return response()->json([
             'status' => 1,
             'data' => [
-                'members' => $rows->map(fn ($r) => $this->present($r))->all(),
+                'members' => $members,
                 'summary' => [
-                    'total' => $rows->count(),
-                    'active' => $rows->where('active', 1)->count(),
-                    'by_role' => $counts,
+                    'total' => count($members),
+                    'active' => count(array_filter($members, fn (array $member) => $member['active'])),
+                    'by_role' => (object) $counts,
                 ],
-                'roles' => self::ROLES,
-                'assignable' => $this->assignable($tenant),
+                'roles' => $roles,
+                'assignable' => $assignable['items'],
+                'assignable_total' => $assignable['total'],
+                'assignable_capped' => $assignable['total'] > count($assignable['items']),
                 'departments' => $this->departments($tenant),
+                'permissions' => $permissions,
             ],
         ]);
     }
 
     /**
-     * Employees in this tenant who are not already on the team.
+     * The roles a member can be given now: the switched-on roles of the organisation, or the three built-in ones (read-only, no id) while the table is absent.
      *
-     * Served with the roster rather than from a separate directory call so the
-     * picker can only ever offer a valid choice - the alternative is a form that
-     * lets you select somebody the endpoint will then refuse.
-     *
-     * Capped: a large institute has thousands of employees and this is a
-     * dropdown, not a report. The cap is stated rather than silent.
+     * @return list<array<string, mixed>>
      */
-    private function assignable(int $tenant): array
+    private function activeRoles(int $tenant): array
     {
-        $taken = DB::table('talent_team_members')
-            ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->pluck('user_id')
-            ->all();
+        if (!TalentTeamRoles::available()) {
+            return TalentTeamRoles::builtIns();
+        }
 
-        return DB::table('tbluser as u')
-            ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')
+        return array_values(array_filter(TalentTeamRoles::all($tenant), fn (array $role) => $role['active']));
+    }
+
+    /**
+     * Active employees of this organisation who are not already on the team, narrowed by `q` (every word must match the name, the employee number or the e-mail), at most
+     * ASSIGNABLE_CAP of them, and how many there are in all.
+     *
+     * Served with the roster rather than from a separate directory call so the picker can only ever offer a valid choice: the alternative is a form that lets you select
+     * somebody the endpoint will then refuse. ACTIVE means `tbluser.status = 1` (the column is 1 / 0, never the word 'active') and not deleted. The employee number is
+     * `tbluser.employee_no`: `employee_id` is the link to the person's supervisor, not a number.
+     *
+     * @return array{items: list<array<string, mixed>>, total: int}
+     */
+    private function assignable(int $tenant, string $q): array
+    {
+        $taken = HiringTeamReader::available()
+            ? DB::table('talent_team_members')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->pluck('user_id')->all()
+            : [];
+
+        $query = DB::table('tbluser as u')
+            ->leftJoin('hrms_departments as d', function ($join) use ($tenant) {
+                $join->on('d.id', '=', 'u.department_id')->where('d.sub_institute_id', '=', $tenant);
+            })
             ->where('u.sub_institute_id', $tenant)
             ->whereNull('u.deleted_at')
-            ->when($taken, fn ($q) => $q->whereNotIn('u.id', $taken))
+            ->where('u.status', 1)
+            ->when($taken !== [], fn ($users) => $users->whereNotIn('u.id', $taken));
+
+        foreach (preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+            $like = '%' . $word . '%';
+
+            $query->where(function ($match) use ($like) {
+                $match->where('u.first_name', 'like', $like)
+                    ->orWhere('u.last_name', 'like', $like)
+                    ->orWhere('u.employee_no', 'like', $like)
+                    ->orWhere('u.email', 'like', $like);
+            });
+        }
+
+        $total = (clone $query)->count();
+
+        $items = $query
             ->orderBy('u.first_name')
-            ->limit(500)
-            ->get(['u.id', 'u.first_name', 'u.last_name', 'u.employee_id', 'u.department_id', 'd.department'])
+            ->orderBy('u.last_name')
+            ->orderBy('u.id')
+            ->limit(self::ASSIGNABLE_CAP)
+            ->get(['u.id', 'u.first_name', 'u.last_name', 'u.employee_no', 'u.department_id', 'd.department'])
             ->map(fn ($u) => [
                 'id' => (int) $u->id,
                 'name' => trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? '')) ?: 'Unknown employee',
-                'employee_no' => $u->employee_id ?: null,
+                'employee_no' => trim((string) $u->employee_no) !== '' ? trim((string) $u->employee_no) : null,
                 'department_id' => $u->department_id ? (int) $u->department_id : null,
                 'department' => $u->department ?: null,
             ])
             ->all();
+
+        return ['items' => $items, 'total' => $total];
     }
 
     private function departments(int $tenant): array
@@ -171,7 +224,9 @@ class HiringTeamController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|integer',
             'department_id' => 'nullable|integer',
-            'role' => ['required', 'string', 'in:' . implode(',', self::ROLES)],
+            // The hiring role: `role_id` (an id from the roles list) or, from an older screen, the role's name. Either way the NAME is what is stored on the row, as a label copy.
+            'role' => ['nullable', 'string', 'max:100'],
+            'role_id' => ['nullable', 'integer'],
             'active' => 'nullable|boolean',
         ]);
 
@@ -180,6 +235,16 @@ class HiringTeamController extends Controller
         }
 
         $data = $validator->validated();
+
+        if (blank($data['role'] ?? null) && blank($data['role_id'] ?? null)) {
+            return response()->json(['status' => 0, 'message' => 'Choose a role for this person.'], 422);
+        }
+
+        try {
+            $role = TalentTeamRoles::resolveForMember($tenant, $data['role_id'] ?? null, $data['role'] ?? null);
+        } catch (DomainException $refused) {
+            return response()->json(['status' => 0, 'message' => $refused->getMessage()], $refused->getCode() ?: 422);
+        }
 
         /*
          * The subject must belong to the caller's tenant.
@@ -220,20 +285,27 @@ class HiringTeamController extends Controller
             ], 422);
         }
 
-        $id = DB::transaction(fn () => DB::table('talent_team_members')->insertGetId([
+        $row = [
             'sub_institute_id' => $tenant,
             'user_id' => $subject->id,
             'department_id' => $departmentId,
-            'role' => $data['role'],
+            'role' => $role['label'],
             'active' => array_key_exists('active', $data) ? (int) $data['active'] : 1,
             'created_at' => now(),
             'updated_at' => now(),
-        ]));
+        ];
+
+        // the id of the role, once this host has the column (before that the label alone says which role it is)
+        if (HiringTeamReader::hasRoleColumn()) {
+            $row['role_id'] = $role['role_id'];
+        }
+
+        $id = DB::transaction(fn () => DB::table('talent_team_members')->insertGetId($row));
 
         return response()->json([
             'status' => 1,
             'message' => 'Added to the hiring team',
-            'data' => $this->find($tenant, $id),
+            'data' => HiringTeamReader::find($tenant, (int) $id),
         ], 201);
     }
 
@@ -260,7 +332,8 @@ class HiringTeamController extends Controller
 
         $validator = Validator::make($request->all(), [
             'department_id' => 'nullable|integer',
-            'role' => ['sometimes', 'required', 'string', 'in:' . implode(',', self::ROLES)],
+            'role' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'role_id' => ['sometimes', 'nullable', 'integer'],
             'active' => 'nullable|boolean',
         ]);
 
@@ -271,8 +344,30 @@ class HiringTeamController extends Controller
         $data = $validator->validated();
         $changes = ['updated_at' => now()];
 
-        if (array_key_exists('role', $data)) {
-            $changes['role'] = $data['role'];
+        if (array_key_exists('role', $data) || array_key_exists('role_id', $data)) {
+            if (blank($data['role'] ?? null) && blank($data['role_id'] ?? null)) {
+                return response()->json(['status' => 0, 'message' => 'Choose a role for this person.'], 422);
+            }
+
+            // Saving the role a person already holds is not a change, so it is not refused when that role has since been switched off.
+            $heldId = $member->role_id ?? null;
+            $same = !blank($data['role_id'] ?? null)
+                ? $heldId !== null && (int) $data['role_id'] === (int) $heldId
+                : TalentTeamRoles::fold((string) $data['role']) === TalentTeamRoles::fold((string) $member->role);
+
+            if (!$same) {
+                try {
+                    $role = TalentTeamRoles::resolveForMember($tenant, $data['role_id'] ?? null, $data['role'] ?? null);
+                } catch (DomainException $refused) {
+                    return response()->json(['status' => 0, 'message' => $refused->getMessage()], $refused->getCode() ?: 422);
+                }
+
+                $changes['role'] = $role['label'];
+
+                if (HiringTeamReader::hasRoleColumn()) {
+                    $changes['role_id'] = $role['role_id'];
+                }
+            }
         }
 
         if (array_key_exists('active', $data)) {
@@ -294,7 +389,7 @@ class HiringTeamController extends Controller
         return response()->json([
             'status' => 1,
             'message' => 'Hiring team updated',
-            'data' => $this->find($tenant, (int) $member->id),
+            'data' => HiringTeamReader::find($tenant, (int) $member->id),
         ]);
     }
 
@@ -369,55 +464,5 @@ class HiringTeamController extends Controller
             ->exists();
 
         return $ok ? $candidate : false;
-    }
-
-    private function find(int $tenant, int $id): ?array
-    {
-        $row = DB::table('talent_team_members as m')
-            ->leftJoin('tbluser as u', 'u.id', '=', 'm.user_id')
-            ->leftJoin('hrms_departments as d', 'd.id', '=', 'm.department_id')
-            ->where('m.sub_institute_id', $tenant)
-            ->where('m.id', $id)
-            ->first([
-                'm.id', 'm.user_id', 'm.department_id', 'm.role', 'm.active', 'm.created_at',
-                'u.first_name', 'u.last_name', 'u.employee_id', 'u.email',
-                'd.department as department_name',
-            ]);
-
-        return $row ? $this->present($row) : null;
-    }
-
-    private function present($row): array
-    {
-        $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
-
-        return [
-            'id' => (int) $row->id,
-            'user_id' => (int) $row->user_id,
-            'name' => $name !== '' ? $name : 'Unknown employee',
-            'initials' => $this->initials($name),
-            'employee_no' => $row->employee_id ?: null,
-            'email' => $row->email ?: null,
-            'department_id' => $row->department_id ? (int) $row->department_id : null,
-            'department' => $row->department_name ?: null,
-            'role' => $row->role,
-            'active' => (bool) $row->active,
-            'added_on' => $row->created_at ? substr((string) $row->created_at, 0, 10) : null,
-        ];
-    }
-
-    private function initials(string $name): string
-    {
-        $parts = preg_split('/\s+/', trim($name)) ?: [];
-        $parts = array_values(array_filter($parts));
-
-        if (!$parts) {
-            return 'EM';
-        }
-
-        $first = mb_substr($parts[0], 0, 1);
-        $last = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1) : '';
-
-        return mb_strtoupper($first . $last);
     }
 }
