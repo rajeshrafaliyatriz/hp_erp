@@ -6,6 +6,13 @@ Nothing is pushed, no pull request is open, nothing was applied to any database.
 
 ---
 
+## UPDATE 26 Dec 2026 (late morning): the filter sweep is FINISHED, both branches are PUSHED, two NEW pull requests are OPEN
+
+- **g2gv0 pull request #500** (head `milan1`, 4 commits: `145c5f95`, `353a0560`, `b00ac07f`, `5b9f9482`) and **hp_erp pull request #708** (head `Milan-2`: the other session's `ac3520ae7` plus `b431c030a` and the docs commits). Both OPEN, NOT merged, both MERGEABLE (`gh pr view`); the Vercel preview of #500 was building at 11:02 IST. Pushed fast-forward only.
+- **Filter sweep complete:** Recruitment (all tabs + Candidates), the assessments row, the interview drawers, Performance Reviews, the five tabs, the 9-Box toggle and the Hiring team panel row are converted (builders F1b, F3a, F3b: `builder-reports/F1b_report.md`, `F3a_report.md`, `F3b_report.md`). Only the five other Mobility tabs have no filter at all and stay so. The "NOT CONVERTED" list in section 3.6 below is therefore OBSOLETE, and so is "nothing is pushed" in section 0 and 4.
+- **Lead gates, 26 Dec [verified]:** front end 1,799 tests, 0 failures (`lib/talent` whole folder 1,443; results in `tools/GATE-RESULTS-FE-2026-12-26.txt`); ESLint on the 19 changed files clean; full `tsc`: 21 errors, none in a file of this work. The back end did not change since 25 Dec, its gates (section 6) stand; `git merge-tree` against `origin/main` (13 commits ahead in both repos) is clean.
+- **Left:** the owner looks at the Vercel preview and merges (front end FIRST, then back end); the two migrations only on his explicit word; his answers to the questions of section 7 (migrations on live and when; "My interviews"; who sees the drawer panel; the quiet line for tenants without Talent); the follow-ups of section 10 step 9.
+
 ## 0. The resume point in ten lines
 
 1. Read this file, then the resume prompt `RESUME-PROMPT-2026-12-26.md` (same folder). The owner is Milan Baldaniya; answer in simple Gujarati (Latin letters), end every message with ONE line: status + rough percent.
