@@ -3,10 +3,12 @@
 namespace App\Services\Organization;
 
 use App\Http\Controllers\Api\signup_api\SchoolSetupController;
+use App\Services\Competency\EngineSwitches;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * BRINGS AN ORGANISATION INTO EXISTENCE — all of it, or none of it.
@@ -47,17 +49,41 @@ use Illuminate\Support\Facades\Hash;
  *      transaction rather than a second call.
  *
  * ═══════════════════════════════════════════════════════════════════════════
- * WHAT IT DELIBERATELY DOES NOT DO
+ * WHAT IT DOES NOT DO ITSELF: THE STARTER CONTENT
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * No departments, no job roles, no competencies, no courses. An earlier version
- * of signup copied a department catalogue and produced ~98 departments per
- * tenant with 49 duplicate-name groups; that copy was removed and is not coming
- * back. A new organisation gets a working front door and authors its own
- * content - which is exactly what the setup checklist then measures.
+ * No departments, no job roles, no competencies, no courses are created HERE. An earlier version of signup copied the whole catalogue and produced ~98 departments per tenant with 49
+ * duplicate-name groups; that blind copy was removed and is not coming back.
+ *
+ * What replaced the need for it (26 Dec 2026) is the INDUSTRY PACK: a frozen, cleaned, versioned master per industry that the platform owner offers on the create form, that the owner
+ * ticks component by component, and that is copied in AFTER this transaction by App\Services\IndustryPack\IndustryPackApplier, one component per request, with a preview, a ledger and a
+ * way back. It is kept out of this transaction on purpose: a failure copying 8,000 rows must not undo an organisation that is otherwise ready, and a half-copied pack is a state the
+ * ledger can resume, whereas half an organisation is not. See Docs/industry-packs/README.md.
+ *
+ * An organisation created without ticking anything still gets exactly what it always did: a working front door that authors its own content.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * THE CAPABILITY ENGINE IS SWITCHED ON AT CREATION
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * On 7 Dec 2026 the owner decided (item E1) that the capability engine's three switches are on for every organisation. Organisations 1 to 20 got them through
+ * `capability:engine-rollout`; one created after that ran on the code defaults (all off), so it reported a different truth from the other eighteen. A new organisation has no
+ * ratings and no requirement rows, so there is nothing to measure and nothing a switch could change: it only sets the policy for the data that arrives later (wave 0 of that
+ * rollout). The three rows are written with the engine's own writer, EngineSwitches::save, so they are the rows the Weighting and Configuration screen would write.
  */
 class TenantProvisioner
 {
+    /**
+     * The three switches of a new organisation: the target of `capability:engine-rollout` at its default of 180 days. A test holds the two equal so they cannot drift apart.
+     *
+     * @var array{no_target_is_not_met: bool, self_rating_is_unverified: bool, stale_after_days: int}
+     */
+    public const ENGINE_AT_CREATION = [
+        EngineSwitches::NO_TARGET => true,
+        EngineSwitches::SELF_RATING => true,
+        EngineSwitches::STALE_DAYS => 180,
+    ];
+
     public function __construct(private StandardRoles $roles)
     {
     }
@@ -70,7 +96,8 @@ class TenantProvisioner
      *               admin_email:string, admin_password:string,
      *               admin_mobile:?string}  $input
      * @return array{tenant_id:int, client_id:int, profiles:array<string,int>,
-     *               admin_user_id:int, rights:int, roles:array{created:int,stamped:int}}
+     *               admin_user_id:int, rights:int, roles:array{created:int,stamped:int},
+     *               engine_switches:array<string,bool|int>}
      */
     public function provision(array $input, ?int $actorId = null): array
     {
@@ -203,6 +230,9 @@ class TenantProvisioner
                 ]
             ));
 
+            // ── 6. The capability engine, on ────────────────────────────────
+            $engine = $this->seedEngineSwitches($tenantId, $actorId);
+
             return [
                 'tenant_id' => $tenantId,
                 'client_id' => $clientId,
@@ -210,8 +240,24 @@ class TenantProvisioner
                 'admin_user_id' => $adminId,
                 'rights' => $rights,
                 'roles' => $roleResult,
+                'engine_switches' => $engine,
             ];
         });
+    }
+
+    /**
+     * Writes this organisation's three engine switches (see the class note) and answers with them as they now stand, or [] when the settings store does not exist on this
+     * database (the engine then runs on its code defaults, exactly as it always has there). Only this organisation's rows are touched, and a second call changes nothing.
+     *
+     * @return array{no_target_is_not_met: bool, self_rating_is_unverified: bool, stale_after_days: int}|array{}
+     */
+    public function seedEngineSwitches(int $tenantId, ?int $actorId = null): array
+    {
+        if (! Schema::hasTable(EngineSwitches::STORE)) {
+            return [];
+        }
+
+        return (new EngineSwitches())->save($tenantId, self::ENGINE_AT_CREATION, $actorId);
     }
 
     /**
@@ -368,6 +414,9 @@ class TenantProvisioner
 
         // Help Guide's row is hidden too: view for every role of the new organisation, add / edit / delete for the administrator (App\Services\Help\HelpGuideProvisionRights).
         $rows = array_merge($rows, \App\Services\Help\HelpGuideProvisionRights::rows($tenantId, $profiles));
+
+        // The library screens sit under the "Capability Model" folder and the sidebar shows a screen only when every ancestor is viewable: the administrator and HR of the new organisation get the folder too (App\Services\IndustryPack\CapabilityFolderRights).
+        $rows = array_merge($rows, \App\Services\IndustryPack\CapabilityFolderRights::rows($tenantId, $profiles));
 
         // Field settings' row is hidden too: the Administrator of a new organisation gets it here (App\Services\Fields\FieldsProvisionRights); anyone else is granted by an administrator in Roles and Permissions.
         $rows = array_merge($rows, \App\Services\Fields\FieldsProvisionRights::rows($tenantId, $profiles['administrator'] ?? null));

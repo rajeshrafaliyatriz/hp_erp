@@ -2833,6 +2833,18 @@ Route::patch('/platform/organizations/{id}/outbound-email', [\App\Http\Controlle
     ->whereNumber('id')
     ->middleware(['api.token', 'platform.owner']);
 
+// INDUSTRY PACKS (26 Dec 2026): what each industry offers, what an organisation has received, and adding or previewing components of its pack. Docs/industry-packs/API-CONTRACT.md.
+Route::get('/platform/industry-packs', [\App\Http\Controllers\Api\Platform\IndustryPackController::class, 'index'])
+    ->middleware(['api.token', 'platform.owner']);
+
+Route::get('/platform/organizations/{id}/industry-pack', [\App\Http\Controllers\Api\Platform\IndustryPackController::class, 'show'])
+    ->whereNumber('id')
+    ->middleware(['api.token', 'platform.owner']);
+
+Route::post('/platform/organizations/{id}/industry-pack/apply', [\App\Http\Controllers\Api\Platform\IndustryPackController::class, 'apply'])
+    ->whereNumber('id')
+    ->middleware(['api.token', 'platform.owner']);
+
 /*
  * CREATING AN ORGANISATION, AND ITS FIRST USER.
  *

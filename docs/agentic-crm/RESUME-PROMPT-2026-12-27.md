@@ -1,3 +1,5 @@
+# SUPERSEDED on 26 Dec 2026 about 15:30 IST: both PRs were merged by the owner and D3 was done on live (HANDOVER section 13.5). What remains is HANDOVER 13.4 steps 3 to 5 and the owner-only items. Kept as history.
+
 # Resume prompt (written 26 Dec 2026, about 11:50 IST; copy everything below the line into a fresh Claude Code session started in the hp_erp folder)
 
 It replaces `RESUME-PROMPT-2026-12-26.md` (all of that prompt's steps up to and including the docs commit are DONE). `HANDOVER-chain-2026-12-25.md` section 13 is the truth if they differ.

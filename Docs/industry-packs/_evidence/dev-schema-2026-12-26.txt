@@ -1,0 +1,173 @@
+# Industry pack master tables: SHOW CREATE TABLE on the dev host 202.47.117.220 (MariaDB 10.11.9-MariaDB, strict), taken 2026-12-26 11:55
+# Migration: database/migrations/2027_02_05_090000_create_industry_pack_master_tables.php (run on dev only; live NOT touched)
+
+CREATE TABLE `industry_packs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `industry` varchar(191) NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'draft',
+  `source_note` varchar(255) DEFAULT NULL,
+  `content_hash` varchar(40) DEFAULT NULL,
+  `departments_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `roles_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `tasks_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `skills_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `role_skills_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `items_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `competencies_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `competency_items_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `role_competencies_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `built_by` bigint(20) unsigned DEFAULT NULL,
+  `built_at` timestamp NULL DEFAULT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ip_industry_version` (`industry`,`version`),
+  KEY `ix_ip_status` (`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_competencies` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `code` varchar(64) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `description` text DEFAULT NULL,
+  `competency_type` varchar(64) DEFAULT NULL,
+  `criticality` varchar(32) DEFAULT NULL,
+  `requires_assessment` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ipc_code` (`pack_id`,`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_competency_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `competency_code` varchar(64) NOT NULL,
+  `kasba_type` varchar(16) NOT NULL,
+  `item_ref` varchar(64) DEFAULT NULL,
+  `item_label` varchar(191) NOT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ipci_comp` (`pack_id`,`competency_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_competency_levels` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `competency_code` varchar(64) NOT NULL,
+  `level` tinyint(3) unsigned NOT NULL,
+  `descriptor` text DEFAULT NULL,
+  `indicators` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ipcl_comp` (`pack_id`,`competency_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_departments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `ref` varchar(64) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ipd_ref` (`pack_id`,`ref`)
+) ENGINE=InnoDB AUTO_INCREMENT=313 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `ref` varchar(64) NOT NULL,
+  `kasba_type` varchar(16) NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `category` varchar(191) DEFAULT NULL,
+  `sub_category` varchar(191) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ipi_ref` (`pack_id`,`ref`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_roles` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `ref` varchar(64) NOT NULL,
+  `department_ref` varchar(64) DEFAULT NULL,
+  `jobrole` varchar(191) NOT NULL,
+  `track` varchar(191) DEFAULT NULL,
+  `jobrole_category` varchar(50) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `performance_expectation` text DEFAULT NULL,
+  `related_jobrole` text DEFAULT NULL,
+  `education` varchar(191) DEFAULT NULL,
+  `experience` varchar(191) DEFAULT NULL,
+  `training` varchar(191) DEFAULT NULL,
+  `catalogue_jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ipr_ref` (`pack_id`,`ref`),
+  KEY `ix_ipr_dept` (`pack_id`,`department_ref`)
+) ENGINE=InnoDB AUTO_INCREMENT=3031 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_role_competencies` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `role_ref` varchar(64) NOT NULL,
+  `competency_code` varchar(64) NOT NULL,
+  `required_proficiency` tinyint(3) unsigned DEFAULT NULL,
+  `is_mandatory` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `remediation_days` smallint(5) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_iprc_role` (`pack_id`,`role_ref`),
+  KEY `ix_iprc_comp` (`pack_id`,`competency_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_role_skills` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `role_ref` varchar(64) NOT NULL,
+  `skill_ref` varchar(64) NOT NULL,
+  `skill` varchar(191) NOT NULL,
+  `skill_code` varchar(50) DEFAULT NULL,
+  `type` varchar(16) DEFAULT NULL,
+  `proficiency_level` varchar(20) DEFAULT NULL,
+  `sector` varchar(191) DEFAULT NULL,
+  `track` varchar(191) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_iprs_role` (`pack_id`,`role_ref`),
+  KEY `ix_iprs_skill` (`pack_id`,`skill_ref`)
+) ENGINE=InnoDB AUTO_INCREMENT=56460 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_skills` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `ref` varchar(64) NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `skill_code` varchar(50) DEFAULT NULL,
+  `category` varchar(191) DEFAULT NULL,
+  `sub_category` varchar(191) DEFAULT NULL,
+  `micro_category` varchar(191) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `catalogue_skill_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ips_ref` (`pack_id`,`ref`)
+) ENGINE=InnoDB AUTO_INCREMENT=4032 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `industry_pack_tasks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pack_id` bigint(20) unsigned NOT NULL,
+  `role_ref` varchar(64) NOT NULL,
+  `critical_work_function` varchar(191) DEFAULT NULL,
+  `task` varchar(191) NOT NULL,
+  `task_type` varchar(25) DEFAULT NULL,
+  `sector` varchar(50) DEFAULT NULL,
+  `track` varchar(50) DEFAULT NULL,
+  `catalogue_task_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ipt_role` (`pack_id`,`role_ref`)
+) ENGINE=InnoDB AUTO_INCREMENT=57198 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+# Row counts on dev after `industry-pack:build --apply` (all 43 industries, drafts; Energy and Power and Logistics are version 2)
+industry_packs                   45
+industry_pack_departments        312
+industry_pack_roles              3030
+industry_pack_tasks              57197
+industry_pack_skills             4031
+industry_pack_role_skills        56459
