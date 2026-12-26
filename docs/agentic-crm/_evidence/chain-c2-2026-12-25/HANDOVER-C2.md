@@ -74,3 +74,31 @@ Mutation tooling (needs Python; the runners restore every file and `cmp` it; the
 3. Run the missing front-end mutation proofs (1 and 2 above), then fix item 2.
 4. Look at the three screens in a browser (Task detail > Time; Assign Task > Repeat, Use a template, Save as template).
 5. Log this in `Docs/agentic-crm/00-PROGRESS.md`.
+
+## 26 Dec: the front-end proofs are finished (scratch tree `D:\dev\chain-merge\g2gv0`, HEAD def9bdd1, detached)
+
+This SUPERSEDES the 25 Dec lines "PARTLY / NOT RUN" for the W9 and W7 front ends and open items 1 and 2 of section (e): both are done. Nothing was run in `C:\Users\MILAN\Downloads\g2gv0` (frozen) or in `D:\dev\chain-merge\hp_erp`; no commit, stash, checkout, reset or `git add`; no server; no back-end work.
+
+Changed in the scratch tree since def9bdd1 (exactly two files; the patch is `26dec/scratch-tree-changes-since-def9bdd1.patch`):
+- `lib/task/task-templates.test.tsx`: the two `assert.equal(<DOM node>, null)` (about lines 320 and 343) are now `assert.ok(x === null, '...')`, so a regression fails cleanly instead of running node out of memory.
+- `lib/task/priority-screens.test.tsx`: +5 lines in "reads and sends keys only": the pin now also checks that the template payload keeps the held `priority` key (slice from `const templatePayload = `, must contain `title, description, priority, kra, kpa` and no `priority:`). Reason: the first run of `spec-w7-pin-priority` had ONE SURVIVOR, `w9-template-reads-a-label` (the template payload reading the word through `?.label`); the old regex only looked for the text `choice.label`. After the change the same mutation is killed by "reads and sends keys only: the form never looks a label up".
+
+Mutation proofs (scratch tree, `TZ=Asia/Kolkata`, runner `mutate_fe.py`: baseline green first, pre-mutation copies in `D:\dev\chain-merge\c2-scratch\mut-fe` (outside both trees), restore byte for byte + cmp after every mutation, "AFTER RESTORE" green each time):
+
+| Spec | Test file | Mutations | Killed | Survivors |
+|---|---|---|---|---|
+| spec-w9-fe | task-templates.test.tsx (27) | 21 | 21 | 0 |
+| spec-w9-pin-sla | sla-default-screen.test.tsx (19) | 1 | 1 | 0 |
+| spec-w7-pin-priority | priority-screens.test.tsx (28) | 2 | 1 first run, 2 after the pin was strengthened | 1 first run, 0 after |
+| spec-w7-fe | create-task-repeat.test.tsx (26) | 26 | 26 | 0 |
+| spec-w9-pin-guards | edit-form-guards.test.ts (36) | 3 | 3 | 0 |
+| spec-w8-fe | time-tracking.test.tsx (17) | 17 | 17 | 0 |
+
+70 mutations, 70 killed, 0 survivors, every kill by a named test (no crashes). The full "mutation / killed by which test" table is `26dec/26dec-fe-mutation-table.md`; the raw result files are `26dec/res-*.txt`; the runner, specs (pointed at the scratch tree) and table builder are in `26dec/kit/`.
+
+Final checks, one process at a time, in the scratch tree:
+- my six test files: `time-tracking` 17/17, `create-task-repeat` 26/26, `task-templates` 27/27, `priority-screens` 28/28, `edit-form-guards` 36/36, `sla-default-screen` 19/19 (153 tests); the whole `lib/task` folder: 565 tests, 0 failed (`26dec/tests-lib-task-26dec-summary.txt`)
+- `node node_modules/typescript/bin/tsc --noEmit -p .`: 13 errors, the baseline, none in my files (`26dec/tsc-26dec.txt`)
+- `node node_modules/eslint/bin/eslint.js` on my 15 front-end files: 1 error, `create-task-modal.tsx:530` (`setLoading(true)` in the edit prefill effect), which is also in the parent commit b3d8b7f3 (line 497 there): not from this track (`26dec/eslint-26dec.txt`)
+
+Still open (unchanged, not front end): not looked at in a browser; the back-end items of section (e) (items 4 to 11); `Docs/agentic-crm/00-PROGRESS.md` not updated by me.

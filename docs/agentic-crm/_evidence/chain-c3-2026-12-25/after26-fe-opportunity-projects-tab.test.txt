@@ -1,0 +1,6 @@
+# command (in D:\dev\chain-merge\g2gv0): node --import tsx --test lib/opportunities/opportunity-projects-tab.test.tsx   (26 Dec, final run of my set)
+# date: 2026-12-26T11:03:23+05:30
+# tests 8
+# suites 2
+# pass 8
+# fail 0

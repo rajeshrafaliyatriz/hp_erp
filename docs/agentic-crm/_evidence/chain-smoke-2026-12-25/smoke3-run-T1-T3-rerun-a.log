@@ -1,0 +1,9 @@
+   [custom task buttons in the dialog: 1]
+PASS T1 Save as template waits for a title; saving it stores a row; Use a template puts the title back | {"disabledWithoutTitle":true,"storedName":"Smoke 3 template (chain effort)","titleAfterApply":"Smoke 3 task (chain effort)"}
+     (28 s)
+PASS T2 the Repeat select: "Every 2 days" switches the date label to Repeat until | {"firstOptions":["Doesn't repeat","Every 1 day","Every 2 days","Every 3 days"],"count":15,"hint":"Every 2 days A task is made every 2 days from the start date, up to and including the Repeat until date."}
+     (1 s)
+FAIL T3 Assign task with Repeat every 2 days makes the series | locator.waitFor: Timeout 90000ms exceeded. / Call log: / [2m  - waiting for locator('[role=dialog]').getByText(/\d+ of \d+ selected/).first() to be visible[22m / 
+     (93 s)
+
+SUMMARY: 2 passed, 1 failed

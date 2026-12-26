@@ -1,3 +1,5 @@
+# SUPERSEDED on 26 Dec 2026 about 12:00 IST by `RESUME-PROMPT-2026-12-27.md` (steps 1 to 5 of its section 3 are done; the push is now waiting for the owner because the Talent PRs #708 / #500 are open). Kept as history.
+
 # Resume prompt for 26 Dec 2026 (copy everything below the line into a fresh Claude Code session started in the hp_erp folder)
 
 The same text is in the chat of the safe stop. `HANDOVER-chain-2026-12-25.md` (same folder) is the truth if they differ.

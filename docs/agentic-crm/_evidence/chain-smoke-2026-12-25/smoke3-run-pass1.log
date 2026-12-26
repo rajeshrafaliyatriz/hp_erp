@@ -1,0 +1,16 @@
+FAIL T1 Save as template waits for a title; saving it stores a row; Use a template puts the title back | locator.click: Error: strict mode violation: getByRole('button', { name: /Custom task/ }) resolved to 2 elements:
+     (10 s)
+FAIL T2 the Repeat select: "Every 2 days" switches the date label to Repeat until | locator.waitFor: Timeout 60000ms exceeded.
+     (60 s)
+FAIL T3 Assign task with Repeat every 2 days makes the series | locator.waitFor: Timeout 60000ms exceeded.
+     (60 s)
+PASS T4 Time tab: Start timer, a minute later Stop timer, one entry and a total | {"emptyBefore":true,"clockBefore":"00:00:00","clockAfter":"00:01:06","entries":1,"minutes":1,"endedAtSet":true,"total":"1 min","actualHours":"0.020000"}
+     (79 s)
+PASS T5 Organization 135 > Products & Projects: link a project, see it, unlink it | {"tabLabel":"Products & Projects","oldProjectsTab":0,"chosen":"Enterprise Brain PLANNING PRJ-00008","rowsBefore":0,"crm_organization_id after link":135,"crm_organization_id after unlink":null}
+     (27 s)
+PASS T6 Opportunity 256 > Products & Projects: link a project, see it, unlink it | {"oldProjectsTab":0,"subProductsSectionDrawn":true,"chosen":"Enterprise Brain PLANNING PRJ-00008","rowsBefore":0,"crm_opportunity_id after link":256,"crm_opportunity_id after unlink":null}
+     (30 s)
+PASS T7 the old address ?tab=projects opens Products & Projects | Products & Projects is selected
+     (26 s)
+
+SUMMARY: 4 passed, 3 failed

@@ -1,0 +1,11 @@
+# tests 4240
+# suites 916
+# pass 4236
+# fail 4
+# duration_ms 204600.0791
+    not ok 3 - the source tabs (All Sources, Web Search, LLM Models, Connectors, Website / Documents, Manually Added) narrow the list, and go back to page one
+not ok 495 - Company Opportunities: what stays as it was for one product
+    not ok 1 - draws Region, State and City above the items, asks for the options with the list, and shows each item's place beside its name
+    not ok 2 - choosing a state asks the server again with exactly that place and narrows the items; All states brings every item back
+    not ok 3 - draws no bar when the server cannot filter by place, and none against a server that sends no place options
+not ok 570 - Ingestion Engine: the place filter on the items read

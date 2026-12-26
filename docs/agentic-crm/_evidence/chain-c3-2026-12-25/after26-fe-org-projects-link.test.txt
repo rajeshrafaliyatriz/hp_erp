@@ -1,0 +1,6 @@
+# command (in D:\dev\chain-merge\g2gv0): node --import tsx --test lib/crm/org-projects-link.test.tsx   (26 Dec, final run of my set)
+# date: 2026-12-26T11:02:52+05:30
+# tests 20
+# suites 4
+# pass 20
+# fail 0

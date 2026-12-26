@@ -1,0 +1,11 @@
+BASELINE lib/task/priority-screens.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 28 pass 28 fail 0
+MUTATION w7-create-call-ignores-the-repeat-fields: KILLED | exit 1 | tests 28 pass 27 fail 1
+    failing tests: reads and sends keys only: the form never looks a label up; the Create Task form after a rename
+    expected one of ['reads and sends keys only']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-template-reads-a-label: SURVIVED | exit 0 | tests 28 pass 28 fail 0
+    failing tests: (none)
+    expected one of ['reads and sends keys only']: NO
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/priority-screens.test.tsx: exit 0: tests 28 pass 28 fail 0
+TOTAL killed=1 survived=1 invalid=0

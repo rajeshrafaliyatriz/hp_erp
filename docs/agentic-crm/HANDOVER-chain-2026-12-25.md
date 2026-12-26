@@ -1,15 +1,15 @@
-# HANDOVER: the "chain" effort (Sales + Support + Task Management), safe stop of 25 Dec 2026, about 19:00 IST
+# HANDOVER: the "chain" effort (Sales + Support + Task Management), safe stop of 25 Dec 2026, about 19:00 IST; UPDATED 26 Dec 2026 about 12:00 IST (all 12 items built and checked, read section 13 for the current state; sections 1-12 are the 25 Dec stop and are kept as history)
 
 Written for: the next Claude Code session that resumes this work, and the owner (Milan) who reads section 0.
 Tags: **[verified]** I ran it and saw the output, **[read]** read in source, **[inferred]**, **[unverified]**.
 Read together with `00-PROGRESS.md` ("CHAIN BUILD" entry), `DB-CHANGELOG.md` rows CH-1 / CH-2, `briefs/CHAIN-*.md`, `_evidence/chain-*-2026-12-25/` and the approved plan `briefs/CHAIN-PLAN-APPROVED-2026-12-25.md` (a copy of `C:\Users\MILAN\.claude\plans\quote-order-quote-cuddly-toucan.md`).
 The copy-ready prompt for tomorrow is `RESUME-PROMPT-2026-12-26.md` (same folder).
 
-## 0. In short (for the owner, Gujarati-roman)
-- **Kul kaam ~62% thayu.** 12 items maathi **8 pura ane check thaya** (Quote→Order + Send quote, Lead→Opportunity→Signal link, Customer Success + Monitoring removal, Ticket task card + Org Tickets tab, CRM "Add task", Agent Run Log links, sending-readiness check). **4 items baki / adhura**: Repeat, Time tracking, Templates (agent C2) ane "Products & Projects" ek tab (agent C3). Agents ne safe stop kahyu che: temno final state section 12 ma che.
-- **Live database ma ek j fer thayo (tamari "go" thi):** Customer Success + Monitoring na menu rows, rights, agent ane 6 error runs delete. Backup (before-image) save che, undo command DB-CHANGELOG CH-1 ma che. Biju kai live par nathi thayu.
-- **Haju kai push / PR / deploy nathi thayu.** Badhu local che: (1) main folders ma uncommitted, (2) `D:\dev\chain-merge\` ma scratch folders ma commits, (3) backup bundle + patches. Section 4 ma exact jagya.
-- **Kal ne mate baki:** C2/C3 verify karvu, browser smoke fari proper wait saathe, push + 2 PR, pachi tamari merge/deploy, pachi tame "backend deployed" kaho to hu 2 khali tables drop karu (D3).
+## 0. In short (for the owner, Gujarati-roman) - state of 26 Dec 2026, about 12:00 IST
+- **Kul kaam ~85% thayu.** 12 maathi **12 items pura ane check thaya** (smoke 1, 2 ane 3 browser ma pass: Convert to order, Send quote, Pick up, Tickets tab, Add task, Repeat, Time tab, Templates, ane banne pages par "Products & Projects" ek tab). Numbers: `_evidence/chain-smoke-2026-12-25/FINAL-CHECKS-2026-12-26.md`.
+- **Live database ma ek j fer thayo (tamari "go" thi, 25 Dec):** Customer Success + Monitoring na menu rows, rights, agent ane 6 error runs delete. Undo command DB-CHANGELOG CH-1 ma che. Biju kai live par nathi thayu; 2 khali tables no drop (D3) tame "backend deployed" kaho pachi.
+- **Haju kai push / PR / deploy nathi thayu**, karan ke Talent session e aaje savare Milan-2 ane milan1 par push kari ne PR **hp_erp #708** ane **g2gv0 #500** kholi didha che (banne OPEN). Ek branch par ek j PR chale, ane "navi branch nahi" tamaro niyam che, etle mara PR mate tamaro nirnay joie: (B, mari salah) tame #708/#500 merge karo pachi hu main merge karine test kari ne push + navi PR kholu; athva (A) hu abhi j e j branches par push karu ane badhu #708/#500 ma jay. Section 13.
+- **Badhu local che:** `D:\dev\chain-merge\` ma scratch folders (clean commits, Talent sathe trial-merge clean), backup bundles + patches, ane main folders ma uncommitted. Exact jagya section 13.
 
 ## 1. What the owner asked (25 Dec 2026), and what he decided
 He read the flow map (`_evidence/module-flow-map-2026-12-25/FINDINGS.md`) of Sales & Marketing Intelligence + Support + Task Management and gave a verdict on each break:
@@ -29,6 +29,8 @@ His answers to my 4 questions: Convert dialog ticks "Closed Won" ON by default (
 Rule he repeated: nothing may send e-mail/SMS/any message; rights of "Write message / New Project / Task Administration" unchanged.
 
 ## 2. The plan (W1-W12) and the status of each
+(The status column is the state at the 25 Dec stop. On 26 Dec every row is DONE and checked, see section 13.)
+
 | # | Item | Track | Status at the stop |
 |---|---|---|---|
 | W12 | `scheduler:preflight` STEP 7 "Sending readiness" (read-only, opt-in `--dns`) | A | DONE, tests green; also fixed the false "scheduled twice" FAIL (same command line only) |
@@ -83,6 +85,8 @@ Delivery rules that stay: hp_erp branch `Milan-2`, g2gv0 branch `milan1`, no new
 8. Decisions waiting for the owner: the two `csm` system playbooks (`SystemPlaybooks.php`) kept on purpose; live opportunity 18 has an Accepted quote 7 and order 4 but sits at stage Proposal (reported, not changed).
 
 ## 7. What remains, in order (the resume checklist)
+(26 Dec: steps 1 to 5 are DONE; what is left is step 6 onwards, changed by the Talent PRs #708 / #500, see section 13.)
+
 1. **Orient (no changes):** `git fetch origin` in both repos; look at `origin/Milan-2`, `origin/milan1`, `origin/main`; `gh pr list --head Milan-2 --state open` (hp_erp) and `gh pr list --repo zeeltank/g2gv0 --head milan1 --state open`; `git -C D:\dev\chain-merge\hp_erp log --oneline -3` (tip must be this file's section 12 tip) and the FE one; on live `php D:\dev\chain-merge\scripts\db.php "SELECT COUNT(*) AS n FROM tblmenumaster_g2g WHERE access_link IN ('/gtm/customers','/gtm/monitoring')"` must say 0.
 2. **Read the C2 and C3 hand-overs** (`_evidence/chain-c2-2026-12-25/HANDOVER-C2.md`, `chain-c3-.../HANDOVER-C3.md`, section 12 below) and re-run their tests yourself (agent reports are model output). Finish what is marked PARTLY, one track at a time (at most 3 agents, none starts agents, no worktree isolation).
 3. **Bring C2 and C3 into the scratch trees:** take the files that changed since the snapshot (the unclassified files of `snapshot.py`; C3's baseline copies are in `D:\dev\chain-merge\c3-baseline\`), apply them with `git merge-file <scratch file> <base> <working-tree file>` (base = snapshot copy, or `git show ac3520ae7:<path>` for files that were not in the snapshot), **craft `routes/api.php` by hand** (it also carries the Talent session's hunks: insert only the C2/C3 lines at their anchors), commit per workstream in the scratch trees, then `git fetch` and re-merge `origin/main` if it moved.
@@ -130,7 +134,7 @@ Delivery rules that stay: hp_erp branch `Milan-2`, g2gv0 branch `milan1`, no new
 - Evidence first: re-run every claimed test yourself; mutation proofs for new rules; tag claims verified/read/inferred/unverified; keep evidence in `_evidence/`; follow `DB-RULES.md`; update `00-PROGRESS.md` after every task.
 - DB writes on live only with the owner's explicit word naming the change; dry run + before-image + independent SELECT proof + DB-CHANGELOG row.
 
-## 12. State of tracks C2 and C3 at the stop
+## 12. State of tracks C2 and C3 at the stop (HISTORY: both tracks were finished on 26 Dec, see section 13)
 Both agents were told at ~18:35 to finish only the step in progress, restore any mutated file, write their own hand-over and report. Their full hand-overs: `_evidence/chain-c3-2026-12-25/HANDOVER-C3.md` and `_evidence/chain-c2-2026-12-25/HANDOVER-C2.md` (read them first tomorrow). Agent reports are model output: re-run their tests yourself.
 
 ### 12.1 Track C3 (W11, one "Products & Projects" tab): stopped 18:41 [from its report; the BE test files and the FE org tests were re-run by the agent, NOT yet by me]
@@ -159,3 +163,35 @@ Both agents were told at ~18:35 to finish only the step in progress, restore any
 
 ### 12.3 What the unfinished C2/C3 work means for the plan
 Remaining build work, in order: (1) fix the 2 DOM-node assertions of C2, run its 21 missing FE mutation proofs; (2) C3: fix the 4 stale test files, write the Opportunity page tests, run the FE mutations and the 19 missing BE mutations; (3) look at both in a browser (smoke 2); (4) commit by workstream in the scratch trees. None of these changes any database.
+
+## 13. State on 26 Dec 2026 (resumed), about 12:00 IST: everything is built and checked, the push waits for the owner's answer
+Tags as in the header. All numbers are in `_evidence/chain-smoke-2026-12-25/FINAL-CHECKS-2026-12-26.md`.
+
+### 13.1 What was done since the stop
+- C2 (W7 Repeat, W8 Time tab, W9 templates) and C3 (W11 one "Products & Projects" tab) were merged 3-way into the scratch trees and committed per workstream: BE `e49297037` (C2), `466a7368a` (C3; the route sweep `PipelineLinksApiTest` now substitutes `{projectId}`); FE `def9bdd1` (C2), `41124a72` (C2 test fixes: DOM-node assertions, priority pin), `78f89edf` (C3 incl. 4 stale tests fixed and the Opportunity tests). Then `origin/main` was merged again (BE `f4f1d1e80` -> `48a141940`, FE `2a0f36ba` -> `bedbcc1d`), both clean.
+- Mutation proofs finished: C3 backend 36 of 36 killed (the last 19 were run on 26 Dec, files restored byte for byte, tree clean), C2 front end 70 of 70, C3 front end 36 of 36 (the last two are agent reports; I re-ran their tests) [agent-read + re-run].
+- Browser smoke 2 (tracks A, B, C1) and smoke 3 (C2, C3) on the local clone: all passed, each read back from the database (`_evidence/chain-smoke-2026-12-25/SMOKE-2-RESULTS.md`, `SMOKE-3-RESULTS.md`) [verified]. No product code was changed because of the smoke runs.
+- Final checks in clean trees merged with the newest `origin/main`: see FINAL-CHECKS (backend 69 + 1 test files OK; front end 4,236 of 4,240 pass, the 4 that fail also fail on pristine `origin/main` `2a0f36ba`; tsc and eslint show only errors that exist on main) [verified].
+- Live (db3) was only READ again (SELECT): the menu rows 466 and 469, the Customer Success agent and its rights are still 0 and agents 36-39 still deployed.
+
+### 13.2 What changed on GitHub meanwhile: the Talent session's pull requests
+- About 11:00 IST on 26 Dec the Talent session pushed `origin/Milan-2` = `d9d7b2796` and `origin/milan1` = `5b9f9482` and opened **hp_erp #708** (Milan-2 to main, 5 commits, OPEN) and **g2gv0 #500** (milan1 to main, 4 commits, OPEN, mergeable). #708 carries two migrations that are NOT applied anywhere (`2027_02_03_100000...`, `2027_02_03_110000...`) and waits for the owner's word.
+- Consequences: my chain (based on `ac3520ae7` / `b71b5955`) is no longer a fast-forward of those branches; GitHub allows ONE open PR per head branch and the owner's rule is "no new branches", so my chain cannot get its own PR while #708 / #500 are open; pushing onto the branches would put my commits into the Talent PRs.
+- Trial merges are clean in both repos (BE: `routes/api.php` auto-merged; FE: no conflict). Scratch merge commits (local only, NOT pushed): BE `a71726ea9` (= chain `48a141940` + `origin/Milan-2`), FE `8163615b` (= chain `bedbcc1d` + `origin/milan1`). The merged trees were re-tested (FINAL-CHECKS, section "after the Talent merge").
+- **Options for the owner (asked in the 26 Dec report):** (B, my recommendation) he merges #708 and #500 first; then I merge the new `origin/main`, re-run the tests, push fast-forward and open ONE new PR per repo (separate review, separate deploy: the chain's deploy rule is "never migrate, D3 by hand", the Talent one has two migrations); or (A) I push the merged tips now and everything travels inside #708 / #500 (as the evening items rode in #692 on 24 Dec), with a comment on each PR.
+
+### 13.3 Where things are now (the tips; a file cannot hold the hash of the commit that holds it)
+- BE scratch `D:\dev\chain-merge\hp_erp`: chain code tip `48a141940` (merge of `origin/main` `f4f1d1e80`); on top of it the docs commit of 26 Dec (**the B tip**: the chain without the Talent commits); on top of that the merge of `origin/Milan-2` `d9d7b2796` (**the A tip**, the tree that was tested as `a71726ea9` plus the docs). Run `git -C D:\dev\chain-merge\hp_erp log --oneline --graph -8` and `git -C C:\Users\MILAN\Downloads\hp_erp for-each-ref refs/backup/chain-2026-12-25` to see them (`be-tip` = the B tip, `be-tip-with-talent` = the A tip, `be-talent-merge-tested` = `a71726ea9`). Commits: `642bd1986` W12 STEP 7, `7e1c88cc4` W1, `01ce2ba58` W2, `a5f73b5cc` C1, `e68f5d474` B, `94653fee8` merge of main, `47a611867` preflight twice fix, `d2213cc50` manual script, `13811e919` + `0e112da1b` docs, `e49297037` C2, `466a7368a` C3, `48a141940` merge of main.
+- FE scratch `D:\dev\chain-merge\g2gv0`: chain tip `bedbcc1d` (merge of `origin/main` `2a0f36ba`; **the B tip**, no docs commit in this repo), the Talent merge `8163615b` (**the A tip**; refs `fe-tip` = `bedbcc1d`, `fe-tip-with-talent` = `8163615b`). Commits: `bd6b1d82` W1, `5acd964f` W2, `ef142ac7` C1, `093265f0` B, `1f938b58` merge, `b3d8b7f3` 422 adaptation, `def9bdd1` C2, `41124a72` C2 fixes, `78f89edf` C3, `bedbcc1d` merge.
+- PR drafts (English, with the test numbers): `D:\dev\chain-merge\pr\PR-BE.md`, `PR-FE.md`, copies in `_evidence/chain-smoke-2026-12-25/PR-BE.md` and `PR-FE.md`.
+- Size against `origin/main`: back end 415 files (+33,695 / -3,268, 16 deleted), front end 102 files (+6,885 / -2,226).
+- The local stack is STOPPED (ports 3307 / 8000 / 3080 empty). Still on disk: `C:\Users\MILAN\Downloads\g2gv0-smoke` (private FE copy, `node_modules` junction), `D:\dev\talent-e2e-db` (local clone), the two scratch worktrees, `D:\dev\chain-merge\{smoke,race,scripts,snap,snap2,backup,logs,pr}`.
+- Backups: bundles and `refs/backup/chain-2026-12-25/*` were refreshed to the 26 Dec tips (see FINAL-CHECKS).
+
+### 13.4 What remains, in order
+1. **The owner's answer A or B** (section 13.2). Until then nothing is pushed.
+2. **Before any push:** `git fetch origin` in both repos; `gh pr view 708 --json state` and `gh pr view 500 --json state` (and `gh pr list --state open`); a push after a MERGE needs a NEW PR; re-run `git merge-tree --write-tree --name-only <tip> origin/main` and against `origin/Milan-2` / `origin/milan1`; the Talent session may have pushed again.
+3. **B:** after the owner merged #708 and #500: put each scratch tree on its B tip (`git -C D:\dev\chain-merge\hp_erp checkout --detach refs/backup/chain-2026-12-25/be-tip`, same with `fe-tip` in the FE tree; the trees must be clean), then `git -C D:\dev\chain-merge\hp_erp merge origin/main` and the same in the FE tree, re-run `bash D:/dev/chain-merge/scripts/run-list.sh /d/dev/chain-merge/hp_erp /d/dev/chain-merge/scripts/be-list-merged.txt <log>` (84 files) and the FE commands of FINAL-CHECKS, update the numbers in the PR drafts, then `git push origin <BE tip>:refs/heads/Milan-2` and `git push origin <FE tip>:refs/heads/milan1` (fast-forward only), then ONE PR per repo, BE first. **A:** check out the A tips (`be-tip-with-talent`, `fe-tip-with-talent`; they already contain the Talent commits), `git fetch` again (the Talent session may have pushed more: then merge its new tip first and re-test), push them (fast-forward of `d9d7b2796` / `5b9f9482`) and comment on #708 / #500; no new PR is possible.
+4. Owner: merge (BE first), deploy (`git fetch origin && git merge --ff-only origin/main`, `composer dump-autoload`, `php artisan config:clear route:clear`; never `migrate`, never `git pull`), then Vercel for the FE; he says "backend deployed".
+5. **D3** (section 7 step 8) and `php artisan scheduler:preflight --dns` on the server (section 7 step 9).
+6. Clean up (section 7 step 10) when everything is merged.

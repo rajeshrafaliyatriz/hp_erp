@@ -1,0 +1,6 @@
+# command (in D:\dev\chain-merge\g2gv0): node --import tsx --test lib/product-picker/not-sold.test.tsx   (26 Dec, neighbour that mounts a page I changed)
+# date: 2026-12-26T11:04:31+05:30
+# tests 30
+# suites 5
+# pass 30
+# fail 0
