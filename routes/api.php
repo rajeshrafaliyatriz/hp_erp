@@ -285,15 +285,17 @@ Route::post('/offer-response/{token}', [OfferResponseController::class, 'respond
 | and 10/min would start rejecting saves mid-sitting and lose their work.
 | Submit stays tight - it is once per sitting by definition.
 */
+// Each of the three has its OWN throttle name (the third parameter): an unnamed `throttle:N,M` keys a visitor with no login on the address alone, so the three counted in ONE bucket and
+// the strictest limit (submit, 10) refused a candidate at Submit after about ten page loads and autosaves in a minute (found 26 Dec 2026, Talent interviewer programme, wave 2). The limits are unchanged.
 Route::get('/candidate-assessment/{token}', [CandidateAssessmentResponseController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:20,1');
+    ->middleware('throttle:20,1,candidate-assessment-open');
 Route::post('/candidate-assessment/{token}/answer', [CandidateAssessmentResponseController::class, 'saveAnswer'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:120,1');
+    ->middleware('throttle:120,1,candidate-assessment-answer');
 Route::post('/candidate-assessment/{token}/submit', [CandidateAssessmentResponseController::class, 'submit'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:10,1,candidate-assessment-submit');
 
 Route::post('/send-otp', [signupOtpController::class, 'sendOtp']);
 Route::post('/verify-otp', [signupOtpController::class, 'verifyOtp']);
