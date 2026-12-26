@@ -25,6 +25,19 @@ Tools are in `tools/` (this folder): `live_images.php` (before / after), `rehear
 
 Reload PHP after the last one (the probes are memoised per process).
 
+## 2b. Wave 4 additions (WORK IN PROGRESS at the safe stop of 26 Dec 2026: written by builders, NOT yet reviewed, gated or rehearsed; read the hand-over's safe-stop section)
+Two more migrations and some code that is not a migration. Same rules as section 2 (read-only before image, `zz_probe_` rehearsal on live's own server, apply, after image, the owner's word first).
+
+| Order | Migration | What it does | Rehearse with |
+|---|---|---|---|
+| 4b | `2027_02_04_130000_add_assessment_integrity` | two counters (`focus_losses`, `pastes`) on `talent_candidate_assessments` (0 rows on live: instant); sort position: between `120000` and `140000` | `rehearse_live_multi.php <file> SITTINGS=talent_candidate_assessments:copy` |
+| 6 | `2027_02_04_150000_add_erasure_marker_to_talent_job_applications` | `erased_at` on `talent_job_applications` (283 rows: instant); the erase and retention commands refuse with one plain sentence until it exists | `rehearse_live_multi.php <file> TABLE=talent_job_applications:copy` |
+
+- **Scheduler:** a new entry `talent:assessment-sweep` every 15 minutes (lock 30): it closes and grades a TIMED test that was started and abandoned 5 minutes past its deadline; it never touches a test that was not started. Dry-run it first: `php artisan talent:assessment-sweep --dry-run --tenant=<id>` (counts only).
+- **Hand-run commands, never scheduled, dry-run by default, `--tenant` required, counts only (each needs the owner's separate word to run on live):** `talent:resumes-private` (sets the existing resume files to private; the screens use the signed link), `talent:candidate-erase {application}` (erases one candidate's personal data on request), `talent:candidate-retention` (lists, and with `--apply` erases, candidates of closed postings older than 12 months). The rules are in the hand-over.
+- **Setting:** `TALENT_RESUMES_PRIVATE` (default false): when true, NEW resume uploads are stored private. New resume file names now carry 8 random characters (two same-name candidates no longer overwrite each other).
+- **Front end first**, as always: the new screens degrade quietly against an older server (a missing endpoint or key means the old behaviour).
+
 ## 3. Per organisation, by hand (never `all` on the first run)
 `php artisan talent:interviewers-backfill --tenant=<id> --dry-run`, read the counts, then the same without `--dry-run`. Until an organisation is backfilled, its OLD interviews have no roster rows, so nobody is shown as owing a scorecard on them and the dashboard's "pending feedback" tile reads 0 for it (by design: no flood of "scorecards due" for last year's interviews). Its NEW interviews are tracked from the first save.
 
