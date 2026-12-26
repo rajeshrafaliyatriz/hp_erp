@@ -243,6 +243,10 @@ class MyInterviewsTest extends TestCase
 
     public function test_the_list_is_upcoming_first_soonest_first_then_earlier_newest_first_and_a_cancelled_interview_is_never_upcoming(): void
     {
+        // 06:00 on the organisation's own day: an interview that ENDED today is behind (see the test after this one), so "today 15:00" is still to come only when the clock stands before it
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($this->iwDay(0) . ' 06:00:00', 'Asia/Kolkata'));
+        $this->beforeApplicationDestroyed(fn () => \Carbon\Carbon::setTestNow());
+
         $job = $this->iwPosting();
         $me = $this->iwUser();
         $at = fn (int $day, string $time, array $over = []) => $this->iwInterview($this->iwApplication($job), [$me], $over + ['interview_date' => $this->iwDay($day) . ' 00:00:00', 'time' => $time]);
@@ -439,6 +443,28 @@ class MyInterviewsTest extends TestCase
         } finally {
             \Carbon\Carbon::setTestNow();
         }
+    }
+
+    public function test_an_interview_that_has_already_ended_today_is_earlier_and_one_later_today_is_still_to_come(): void
+    {
+        // seen in a real browser run (26 Dec 2026): an interview that ended in the morning sat under "Upcoming" until midnight, carrying "Scorecard due"
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($this->iwDay(0) . ' 12:00:00', 'Asia/Kolkata'));
+        $this->beforeApplicationDestroyed(fn () => \Carbon\Carbon::setTestNow());
+
+        $job = $this->iwPosting();
+        $me = $this->iwUser(['id' => 12]);
+        $at = fn (string $time) => $this->iwInterview($this->iwApplication($job), [12], ['interview_date' => $this->iwDay(0) . ' 00:00:00', 'time' => $time, 'duration' => 30]);
+        $endedMorning = $at('09:00:00');
+        $endedJustNow = $at('11:20:00');
+        $runningNow = $at('11:50:00');
+        $laterToday = $at('15:00:00');
+        $noTime = $at('');
+
+        $groups = collect($this->iwGet('', $me)->assertOk()->json('data.interviews'))->pluck('group', 'interview_id');
+
+        $this->assertSame(['earlier', 'earlier'], [$groups[$endedMorning], $groups[$endedJustNow]], 'ended today: behind');
+        $this->assertSame(['upcoming', 'upcoming', 'upcoming'], [$groups[$runningNow], $groups[$laterToday], $groups[$noTime]], 'running, later today, or with no clock time: still to come');
+        $this->assertSame(3, app(InterviewBrief::class)->upcomingCount(self::ORG, $me));
     }
 
     public function test_an_interview_with_no_date_yet_is_still_to_come_and_the_row_says_so_with_no_date(): void
@@ -945,6 +971,10 @@ class MyInterviewsTest extends TestCase
 
     public function test_the_summary_counts_the_interviews_still_to_come_and_the_list_agrees(): void
     {
+        // 06:00 on the organisation's own day: an interview of today that ended is behind, one later today is still to come
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($this->iwDay(0) . ' 06:00:00', 'Asia/Kolkata'));
+        $this->beforeApplicationDestroyed(fn () => \Carbon\Carbon::setTestNow());
+
         $this->iwAddMyTalentTables();
         $job = $this->iwPosting();
         $me = $this->iwUser(['id' => 12]);

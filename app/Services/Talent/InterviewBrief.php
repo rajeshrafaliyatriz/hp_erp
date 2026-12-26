@@ -626,6 +626,13 @@ class InterviewBrief
             $jobId = $jobOf($schedule);
             $mine = $feedback[(int) $schedule->id] ?? null;
 
+            // by day, but an interview that has already ENDED is "earlier" even on its own day (it sat under "Upcoming" until midnight, carrying "Scorecard due": seen in a real browser run,
+            // 26 Dec 2026). One that has no date or time yet has not ended and stays "upcoming".
+            $group = InterviewRoster::groupOf($schedule->interview_date, $schedule->status, $today);
+            if ($group === 'upcoming' && InterviewClock::hasEnded($schedule, $tenantId)) {
+                $group = 'earlier';
+            }
+
             $rows[] = ($mine === null ? [] : ['feedback_state' => $mine['state'], 'feedback_due' => $mine['pending'], 'overdue' => $mine['overdue']]) + [
                 'interview_id' => (int) $schedule->id,
                 'candidate_name' => self::nameOf($application->first_name ?? null, $application->middle_name ?? null, $application->last_name ?? null) ?? 'Candidate',
@@ -635,7 +642,7 @@ class InterviewBrief
                 'status' => InterviewRoster::statusLabel($key),
                 'status_key' => $key,
                 'interview_no' => $schedule->round_no !== null && (int) $schedule->round_no > 0 ? (int) $schedule->round_no : null,
-                'group' => InterviewRoster::groupOf($schedule->interview_date, $schedule->status, $today),
+                'group' => $group,
             ];
         }
 
