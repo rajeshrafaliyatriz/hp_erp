@@ -581,7 +581,7 @@ final class TalentSources extends SourceGroup
             ],
             '/module/talent-management/administration' => [
                 'sources' => ['talent.admin_audit_log'],
-                'purpose' => 'Configure the hiring and talent workflows and review the audit trail of changes.',
+                'purpose' => 'Manage who is on the hiring team and the offer letter templates.',
                 'action' => null,
             ],
             '/module/talent-management/talent-pool-management/internal-and-external-talent-database' => [

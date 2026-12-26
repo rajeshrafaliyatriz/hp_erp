@@ -48,7 +48,15 @@ trait RepointsReferences
             return 0;
         }
 
-        return $db->table($table)->whereIn($column, $ids)->count();
+        $rows = $db->table($table)->whereIn($column, $ids);
+
+        // A removed hiring team member is a soft delete (their row stays): the delete / merge dialog must not warn about people who are no longer on the team. Only this table is
+        // judged this way; every other table counts as it always did.
+        if ($table === 'talent_team_members' && $this->hasColumn($db, $table, 'deleted_at')) {
+            $rows->whereNull('deleted_at');
+        }
+
+        return $rows->count();
     }
 
     /**

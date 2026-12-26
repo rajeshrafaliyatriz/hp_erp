@@ -1,0 +1,104 @@
+Lead gate results, Talent round 2, 25 Dec 2026 (final working tree, after every builder had stopped)
+
+== BACK END: tests/Feature/Talent, one file at a time (in-memory sqlite) ==
+OK     7 tests     28 assertions  tests/Feature/Talent/ApplicationLifecycleTest.php
+OK     7 tests     50 assertions  tests/Feature/Talent/BulkApplicationListTest.php
+OK    13 tests     80 assertions  tests/Feature/Talent/BulkAuditHandOverTest.php
+OK    40 tests    339 assertions  tests/Feature/Talent/BulkEmailBatchTest.php
+OK    35 tests    311 assertions  tests/Feature/Talent/BulkEmailTest.php
+OK    24 tests    166 assertions  tests/Feature/Talent/BulkRecruiterAssignmentTest.php
+OK    11 tests     93 assertions  tests/Feature/Talent/BulkRecruitingMigrationTest.php
+OK     8 tests     92 assertions  tests/Feature/Talent/BulkRoutesTest.php
+OK    39 tests    252 assertions  tests/Feature/Talent/BulkTagsTest.php
+OK    11 tests    202 assertions  tests/Feature/Talent/ClosureBe1ApplicationStatusTest.php
+OK    16 tests    213 assertions  tests/Feature/Talent/ClosureBe1InterviewScheduleTest.php
+OK    17 tests    219 assertions  tests/Feature/Talent/ClosureBe1OfferRulesTest.php
+OK    15 tests    137 assertions  tests/Feature/Talent/ClosureBe1PostingDeleteTest.php
+OK     3 tests     17 assertions  tests/Feature/Talent/ClosureBe2HireAcceptanceTest.php
+OK     7 tests     11 assertions  tests/Feature/Talent/ClosureBe2HireAdoptionTest.php
+OK    14 tests     52 assertions  tests/Feature/Talent/ClosureBe2HireNoticeTest.php
+OK    12 tests     59 assertions  tests/Feature/Talent/ClosureBe2OfferAnswerAuditTest.php
+OK    24 tests    153 assertions  tests/Feature/Talent/ClosureBe2OnboardingJourneyTest.php
+OK    20 tests    130 assertions  tests/Feature/Talent/ClosureBe2SelfReviewNoticeTest.php
+OK     8 tests     82 assertions  tests/Feature/Talent/ClosureBe3HireCentreTest.php
+OK    19 tests     43 assertions  tests/Feature/Talent/ClosureBe3OffboardingAiSourceTest.php
+OK    13 tests    105 assertions  tests/Feature/Talent/ClosureBe4InterviewersTest.php
+OK     8 tests     65 assertions  tests/Feature/Talent/ClosureBe4OfferLinkTest.php
+OK    18 tests    137 assertions  tests/Feature/Talent/ClosureBe4PostingDeleteTest.php
+OK    13 tests    112 assertions  tests/Feature/Talent/ClosureBe4RequisitionReadersTest.php
+OK     6 tests     80 assertions  tests/Feature/Talent/ClosureBe5AssessmentLinkTest.php
+OK     9 tests     85 assertions  tests/Feature/Talent/ClosureBe5BulkAdvanceTest.php
+OK    18 tests    183 assertions  tests/Feature/Talent/ClosureBe5OfferValidityTest.php
+OK     4 tests     14 assertions  tests/Feature/Talent/ClosureJobroleLibraryTokenTest.php
+OK     4 tests     15 assertions  tests/Feature/Talent/ClosurePanelTenantTest.php
+OK    18 tests    212 assertions  tests/Feature/Talent/EmployeeHiringTeamEndpointTest.php
+OK     6 tests    122 assertions  tests/Feature/Talent/Finish6AuditTest.php
+OK    11 tests    104 assertions  tests/Feature/Talent/Finish6HandOverLinkTest.php
+OK    27 tests    360 assertions  tests/Feature/Talent/Finish6InterviewCancelTest.php
+OK    15 tests     29 assertions  tests/Feature/Talent/Finish6MigrationSqlTest.php
+OK    11 tests    223 assertions  tests/Feature/Talent/Finish6WithdrawTest.php
+OK     3 tests     36 assertions  tests/Feature/Talent/Finish6bDecisionOnCancelledTest.php
+OK     4 tests     27 assertions  tests/Feature/Talent/Finish6cBoardCancelledRoundTest.php
+OK    11 tests     52 assertions  tests/Feature/Talent/Finish7OnboardingPoliciesAndCentreTest.php
+OK    19 tests    129 assertions  tests/Feature/Talent/Finish7OnboardingTaskMirrorTest.php
+OK    21 tests     82 assertions  tests/Feature/Talent/Finish7OnboardingTaskOwnersTest.php
+OK    27 tests   7418 assertions  tests/Feature/Talent/Finish8aBaselineMigrationsTest.php
+OK    28 tests    229 assertions  tests/Feature/Talent/Finish8aPostingLadderTest.php
+OK     8 tests     84 assertions  tests/Feature/Talent/Finish8bConsentFilterTest.php
+OK    10 tests     91 assertions  tests/Feature/Talent/Finish8bHireTermsEndpointTest.php
+OK    37 tests    172 assertions  tests/Feature/Talent/Finish8bHireTermsTest.php
+OK    11 tests    119 assertions  tests/Feature/Talent/Finish9InterviewFieldsTest.php
+OK    19 tests    231 assertions  tests/Feature/Talent/Finish9RecruitmentEventsTest.php
+OK    16 tests    207 assertions  tests/Feature/Talent/HiringRolesTest.php
+OK    33 tests    197 assertions  tests/Feature/Talent/HiringStagesReadersTest.php
+OK    21 tests    339 assertions  tests/Feature/Talent/HiringTeamRosterTest.php
+OK     9 tests     51 assertions  tests/Feature/Talent/HrOffboardingSeesEmployeeCasesTest.php
+OK    22 tests    218 assertions  tests/Feature/Talent/MyTalentExitTest.php
+OK    24 tests    148 assertions  tests/Feature/Talent/MyTalentOnboardingTest.php
+OK     2 tests     46 assertions  tests/Feature/Talent/MyTalentRoutesTest.php
+OK     7 tests     77 assertions  tests/Feature/Talent/OfferLetterMissingDetailsTest.php
+OK    23 tests    135 assertions  tests/Feature/Talent/OfferLetterRendererTest.php
+OK    34 tests    299 assertions  tests/Feature/Talent/OfferTemplateEndpointsTest.php
+OK    10 tests     76 assertions  tests/Feature/Talent/OfferTemplateOfferStoreTest.php
+OK     9 tests    115 assertions  tests/Feature/Talent/OfferTemplateRouteSecurityTest.php
+OK     9 tests     24 assertions  tests/Feature/Talent/OnboardingFromOfferTest.php
+OK    32 tests    259 assertions  tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php
+OK    19 tests    120 assertions  tests/Feature/Talent/OnboardingPayrollFlagsTest.php
+OK    21 tests     86 assertions  tests/Feature/Talent/OnboardingProbationDefaultTest.php
+OK    16 tests     74 assertions  tests/Feature/Talent/OnboardingProbationGradeTest.php
+OK     4 tests     13 assertions  tests/Feature/Talent/OrgLocationsHelpersTest.php
+OK     4 tests     18 assertions  tests/Feature/Talent/OwnerThrottleRoutesTest.php
+OK     8 tests     65 assertions  tests/Feature/Talent/TalentAssessmentCompetencyPaperTest.php
+OK    20 tests    181 assertions  tests/Feature/Talent/TalentAssessmentResultTest.php
+OK     9 tests     73 assertions  tests/Feature/Talent/TalentAssessmentRolesTest.php
+OK    16 tests    215 assertions  tests/Feature/Talent/TalentDashboardCenterTest.php
+OK    12 tests     65 assertions  tests/Feature/Talent/TalentDashboardOffboardingTest.php
+OK    16 tests    103 assertions  tests/Feature/Talent/ThrottleByTokenOwnerTest.php
+TOTAL 73 files, 1125 tests, 16449 assertions, all OK
+
+== BACK END: the rest (tests/Feature/Talent folder excluded) ==
+[18:49:43] tests/Feature/TalentAdministrationRouteSecurityTest.php => OK (2 tests, 19 assertions)
+[18:49:44] tests/Feature/TalentAdminWorkflowRoutesGoneTest.php => OK (4 tests, 38 assertions)
+[18:49:48] tests/Feature/Fields/FieldTalentTeamMemberTest.php => OK (5 tests, 62 assertions)
+[18:49:52] tests/Feature/Fields/FieldRegistryTest.php => OK (8 tests, 183 assertions)
+[18:49:54] tests/Unit/Audit => OK (123 tests, 2580 assertions)
+[18:50:30] tests/Feature/MenuRightsEnforcementRulesTest.php => OK (7 tests, 275 assertions)
+[18:50:33] tests/Unit/Onboarding/CatalogueIntegrityTest.php => OK (15 tests, 1144 assertions)
+[18:50:36] tests/Feature/UsableCompetenciesScreensTest.php => OK (5 tests, 54 assertions)
+[18:50:38] tests/Feature/CompetencyRouteGateInventoryTest.php => OK (2 tests, 7 assertions)
+[18:50:39] tests/Feature/EmployeeRecord => OK (420 tests, 4292 assertions)
+[18:52:40] tests/Feature/EmployeeDirectoryExperienceTest.php => OK (10 tests, 38 assertions)
+[18:52:42] GATE FINISHED
+
+== FRONT END (node --import tsx --test) ==
+[18:41:44] lib/talent (whole folder) => tests=1394 pass=1394 fail=0
+[18:50:54] lib/hrms drawer + hire terms + shift screens => tests=112 pass=112 fail=0
+[18:51:30] lib/organization + lib/fields drawer pins => tests=78 pass=78 fail=0
+[18:51:54] lib/dashboard-kit + scaffolds => tests=49 pass=49 fail=0
+[18:52:07] lib/competency cmB + workspace => tests=27 pass=27 fail=0
+[18:52:17] lib/platform + automation pins => tests=48 pass=48 fail=0
+[18:52:21] lib/client-presentation => tests=42 pass=42 fail=0
+[18:52:22] FE TESTS FINISHED
+
+ESLint on 47 changed .ts/.tsx files: clean (exit 0).
+Full tsc --noEmit: 21 errors, none in a file of this work (.next stubs, lib/signals/outreach-*, LeaveTypesTab.tsx, help-guide-registry.test.tsx belong to others).

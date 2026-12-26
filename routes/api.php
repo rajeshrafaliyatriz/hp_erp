@@ -63,7 +63,6 @@ use App\Http\Controllers\Api\Performance\PerformanceSavedViewController;
 // Talent Management: dashboard, onboarding, mobility & succession, offboarding
 // (routes in the "Talent Management -> Lifecycle" block at the end of this file).
 use App\Http\Controllers\Api\TalentDashboardController;
-use App\Http\Controllers\Api\Talent\AdminWorkflowController;
 // Talent Management -> Onboarding & Employee Lifecycle Center (route block at the
 // end of this file).
 use App\Http\Controllers\Api\Onboarding\OnboardingOverviewController;
@@ -396,18 +395,37 @@ Route::middleware('profile:admin,hr,recruiter')->group(function () {
 | Reads are gated too, not just writes: the roster names individual employees and
 | what they are trusted to do in hiring. Admin and HR maintain it; a recruiter can
 | see who else is on the team without being able to change it.
+|
+| 25 Dec 2026 (Talent round 2): the gates are the rights of the Administration screen in
+| Roles & Permissions, OR the role that always had them. A READ needs the administrator, HR
+| or recruiter role, or EDIT on the screen; a write needs Add / Edit / Delete on it (or the
+| administrator or HR role). View alone is NOT enough to read: many ordinary roles hold View
+| on this row so that they see the menu item (on the dev matrix of 21 Dec, 22 of 32 Employee
+| profiles and 13 Department head profiles do), and the roster names individual employees
+| and what they are trusted to do in hiring. The roster answer carries `permissions`, so the
+| screen hides what the server would refuse.
 */
 Route::get('talent/hiring-team', [App\Http\Controllers\talent\HiringTeamController::class, 'index'])
-    ->middleware('profile:admin,hr,recruiter');
+    ->middleware('anyaccess:admin+hr+recruiter,/module/talent-management/administration@edit');
+// The hiring roles a team member is given a role from: the list, the two flags each carries and the system role each is linked to. Same read gate as the roster (Edit on the screen, not View).
+Route::get('talent/hiring-roles', [App\Http\Controllers\talent\HiringRolesController::class, 'index'])
+    ->middleware('anyaccess:admin+hr+recruiter,/module/talent-management/administration@edit');
 // The hiring stages (Master Setup > Hiring stages, 23 Dec 2026): the seven fixed stages, this organisation's word for each and the stored statuses that are in each, for the Recruitment
 // board's column words. Same tier as /job-applications; the organisation is the token's, never the request's.
 Route::get('talent/hiring-stages', [App\Http\Controllers\talent\HiringStagesController::class, 'index'])
     ->middleware('profile:admin,hr,recruiter');
-Route::middleware('profile:admin,hr')->group(function () {
-    Route::post('talent/hiring-team', [App\Http\Controllers\talent\HiringTeamController::class, 'store']);
-    Route::put('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'update'])->whereNumber('id');
-    Route::delete('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'destroy'])->whereNumber('id');
-});
+// Writes: the administrator or HR role, or any role holding the right on the Administration screen in Roles & Permissions (Add to add a member or a role, Edit to change one,
+// Delete to remove a member). The same rights the `hiring-team` rule of config/menu_rights_enforcement.php judges.
+Route::post('talent/hiring-team', [App\Http\Controllers\talent\HiringTeamController::class, 'store'])
+    ->middleware('anyaccess:admin+hr,/module/talent-management/administration@add');
+Route::put('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'update'])->whereNumber('id')
+    ->middleware('anyaccess:admin+hr,/module/talent-management/administration@edit');
+Route::delete('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'destroy'])->whereNumber('id')
+    ->middleware('anyaccess:admin+hr,/module/talent-management/administration@delete');
+Route::post('talent/hiring-roles', [App\Http\Controllers\talent\HiringRolesController::class, 'store'])
+    ->middleware('anyaccess:admin+hr,/module/talent-management/administration@add');
+Route::put('talent/hiring-roles/{id}', [App\Http\Controllers\talent\HiringRolesController::class, 'update'])->whereNumber('id')
+    ->middleware('anyaccess:admin+hr,/module/talent-management/administration@edit');
 
 // Bulk actions on candidates (build order item 3, 22 Dec 2026): who can be a recruiter, the tags in use, and the three bulk writes. Same tier as editing an application today
 // (admin, HR, recruiter); every id is looked up inside the caller's tenant by the controller. The e-mail batch is throttled (6 a minute PER PERSON, not per office address: see
@@ -3141,41 +3159,15 @@ Route::middleware('api.token')->prefix('me/talent')->group(function () {
  * OffboardingCaseController could not execute at all: it wrote five columns
  * that do not exist on talent_offboarding_cases.
  *
- * The two blocks either side of this note are LIVE and deliberately kept:
- * /talent/dashboard* above, /talent/admin/workflows* below.
+ * The block above is LIVE and deliberately kept: /talent/dashboard* (the Talent
+ * Dashboard). The /talent/admin/workflows* and /talent/admin/audit-logs routes
+ * that used to follow this note were removed on 25 Dec 2026: Administration keeps
+ * only the Hiring team and the offer letter Templates (below), and workflows and
+ * the audit trail are read in Platform Services > Workflows and the central Audit Log.
  */
 
-// Administration & Governance: Workflows
-/*
-| The Administration screen's Audit Logs tab, reading the event store directly.
-| No new table: g2g_event is already the append-only record, written in the same
-| transaction as the change it describes, with no UPDATE or DELETE path.
-*/
-// Read-only governance views, so the READ tier (SubjectAuthority::HR_ELEVATED = administrator, hr_manager, hr_executive, executive, auditor) - the same tier
-// Offboarding reads use in this module. AdminWorkflowController::auditLogs scopes what each of them sees through Visibility::scope. profile:admin,hr alone
-// locked the auditor out while the menu still showed them the tab.
-Route::middleware('subject:hr_elevated')->group(function () {
-    Route::get('/talent/admin/audit-logs', [AdminWorkflowController::class, 'auditLogs']);
-    Route::get('/talent/admin/workflows', [AdminWorkflowController::class, 'index']);
-/*
-| The detail route was never registered, so opening a workflow in Administration
-| & Governance 404'd. The controller method has existed all along.
-|
-| â”€â”€ WHY THERE IS NO whereNumber HERE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-|
-| It had one, and that reintroduced the very 404 the line above says was fixed.
-| index() hands the list PREFIXED ids - AdminWorkflowController@index builds
-| 'wf-' . $w->id - so the screen requests /talent/admin/workflows/wf-12, which a
-| numeric constraint refuses at the router. show() already strips the prefix
-| itself, and was simply never reached. Constrained to the shape the client
-| actually sends instead: wf-12 or 12, nothing else.
-*/
-    Route::get('/talent/admin/workflows/{id}', [AdminWorkflowController::class, 'show'])
-        ->where('id', '(wf-)?[0-9]+');
-});
-
-// Administration > Templates: the offer letter templates of the organisation (build order item 2, 22 Dec 2026). Reading is the same tier as the other Administration reads
-// (HR_ELEVATED: auditors and executives may look); changing a template changes what candidates receive, so writing is the record owners' (administrator, HR) only.
+// Administration > Templates: the offer letter templates of the organisation (build order item 2, 22 Dec 2026). Reading is HR_ELEVATED (administrator, HR, executive, auditor:
+// auditors and executives may look); changing a template changes what candidates receive, so writing is the record owners' (administrator, HR) only.
 Route::middleware('subject:hr_elevated')->group(function () {
     Route::get('/talent/admin/offer-templates', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'index']);
     Route::get('/talent/admin/offer-templates/placeholders', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'placeholders']);
@@ -3430,6 +3422,13 @@ Route::middleware('profile:admin,hr')->put('/mobility/jobroles/{id}/critical', [
  * Payroll > Salary Structure (`hrit.role:admin,hr` there, `profile:admin,hr` here: administrator, hr_manager, hr_executive); the controller looks the person up inside the caller's organisation only.
  */
 Route::middleware('profile:admin,hr')->get('/employees-management/{id}/hire-terms', [\App\Http\Controllers\HRMS\EmployeeHireTermsController::class, 'show'])->whereNumber('id');
+
+/*
+ * Talent round 2 (25 Dec 2026), H-B2: what ONE employee is on the hiring team, for the employee's drawer in Organization > Employee Directory. READ ONLY. The same tier as the hire terms above (`profile:admin,hr`:
+ * administrator, hr_manager, hr_executive); the controller finds the person the way the directory does (this organisation, not deleted, not a group delegate) and reads the membership through
+ * App\Services\Talent\HiringTeamReader, the one reader the roster on Talent > Administration uses too.
+ */
+Route::middleware('profile:admin,hr')->get('/employees-management/{id}/hiring-team', [\App\Http\Controllers\HRMS\EmployeeHiringTeamController::class, 'show'])->whereNumber('id');
 
 
 /*

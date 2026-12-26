@@ -329,7 +329,7 @@ This leave is paid  [on]                  |
 | MS-027 | H | Six CRM document types get random 8-character numbers (A) | Stage B |
 | MS-028 | H | No discount or amount approval anywhere in CRM (A) | Stage B |
 | MS-029 | M | `crm_picklist_values` has no tenant column (A) | Field Settings owns |
-| MS-030 | M | Talent Administration "Configuration" tab is a placeholder (A) | Stage B (landing slot) |
+| MS-030 | M | Talent Administration "Configuration" tab is a placeholder (A) | Retired 25 Dec 2026: Administration keeps only Hiring team and Templates; configuration lives in Master Setup |
 | MS-031 | M | `comm.*` and `payroll.*` write `tenant_setting` directly, bypassing `DEFAULTS` (A) | Stage B |
 | MS-032 | L | Launcher panel test pins seven rows per column (A) | A: deliberate update |
 | MS-033 | H | No transaction or lock in apply; `applyDecision` has no `status='pending'` predicate (R) | A |
