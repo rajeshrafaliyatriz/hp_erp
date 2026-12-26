@@ -177,6 +177,25 @@ class InterviewScheduleFieldsTest extends TestCase
         $this->assertSame(['id', 'name', 'kind', 'feedback_state', 'overdue'], array_keys($row['participants'][0]));
     }
 
+    public function test_the_interviews_list_names_the_candidate_of_each_interview(): void
+    {
+        // The list used to send only the application's id, so every row of the Interviews tab read "Candidate" (found in a real browser run, 26 Dec 2026).
+        $id = (int) $this->store()[1]['data']['id'];
+        $other = (int) DB::table('talent_job_applications')->insertGetId([
+            'job_id' => $this->job, 'first_name' => 'Kiran', 'middle_name' => 'R', 'last_name' => 'Shah', 'mobile' => '9000000000', 'status' => 'Pending Review', 'sub_institute_id' => self::ORG,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $unnamed = $this->store(['applicant_id' => (string) $other])[1]['data']['id'] ?? null;
+        DB::table('talent_job_applications')->where('id', $other)->update(['first_name' => null, 'middle_name' => null, 'last_name' => null]);
+
+        [$code, $json] = $this->send($this->controller(), 'index', $this->hr, 'GET');
+
+        $this->assertSame(200, $code);
+        $rows = collect($json['data']);
+        $this->assertSame('Meera Joshi', $rows->firstWhere('id', $id)['candidate_name']);
+        $this->assertNull($rows->firstWhere('id', (int) $unnamed)['candidate_name'], 'a row with no name stays null and the screen says "Candidate" as it always did');
+    }
+
     public function test_an_older_host_sends_the_list_exactly_as_before_with_no_participants_at_all(): void
     {
         $id = (int) $this->store()[1]['data']['id'];

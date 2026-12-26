@@ -118,6 +118,21 @@ class InterviewGuestBriefTest extends TestCase
         return [$interview, $app, (int) $guest->id];
     }
 
+    public function test_an_employees_panel_lists_the_guests_who_are_on_it_by_name_and_nothing_more(): void
+    {
+        // an employee's panel used to leave the guests out, so "0 of 2 interviewers have submitted" sat under a panel of one (found in a real browser run, 26 Dec 2026)
+        $interview = $this->gwInterview();
+        $this->gwGuest($interview, ['name' => 'Dr. Rao', 'email' => 'sentinel-guest-email@leak.example.test']);
+        $removed = $this->gwGuest($interview, ['name' => 'Prof. Gone', 'email' => 'sentinel-second-guest@leak.example.test']);
+        DB::table('talent_interview_interviewers')->where('id', $removed->id)->update(['state' => 'removed']);
+
+        $data = $this->ivBrief($interview, 12)->assertOk()->json('data');
+
+        $this->assertSame([['Meera Shah', true], ['Dev Patel', false], ['Dr. Rao', false]], collect($data['interview']['panel'])->map(fn ($p) => [$p['name'], $p['is_me']])->all(), 'the employees, then the guest still on it; the removed one is not named');
+        $this->assertStringNotContainsString('sentinel-guest-email', (string) json_encode($data), 'the guest\'s e-mail stays HR\'s');
+        $this->assertStringNotContainsString('sentinel-second-guest', (string) json_encode($data));
+    }
+
     public function test_nothing_a_guest_may_not_see_is_anywhere_in_what_the_door_sends_with_the_real_pack(): void
     {
         [$interview, , $guestId] = $this->realWorld();

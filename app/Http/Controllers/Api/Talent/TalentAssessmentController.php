@@ -89,12 +89,16 @@ class TalentAssessmentController extends Controller
             ? $query->orderBy('b.jobrole_id')->orderBy('b.round_no')->orderBy('b.id')
             : $query->orderBy('b.id', 'desc');
 
+        // `s_user_jobrole` has no `sector` column on the live or the dev database (only `s_jobrole` does; found in a real browser run, 26 Dec 2026): selecting it made this whole list a 500 and the
+        // screen read "No exam templates yet". The table is asked, never assumed; a host without the column answers null.
+        $sectorColumn = RecordSchema::hasColumn('s_user_jobrole', 'sector') ? 'r.sector' : DB::raw('NULL as sector');
+
         $rows = $query->get(array_merge([
             'b.id', 'b.department_id', 'b.jobrole_id', 'b.title', 'b.test_types',
             'b.question_count', 'b.total_marks', 'b.qualification_marks',
             'b.time_limit_minutes', 'b.is_active', 'b.updated_at',
-            'r.jobrole', 'r.sector', 'd.department as department_name',
-        ], $rounds ? ['b.round_no', 'b.kind', 'b.pass_percent', 'b.weight', 'b.auto_advance', 'b.valid_days', 'b.paper_test_id', 'b.paper_strategy'] : []));
+            'r.jobrole', $sectorColumn, 'd.department as department_name',
+        ], $rounds ?['b.round_no', 'b.kind', 'b.pass_percent', 'b.weight', 'b.auto_advance', 'b.valid_days', 'b.paper_test_id', 'b.paper_strategy'] : []));
 
         /*
          * WHAT EACH TEMPLATE CAN DO TODAY, read once for all of them (grouped queries, not one per card).
@@ -158,7 +162,8 @@ class TalentAssessmentController extends Controller
     }
 
     /**
-     * How many sittings each test has, and how many of them are still open (invited or started). Replaced and finished attempts count in `all`: they are the record.
+     * How many DIFFERENT candidates each test has been sent to (`all`: a retake or a replaced attempt does not count the same person twice, though the attempts stay in the table as the
+     * record; found in a real browser run, where one retake made "Sent to 5 candidates" for four people), and how many sittings are still open (invited or started).
      *
      * @param  list<int>  $blueprintIds
      * @return array<int, array{all: int, open: int}>
@@ -174,7 +179,7 @@ class TalentAssessmentController extends Controller
         $out = [];
         foreach (DB::table('talent_candidate_assessments')->where('sub_institute_id', $sid)->whereNull('deleted_at')->whereIn('blueprint_id', $ids)
             ->groupBy('blueprint_id')
-            ->selectRaw("blueprint_id, COUNT(*) as n, SUM(CASE WHEN status IN ('invited', 'started') THEN 1 ELSE 0 END) as open_n")->get() as $row) {
+            ->selectRaw("blueprint_id, COUNT(DISTINCT application_id) as n, SUM(CASE WHEN status IN ('invited', 'started') THEN 1 ELSE 0 END) as open_n")->get() as $row) {
             $out[(int) $row->blueprint_id] = ['all' => (int) $row->n, 'open' => (int) $row->open_n];
         }
 

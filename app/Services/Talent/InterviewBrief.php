@@ -288,11 +288,21 @@ class InterviewBrief
      */
     private function guestPanel(object $schedule, int $tenantId, object $participant): array
     {
-        $panel = $this->panel($schedule, $tenantId, 0);
+        return $this->withGuests($this->panel($schedule, $tenantId, 0), $schedule, $tenantId, (int) $participant->id);
+    }
 
+    /**
+     * The panel with the guests who are still on the interview added by name, after the employees. `$meParticipantId` marks the guest who is looking (the guest door); an employee's brief passes
+     * null and nobody among the guests is "you". Names only: nothing about anybody's access or e-mail.
+     *
+     * @param  list<array{name: string, is_me: bool}>  $panel
+     * @return list<array{name: string, is_me: bool}>
+     */
+    private function withGuests(array $panel, object $schedule, int $tenantId, ?int $meParticipantId): array
+    {
         foreach (InterviewRoster::participantsOf((int) $schedule->id, $tenantId) as $person) {
             if ($person->kind === 'guest' && $person->state !== InterviewRoster::STATE_REMOVED) {
-                $panel[] = ['name' => $person->name, 'is_me' => (int) $person->id === (int) $participant->id];
+                $panel[] = ['name' => $person->name, 'is_me' => $meParticipantId !== null && (int) $person->id === $meParticipantId];
             }
         }
 
@@ -686,7 +696,8 @@ class InterviewBrief
             'status' => InterviewRoster::statusLabel($key),
             'status_key' => $key,
             'location' => $location !== '' ? $location : null,
-            'panel' => $this->panel($schedule, $tenantId, $userId),
+            // the employees AND the outside guests who are on it, by name: an employee's panel used to leave the guests out, so "0 of 2 have submitted" sat under a panel of one (a real browser run, 26 Dec 2026)
+            'panel' => $this->withGuests($this->panel($schedule, $tenantId, $userId), $schedule, $tenantId, null),
         ];
 
         foreach (self::OPTIONAL_FACTS as $column) {

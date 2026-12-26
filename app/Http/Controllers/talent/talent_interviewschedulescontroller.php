@@ -69,6 +69,22 @@ class talent_interviewschedulescontroller extends Controller
                             ->orderByDesc('a.interview_date')
                             ->get();
 
+                // The candidate's NAME on each row, read once for all of them. The list used to send only the application's id, so every row of the Interviews tab read "Candidate" and HR could
+                // not tell whose interview a guest's access belonged to (found in a real browser run, 26 Dec 2026). The screen already prefers `candidate_name`; a row with no name stays null.
+                $applicantIds = $interview_schedules->pluck('applicant_id')->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values()->all();
+                $candidateNames = [];
+                if ($applicantIds !== []) {
+                    foreach (DB::table('talent_job_applications')->where('sub_institute_id', $sub_institute_id)->whereIn('id', $applicantIds)->get(['id', 'first_name', 'middle_name', 'last_name']) as $applicant) {
+                        $candidateNames[(int) $applicant->id] = trim((string) preg_replace('/\s+/', ' ', trim($applicant->first_name . ' ' . $applicant->middle_name . ' ' . $applicant->last_name)));
+                    }
+                }
+                $interview_schedules = $interview_schedules->map(function ($row) use ($candidateNames) {
+                    $name = $candidateNames[(int) $row->applicant_id] ?? '';
+                    $row->candidate_name = $name !== '' ? $name : null;
+
+                    return $row;
+                });
+
                 // Wave 2 (slice S4): who is on each interview and where they stand (a tick for a submitted scorecard, a dot for one still to come, a clock for one that is late), from the
                 // ONE definition (InterviewFeedbackState). Only on a host that can say: an older host sends the rows exactly as before, with no `participants` key at all.
                 if (InterviewFeedbackState::ready()) {

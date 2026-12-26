@@ -236,6 +236,24 @@ class TalentRoundInviteTest extends TestCase
         $this->assertEqualsCanonicalizing([1, 2], array_column($history['data'], 'attempt_no'));
     }
 
+    public function test_a_retake_does_not_count_the_same_candidate_twice_in_the_plan(): void
+    {
+        // the plan card says "Sent to N candidates": found in a real browser run, where one retake made it read 5 for four people
+        $test = $this->roundTest(1);
+        $paper = $this->roundPaper($test);
+        $application = $this->roundApplication();
+
+        [, $first] = $this->invite($application, $test);
+        $this->sit($this->tokenOf($first), $paper['questions'], [true, true, false, false]);
+        [$status] = $this->invite($application, $test, true);
+        $this->assertSame(200, $status);
+        $this->assertSame(2, DB::table('talent_candidate_assessments')->where('application_id', $application)->count(), 'two attempts are in the table: the record');
+
+        [$status, $plan] = $this->asStaff($this->recruiter, 'GET', '/api/talent/assessment/blueprints');
+        $this->assertSame(200, $status);
+        $this->assertSame(1, collect($plan['data'])->firstWhere('id', $test)['sittings'], 'one candidate, however many attempts');
+    }
+
     public function test_test_two_never_touches_test_one(): void
     {
         $one = $this->roundTest(1);
