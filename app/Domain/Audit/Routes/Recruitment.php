@@ -88,6 +88,20 @@ return [
     'PUT api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_updated'],
     'DELETE api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_removed'],
 
+    // ---- BEGIN interviewer programme, wave 2, slice S4 (26 Dec 2026): scorecards, attendance and who owes feedback ---------------------------------------------------------------------------------
+    // The employee door's writes belong to a controller under `Api\Me\MyTalent`, which the floor files under Talent General, so each says `module => recruitment` itself. Every one is declared
+    // against the INTERVIEW and tracks its `status` and nothing else: a draft that is saved again, an autosave, a submit that changes nothing, an attendance answer that is already the answer,
+    // change no field the floor tracks and so write NOTHING. The things that matter (a scorecard submitted, changed after it was submitted, sent back, an interviewer excused or asked again,
+    // "I did not attend") are typed lines the service writes ITSELF in the transaction of the change (App\Services\Talent\InterviewScorecardService), and the floor stays silent for a request that
+    // wrote its own. What was written in a scorecard, a comment or a rating is never in any line: it is a hiring judgement about a person.
+    'PUT api/me/talent/interviews/{id}/scorecard' => $interview + ['type' => 'recruitment.scorecard_saved', 'module' => 'recruitment'],
+    'POST api/me/talent/interviews/{id}/scorecard/submit' => $interview + ['type' => 'recruitment.scorecard_submitted', 'module' => 'recruitment'],
+    'POST api/me/talent/interviews/{id}/attendance' => $interview + ['type' => 'recruitment.interviewer_did_not_attend', 'module' => 'recruitment'],
+    'POST api/interview-schedules/{id}/participants/{pid}/send-back' => $interview + ['type' => 'recruitment.scorecard_sent_back'],
+    'POST api/interview-schedules/{id}/participants/{pid}/waive' => $interview + ['type' => 'recruitment.interviewer_waived'],
+    'POST api/interview-schedules/{id}/participants/{pid}/resolve' => $interview + ['type' => 'recruitment.interviewer_resolved'],
+    // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------------
+
     // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
     'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],
     'PUT api/talent/admin/offer-templates/{id}' => $template + ['type' => 'recruitment.offer_template_updated'],

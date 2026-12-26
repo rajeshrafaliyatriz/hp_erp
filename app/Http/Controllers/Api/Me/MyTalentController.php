@@ -91,7 +91,7 @@ class MyTalentController extends Controller
             ] : null,
             'internal_jobs_open' => $this->openInternalJobs($tenant),
             // The interviews the person is on that are still to come (not cancelled, not finished); the screen shows one linked row only when this is above 0. Additive.
-            'interviews'         => ['upcoming' => $this->upcomingInterviews($tenant, $userId)],
+            'interviews'         => ['upcoming' => $this->upcomingInterviews($tenant, $userId), 'feedback_due' => $this->feedbackDueInterviews($tenant, $userId)],
         ]);
     }
 
@@ -785,6 +785,21 @@ class MyTalentController extends Controller
     {
         try {
             return app(InterviewBrief::class)->upcomingCount($tenant, $userId);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+    /**
+     * How many interviews the person still owes a scorecard on (wave 2): the same definition as every other screen (InterviewFeedbackState: their row is active, the interview has ended and
+     * no scorecard of theirs is submitted). A host that has not run the migrations, or any failure, is 0 for the same reason as above.
+     */
+    private function feedbackDueInterviews(int $tenant, int $userId): int
+    {
+        try {
+            return \App\Services\Talent\InterviewFeedbackState::feedbackDueCount($tenant, $userId);
         } catch (\Throwable $e) {
             report($e);
 

@@ -33,6 +33,24 @@ class talent_interviewschedules extends Model
         'panel_id'
     ];
 
+    /**
+     * THE WRITE-THROUGH (Talent interviewer programme, wave 2, 26 Dec 2026): every save of a schedule (store, update and customUpdate all go through the model) brings the per-interview table
+     * `talent_interview_interviewers` in step with the schedule's own `interviewer_id` list. The list stays the input; the table is derived from it (App\Services\Talent\InterviewRoster::sync).
+     *
+     * It must never fail the save: the schedule is the thing the person asked for, the index is what we keep about it, so anything that goes wrong is reported and swallowed. A host that has not
+     * run the migration has no table and sync() does nothing. The two places that change a schedule without the model (cancel, and the feedback path that completes interviews) call sync() by hand.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (self $schedule): void {
+            try {
+                \App\Services\Talent\InterviewRoster::sync($schedule);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+    }
+
     public function jobPosting()
     {
         return $this->belongsTo(talent_jobposting::class, 'job_id');

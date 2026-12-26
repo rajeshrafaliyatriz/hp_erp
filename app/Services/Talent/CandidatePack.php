@@ -1149,6 +1149,19 @@ class CandidatePack
      */
     private function feedbackCounts(array $schedules, int $applicationId, int $tenantId): array
     {
+        // A host that has the scorecard migrations counts the scorecards that are IN, per interview they were written for (InterviewScorecardStats, slice S4): a draft is not a scorecard and a
+        // scorecard belongs to its own interview. An older host keeps the count below (a panel's rows handed to its latest interview).
+        $submitted = InterviewScorecardStats::submittedByInterview($applicationId, $tenantId);
+
+        if ($submitted !== null) {
+            $own = [];
+            foreach ($schedules as $schedule) {
+                $own[(int) $schedule->id] = $submitted[(int) $schedule->id] ?? 0;
+            }
+
+            return $own;
+        }
+
         if (! RecordSchema::hasTable('talent_evaluation_form') || ! RecordSchema::hasColumn('talent_evaluation_form', 'panel_id')) {
             return [];
         }
@@ -1190,17 +1203,9 @@ class CandidatePack
      */
     private function scorecardsBlock(int $applicationId, int $tenantId): array
     {
-        if (! RecordSchema::hasTable('talent_evaluation_form')) {
-            return ['available' => false, 'count' => 0];
-        }
-
-        $query = DB::table('talent_evaluation_form')->where('candidate_id', $applicationId)->where('sub_institute_id', $tenantId);
-
-        if (RecordSchema::hasColumn('talent_evaluation_form', 'deleted_at')) {
-            $query->whereNull('deleted_at');
-        }
-
-        return ['available' => true, 'count' => (int) $query->count()];
+        // The scorecards that are IN (an author, submitted), and the old feedback rows from before a scorecard had an author, by the one definition (InterviewScorecardStats, slice S4). A host that has
+        // not run the scorecard migrations keeps what this block always counted: every feedback row, `old` 0.
+        return InterviewScorecardStats::block($applicationId, $tenantId);
     }
 
     /**

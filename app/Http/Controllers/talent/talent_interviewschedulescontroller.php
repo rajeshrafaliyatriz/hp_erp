@@ -13,7 +13,11 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Services\Talent\HiringStages;
+use App\Services\Talent\InterviewClock;
+use App\Services\Talent\InterviewFeedbackState;
+use App\Services\Talent\InterviewRoster;
 
 
 class talent_interviewschedulescontroller extends Controller
@@ -64,6 +68,17 @@ class talent_interviewschedulescontroller extends Controller
                                 fn ($query) => $query->where('a.status', $request->input('status')))
                             ->orderByDesc('a.interview_date')
                             ->get();
+
+                // Wave 2 (slice S4): who is on each interview and where they stand (a tick for a submitted scorecard, a dot for one still to come, a clock for one that is late), from the
+                // ONE definition (InterviewFeedbackState). Only on a host that can say: an older host sends the rows exactly as before, with no `participants` key at all.
+                if (InterviewFeedbackState::ready()) {
+                    $people = InterviewFeedbackState::participantsByInterview((int) $sub_institute_id, $interview_schedules->pluck('id')->map(fn ($id) => (int) $id)->all());
+                    $interview_schedules = $interview_schedules->map(function ($row) use ($people) {
+                        $row->participants = $people[(int) $row->id] ?? [];
+
+                        return $row;
+                    });
+                }
 
 
                 return response()->json([
@@ -127,7 +142,8 @@ class talent_interviewschedulescontroller extends Controller
             'interview_date'    => 'nullable|date|after_or_equal:today',
             'time'              => 'nullable|string|max:255',
             'duration'          => 'nullable|integer',
-            'location'          => 'nullable|string|max:255',
+            // `location` is VARCHAR(50) on dev and live (SHOW COLUMNS, 26 Dec 2026), so the old 255 let a longer text be cut in half without a word. A meeting link has its own field now.
+            'location'          => 'nullable|string|max:50',
             'interviewer_id'    => 'required|array',
             'status'            => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active',
             'rating'            => 'nullable|string|max:255',
@@ -136,9 +152,9 @@ class talent_interviewschedulescontroller extends Controller
             'sub_institute_id'  => 'required|integer',
             'user_id'           => 'required|integer',
             'panel_id'          => 'nullable|integer|exists:talent_interview_panel,id'
-        ], [
+        ] + $this->meetingRules(), [
             'interview_date.after_or_equal' => 'Previous date is not allowed. Please select today or a future date.'
-        ]);
+        ] + $this->meetingMessages());
 
         if ($validator->fails()) {
             return response()->json([
@@ -201,6 +217,7 @@ class talent_interviewschedulescontroller extends Controller
             $objtalent->sub_institute_id = $sub_institute_id;
             $objtalent->created_by = $this->g2gActorId($request);   // the token's owner, never the request body
             $objtalent->panel_id = $request->panel_id;
+            $this->setMeeting($objtalent, $request, true);
 
             if ($objtalent->save()) {
                 // Scheduling is what moves the candidate to Interview Scheduled (forward only).
@@ -277,7 +294,7 @@ class talent_interviewschedulescontroller extends Controller
                 'interview_date'    => 'nullable|date',
                 'time'              => 'nullable|string|max:255',
                 'duration'          => 'nullable|integer',
-                'location'          => 'nullable|string|max:255',
+                'location'          => 'nullable|string|max:50',   // VARCHAR(50): see store()
                 'interviewer_id'    => 'required|array',
                 // `Cancelled` is a word the edits accept so that a form that sends back the status of a cancelled interview is not told "invalid"; they never SET it or LEAVE it (cancelledEditRefusal).
                 'status' => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active,Cancelled',
@@ -287,7 +304,7 @@ class talent_interviewschedulescontroller extends Controller
                 'sub_institute_id'  => 'required|integer',
                 'user_id'           => 'required|integer',
                 'panel_id'          => 'nullable|integer|exists:talent_interview_panel,id'
-                ]);
+                ] + $this->meetingRules(), $this->meetingMessages());
     
             if ($validator->fails()) {
                 return response()->json([
@@ -365,6 +382,7 @@ class talent_interviewschedulescontroller extends Controller
                 $interview_schedules->feedback = $request->feedback ?? $interview_schedules->feedback;
                 $interview_schedules->additional_notes = $request->additional_notes ?? $interview_schedules->additional_notes;
                 $interview_schedules->panel_id = $request->panel_id ?? $interview_schedules->panel_id;
+                $this->setMeeting($interview_schedules, $request, false);
     
                 // 🎯 Dynamic Status Validation
                 $allowedStatuses = [
@@ -446,7 +464,7 @@ class talent_interviewschedulescontroller extends Controller
                 'interview_date'    => 'nullable|date',
                 'time'              => 'nullable|string|max:255',
                 'duration'          => 'nullable|integer',
-                'location'          => 'nullable|string|max:255',
+                'location'          => 'nullable|string|max:50',   // VARCHAR(50): see store()
                 'interviewer_id'    => 'required|array',
                 'status'            => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active,Cancelled',
                 'rating'            => 'nullable|string|max:255',
@@ -455,7 +473,7 @@ class talent_interviewschedulescontroller extends Controller
                 'sub_institute_id'  => 'required|integer',
                 'user_id'           => 'required|integer',
                 'panel_id'          => 'nullable|integer|exists:talent_interview_panel,id'
-                ]);
+                ] + $this->meetingRules(), $this->meetingMessages());
 
             if ($validator->fails()) {
                 return response()->json([
@@ -504,6 +522,7 @@ class talent_interviewschedulescontroller extends Controller
                 $interview_schedules->feedback = $request->feedback ?? $interview_schedules->feedback;
                 $interview_schedules->additional_notes = $request->additional_notes ?? $interview_schedules->additional_notes;
                 $interview_schedules->panel_id = $request->panel_id ?? $interview_schedules->panel_id;
+                $this->setMeeting($interview_schedules, $request, false);
 
                 // 🎯 Dynamic Status Validation
                 $allowedStatuses = [
@@ -580,7 +599,7 @@ class talent_interviewschedulescontroller extends Controller
             return response()->json(['status' => 0, 'message' => 'Interview not found.'], 404);
         }
 
-        if ($refusal = $this->cancelRefusal($interview)) {
+        if ($refusal = $this->cancelRefusal($interview, $tenant)) {
             return response()->json(['status' => 0, 'message' => $refusal], 422);
         }
 
@@ -614,6 +633,9 @@ class talent_interviewschedulescontroller extends Controller
             if ($changed !== 1) {
                 return null;
             }
+
+            // a raw query, not a save of the model: the write-through never saw it, so the roster is brought in step by hand (it keeps every row and every scorecard; it never sends anything)
+            InterviewRoster::sync((int) $interview->id, $actor);
 
             $application = talent_jobapplication::where('id', $interview->applicant_id)
                 ->where('sub_institute_id', $tenant)
@@ -651,7 +673,7 @@ class talent_interviewschedulescontroller extends Controller
      * Why this interview cannot be cancelled, in plain words, or null when it can. Only an interview that is Scheduled and has not started is cancellable; the words say which of the
      * other cases it is, because a Completed interview, one already cancelled and one that has begun need different answers from HR.
      */
-    private function cancelRefusal(object $interview): ?string
+    private function cancelRefusal(object $interview, int $tenant): ?string
     {
         $status = strtolower(trim((string) $interview->status));
 
@@ -667,7 +689,7 @@ class talent_interviewschedulescontroller extends Controller
             return 'Only a scheduled interview can be cancelled.';
         }
 
-        if ($this->interviewHasStarted($interview)) {
+        if ($this->interviewHasStarted($interview, $tenant)) {
             return 'This interview has already started or passed, so it cannot be cancelled.';
         }
 
@@ -675,30 +697,14 @@ class talent_interviewschedulescontroller extends Controller
     }
 
     /**
-     * Has the interview's date and time come? The date and the time are two columns (`interview_date` may carry a time of 00:00 of its own; only its day is read). With no time the whole
-     * day is still ahead until it is over; a time that cannot be read is treated as no time; a date that cannot be read (or no date at all) is "not started": nothing says otherwise.
+     * Has the interview's date and time come? Asked of InterviewClock, which reads the typed date and time in the ORGANISATION's own clock. This compared the typed time with `now()`, which is
+     * UTC, so for an Indian organisation an interview at 10:00 was "started" at 04:30 in the morning, and one at 03:00 could still be cancelled five and a half hours after it began.
+     * With no time the whole day is still ahead until it is over; a time that cannot be read is treated as no time; a date that cannot be read (or no date at all) is "not started": nothing
+     * says otherwise.
      */
-    private function interviewHasStarted(object $interview): bool
+    private function interviewHasStarted(object $interview, int $tenant): bool
     {
-        $day = substr(trim((string) $interview->interview_date), 0, 10);
-
-        if ($day === '') {
-            return false;
-        }
-
-        try {
-            $time = trim((string) $interview->time);
-
-            try {
-                $start = $time !== '' ? Carbon::parse($day . ' ' . $time) : Carbon::parse($day)->endOfDay();
-            } catch (\Throwable) {
-                $start = Carbon::parse($day)->endOfDay();
-            }
-
-            return $start->lessThanOrEqualTo(now());
-        } catch (\Throwable) {
-            return false;
-        }
+        return InterviewClock::hasStarted($interview, $tenant);
     }
 
     /**
@@ -728,6 +734,53 @@ class talent_interviewschedulescontroller extends Controller
     public function destroy(Request $request, string $id)
     {
         //
+    }
+
+    /**
+     * The three fields wave 2 adds to an interview, as the form sends them: how it is held (`mode`), where to join (`meeting_link`, an http or https address) and what the panel is told
+     * (`instructions`, shown to interviewers; `additional_notes` stays HR's own). The rules are the same on a host that has not run the migration (a bad value is refused everywhere); only
+     * SAVING them waits for the columns (setMeeting).
+     *
+     * @return array<string, string>
+     */
+    private function meetingRules(): array
+    {
+        return [
+            'mode' => 'nullable|string|in:in_person,video,phone',
+            'meeting_link' => ['nullable', 'string', 'max:500', 'regex:#^\s*https?://\S+\s*$#i'],
+            'instructions' => 'nullable|string|max:4000',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function meetingMessages(): array
+    {
+        return [
+            'mode.in' => 'Choose how the interview is held: in person, by video or by phone.',
+            'meeting_link.regex' => 'The meeting link must be a web address that starts with http:// or https://.',
+            'meeting_link.max' => 'The meeting link can be at most 500 characters.',
+            'instructions.max' => 'The instructions for the panel can be at most 4000 characters.',
+        ];
+    }
+
+    /**
+     * Put the three fields on the interview, each only on a host that has its column (RecordSchema, never Schema::hasColumn: live is MariaDB 10.1). A field the request does not carry is
+     * left as it is on an edit, and null on a new interview; one that is sent empty clears it.
+     */
+    private function setMeeting(talent_interviewschedules $interview, Request $request, bool $creating): void
+    {
+        foreach (InterviewRoster::OPTIONAL_COLUMNS as $column) {
+            if (! RecordSchema::hasColumn('talent_interview_schedules', $column)) {
+                continue;
+            }
+
+            if ($request->exists($column)) {
+                $value = $request->input($column);
+                $interview->{$column} = is_string($value) && trim($value) !== '' ? trim($value) : null;
+            } elseif ($creating) {
+                $interview->{$column} = null;
+            }
+        }
     }
 
     private const PANEL_GENERAL = 'Every interviewer must be a current person of this organisation.';
@@ -784,23 +837,15 @@ class talent_interviewschedulescontroller extends Controller
     }
 
     /**
-     * The interviewers an interview already has, as person numbers. The column holds a JSON list (of numbers, or of digit strings on rows an older form wrote) or, on the oldest rows,
-     * comma text; what cannot be read as a number is left out.
+     * The interviewers an interview already has, as person numbers: the ONE parser of the column (App\Services\Talent\InterviewRoster::parse), which reads a JSON list of numbers or of digit
+     * strings, a JSON string, comma text and a lone number, and leaves out what is not a whole positive number. (This was a private copy that read the RAW column and, for a JSON string such as
+     * `"12,15"`, split the text with its quotes still on, so the panel read as empty; it also took `12.5` for 12.)
      *
      * @return list<int>
      */
     private function interviewersOf(talent_interviewschedules $interview): array
     {
-        $raw = $interview->getRawOriginal('interviewer_id');
-
-        if (!is_string($raw) || trim($raw) === '') {
-            return [];
-        }
-
-        $decoded = json_decode($raw, true);
-        $entries = is_array($decoded) ? $decoded : explode(',', $raw);
-
-        return array_values(array_map('intval', array_filter($entries, fn ($entry) => is_int($entry) || (is_string($entry) && is_numeric($entry)))));
+        return InterviewRoster::parse($interview->getRawOriginal('interviewer_id'));
     }
 
     /**

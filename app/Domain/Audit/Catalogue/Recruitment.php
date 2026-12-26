@@ -215,6 +215,22 @@ return [
     'recruitment.resume_screening_updated' => $cvScreening + ['label' => 'CV screening changed', 'summary' => '{actor} changed a screening of a CV', 'fields' => $cvScreeningFields],
     'recruitment.resume_screening_removed' => $cvScreening + ['label' => 'CV screening removed', 'changes' => false, 'summary' => '{actor} removed a screening of a CV'],
 
+    // ---- BEGIN interviewer programme, wave 2, slice S4 (26 Dec 2026): scorecards and who owes one -----------------------------------------------------------------------------------------
+    // One line says WHAT happened to a scorecard or a person on an interview, never what a scorecard SAID (a rating, a comment, a recommendation are a hiring judgement about a person). Each is
+    // written by App\Services\Talent\InterviewScorecardService inside the transaction of the change (the participant's id travels as a fact), except `scorecard_saved`, which only declares the
+    // draft route: a draft is saved over and over, and it changes nothing the floor tracks (the interview's status), so it writes NOTHING. The interview is the subject.
+    'recruitment.scorecard_saved' => $interview + ['label' => 'Interview scorecard saved', 'summary' => '{actor} saved an interview scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_submitted' => $interview + ['label' => 'Interview scorecard submitted', 'summary' => '{actor} submitted an interview scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_amended' => $interview + ['label' => 'Interview scorecard changed after it was submitted', 'summary' => '{actor} changed an interview scorecard after submitting it', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_sent_back' => $interview + ['label' => 'Interview scorecard sent back', 'summary' => '{actor} sent an interview scorecard back to its author', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_did_not_attend' => $interview + ['label' => 'Interviewer did not attend', 'summary' => '{actor} said they did not attend an interview', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_attended' => $interview + ['label' => 'Interviewer attended after all', 'summary' => '{actor} said they did attend an interview after all', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_waived' => $interview + ['label' => 'Interviewer excused from feedback', 'summary' => '{actor} excused an interviewer from giving feedback', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_resolved' => $interview + ['label' => 'Interviewer asked for feedback again', 'summary' => '{actor} asked an interviewer for a scorecard again', 'fields' => ['status' => $interviewFields['status']]],
+    // The hand-run backfill of the people on interviews made before scorecards were tracked (php artisan talent:interviewers-backfill). Written once per run that changed something, by the system.
+    'recruitment.interviewers_backfilled' => $interview + ['label' => 'Interview panels brought up to date', 'changes' => false, 'summary' => 'The panels of past interviews were brought up to date {with:detail}'],
+    // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------
+
     // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
     // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is
     // already archived, changes nothing the floor tracks and so writes nothing. The order in the list is tracked so that a change of ONLY the order is not lost.

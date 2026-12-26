@@ -758,7 +758,7 @@ class CandidatePackTest extends TestCase
         $this->assertSame([0, 2, 1], array_column($pack['interviews'], 'feedback_count'), 'two scorecards on panel 3 are the LATEST interview of that panel\'s (storeFeedback settles the latest); one on panel 4; the deleted one does not count');
         $this->assertSame([['id' => $esha, 'name' => 'Esha Rao']], $pack['interviews'][0]['interviewers']);
         $this->assertSame([['id' => $esha, 'name' => 'Esha Rao'], ['id' => 999, 'name' => null]], $pack['interviews'][1]['interviewers'], 'a person who is not in the organisation has no name');
-        $this->assertSame(['available' => true, 'count' => 3], $pack['scorecards']);
+        $this->assertSame(['available' => true, 'count' => 3, 'old' => 0], $pack['scorecards']);
         $this->assertSame([$early, $late, $other], DB::table('talent_interview_schedules')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
@@ -783,7 +783,7 @@ class CandidatePackTest extends TestCase
         $this->assertSame(71.5, $pack['screening']['review']['ai_score']);
         $this->assertSame('Zxqrecruiter Markerson', $pack['screening']['review']['reviewed_by']);
         $this->assertSame(['id' => self::M_OFFER_ID, 'status' => 'sent'], $pack['offer']);
-        $this->assertSame(['available' => true, 'count' => 1], $pack['scorecards']);
+        $this->assertSame(['available' => true, 'count' => 1, 'old' => 0], $pack['scorecards']);
         $this->assertSame('Zzdecider Person', $pack['verdict']['by']);
         $this->assertArrayNotHasKey('composite', $pack['assessment'], 'the composite is slice S7');
         $this->assertArrayNotHasKey('reference', $pack['application'], 'there is no such column to read: the key is not invented');
@@ -834,7 +834,7 @@ class CandidatePackTest extends TestCase
         $this->assertNull($hr['screening']['ai']);
         $this->assertNull($hr['screening']['review']);
         $this->assertNull($hr['offer']);
-        $this->assertSame(['available' => false, 'count' => 0], $hr['scorecards']);
+        $this->assertSame(['available' => false, 'count' => 0, 'old' => 0], $hr['scorecards']);
     }
 
     public function test_a_host_missing_the_sittings_table_or_the_profile_columns_still_answers(): void

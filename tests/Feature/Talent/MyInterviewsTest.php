@@ -71,12 +71,22 @@ class MyInterviewsTest extends TestCase
         // the AuditScopeTest maps Api\Me\MyTalent* to the Talent audit module; a name outside the pattern fails it
         $this->assertStringStartsWith('App\\Http\\Controllers\\Api\\Me\\MyTalent', MyTalentInterviewsController::class);
 
-        // nothing here writes: the controller has exactly three routes and every one answers GET (and HEAD) only
+        // WAVE 2 (slice S4), changed on purpose: the controller has six routes. The three READS above answer GET (and HEAD) only; the three that write are the person's OWN scorecard and attendance
+        // (PUT the draft, POST the submission, POST "I did not attend"), each behind the same token gate and a limit per person.
         $own = array_filter(iterator_to_array(Route::getRoutes()), fn ($route) => str_starts_with($route->getActionName(), MyTalentInterviewsController::class . '@'));
-        $this->assertCount(3, $own);
-        foreach ($own as $route) {
+        $this->assertCount(6, $own);
+        $reads = array_filter($own, fn ($route) => in_array('GET', $route->methods(), true));
+        $this->assertCount(3, $reads);
+        foreach ($reads as $route) {
             $this->assertSame(['GET', 'HEAD'], $route->methods(), $route->uri());
         }
+        $writes = [];
+        foreach (array_diff_key($own, $reads) as $route) {
+            $writes[] = $route->methods()[0] . ' ' . $route->uri();
+            $this->assertContains('api.token', $route->gatherMiddleware(), $route->uri());
+        }
+        sort($writes);
+        $this->assertSame(['POST api/me/talent/interviews/{id}/attendance', 'POST api/me/talent/interviews/{id}/scorecard/submit', 'PUT api/me/talent/interviews/{id}/scorecard'], $writes);
     }
 
     public function test_a_request_without_a_token_is_refused_before_any_controller_code_runs(): void
@@ -951,11 +961,11 @@ class MyInterviewsTest extends TestCase
         $summary = $this->withHeaders($this->iwAs($me))->getJson('/api/me/talent/summary');
 
         $this->assertSame(200, $summary->getStatusCode());
-        $this->assertSame(['upcoming' => 2], $summary->json('data.interviews'));
+        $this->assertSame(['upcoming' => 2, 'feedback_due' => 0], $summary->json('data.interviews'));   // wave 2 adds `feedback_due` (0 here: the host has no scorecards yet)
         $this->assertSame(2, $this->iwGet('', $me)->json('data.counts.upcoming'));
 
         $nobody = $this->iwUser();
-        $this->assertSame(['upcoming' => 0], $this->withHeaders($this->iwAs($nobody))->getJson('/api/me/talent/summary')->json('data.interviews'));
+        $this->assertSame(['upcoming' => 0, 'feedback_due' => 0], $this->withHeaders($this->iwAs($nobody))->getJson('/api/me/talent/summary')->json('data.interviews'));
     }
 
     public function test_the_summary_is_still_answered_when_the_interview_tables_are_not_there_or_the_count_fails(): void
@@ -964,7 +974,7 @@ class MyInterviewsTest extends TestCase
         $me = $this->iwUser();
 
         Schema::drop('talent_interview_schedules');
-        $this->assertSame(['upcoming' => 0], $this->withHeaders($this->iwAs($me))->getJson('/api/me/talent/summary')->assertOk()->json('data.interviews'));
+        $this->assertSame(['upcoming' => 0, 'feedback_due' => 0], $this->withHeaders($this->iwAs($me))->getJson('/api/me/talent/summary')->assertOk()->json('data.interviews'));
 
         // a count that throws costs the summary one number, never the whole page
         $this->app->instance(InterviewBrief::class, new class extends InterviewBrief {
@@ -976,7 +986,7 @@ class MyInterviewsTest extends TestCase
         $summary = $this->withHeaders($this->iwAs($me))->getJson('/api/me/talent/summary');
 
         $this->assertSame(200, $summary->getStatusCode());
-        $this->assertSame(['upcoming' => 0], $summary->json('data.interviews'));
+        $this->assertSame(['upcoming' => 0, 'feedback_due' => 0], $summary->json('data.interviews'));
         $this->assertSame(0, $summary->json('data.internal_jobs_open'));
     }
 

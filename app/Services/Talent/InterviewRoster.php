@@ -19,15 +19,43 @@ use Illuminate\Support\Facades\DB;
  * THE RULE THAT MAKES IT SAFE: a person is on an interview when their NUMBER is in the list, never when their number is a piece of another number. A text search for `12` also finds `112`
  * and `120`, so `interviewsFor()` uses the text search only as a cheap pre-filter and then asks `userIsOn()`, which compares whole numbers.
  *
- * THE STRATEGY (wave 1, "legacy"): read the schedules of the person's organisation in a window of days either side of today, pre-filter on the text, check exactly in PHP. Slice S4 adds the
- * per-interview table `talent_interview_interviewers` (employees as a derived index, outside guests as the primary store) and this class will read it behind the SAME methods; no caller changes.
+ * THE STRATEGY (wave 1, "legacy"): read the schedules of the person's organisation in a window of days either side of today, pre-filter on the text, check exactly in PHP.
  *
- * What it never does: write anything, read another organisation's rows, or hand out more than the columns a schedule needs to be listed (no notes, no cancel reason, no contact detail).
+ * WAVE 2 (slice S4, 26 Dec 2026): THE PER-INTERVIEW TABLE `talent_interview_interviewers` stands behind the same methods. ONE ROW PER PERSON PER INTERVIEW: an employee's row is DERIVED from the
+ * schedule's own `interviewer_id` list (the JSON stays the input contract; the three writers and the panel picker are untouched) and kept in step by `sync()`, which the schedule model calls
+ * after every save and the two places that change a schedule with a raw query call by hand; an outside guest's row is the primary store (slice S5). The row carries what the list cannot: a
+ * state (`active`, `did_not_attend`, `waived`, `removed`), the reminders and, through `talent_evaluation_form.participant_id`, the person's scorecard. `sync()` NEVER deletes a row and NEVER
+ * touches a guest. Reads take the union of the indexed rows and the old text match for the schedules that have no row at all (an interview from before the table existed, until the hand-run
+ * `talent:interviewers-backfill` has been through it). Every method of the table is guarded: a host that has not run the migration answers as it always did.
+ *
+ * What it never does: read another organisation's rows, or hand out more than the columns a schedule needs to be listed (no notes, no cancel reason, no contact detail).
  */
 final class InterviewRoster
 {
     /** The table the schedules live in. */
     public const TABLE = 'talent_interview_schedules';
+
+    /** One row per person per interview (migration 2027_02_04_110000). */
+    public const PARTICIPANTS = 'talent_interview_interviewers';
+
+    /** A participant is asked for a scorecard. */
+    public const STATE_ACTIVE = 'active';
+
+    /** The person said they were not at the interview. HR settles it; it never unlocks anything. */
+    public const STATE_DID_NOT_ATTEND = 'did_not_attend';
+
+    /** HR (or the backfill) excused the person from giving feedback on this interview. */
+    public const STATE_WAIVED = 'waived';
+
+    /** The person was taken off the panel. The row (and any scorecard on it) stays as evidence. */
+    public const STATE_REMOVED = 'removed';
+
+    public const STATES = [self::STATE_ACTIVE, self::STATE_DID_NOT_ATTEND, self::STATE_WAIVED, self::STATE_REMOVED];
+
+    /** What the backfill writes on an interview that ended before scorecards were tracked. */
+    public const NOTE_BEFORE_TRACKING = 'before scorecards were tracked';
+
+    public const NOTE_TAKEN_OFF = 'Taken off the panel';
 
     /** How far either side of today the list reaches. Live holds a handful of interviews, so a tenant-wide scan of this window is cheap; S4's table makes it an index lookup. */
     public const WINDOW_DAYS_BACK = 120;
@@ -36,6 +64,9 @@ final class InterviewRoster
 
     /** The columns a listing reads. Never `*`: the table also holds HR's private notes. */
     public const LISTING_COLUMNS = ['id', 'applicant_id', 'job_id', 'round_no', 'interview_date', 'time', 'duration', 'location', 'interviewer_id', 'status'];
+
+    /** The columns of a schedule that exist only on a host that has run the wave 2 migration: how it is held (`mode`, `meeting_link`) and what HR tells the panel (`instructions`). */
+    public const OPTIONAL_COLUMNS = ['mode', 'meeting_link', 'instructions'];
 
     /** What the interviewer is told about an interview, whatever the hiring side wrote in the status column (see statusKey()). */
     public const SCHEDULED = 'scheduled';
@@ -91,13 +122,38 @@ final class InterviewRoster
         $from = $today->subDays(max(0, $daysBack))->toDateString() . ' 00:00:00';
         $to = $today->addDays(max(0, $daysAhead))->toDateString() . ' 23:59:59';
 
+        // The interviews the person has a row for (an index lookup on `tii_user_idx`); a person taken off the panel has none to find here.
+        $indexed = [];
+        if (self::tracked()) {
+            $indexed = DB::table(self::PARTICIPANTS)
+                ->where('sub_institute_id', $tenantId)
+                ->where('user_id', $userId)
+                ->where('state', '!=', self::STATE_REMOVED)
+                ->pluck('interview_id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        }
+
         $query = DB::table(self::TABLE)
             ->where('sub_institute_id', $tenantId)
-            // The pre-filter: `12` is also inside `112` and `120`, which the exact check below throws out.
-            ->where('interviewer_id', 'like', '%' . $userId . '%')
             ->where(fn ($window) => $window
                 ->whereNull('interview_date')
-                ->orWhere(fn ($dated) => $dated->where('interview_date', '>=', $from)->where('interview_date', '<=', $to)));
+                ->orWhere(fn ($dated) => $dated->where('interview_date', '>=', $from)->where('interview_date', '<=', $to)))
+            ->where(function ($who) use ($userId, $indexed) {
+                // The old way, kept for the interviews that have NO row at all (made before the table, not yet through the backfill). The pre-filter: `12` is also inside `112` and
+                // `120`, which the exact check below throws out. An interview that has rows is found by its rows and by nothing else.
+                $who->where(function ($legacy) use ($userId) {
+                    $legacy->where('interviewer_id', 'like', '%' . $userId . '%');
+
+                    if (self::tracked()) {
+                        $legacy->whereNotExists(fn ($rows) => $rows->select(DB::raw(1))->from(self::PARTICIPANTS . ' as p')->whereColumn('p.interview_id', self::TABLE . '.id'));
+                    }
+                });
+
+                if ($indexed !== []) {
+                    $who->orWhereIn('id', $indexed);
+                }
+            });
 
         if (RecordSchema::hasColumn(self::TABLE, 'deleted_at')) {
             $query->whereNull('deleted_at');
@@ -108,8 +164,279 @@ final class InterviewRoster
             ->orderBy('time')
             ->orderBy('id')
             ->get(self::LISTING_COLUMNS)
-            ->filter(fn (object $row): bool => self::userIsOn($row, $userId))
+            ->filter(fn (object $row): bool => in_array((int) $row->id, $indexed, true) || self::userIsOn($row, $userId))
             ->values();
+    }
+
+    // ---- the per-interview table (wave 2) ---------------------------------------------------------------------------------------------------------------------------
+
+    /** Has this host the per-interview table? Every method below that touches it asks first. */
+    public static function tracked(): bool
+    {
+        return RecordSchema::hasTable(self::PARTICIPANTS);
+    }
+
+    /**
+     * Bring the table in step with ONE schedule's `interviewer_id` list: a row for every employee on it, a person who was dropped marked `removed`, a person who came back made `active` again.
+     *
+     * NEVER deletes a row (a scorecard hangs on it), NEVER touches a guest (a row with no `user_id`), NEVER changes `did_not_attend` or `waived` for somebody who is still on the list.
+     * Only people who exist in the schedule's own organisation are given a row (a stray number in an old list is nobody). A new row starts `active`, except that a schedule that existed BEFORE
+     * the table did and has no row yet is read as the backfill reads it: an interview that ended more than the grace period ago is `waived`, "before scorecards were tracked".
+     * Idempotent: a second call with the same list changes nothing. Returns what it did; on a host without the table it does nothing.
+     *
+     * The counts say HOW MANY; the `*_users` lists say WHO (tbluser ids, in the order they were handled), so the code that tells people (slice S6: "you have been added", "you have been taken
+     * off") needs no second read: `added_users` got a new active row, `restored_users` came back after being taken off, `removed_users` were taken off, `waived_users` got a new row that is
+     * already waived (an old interview). A person who stayed on the list, and a guest, is in none of them.
+     *
+     * `$schedule` is the model (just saved: its list is read from its attributes), a row, or an id. `$activeUsers` are people whose NEW row starts active whatever the age of the interview (a
+     * person who is filing a scorecard now).
+     *
+     * @param  list<int>  $activeUsers
+     * @return array{added: int, restored: int, removed: int, waived: int, added_users: list<int>, restored_users: list<int>, removed_users: list<int>, waived_users: list<int>}
+     */
+    public static function sync(object|int $schedule, ?int $actorId = null, ?string $newRowState = null, array $activeUsers = []): array
+    {
+        $summary = ['added' => 0, 'restored' => 0, 'removed' => 0, 'waived' => 0, 'added_users' => [], 'restored_users' => [], 'removed_users' => [], 'waived_users' => []];
+
+        if (! self::tracked() || ! RecordSchema::hasTable(self::TABLE)) {
+            return $summary;
+        }
+
+        $facts = self::scheduleFacts($schedule);
+
+        if ($facts === null) {
+            return $summary;
+        }
+
+        [$id, $tenant, $raw, $clock, $isNew] = $facts;
+
+        $rows = DB::table(self::PARTICIPANTS)->where('interview_id', $id)->whereNotNull('user_id')->get(['id', 'user_id', 'state'])->keyBy(fn (object $row): int => (int) $row->user_id);
+        $wanted = self::livePeople($tenant, self::parse($raw));
+        $now = now();
+        $startState = $newRowState ?? ($isNew || $rows->isNotEmpty() ? self::STATE_ACTIVE : self::stateForOldInterview($clock, $tenant));
+
+        foreach ($wanted as $userId) {
+            $row = $rows->get($userId);
+
+            if ($row === null) {
+                $state = in_array($userId, $activeUsers, true) ? self::STATE_ACTIVE : $startState;
+                $waived = $state === self::STATE_WAIVED;
+                $made = DB::table(self::PARTICIPANTS)->insertOrIgnore([
+                    'sub_institute_id' => $tenant, 'interview_id' => $id, 'user_id' => $userId, 'state' => $state,
+                    'state_note' => $waived ? self::NOTE_BEFORE_TRACKING : null, 'state_at' => $waived ? $now : null, 'state_by' => $waived ? $actorId : null,
+                    'created_by' => $actorId, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+                $summary[$waived ? 'waived' : 'added'] += (int) $made;
+
+                if ($made) {
+                    $summary[$waived ? 'waived_users' : 'added_users'][] = $userId;
+                }
+            } elseif ($row->state === self::STATE_REMOVED) {
+                DB::table(self::PARTICIPANTS)->where('id', $row->id)->update(['state' => self::STATE_ACTIVE, 'state_note' => null, 'state_at' => $now, 'state_by' => $actorId, 'updated_at' => $now]);
+                $summary['restored']++;
+                $summary['restored_users'][] = $userId;
+            }
+        }
+
+        foreach ($rows as $userId => $row) {
+            if ($row->state !== self::STATE_REMOVED && ! in_array((int) $userId, $wanted, true)) {
+                DB::table(self::PARTICIPANTS)->where('id', $row->id)->update(['state' => self::STATE_REMOVED, 'state_note' => self::NOTE_TAKEN_OFF, 'state_at' => $now, 'state_by' => $actorId, 'updated_at' => $now]);
+                $summary['removed']++;
+                $summary['removed_users'][] = (int) $userId;
+            }
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Every row of an interview (employees and guests, in every state) with the name to show, oldest first. Names only: never an e-mail, a mobile number or a login name.
+     *
+     * @return Collection<int, object{id:int, interview_id:int, user_id:int|null, kind:string, name:string, state:string, state_note:string|null, state_at:mixed}>
+     */
+    public static function participantsOf(int $interviewId, int $tenantId): Collection
+    {
+        if ($interviewId <= 0 || $tenantId <= 0 || ! self::tracked()) {
+            return collect();
+        }
+
+        $rows = DB::table(self::PARTICIPANTS)
+            ->where('interview_id', $interviewId)
+            ->where('sub_institute_id', $tenantId)
+            ->orderBy('id')
+            ->get(['id', 'interview_id', 'user_id', 'guest_name', 'state', 'state_note', 'state_at']);
+
+        $people = collect();
+        $userIds = $rows->pluck('user_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+
+        if ($userIds !== [] && RecordSchema::hasTable('tbluser')) {
+            $people = DB::table('tbluser')->where('sub_institute_id', $tenantId)->whereIn('id', $userIds)->get(['id', 'first_name', 'last_name'])->keyBy('id');
+        }
+
+        return $rows->map(function (object $row) use ($people): object {
+            $person = $row->user_id === null ? null : $people->get((int) $row->user_id);
+            $name = $row->user_id === null
+                ? trim((string) $row->guest_name)
+                : trim(trim((string) ($person->first_name ?? '')) . ' ' . trim((string) ($person->last_name ?? '')));
+
+            return (object) [
+                'id' => (int) $row->id,
+                'interview_id' => (int) $row->interview_id,
+                'user_id' => $row->user_id === null ? null : (int) $row->user_id,
+                'kind' => $row->user_id === null ? 'guest' : 'employee',
+                'name' => $name !== '' ? $name : ($row->user_id === null ? 'A guest' : 'An interviewer'),
+                'state' => (string) $row->state,
+                'state_note' => $row->state_note,
+                'state_at' => $row->state_at,
+            ];
+        })->values();
+    }
+
+    /**
+     * One interview as the scorecard and the debrief need it: the columns of a listing plus its panel and organisation. Inside the organisation, not deleted, never `*` (HR's notes stay
+     * where they are).
+     */
+    public static function scheduleRow(int $interviewId, int $tenantId): ?object
+    {
+        if ($interviewId <= 0 || $tenantId <= 0 || ! RecordSchema::hasTable(self::TABLE)) {
+            return null;
+        }
+
+        $columns = array_merge(self::LISTING_COLUMNS, ['panel_id', 'sub_institute_id']);
+
+        foreach (self::OPTIONAL_COLUMNS as $column) {
+            if (RecordSchema::hasColumn(self::TABLE, $column)) {
+                $columns[] = $column;
+            }
+        }
+
+        $query = DB::table(self::TABLE)->where('id', $interviewId)->where('sub_institute_id', $tenantId);
+
+        if (RecordSchema::hasColumn(self::TABLE, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        return $query->first($columns) ?: null;
+    }
+
+    /** The row of one employee on one interview (any state), or null. */
+    public static function participantFor(int $interviewId, int $tenantId, int $userId): ?object
+    {
+        if ($interviewId <= 0 || $tenantId <= 0 || $userId <= 0 || ! self::tracked()) {
+            return null;
+        }
+
+        return DB::table(self::PARTICIPANTS)
+            ->where('interview_id', $interviewId)
+            ->where('sub_institute_id', $tenantId)
+            ->where('user_id', $userId)
+            ->first() ?: null;
+    }
+
+    /**
+     * The row of an employee who IS on this interview's list, made if it is not there yet (an interview from before the table, a list changed by a raw query) and brought back from
+     * `removed` when the list names them. What a scorecard write calls first. Null when the host has no table or the person is not on the list.
+     *
+     * A person who is filing a scorecard NOW on an old interview that has no row yet gets an ACTIVE row (their intent is plain); the others of that interview stay as the backfill would have made them.
+     *
+     * @param  object|array<string, mixed>  $schedule  a row with at least `id`, `sub_institute_id` and `interviewer_id`
+     */
+    public static function ensureParticipant(object|array $schedule, int $userId): ?object
+    {
+        if (! self::tracked() || $userId <= 0 || ! self::userIsOn($schedule, $userId)) {
+            return null;
+        }
+
+        $id = (int) (is_array($schedule) ? ($schedule['id'] ?? 0) : ($schedule->id ?? 0));
+        $tenant = (int) (is_array($schedule) ? ($schedule['sub_institute_id'] ?? 0) : ($schedule->sub_institute_id ?? 0));
+
+        if ($id <= 0 || $tenant <= 0) {
+            return null;
+        }
+
+        $row = self::participantFor($id, $tenant, $userId);
+
+        if ($row === null || $row->state === self::STATE_REMOVED) {
+            self::sync($id, null, null, [$userId]);
+            $row = self::participantFor($id, $tenant, $userId);
+        }
+
+        return $row;
+    }
+
+    /** Set one row's state (HR waives, a person says they did not attend, HR reopens). Tenant-scoped; returns whether a row changed. */
+    public static function setState(int $participantId, int $tenantId, string $state, ?int $actorId, ?string $note = null): bool
+    {
+        if (! self::tracked() || ! in_array($state, self::STATES, true)) {
+            return false;
+        }
+
+        $note = $note === null ? null : mb_substr(trim($note), 0, 191);
+
+        return DB::table(self::PARTICIPANTS)
+            ->where('id', $participantId)
+            ->where('sub_institute_id', $tenantId)
+            ->update(['state' => $state, 'state_note' => $note === '' ? null : $note, 'state_at' => now(), 'state_by' => $actorId, 'updated_at' => now()]) > 0;
+    }
+
+    /**
+     * What state a person who is listed on an interview that had NO row would be given: `waived` ("before scorecards were tracked") when it ended more than the grace period ago, else active.
+     * A schedule with no readable day is not "ended".
+     *
+     * @param  object|array<string, mixed>  $clock  the schedule's own `interview_date`, `time` and `duration`
+     */
+    public static function stateForOldInterview(object|array $clock, int $tenant, ?int $graceDays = null): string
+    {
+        $grace = $graceDays ?? InterviewPolicy::legacyGraceDays($tenant);
+
+        return InterviewClock::endedMoreThanHoursAgo($clock, $tenant, $grace * 24) ? self::STATE_WAIVED : self::STATE_ACTIVE;
+    }
+
+    /**
+     * The people of a list who exist in the organisation (any status, not deleted). Without a `tbluser` table (a test that has none) the list is taken as it stands.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function livePeople(int $tenant, array $ids): array
+    {
+        if ($ids === [] || ! RecordSchema::hasTable('tbluser')) {
+            return $ids;
+        }
+
+        $found = DB::table('tbluser')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->whereIn('id', $ids)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        // keep the order the list was written in
+        return array_values(array_filter($ids, fn (int $id): bool => in_array($id, $found, true)));
+    }
+
+    /**
+     * The schedule's id, organisation, raw list, the columns the clock reads, and whether it was made a moment ago; null when there is nothing to sync.
+     *
+     * @return array{0:int, 1:int, 2:mixed, 3:array<string, mixed>, 4:bool}|null
+     */
+    private static function scheduleFacts(object|int $schedule): ?array
+    {
+        if (is_int($schedule)) {
+            $row = DB::table(self::TABLE)->where('id', $schedule)->first(['id', 'sub_institute_id', 'interviewer_id', 'interview_date', 'time', 'duration']);
+
+            return $row === null || (int) $row->sub_institute_id <= 0
+                ? null
+                : [(int) $row->id, (int) $row->sub_institute_id, $row->interviewer_id, ['interview_date' => $row->interview_date, 'time' => $row->time, 'duration' => $row->duration], false];
+        }
+
+        // a model that was just saved: its attributes hold what was written (its "original" is not synced until after the saved event)
+        $attributes = method_exists($schedule, 'getAttributes') ? $schedule->getAttributes() : get_object_vars($schedule);
+        $id = (int) ($attributes['id'] ?? 0);
+        $tenant = (int) ($attributes['sub_institute_id'] ?? 0);
+
+        if ($id <= 0 || $tenant <= 0) {
+            return null;
+        }
+
+        $isNew = (bool) ($schedule->wasRecentlyCreated ?? false);
+
+        return [$id, $tenant, $attributes['interviewer_id'] ?? null, ['interview_date' => $attributes['interview_date'] ?? null, 'time' => $attributes['time'] ?? null, 'duration' => $attributes['duration'] ?? null], $isNew];
     }
 
     /**

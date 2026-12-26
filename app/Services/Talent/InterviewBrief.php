@@ -23,7 +23,15 @@ use Illuminate\Support\Facades\Storage;
  * interviewer opens the resume only through resumeLink(), never through a payload) and the reason and the decider of the shortlist decision (shown once the viewer's own scorecard is in, which
  * wave 2 brings). It never reads salary, e-mail, mobile, notes, tags, recruiter, consent, offers, or another interviewer's scorecard: it does not select those columns at all.
  *
- * The scorecard arrives in wave 2 (slice S4). The brief carries its places already (`my_scorecard`, `others`, `feedback_state`) so the screen needs no change then.
+ * WAVE 2 (slice S4, 26 Dec 2026): THE SCORECARD AND THE BLIND RULE. The places the brief always carried are now filled when the host can keep scorecards (both wave 2 migrations run):
+ *   - `my_scorecard`  the form the person fills in for THIS interview (criteria, the five level words, the four recommendations, what they saved, whether they may still amend it);
+ *   - `others`        the other interviewers' scorecards, and ONLY ONCE THE PERSON'S OWN IS SUBMITTED (InterviewPolicy::scorecardVisibility(): after_own by default). Until then it is a COUNT
+ *                     (`submitted` of `total`), never a name and never a score. A person who said they did not attend, was excused or taken off the panel unlocks nothing. The rule lives HERE,
+ *                     on the server, and is decided by the DOOR (this class is only ever the employee door) and not by the person's role: an HR person who is also on the panel is as blind as
+ *                     anyone in their own "My interviews". HR reads every scorecard through debrief(), which is an HR route and a different door;
+ *   - `feedback_state` and `overdue` (pending | submitted | did_not_attend | waived), from InterviewFeedbackState, the one definition.
+ * The shortlist decision's reason and who decided it are given once the person's own scorecard is submitted (they are withheld before: the decision should not colour the rating).
+ * A host that has not run the migrations gets `my_scorecard` null, `others` null and `feedback_state` "not_available_yet", exactly as in wave 1.
  */
 class InterviewBrief
 {
@@ -46,7 +54,16 @@ class InterviewBrief
     private const POSTINGS = 'talent_job_postings';
 
     /** The schedule columns a brief may read in addition to the listing ones, each only when this host has it (wave 2 adds them). `additional_notes` is HR's and is never read. */
-    private const OPTIONAL_FACTS = ['mode', 'meeting_link', 'instructions'];
+    private const OPTIONAL_FACTS = InterviewRoster::OPTIONAL_COLUMNS;
+
+    public function __construct(private readonly ?InterviewScorecardService $cards = null)
+    {
+    }
+
+    private function cards(): InterviewScorecardService
+    {
+        return $this->cards ?? app(InterviewScorecardService::class);
+    }
 
     // ---- the list ---------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -77,6 +94,12 @@ class InterviewBrief
 
         $upcoming = array_values(array_filter($rows, fn (array $row): bool => $row['group'] === 'upcoming'));
         $earlier = array_values(array_filter($rows, fn (array $row): bool => $row['group'] === 'earlier'));
+        $counts = ['upcoming' => count($upcoming), 'earlier' => count($earlier)];
+
+        // wave 2: how many of THESE rows (after the search) the person still owes a scorecard on; absent on a host that cannot say, so the wave 1 shape is unchanged there
+        if (InterviewFeedbackState::ready()) {
+            $counts['feedback_due'] = count(array_filter($rows, fn (array $row): bool => ($row['feedback_due'] ?? false) === true));
+        }
 
         // the soonest first for what is still to come, the most recent first for what is behind
         $order = fn (array $a, array $b): int => [$a['date'] ?? '9999-99-99', $a['time'] ?? '99:99', $a['interview_id']] <=> [$b['date'] ?? '9999-99-99', $b['time'] ?? '99:99', $b['interview_id']];
@@ -92,7 +115,7 @@ class InterviewBrief
             'per_page' => self::PER_PAGE,
             'total' => count($all),
             'has_more' => $page * self::PER_PAGE < count($all),
-            'counts' => ['upcoming' => count($upcoming), 'earlier' => count($earlier)],
+            'counts' => $counts,
         ];
     }
 
@@ -130,14 +153,186 @@ class InterviewBrief
             throw new \UnexpectedValueException('The candidate pack was not built for the interviewer audience.');
         }
 
+        $viewer = $this->viewer($schedule, $tenantId, $userId, $pack);
+
         return [
             'interview' => $this->facts($schedule, $tenantId, $userId),
-            'candidate_pack' => $this->narrowed($pack),
-            // wave 2 (slice S4): the viewer's own scorecard, and the others' once the viewer's is in
-            'my_scorecard' => null,
-            'others' => null,
-            'feedback_state' => self::NOT_AVAILABLE_YET,
+            'candidate_pack' => $this->narrowed($pack, $viewer['own_submitted'] ? $this->decider($applicationId, $tenantId) : null),
+            'my_scorecard' => $viewer['form'],
+            'others' => $viewer['others'],
+            'feedback_state' => $viewer['feedback_state'],
         ];
+    }
+
+    // ---- the scorecard (wave 2) -----------------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Save the person's scorecard as a draft. Null when there is no such interview for this person (the same not-found as for()); else the service's answer
+     * (`ok`, `status` (the HTTP code), `message`, `scorecard`: the form as it stands). The row of the person is made if the interview pre-dates the table.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function saveScorecard(int $interviewId, int $tenantId, int $userId, array $input): ?array
+    {
+        return $this->actAs($interviewId, $tenantId, $userId, fn (object $schedule, object $participant): array => $this->cards()->save($tenantId, $schedule, $participant, $input, $userId, false));
+    }
+
+    /**
+     * Submit the person's scorecard (the body, if any, is saved first). Null = not found; else the service's answer.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function submitScorecard(int $interviewId, int $tenantId, int $userId, array $input): ?array
+    {
+        return $this->actAs($interviewId, $tenantId, $userId, fn (object $schedule, object $participant): array => $this->cards()->save($tenantId, $schedule, $participant, $input, $userId, true));
+    }
+
+    /**
+     * "I did not attend" (`$attended` false) or "I did attend" (true). Null = not found; else the service's answer.
+     *
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function attendance(int $interviewId, int $tenantId, int $userId, bool $attended): ?array
+    {
+        return $this->actAs($interviewId, $tenantId, $userId, fn (object $schedule, object $participant): array => $this->cards()->attendance($tenantId, $schedule, $participant, $attended, $userId));
+    }
+
+    /**
+     * HR files a scorecard FOR a person on the panel (the old POST /evaluation with an `interview_id` and a `participant_id`): the person is the author, HR is the typist (`entered_by`).
+     * Null when the interview or the participant is not found in this organisation.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function saveFor(int $interviewId, int $tenantId, int $participantId, int $typistId, array $input, bool $submit): ?array
+    {
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
+        $participant = $schedule ? $this->participantOf($participantId, $interviewId, $tenantId) : null;
+
+        if ($schedule === null || $participant === null) {
+            return null;
+        }
+
+        // the audit line names who DID it (the typist); the participant is the author of the scorecard and travels as a fact
+        return $this->cards()->save($tenantId, $schedule, $participant, $input, $typistId, $submit, $typistId);
+    }
+
+    /**
+     * The viewer's side of the brief: their participant row (a stand-in for an interview that has none yet), the form, the others, their feedback state. `$pack` is the pack the brief
+     * already built (the criteria are read from it, so it is built once per brief).
+     *
+     * @param  array<string, mixed>|null  $pack
+     * @return array{form: array<string, mixed>|null, others: array<string, mixed>|null, feedback_state: string, own_submitted: bool}
+     */
+    private function viewer(object $schedule, int $tenantId, int $userId, ?array $pack = null): array
+    {
+        if (! InterviewFeedbackState::ready()) {
+            return ['form' => null, 'others' => null, 'feedback_state' => self::NOT_AVAILABLE_YET, 'own_submitted' => false];
+        }
+
+        $interviewId = (int) $schedule->id;
+        $mine = InterviewRoster::participantFor($interviewId, $tenantId, $userId);
+        // an interview made before the table has no row for the person yet: they are asked as anyone is, and the row is made the moment they save
+        $participant = $mine ?? (object) ['id' => 0, 'interview_id' => $interviewId, 'user_id' => $userId, 'state' => InterviewRoster::STATE_ACTIVE];
+        $state = InterviewFeedbackState::forUser($tenantId, $userId, [$interviewId])[$interviewId] ?? ['state' => InterviewFeedbackState::PENDING, 'overdue' => false];
+        // where the person stands, beside the form it belongs to: due (the interview is over and nothing of theirs is in) and overdue (it ended more than a day ago)
+        $form = $this->cards()->form($tenantId, $schedule, $participant, $userId, $pack) + ['feedback_due' => (bool) ($state['pending'] ?? false), 'overdue' => (bool) ($state['overdue'] ?? false)];
+        $ownSubmitted = $form['status'] === 'submitted' && (string) $participant->state === InterviewRoster::STATE_ACTIVE;
+
+        return [
+            'form' => $form,
+            'others' => $this->others($interviewId, $tenantId, $mine, $ownSubmitted),
+            'feedback_state' => $state['state'],
+            'own_submitted' => $ownSubmitted,
+        ];
+    }
+
+    /**
+     * THE BLIND RULE. What the person may know of the OTHER interviewers' scorecards.
+     *
+     * Always a count: `submitted` of `total` (the people who are asked for a scorecard: rows that are active). The scorecards themselves (`scorecards`, each with the author's name, the overall,
+     * every rating and the texts) only when `visible`, which is true when
+     *   - the policy is `always`, or
+     *   - the policy is `after_own` (the default) AND the person's OWN scorecard is submitted AND they are an active participant. `$ownSubmitted` is that, decided by the caller; a person who
+     *     did not attend, was excused or was taken off the panel can have none, so they never unlock anything.
+     * Policy `never` shows nobody's, ever. An outside guest (slice S5) passes `$guest = true` and never sees others'.
+     * A removed person's scorecard is not shown to the panel (it stays with HR). Drafts are never shown to anyone but their author.
+     *
+     * @param  object|null  $mine  the viewer's own row, if they have one
+     * @return array<string, mixed>
+     */
+    public function others(int $interviewId, int $tenantId, ?object $mine, bool $ownSubmitted, bool $guest = false): array
+    {
+        $participants = InterviewRoster::participantsOf($interviewId, $tenantId);
+        $submitted = InterviewFeedbackState::submittedParticipantIds($participants->pluck('id')->all());
+        $expected = $participants->filter(fn (object $row): bool => $row->state === InterviewRoster::STATE_ACTIVE);
+        $policy = InterviewPolicy::scorecardVisibility($tenantId);
+        $visible = ! $guest && match ($policy) {
+            InterviewPolicy::ALWAYS => true,
+            InterviewPolicy::NEVER => false,
+            default => $ownSubmitted,
+        };
+
+        $out = [
+            'visible' => $visible,
+            'submitted' => $expected->filter(fn (object $row): bool => isset($submitted[$row->id]))->count(),
+            'total' => $expected->count(),
+        ];
+
+        if (! $visible) {
+            return $out;
+        }
+
+        $rows = $this->cards()->rowsOf($interviewId, $tenantId);
+        $words = app(\App\Services\Competency\ProficiencyWords::class)->words($tenantId);
+        $cards = [];
+
+        foreach ($participants as $person) {
+            if (($mine !== null && (int) $person->id === (int) $mine->id) || $person->state === InterviewRoster::STATE_REMOVED || ! isset($submitted[$person->id], $rows[$person->id])) {
+                continue;
+            }
+
+            $cards[] = $this->cards()->present($rows[$person->id], ['name' => $person->name, 'kind' => $person->kind], $words);
+        }
+
+        return $out + ['scorecards' => $cards];
+    }
+
+    /**
+     * Run a scorecard action as an employee: the interview must be the person's (else null: the same not-found as everywhere in the employee door) and their row is made if the interview
+     * pre-dates the table. A host that cannot keep scorecards answers 409 with the plain sentence.
+     *
+     * @param  \Closure(object, object): array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}  $act
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    private function actAs(int $interviewId, int $tenantId, int $userId, \Closure $act): ?array
+    {
+        $schedule = $this->mySchedule($interviewId, $tenantId, $userId);
+
+        if ($schedule === null) {
+            return null;
+        }
+
+        if (! InterviewFeedbackState::ready()) {
+            return ['ok' => false, 'status' => 409, 'code' => 'not_ready', 'message' => InterviewScorecardService::NOT_READY, 'changed' => false, 'scorecard' => null];
+        }
+
+        $participant = InterviewRoster::ensureParticipant($schedule, $userId);
+
+        // on the list, yet no row can be made (the person is not an enabled user of this organisation): the same not-found, never a guess
+        return $participant === null ? null : $act($schedule, $participant);
+    }
+
+    /** One row of an interview's participants by its id, only inside the interview and the organisation. */
+    private function participantOf(int $participantId, int $interviewId, int $tenantId): ?object
+    {
+        if ($participantId <= 0 || ! InterviewRoster::tracked()) {
+            return null;
+        }
+
+        return DB::table(InterviewRoster::PARTICIPANTS)->where('id', $participantId)->where('interview_id', $interviewId)->where('sub_institute_id', $tenantId)->first() ?: null;
     }
 
     // ---- the resume -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -261,6 +456,8 @@ class InterviewBrief
         $titles = $this->titles($tenantId, $schedules->filter(fn (object $row): bool => $applications->has((int) $row->applicant_id))->map($jobOf)->filter(fn (int $id): bool => $id > 0)->unique()->values()->all());
         $today = TenantClock::today($tenantId);
         $rows = [];
+        // wave 2: where the person stands on each interview (one lookup for all of them); null on a host that cannot say, which keeps the wave 1 row exactly as it was
+        $feedback = InterviewFeedbackState::ready() ? InterviewFeedbackState::forUser($tenantId, $userId, $schedules->pluck('id')->map(fn ($id): int => (int) $id)->all()) : null;
 
         foreach ($schedules as $schedule) {
             $application = $applications->get((int) $schedule->applicant_id);
@@ -271,8 +468,9 @@ class InterviewBrief
 
             $key = InterviewRoster::statusKey($schedule->status);
             $jobId = $jobOf($schedule);
+            $mine = $feedback[(int) $schedule->id] ?? null;
 
-            $rows[] = [
+            $rows[] = ($mine === null ? [] : ['feedback_state' => $mine['state'], 'feedback_due' => $mine['pending'], 'overdue' => $mine['overdue']]) + [
                 'interview_id' => (int) $schedule->id,
                 'candidate_name' => self::nameOf($application->first_name ?? null, $application->middle_name ?? null, $application->last_name ?? null) ?? 'Candidate',
                 'job_title' => $titles[$jobId] ?? null,
@@ -311,25 +509,11 @@ class InterviewBrief
     /** The interview, only if it is in this organisation, not deleted, and the person is on it. Explicit columns: never HR's notes. */
     private function mySchedule(int $interviewId, int $tenantId, int $userId): ?object
     {
-        if ($interviewId <= 0 || $tenantId <= 0 || $userId <= 0 || ! RecordSchema::hasTable(InterviewRoster::TABLE)) {
+        if ($interviewId <= 0 || $tenantId <= 0 || $userId <= 0) {
             return null;
         }
 
-        $columns = InterviewRoster::LISTING_COLUMNS;
-
-        foreach (self::OPTIONAL_FACTS as $column) {
-            if (RecordSchema::hasColumn(InterviewRoster::TABLE, $column)) {
-                $columns[] = $column;
-            }
-        }
-
-        $query = DB::table(InterviewRoster::TABLE)->where('id', $interviewId)->where('sub_institute_id', $tenantId);
-
-        if (RecordSchema::hasColumn(InterviewRoster::TABLE, 'deleted_at')) {
-            $query->whereNull('deleted_at');
-        }
-
-        $schedule = $query->first($columns);
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
 
         return $schedule && InterviewRoster::userIsOn($schedule, $userId) ? $schedule : null;
     }
@@ -407,15 +591,25 @@ class InterviewBrief
      * stays), the reason and the decider of the shortlist decision (only what it is stays), and the hiring side's words in the status of the candidate's interviews (`Selected`, `Rejected` read as
      * `Completed`). It only ever takes away: it never adds a key the pack's allow-list left out.
      *
+     * The ONE addition (wave 2): once the viewer's OWN scorecard is submitted (`$decider` is then given by the caller, which decides that), the shortlist decision also says WHY (`reason`, a key
+     * the pack carries) and who decided it and when (`decided_by`, `decided_on`: a person's display name or "The tests' own rule", read from the application's own decision columns).
+     * Before that the decision is only what it is: the reason and the decider should not colour a rating.
+     *
      * @param  array<string, mixed>  $pack
+     * @param  array{decided_by: string|null, decided_on: string|null}|null  $decider
      * @return array<string, mixed>
      */
-    private function narrowed(array $pack): array
+    private function narrowed(array $pack, ?array $decider = null): array
     {
         $pack['resume'] = ['has_file' => (bool) ($pack['resume']['has_file'] ?? false)];
 
         $verdict = $pack['verdict'] ?? null;
         $pack['verdict'] = is_array($verdict) ? ['value' => $verdict['value'] ?? null, 'label' => $verdict['label'] ?? null] : null;
+
+        if ($decider !== null && is_array($verdict) && ($verdict['value'] ?? null) !== null) {
+            $reason = trim((string) ($verdict['reason'] ?? ''));
+            $pack['verdict'] += ['reason' => $reason !== '' ? $reason : null, 'decided_by' => $decider['decided_by'], 'decided_on' => $decider['decided_on']];
+        }
 
         // The pack carries the status word as it is stored, and the status column also holds the hiring side's words about the candidate (`Selected`, `Rejected`): an interviewer is told the
         // interview's state (Scheduled, Completed, Cancelled) and never an outcome, here as in the list.
@@ -430,6 +624,230 @@ class InterviewBrief
         }
 
         return $pack;
+    }
+
+    /**
+     * Who decided the shortlist decision and when, for the line under it once the viewer's own scorecard is in: a person's display name (never an e-mail or a login), or "The tests' own rule"
+     * when the tests decided it themselves. Both null on a host without the decision columns (the reason is still given).
+     *
+     * @return array{decided_by: string|null, decided_on: string|null}
+     */
+    private function decider(int $applicationId, int $tenantId): array
+    {
+        $none = ['decided_by' => null, 'decided_on' => null];
+
+        if (! ShortlistVerdict::available()) {
+            return $none;
+        }
+
+        $row = DB::table(self::APPLICATIONS)->where('id', $applicationId)->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->first(['shortlist_by', 'shortlist_source', 'shortlist_at']);
+
+        if (! $row) {
+            return $none;
+        }
+
+        $by = null;
+
+        if ((string) $row->shortlist_source === ShortlistVerdict::SOURCE_RULE) {
+            $by = "The tests' own rule";
+        } elseif ($row->shortlist_by !== null && RecordSchema::hasTable('tbluser')) {
+            $person = DB::table('tbluser')->where('id', (int) $row->shortlist_by)->where('sub_institute_id', $tenantId)->first(['first_name', 'last_name']);
+            $by = $person ? self::nameOf($person->first_name ?? null, null, $person->last_name ?? null) : null;
+        }
+
+        return ['decided_by' => $by, 'decided_on' => InterviewRoster::day($row->shortlist_at)];
+    }
+
+    // ---- the HR side (wave 2) -------------------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * THE HR DEBRIEF of one interview (`GET api/interview-schedules/{id}/brief`, an HR route: admin, HR, recruiter): the whole candidate pack for HR, who is on the interview and where each person
+     * stands, and every SUBMITTED scorecard with its ratings and texts, side by side. The blind rule does not apply to HR (the Workable norm) and it is a different DOOR: a person who is on the
+     * panel and is also HR is blind in their own "My interviews" and reads everything here.
+     *
+     * A draft is private to its author: HR sees that one exists, never what is in it. The old feedback of this candidate and role that has no author is listed apart, as "author not recorded".
+     * Null when there is no such interview in this organisation. A host that cannot keep scorecards answers `ready: false` with the facts and the pack, and nothing more.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function debrief(int $interviewId, int $tenantId, int $hrUserId): ?array
+    {
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
+        $applicationId = $schedule ? (int) $schedule->applicant_id : 0;
+
+        if ($schedule === null || $applicationId <= 0) {
+            return null;
+        }
+
+        $pack = app(CandidatePack::class)->for($applicationId, $tenantId, CandidatePack::HR, $hrUserId);
+
+        if ($pack === null) {
+            return null;
+        }
+
+        $facts = $this->facts($schedule, $tenantId, 0);
+        unset($facts['panel']);
+
+        $out = ['ready' => InterviewFeedbackState::ready(), 'interview' => $facts, 'candidate_pack' => $pack, 'participants' => [], 'scorecards' => [], 'criteria' => [], 'legacy_feedback' => [], 'counts' => ['expected' => 0, 'submitted' => 0, 'pending' => 0, 'overdue' => 0]];
+
+        if (! $out['ready']) {
+            return $out;
+        }
+
+        $people = InterviewRoster::participantsOf($interviewId, $tenantId);
+        $rows = $this->cards()->rowsOf($interviewId, $tenantId);
+        $standing = InterviewFeedbackState::participantsByInterview($tenantId, [$interviewId])[$interviewId] ?? [];
+        $overdue = [];
+
+        foreach ($standing as $one) {
+            $overdue[$one['id']] = $one['overdue'];
+        }
+
+        $words = app(\App\Services\Competency\ProficiencyWords::class)->words($tenantId);
+        $typists = $this->namesOf(array_values(array_filter(array_map(fn (object $row) => $row->entered_by !== null ? (int) $row->entered_by : null, $rows))), $tenantId);
+        $criteria = [];
+        $counts = &$out['counts'];
+
+        foreach ($people as $person) {
+            $row = $rows[$person->id] ?? null;
+            $isSubmitted = $row !== null && $row->submitted_at !== null;
+            $late = (bool) ($overdue[$person->id] ?? false);
+
+            $out['participants'][] = [
+                'id' => $person->id,
+                'name' => $person->name,
+                'kind' => $person->kind,
+                'state' => $person->state,
+                'state_note' => $person->state_note,
+                'feedback_state' => $isSubmitted ? InterviewFeedbackState::SUBMITTED : InterviewFeedbackState::stateWord($person->state),
+                'overdue' => $late,
+                'scorecard' => $row === null ? 'none' : ($isSubmitted ? 'submitted' : 'draft'),
+                'submitted_at' => $isSubmitted ? $this->cards()->present($row, ['name' => $person->name, 'kind' => $person->kind], $words)['submitted_at'] : null,
+                'edited' => $row !== null && $row->edited_at !== null,
+            ];
+
+            if ($person->state === InterviewRoster::STATE_ACTIVE) {
+                $counts['expected']++;
+                $counts['submitted'] += $isSubmitted ? 1 : 0;
+                $counts['overdue'] += $late ? 1 : 0;
+            }
+
+            if ($row === null) {
+                continue;
+            }
+
+            $card = $this->cards()->present($row, ['name' => $person->name, 'kind' => $person->kind, 'id' => $person->id], $words, true, $row->entered_by !== null ? ($typists[(int) $row->entered_by] ?? null) : null);
+            $out['scorecards'][] = $card;
+
+            foreach ((array) ($card['criteria'] ?? []) as $criterion) {
+                $key = (string) ($criterion['key'] ?? '');
+
+                if ($key !== '' && ! isset($criteria[$key])) {
+                    $criteria[$key] = ['key' => $key, 'name' => $criterion['name'], 'required_level' => $criterion['required_level'] ?? null];
+                }
+            }
+        }
+
+        $counts['pending'] = $counts['expected'] - $counts['submitted'];
+        $out['criteria'] = array_values($criteria);
+        $out['scale'] = ScorecardCriteria::scale($tenantId);
+        $out['recommendations'] = array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(InterviewScorecardService::RECOMMENDATIONS), array_values(InterviewScorecardService::RECOMMENDATIONS));
+        $out['legacy_feedback'] = $this->legacyFeedback($applicationId, (int) ($schedule->job_id ?? 0), $tenantId);
+
+        return $out;
+    }
+
+    /**
+     * An HR action on one person of an interview: `send-back` (clear their submission so they can change it), `waive` (excuse them), `resolve` (ask them for a scorecard again). Null when the
+     * interview or the person is not in this organisation, or the action is not one of the three.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function participantAction(string $action, int $interviewId, int $participantId, int $tenantId, int $actorId, array $input = []): ?array
+    {
+        if (! in_array($action, ['send-back', 'waive', 'resolve'], true)) {
+            return null;
+        }
+
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
+        $participant = $schedule ? $this->participantOf($participantId, $interviewId, $tenantId) : null;
+
+        if ($schedule === null || $participant === null) {
+            return null;
+        }
+
+        return match ($action) {
+            'send-back' => $this->cards()->sendBack($tenantId, $schedule, $participant, $actorId),
+            'waive' => $this->cards()->waive($tenantId, $schedule, $participant, $actorId, isset($input['note']) && is_string($input['note']) ? $input['note'] : null),
+            default => $this->cards()->resolve($tenantId, $schedule, $participant, $actorId),
+        };
+    }
+
+    /**
+     * The feedback of this candidate for this role that has no author (the rows from before scorecards had one): read-only, newest first, at most twenty. A row that records a hiring decision
+     * (`decision:...`) is not feedback and is left out.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function legacyFeedback(int $applicationId, int $jobId, int $tenantId): array
+    {
+        $query = DB::table(InterviewScorecardService::TABLE)->where('sub_institute_id', $tenantId)->where('candidate_id', $applicationId)->whereNull('participant_id')
+            ->where(fn ($decision) => $decision->whereNull('recommendation')->orWhere('recommendation', 'not like', 'decision:%'));
+
+        if ($jobId > 0) {
+            $query->where('job_id', $jobId);
+        }
+
+        if (RecordSchema::hasColumn(InterviewScorecardService::TABLE, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        return $query->orderByDesc('id')->limit(20)->get(['id', 'evaluation_criteria', 'recommendation', 'key_strengths', 'areas_of_concern', 'additional_comments', 'created_at'])
+            ->map(function (object $row): array {
+                $criteria = array_map(
+                    fn (array $criterion): array => ['name' => $criterion['name'], 'score' => $criterion['score'] ?? null, 'scale' => 10],
+                    array_values(array_filter($this->cards()->criteriaOf($row), fn (array $criterion): bool => array_key_exists('score', $criterion)))
+                );
+                $recommendation = trim((string) $row->recommendation);
+
+                return [
+                    'id' => (int) $row->id,
+                    'author' => 'Author not recorded',
+                    'recommendation' => $recommendation !== '' ? $recommendation : null,
+                    'recommendation_label' => InterviewScorecardService::RECOMMENDATIONS[$recommendation] ?? InterviewScorecardService::LEGACY_RECOMMENDATIONS[$recommendation] ?? null,
+                    'criteria' => $criteria,
+                    'strengths' => (string) ($row->key_strengths ?? ''),
+                    'concerns' => (string) ($row->areas_of_concern ?? ''),
+                    'comments' => (string) ($row->additional_comments ?? ''),
+                    'written_on' => InterviewRoster::day($row->created_at),
+                ];
+            })->values()->all();
+    }
+
+    /**
+     * Display names of people of this organisation by id.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    private function namesOf(array $ids, int $tenantId): array
+    {
+        if ($ids === [] || ! RecordSchema::hasTable('tbluser')) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach (DB::table('tbluser')->where('sub_institute_id', $tenantId)->whereIn('id', array_values(array_unique($ids)))->get(['id', 'first_name', 'last_name']) as $person) {
+            $name = self::nameOf($person->first_name ?? null, null, $person->last_name ?? null);
+
+            if ($name !== null) {
+                $out[(int) $person->id] = $name;
+            }
+        }
+
+        return $out;
     }
 
     /** "Asha Rao" from the parts a person's name is kept in; null when there is none. */
