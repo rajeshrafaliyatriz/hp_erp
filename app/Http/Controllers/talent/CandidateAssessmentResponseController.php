@@ -84,13 +84,19 @@ class CandidateAssessmentResponseController extends Controller
             ->orderBy('sort_order')->orderBy('id')
             ->get(['id', 'format', 'question_text', 'options', 'max_score', 'sort_order']);
 
+        // THE PAPER IS THE SAME FOR EVERY CANDIDATE OF THE TEST; THE ORDER IS THIS SITTING'S OWN (a sitting made before test numbers has none and sees the paper's order).
+        $questions = $this->inSittingOrder($questions, $row);
+
+        // ONLY THIS SITTING'S ANSWERS: read under the person key the answers were saved under, so the day two candidates sit one paper neither is ever shown the other's.
+        // Both columns: a multiple-choice pick lives in `selected_option`, prose and code in `answer_text`.
         $answers = $row->attempt_id
             ? DB::table('competency_assessment_response')
                 ->where('sub_institute_id', $sid)
                 ->where('test_id', $test->id)
-                ->where('user_id', $row->candidate_id)
+                ->where('user_id', CandidateAssessmentService::engineKey($row))
                 ->where('subject_type', 'candidate')
-                ->pluck('answer_text', 'question_id')
+                ->get(['question_id', 'answer_text', 'selected_option'])
+                ->keyBy('question_id')
             : collect();
 
         $application = DB::table('talent_job_applications')
@@ -109,6 +115,8 @@ class CandidateAssessmentResponseController extends Controller
                 'instructions'   => $test->instructions,
                 'time_limit_minutes' => $test->time_limit_minutes,
                 'expires_at'     => $row->token_expires_at,
+                // which test of the plan this is ("Test 2 of 3"); null for a sitting made before tests were numbered. Nothing of the pass mark, the weight or the result is ever sent.
+                'round'          => $this->roundOf($row, $sid),
                 'started_at'     => $row->status === CandidateAssessmentService::STATUS_INVITED ? null : $row->invited_at,
                 'total_marks'    => (float) $questions->sum('max_score'),
                 'questions'      => $questions->map(fn ($q) => [
@@ -120,7 +128,8 @@ class CandidateAssessmentResponseController extends Controller
                     // does not have to know that.
                     'options'   => $q->options ? json_decode($q->options, true) : null,
                     'max_score' => (float) $q->max_score,
-                    'answer'    => $answers[$q->id] ?? null,
+                    // the saved pick of a multiple-choice question comes back too (it used to come back empty: the pick is in `selected_option`)
+                    'answer'    => $this->savedAnswer($q->format, $answers->get($q->id)),
                 ])->values(),
             ],
         ], 200);
@@ -193,7 +202,7 @@ class CandidateAssessmentResponseController extends Controller
         DB::table('competency_assessment_response')->updateOrInsert(
             [
                 'question_id'  => $question->id,
-                'user_id'      => $row->candidate_id,
+                'user_id'      => CandidateAssessmentService::engineKey($row),
                 'subject_type' => 'candidate',
             ],
             [
@@ -287,17 +296,19 @@ class CandidateAssessmentResponseController extends Controller
             return (int) $row->attempt_id;
         }
 
+        $engine = CandidateAssessmentService::engineKey($row);
+
         $existing = DB::table('competency_assessment_attempt')
             ->where('sub_institute_id', $sid)
             ->where('test_id', $row->test_id)
-            ->where('user_id', $row->candidate_id)
+            ->where('user_id', $engine)
             ->where('subject_type', 'candidate')
             ->value('id');
 
         $attemptId = (int) ($existing ?: DB::table('competency_assessment_attempt')->insertGetId([
             'sub_institute_id' => $sid,
             'test_id'          => $row->test_id,
-            'user_id'          => $row->candidate_id,
+            'user_id'          => $engine,
             'subject_type'     => 'candidate',
             'started_at'       => now(),
             'status'           => 'in_progress',
@@ -331,7 +342,7 @@ class CandidateAssessmentResponseController extends Controller
             ->join('competency_assessment_question as q', 'q.id', '=', 'r.question_id')
             ->where('r.sub_institute_id', $sid)
             ->where('r.test_id', $row->test_id)
-            ->where('r.user_id', $row->candidate_id)
+            ->where('r.user_id', CandidateAssessmentService::engineKey($row))
             ->where('r.subject_type', 'candidate')
             ->where('q.format', 'mcq')
             ->whereNull('r.score')
@@ -350,6 +361,57 @@ class CandidateAssessmentResponseController extends Controller
                 'updated_at' => now(),
             ]);
         }
+    }
+
+    /**
+     * The questions in THIS sitting's own order. `question_order` is a JSON list of question ids written at the invitation; ids it does not name (a question added to the paper since) follow in the
+     * paper's own order, and ids it names that are no longer on the paper are ignored. No order stored (an older sitting, or a host without the column) leaves the paper's order untouched.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $questions
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function inSittingOrder($questions, object $row)
+    {
+        $raw = $row->question_order ?? null;
+        $order = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+
+        if (! is_array($order) || $order === []) {
+            return $questions;
+        }
+
+        $position = array_flip(array_map('intval', array_values($order)));
+
+        return $questions->sortBy(fn ($q) => $position[(int) $q->id] ?? (PHP_INT_MAX >> 1))->values();
+    }
+
+    /** What the candidate saved for one question, as the page shows it: the pick of a multiple-choice question, the text of any other. */
+    private function savedAnswer(?string $format, ?object $saved): ?string
+    {
+        if ($saved === null) {
+            return null;
+        }
+
+        return $format === 'mcq' ? ($saved->selected_option ?? $saved->answer_text) : $saved->answer_text;
+    }
+
+    /**
+     * Which test of the plan this sitting is, for the page's header ("Test 2 of 3"), or null for a sitting made before tests were numbered. Only the number, the count and the test's name.
+     *
+     * @return array{no: int, total: int, name: ?string}|null
+     */
+    private function roundOf(object $row, int $sid): ?array
+    {
+        if (empty($row->round_no ?? null)) {
+            return null;
+        }
+
+        $blueprint = $row->blueprint_id
+            ? DB::table('talent_assessment_blueprints')->where('id', $row->blueprint_id)->where('sub_institute_id', $sid)->first(['title', 'jobrole_id'])
+            : null;
+        $total = $blueprint !== null && ! empty($blueprint->jobrole_id) ? count($this->assessments->plan((int) $blueprint->jobrole_id, $sid)) : 1;
+        $title = $blueprint !== null ? trim((string) ($blueprint->title ?? '')) : '';
+
+        return ['no' => (int) $row->round_no, 'total' => max($total, (int) $row->round_no), 'name' => $title !== '' ? $title : null];
     }
 
     /**

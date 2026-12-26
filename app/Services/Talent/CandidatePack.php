@@ -178,7 +178,7 @@ class CandidatePack
             'resume' => $this->resumeBlock($application, $hr),
             'screening' => $this->screeningBlock($applicationId, $tenantId, $hr),
             'assessment' => $assessment,
-            'verdict' => $this->verdictBlock($application, $rounds, $status, $assessment['complete'], $tenantId, $hr),
+            'verdict' => $this->verdictBlock($application, $rounds, $status, $assessment['complete'], $tenantId, $hr, $this->plannedRounds($posting, $tenantId)),
             'interviews' => $this->interviewsBlock($application, $tenantId, $viewerUserId, $hr),
         ];
 
@@ -192,15 +192,25 @@ class CandidatePack
     }
 
     /**
-     * THE CURRENT ROUND of an application in full (the HR shape of one element of `assessment.rounds`), or null when it has no sitting. `TalentAssessmentController::result()` answers from
+     * THE CURRENT ROUND of an application in full (the HR shape of one element of `assessment.rounds`), or null when it has no sitting: the last test sat, or the test `$roundNo` names. `TalentAssessmentController::result()` answers from
      * this, so the summary fields of that screen (score, percent, pass or fail, fit, competencies) and the report cannot disagree. The underscore keys (`_attempt_id`, `_test_id`,
      * `_engine_user`, `_blueprint_id`) are for the caller's own queries and never leave the pack in `for()`.
      *
      * @return array<string, mixed>|null
      */
-    public function currentRound(int $applicationId, int $tenantId): ?array
+    public function currentRound(int $applicationId, int $tenantId, ?int $roundNo = null): ?array
     {
         $rounds = $this->roundsOf($applicationId, $tenantId, true, true);
+
+        if ($roundNo !== null) {
+            foreach ($rounds as $round) {
+                if ((int) $round['round_no'] === $roundNo) {
+                    return $round;
+                }
+            }
+
+            return null;
+        }
 
         return $rounds === [] ? null : $rounds[array_key_last($rounds)];
     }
@@ -529,8 +539,9 @@ class CandidatePack
         $attempt = $attempts[(int) ($sitting->attempt_id ?? 0)] ?? null;
         $state = in_array($sitting->status ?? null, ['invited', 'started', 'submitted', 'graded'], true) ? (string) $sitting->status : 'invited';
 
-        // WHICH PERSON KEY THE ANSWERS ARE STORED UNDER: the attempt's own, which is what the marking and the roll-up read; the sitting's candidate id before an attempt exists.
-        $engineUser = $attempt !== null && isset($attempt->user_id) ? (int) $attempt->user_id : (isset($sitting->candidate_id) ? (int) $sitting->candidate_id : null);
+        // WHICH PERSON KEY THE ANSWERS ARE STORED UNDER: the attempt's own, which is what the marking and the roll-up read; before an attempt exists the key the sitting's answers WILL be stored under
+        // (CandidateAssessmentService::engineKey: the sitting's own id when it has a test number, otherwise the candidate's number, as ever).
+        $engineUser = $attempt !== null && isset($attempt->user_id) ? (int) $attempt->user_id : CandidateAssessmentService::engineKey($sitting);
 
         $score = is_numeric($sitting->score ?? null) ? (float) $sitting->score : null;
         $max = is_numeric($sitting->max_score ?? null) ? (float) $sitting->max_score : null;
@@ -640,7 +651,8 @@ class CandidatePack
             return (float) $sitting->pass_percent;
         }
 
-        if (is_numeric($blueprint->pass_percent ?? null)) {
+        // a sitting with a test number whose own bar is missing falls back on its template's; a sitting made before test numbers was judged on the template's MARKS, whatever percent the template says today
+        if (! empty($sitting->round_no ?? null) && is_numeric($blueprint->pass_percent ?? null)) {
             return (float) $blueprint->pass_percent;
         }
 
@@ -909,23 +921,37 @@ class CandidatePack
      */
     private function assessmentBlock(array $rounds, ?object $posting, int $tenantId): array
     {
-        $planned = $this->plannedRounds($posting, $tenantId);
-        $total = max(count($rounds), $planned);
-        $graded = count(array_filter($rounds, static fn (array $round): bool => $round['state'] === 'graded' && $round['band'] !== 'pending'));
+        $plan = $this->plannedRounds($posting, $tenantId);
+        $total = max(count($rounds), count($plan));
+
+        // PASSED = at or over the bar (strong, meets): the band is the one place that reads "passed" for both audiences
+        $passed = [];
+        foreach ($rounds as $round) {
+            if (in_array($round['band'], ['strong', 'meets'], true)) {
+                $passed[(int) $round['round_no']] = true;
+            }
+        }
+
+        // every test of the plan has a current passed sitting (a role with no plan: every test the candidate sat); a test that was never sent, or not passed, keeps this false
+        $required = $plan !== [] ? $plan : array_map(static fn (array $round): int => (int) $round['round_no'], $rounds);
 
         return [
             'rounds_total' => $total,
-            // every test of the plan has been sat and decided; a test that was never sent keeps this false
-            'complete' => $total > 0 && $graded === $total,
+            'complete' => $required !== [] && array_diff($required, array_keys($passed)) === [],
             'rounds' => $rounds,
         ];
     }
 
-    /** How many tests the role's plan has (the active templates of the posting's job role): 0 or 1 until the round plan exists. */
-    private function plannedRounds(?object $posting, int $tenantId): int
+    /**
+     * The test numbers of the role's plan (the active templates of the posting's job role), in order: [] when the role has none, [1] or [1, 2, ...] otherwise. A host without the round columns has no
+     * numbers on its templates: they are counted off in the order they were made.
+     *
+     * @return list<int>
+     */
+    private function plannedRounds(?object $posting, int $tenantId): array
     {
         if ($posting === null || empty($posting->jobrole_id) || ! RecordSchema::hasTable('talent_assessment_blueprints')) {
-            return 0;
+            return [];
         }
 
         $query = DB::table('talent_assessment_blueprints')->where('sub_institute_id', $tenantId)->where('jobrole_id', $posting->jobrole_id)->where('is_active', 1);
@@ -934,7 +960,13 @@ class CandidatePack
             $query->whereNull('deleted_at');
         }
 
-        return (int) $query->count();
+        if (! RecordSchema::hasColumn('talent_assessment_blueprints', 'round_no')) {
+            return $query->count() > 0 ? range(1, (int) $query->count()) : [];
+        }
+
+        $numbers = $query->orderBy('round_no')->pluck('round_no')->map(static fn ($no): int => max(1, (int) $no))->unique()->values()->all();
+
+        return array_values($numbers);
     }
 
     // ── the verdict ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -945,7 +977,7 @@ class CandidatePack
      * @param  list<array<string, mixed>>  $rounds
      * @return array<string, mixed>|null
      */
-    private function verdictBlock(object $application, array $rounds, string $status, bool $complete, int $tenantId, bool $hr): ?array
+    private function verdictBlock(object $application, array $rounds, string $status, bool $complete, int $tenantId, bool $hr, array $planned = []): ?array
     {
         if (! ShortlistVerdict::available()) {
             return null;
@@ -965,7 +997,7 @@ class CandidatePack
         }
 
         $decider = ! empty($application->shortlist_by) ? (int) $application->shortlist_by : null;
-        [$needs, $why] = $this->needsDecision($value, $rounds, $status, $complete);
+        [$needs, $why] = $this->needsDecision($value, $rounds, $status, $complete, $planned);
 
         return $block + [
             'source' => $value === null ? null : $this->text($application->shortlist_source ?? null),
@@ -983,7 +1015,7 @@ class CandidatePack
      * @param  list<array<string, mixed>>  $rounds
      * @return array{0: bool, 1: list<string>}
      */
-    private function needsDecision(?string $value, array $rounds, string $status, bool $complete): array
+    public function needsDecision(?string $value, array $rounds, string $status, bool $complete, array $planned = []): array
     {
         if ($value !== null) {
             return [false, []];
@@ -991,14 +1023,34 @@ class CandidatePack
 
         $why = [];
         $passedEvery = $rounds !== [];
+        $sat = [];
 
         foreach ($rounds as $round) {
+            $sat[(int) $round['round_no']] = true;
+
             if (($round['qualified'] ?? null) === false) {
                 $why[] = $round['name'] . ' is below the pass mark.';
             }
 
             if (($round['qualified'] ?? null) !== true) {
                 $passedEvery = false;
+            }
+        }
+
+        // ON A HOST WITH THE AUTOMATIC CHAIN a passed test whose next test was never sent is waiting for a person: the rule did not send it (a pass close to the bar, an answer marked by the model,
+        // the switch off, or a test that could not be sent). A host without it has no rule that could have, so a pass with a test still to come wants nobody there.
+        if ($why === [] && RoundSchema::blueprints()) {
+            foreach ($rounds as $round) {
+                if (($round['qualified'] ?? null) !== true) {
+                    continue;
+                }
+
+                foreach ($planned as $number) {
+                    if ($number > (int) $round['round_no'] && ! isset($sat[$number])) {
+                        $why[] = $round['name'] . ' is passed and the next test has not been sent.';
+                        break 2;
+                    }
+                }
             }
         }
 
@@ -1078,42 +1130,14 @@ class CandidatePack
     }
 
     /**
-     * The person numbers on an interview's panel. The column holds a JSON list (numbers, or digit strings), comma text on the oldest rows, or a single number; what is not a whole number is
-     * left out. Whole numbers only, so 12 never matches 112. (Slice S2 introduces `InterviewRoster::parse()`; this private copy is replaced by it.)
+     * The person numbers on an interview's panel: InterviewRoster::parse(), the ONE parser of the `interviewer_id` column (it reads a JSON list of numbers or digit strings, the older comma text, a
+     * single number and `{id}` records; whole numbers only, so 12 never matches 112). The pack used to keep a private copy of it.
      *
      * @return list<int>
      */
     private static function interviewerIds(mixed $raw): array
     {
-        if (is_string($raw)) {
-            $text = trim($raw);
-            if ($text === '') {
-                return [];
-            }
-            $decoded = json_decode($text, true);
-            $raw = is_array($decoded) ? $decoded : explode(',', $text);
-        } elseif (is_int($raw)) {
-            $raw = [$raw];
-        }
-
-        if (! is_array($raw)) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($raw as $entry) {
-            if (is_array($entry)) {
-                $entry = $entry['id'] ?? $entry['user_id'] ?? null;
-            }
-            if (is_string($entry)) {
-                $entry = trim($entry);
-            }
-            if (is_int($entry) ? $entry > 0 : (is_string($entry) && ctype_digit($entry) && (int) $entry > 0)) {
-                $ids[(int) $entry] = true;
-            }
-        }
-
-        return array_keys($ids);
+        return InterviewRoster::parse($raw);
     }
 
     /**

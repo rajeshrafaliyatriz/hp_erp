@@ -199,12 +199,17 @@ return [
             'paths' => ['api/job-postings', 'api/job-postings/*', 'api/job-applications', 'api/job-applications/*', 'api/interview-schedules', 'api/interview-schedules/*',
                 'api/interview-panel/*', 'api/interviews/*/decision', 'api/talent-offers', 'api/talent-offers/*', 'api/talent-screening-results',
                 'api/talent/applications/*/assessment/invite', 'api/talent/applications/*/shortlist', 'api/talent/assessment/blueprints', 'api/talent/assessment/blueprints/*',
+                // round-wise tests (interviewer programme, wave 2, 26 Dec 2026): `blueprints/*` already covers the paper, publish, copy-plan, pause and reorder routes; a sitting is decided again here
+                'api/talent/assessment/sittings/*',
                 'api/talent/resume-screenings', 'api/talent/resume-screenings/*'],
             'except' => ['api/job-postings/*/decision'],   // the requisition approval step: decided by the approval chain
             'action_paths' => ['api/interview-panel/store' => 'add', 'api/interview-panel/update/*' => 'edit', 'api/interview-panel/delete/*' => 'delete',
                 'api/interviews/*/decision' => 'edit', 'api/talent/applications/*/assessment/invite' => 'edit',
                 // the shortlist decision after the tests (interviewer programme, 26 Dec 2026): a decision about an existing candidate is an Edit of the Recruitment screen
-                'api/talent/applications/*/shortlist' => 'edit'],
+                'api/talent/applications/*/shortlist' => 'edit',
+                // the plan of tests of a role (wave 2): everything on an existing test is an Edit; copying a plan to another role makes tests there, so it is an Add
+                'api/talent/assessment/blueprints/*/paper' => 'edit', 'api/talent/assessment/blueprints/*/paper/publish' => 'edit', 'api/talent/assessment/blueprints/*/pause' => 'edit',
+                'api/talent/assessment/blueprints/reorder' => 'edit', 'api/talent/assessment/blueprints/*/copy-plan' => 'add', 'api/talent/assessment/sittings/*' => 'edit'],
         ],
         'hiring-team' => [
             'menu' => '/module/talent-management/administration',

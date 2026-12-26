@@ -407,11 +407,21 @@ class CareersController extends Controller
          * A candidate who has been marked but not told the outcome must not read
          * it here before the recruiter has decided what to do with it.
          */
-        $assessment = DB::table('talent_candidate_assessments')
+        // The CURRENT sittings only: an attempt that a retake replaced is the hiring team's record, not something the candidate is waiting on. A plan of several tests has one current sitting per test.
+        $sittings = DB::table('talent_candidate_assessments')
             ->where('application_id', $application->id)
             ->where('sub_institute_id', $link->sub_institute_id)
             ->whereNull('deleted_at')
-            ->first(['status', 'token_expires_at', 'submitted_at']);
+            ->when(\App\Services\Talent\RoundSchema::sittings(), fn ($q) => $q->whereNull('superseded_at'))
+            ->orderBy('id')
+            ->get(['status', 'token_expires_at', 'submitted_at']);
+        $waiting = $sittings->first(fn ($sitting) => in_array($sitting->status, ['invited', 'started'], true));
+        $assessment = $sittings->isEmpty() ? null : (object) [
+            // 'waiting' is the only state that asks anything of them: a test they have been sent and have not handed in
+            'waiting'    => $waiting !== null,
+            'submitted'  => $sittings->contains(fn ($sitting) => $sitting->submitted_at !== null),
+            'expires_at' => ($waiting ?? $sittings->last())->token_expires_at,
+        ];
 
         // Whether an offer is out. The letter itself stays behind its own link.
         // Only an offer that was actually SENT is out: a draft (still awaiting sign-off, or not yet mailed) and a rejected or expired one are not something
@@ -464,10 +474,9 @@ class CareersController extends Controller
                 ],
                 'timeline' => $tracking->timeline($application->status, (int) $link->sub_institute_id),
                 'assessment' => $assessment ? [
-                    // 'waiting' is the only state that asks anything of them.
-                    'waiting'    => in_array($assessment->status, ['invited', 'started'], true),
-                    'submitted'  => $assessment->submitted_at !== null,
-                    'expires_at' => $assessment->token_expires_at,
+                    'waiting'    => $assessment->waiting,
+                    'submitted'  => $assessment->submitted,
+                    'expires_at' => $assessment->expires_at,
                 ] : null,
                 'offer' => $offer ? [
                     'position'   => $offer->position,
