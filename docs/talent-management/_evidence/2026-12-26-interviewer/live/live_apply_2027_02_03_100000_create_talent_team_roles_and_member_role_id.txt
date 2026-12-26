@@ -1,0 +1,30 @@
+=== 2027_02_03_100000_create_talent_team_roles_and_member_role_id.php on live, 2026-12-26 13:03 IST
+--- BEFORE: talent_team_members
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  user_id | bigint(20) unsigned | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  role | varchar(30) | null=YES
+  active | tinyint(1) | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES
+--- DRY RUN (--pretend) SKIPPED: this migration reads the host's column type, which --pretend cannot answer. The scratch-table rehearsal on the same host replaces it: rehearsal_2027_02_03_100000_create_talent_team_roles_and_member_role_id.txt
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_02_03_100000_create_talent_team_roles_and_member_role_id ........................................ 396.07ms DONE
+--- AFTER: talent_team_members
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  user_id | bigint(20) unsigned | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  role | varchar(30) | null=YES
+  role_id | bigint(20) unsigned | null=YES
+  active | tinyint(1) | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES

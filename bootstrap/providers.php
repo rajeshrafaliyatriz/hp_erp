@@ -6,4 +6,5 @@ return [
     App\Providers\MasterSetupServiceProvider::class,
     App\Providers\EmployeeRecordServiceProvider::class,
     App\Providers\OrgProfileServiceProvider::class,
+    App\Providers\TalentHiringRoutesServiceProvider::class,
 ];
