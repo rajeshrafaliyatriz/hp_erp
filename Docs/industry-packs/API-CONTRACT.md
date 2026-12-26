@@ -4,7 +4,7 @@ Written 26 Dec 2026 so the two repos can be built at the same time. The back end
 
 All routes sit under `/api`, need a signed-in token (`api.token`) and the platform-owner gate (`platform.owner`: **404 for everybody else**, not 403). The front end sends them through `platformOrganizationsService` the same way it already sends `/platform/organizations`. Success bodies are `{ "status": true, "data": ... }`. Validation failures are HTTP 422 `{ "message": "...", "errors": { "field": ["..."] } }` (the shape `ApiError.errors` already reads).
 
-## The six components the person ticks
+## The nine components the person ticks
 
 A component is what the form shows as one tick. Keys are fixed and always in this order:
 
@@ -16,8 +16,13 @@ A component is what the form shows as one tick. Keys are fixed and always in thi
 | `skills` | Skills (and which role needs which skill) | |
 | `kasba` | KASBA items (knowledge, ability, attitude, behaviour, skill) | |
 | `competencies` | Competencies (and which role needs which) | `kasba` |
+| `taxonomy` | Competency groups and categories (and where each competency is filed) | `competencies` |
+| `frameworks` | Frameworks (named sets of competencies) | `competencies` |
+| `levels` | Proficiency levels (the five-level scale and its descriptions) | |
 
 A pack offers only the components it has content for. **A component with no content is simply absent from the response; the screen never says that something is missing** (owner's ruling). If an industry offers no component at all, show nothing about a pack for it.
+
+`created` counts the thing the tick is named after (skills, competencies, groups and categories, frameworks, the five scale levels); what hangs on it (skill links, role requirements, the knowledge, ability, attitude and behaviour descriptions, competencies filed) is said in `notes`.
 
 Where a component "needs" another, the server refuses (422, field `components`) a request that ticks the first without the second **unless the organisation already holds the second** (for example `tasks` for an organisation that already has the roles). The screen mirrors this: unticking a needed component unticks and disables the ones that need it.
 

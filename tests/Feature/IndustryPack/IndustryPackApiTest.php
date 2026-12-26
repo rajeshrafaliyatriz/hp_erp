@@ -30,7 +30,7 @@ class IndustryPackApiTest extends TestCase
 
         $this->tenantTables();
 
-        foreach (['2027_02_05_090000_create_industry_pack_master_tables', '2027_02_05_100000_create_industry_pack_ledger_tables'] as $file) {
+        foreach (['2027_02_05_090000_create_industry_pack_master_tables', '2027_02_05_100000_create_industry_pack_ledger_tables', '2027_02_05_110000_add_taxonomy_frameworks_levels_to_industry_packs'] as $file) {
             (require database_path("migrations/{$file}.php"))->up();
         }
 
@@ -75,7 +75,7 @@ class IndustryPackApiTest extends TestCase
 
         $this->assertSame(200, $r['code']);
         $by = collect($r['data']['data']['industries'])->keyBy('industry');
-        $this->assertSame(['departments' => 2, 'roles' => 3, 'tasks' => 4, 'skills' => 2, 'kasba' => 3, 'competencies' => 1], $by['Retail']['components']);
+        $this->assertSame(['departments' => 2, 'roles' => 3, 'tasks' => 4, 'skills' => 2, 'kasba' => 3, 'competencies' => 1, 'taxonomy' => 2, 'frameworks' => 1, 'levels' => 5], $by['Retail']['components']);
         $this->assertStringContainsString('"industry":"Carbon","pack_id":2,"version":1,"components":{}', $r['json'], 'the front end reads `{}`, not `[]`');
     }
 
@@ -89,7 +89,7 @@ class IndustryPackApiTest extends TestCase
 
         $r = $this->hit('show', self::T);
         $this->assertSame('complete', $r['data']['data']['overall']);
-        $this->assertSame(['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies'], array_column($r['data']['data']['applied'], 'component'));
+        $this->assertSame(['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies', 'taxonomy', 'frameworks', 'levels'], array_column($r['data']['data']['applied'], 'component'));
         $this->assertSame(404, $this->hit('show', 424242)['code']);
     }
 

@@ -1,6 +1,6 @@
 # Industry pack build report
 
-- Run: 2026-12-26 11:51:56 (app timezone)
+- Run: 2026-12-26 12:42:16 (app timezone)
 - Connection: `live`, host `128.199.17.97`
 - Mode: **APPLY**: packs written as published (frozen)
 - Source: the global catalogue only (`s_industries`, `s_jobrole`, `s_jobrole_task`, `s_jobrole_skills`, `master_skills`). No organisation's data was read.
@@ -8,51 +8,51 @@
 
 ## Summary (what each pack would hold)
 
-| Industry | Departments | Roles (kept / catalogue) | Tasks (kept / catalogue) | Skills | Role-skill links (kept / catalogue) | Competencies | KASBA items | Role needs | Rows left out |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Accountancy | 11 | 46 / 46 | 790 / 791 | 130 | 1085 / 1085 | 0 | 0 | 0 | 2 |
-| Aerospace | 4 | 98 / 102 | 1936 / 1966 | 125 | 3165 / 3197 | 0 | 0 | 0 | 66 |
-| Agrifood | 10 | 49 / 49 | 893 / 893 | 58 | 679 / 679 | 0 | 0 | 0 | 1 |
-| Air Transport | 18 | 82 / 93 | 1361 / 1481 | 123 | 1828 / 1973 | 0 | 0 | 0 | 277 |
-| Arts | 4 | 48 / 48 | 641 / 647 | 46 | 211 / 211 | 0 | 0 | 0 | 6 |
-| BioPharmaceuticals Manufacturing | 5 | 26 / 26 | 628 / 654 | 78 | 591 / 619 | 0 | 0 | 0 | 54 |
-| Built Environment | 12 | 141 / 141 | 2767 / 2788 | 187 | 2536 / 2565 | 0 | 0 | 0 | 50 |
-| Business Management and Administration | 5 | 76 / 76 | 1435 / 1435 | 29 | 1039 / 1039 | 0 | 0 | 0 | 0 |
-| Carbon Services and Trading | 0 | 0 / 8 | 0 / 8 | 0 | 0 / 174 | 0 | 0 | 0 | 191 |
-| Design | 4 | 25 / 25 | 369 / 369 | 48 | 572 / 572 | 0 | 0 | 0 | 1 |
-| Education | 8 | 116 / 116 | 2813 / 3214 | 135 | 2098 / 2098 | 0 | 0 | 0 | 402 |
-| Electronics | 2 | 28 / 28 | 432 / 448 | 55 | 554 / 577 | 0 | 0 | 0 | 39 |
-| Energy and Chemicals | 7 | 52 / 52 | 955 / 978 | 96 | 1228 / 1252 | 0 | 0 | 0 | 49 |
-| Energy and Power | 11 | 105 / 122 | 2065 / 2176 | 137 | 2242 / 2548 | 0 | 0 | 0 | 435 |
-| Engineering Services | 6 | 35 / 35 | 731 / 731 | 76 | 1052 / 1052 | 0 | 0 | 0 | 2 |
-| Environmental Services | 6 | 28 / 30 | 458 / 462 | 52 | 494 / 545 | 0 | 0 | 0 | 59 |
-| Financial Services | 12 | 186 / 186 | 3312 / 3315 | 149 | 2769 / 2769 | 0 | 0 | 0 | 3 |
-| Food Manufacturing | 5 | 22 / 27 | 356 / 362 | 72 | 650 / 767 | 0 | 0 | 0 | 129 |
-| Food Services | 4 | 30 / 31 | 643 / 653 | 79 | 1143 / 1195 | 0 | 0 | 0 | 63 |
-| Government and Public Administration | 6 | 46 / 46 | 549 / 549 | 28 | 413 / 413 | 0 | 0 | 0 | 0 |
-| Healthcare | 16 | 193 / 193 | 3923 / 3930 | 174 | 3561 / 3561 | 16 | 108 | 1548 | 7 |
-| Hotel and Accommodation Services | 4 | 37 / 37 | 760 / 789 | 90 | 861 / 883 | 0 | 0 | 0 | 53 |
-| Human Resource | 12 | 70 / 70 | 1846 / 1847 | 87 | 1181 / 1181 | 0 | 0 | 0 | 4 |
-| Information Technology | 12 | 152 / 162 | 3643 / 3795 | 177 | 3404 / 3629 | 28 | 76 | 22 | 389 |
-| Intellectual Property | 3 | 11 / 11 | 283 / 283 | 42 | 273 / 273 | 0 | 0 | 0 | 1 |
-| Landscape | 5 | 17 / 17 | 370 / 370 | 71 | 430 / 430 | 0 | 0 | 0 | 2 |
-| Logistics | 11 | 125 / 125 | 2510 / 2526 | 114 | 1590 / 1604 | 0 | 0 | 0 | 31 |
-| Manufacturing | 4 | 149 / 149 | 2762 / 2762 | 35 | 1479 / 1479 | 0 | 0 | 0 | 0 |
-| Marine and Offshore | 5 | 29 / 30 | 665 / 665 | 89 | 893 / 893 | 0 | 0 | 0 | 2 |
-| Marketing | 5 | 30 / 33 | 572 / 572 | 23 | 374 / 374 | 0 | 0 | 0 | 3 |
-| Media | 15 | 153 / 160 | 981 / 981 | 163 | 1386 / 1460 | 0 | 0 | 0 | 81 |
-| Precision Engineering | 2 | 15 / 16 | 244 / 244 | 81 | 565 / 565 | 0 | 0 | 0 | 1 |
-| Public Transport | 4 | 87 / 87 | 1223 / 1223 | 121 | 2189 / 2189 | 0 | 0 | 0 | 0 |
-| Retail | 5 | 24 / 24 | 730 / 736 | 175 | 1336 / 1336 | 0 | 0 | 0 | 7 |
-| Science, Technology, Engineering and Mathematics | 2 | 77 / 77 | 1461 / 1461 | 33 | 1340 / 1340 | 0 | 0 | 0 | 0 |
-| Sea Transport | 4 | 85 / 85 | 1350 / 1350 | 160 | 1408 / 1408 | 0 | 0 | 0 | 0 |
-| Security | 8 | 53 / 53 | 841 / 841 | 61 | 701 / 701 | 0 | 0 | 0 | 0 |
-| Social Service | 6 | 63 / 73 | 1335 / 1382 | 69 | 1236 / 1360 | 0 | 0 | 0 | 182 |
-| Tourism | 10 | 116 / 116 | 2335 / 3190 | 117 | 1908 / 1908 | 0 | 0 | 0 | 855 |
-| Trade Associations and Chambers | 8 | 22 / 22 | 452 / 886 | 65 | 837 / 837 | 0 | 0 | 0 | 434 |
-| Training and Adult Education | 5 | 89 / 89 | 2219 / 2617 | 100 | 1527 / 1527 | 0 | 0 | 0 | 399 |
-| Wholesale Trade | 4 | 42 / 42 | 932 / 1676 | 76 | 1058 / 1058 | 0 | 0 | 0 | 744 |
-| Workplace Safety and Health | 3 | 11 / 11 | 270 / 532 | 54 | 268 / 268 | 0 | 0 | 0 | 262 |
+| Industry | Departments | Roles (kept / catalogue) | Tasks (kept / catalogue) | Skills | Role-skill links (kept / catalogue) | Competencies | KASBA items | Role needs | Taxonomy nodes | Frameworks | Level rows | Rows left out |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Accountancy | 11 | 46 / 46 | 790 / 791 | 130 | 1085 / 1085 | 0 | 0 | 0 | 0 | 0 | 25 | 2 |
+| Aerospace | 4 | 98 / 102 | 1936 / 1966 | 125 | 3165 / 3197 | 0 | 0 | 0 | 0 | 0 | 25 | 66 |
+| Agrifood | 10 | 49 / 49 | 893 / 893 | 58 | 679 / 679 | 0 | 0 | 0 | 0 | 0 | 25 | 1 |
+| Air Transport | 18 | 82 / 93 | 1361 / 1481 | 123 | 1828 / 1973 | 0 | 0 | 0 | 0 | 0 | 25 | 277 |
+| Arts | 4 | 48 / 48 | 641 / 647 | 46 | 211 / 211 | 0 | 0 | 0 | 0 | 0 | 25 | 6 |
+| BioPharmaceuticals Manufacturing | 5 | 26 / 26 | 628 / 654 | 78 | 591 / 619 | 0 | 0 | 0 | 0 | 0 | 25 | 54 |
+| Built Environment | 12 | 141 / 141 | 2767 / 2788 | 187 | 2536 / 2565 | 0 | 0 | 0 | 0 | 0 | 25 | 50 |
+| Business Management and Administration | 5 | 76 / 76 | 1435 / 1435 | 29 | 1039 / 1039 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Carbon Services and Trading | 0 | 0 / 8 | 0 / 8 | 0 | 0 / 174 | 0 | 0 | 0 | 0 | 0 | 25 | 191 |
+| Design | 4 | 25 / 25 | 369 / 369 | 48 | 572 / 572 | 0 | 0 | 0 | 0 | 0 | 25 | 1 |
+| Education | 8 | 116 / 116 | 2813 / 3214 | 135 | 2098 / 2098 | 0 | 0 | 0 | 0 | 0 | 25 | 402 |
+| Electronics | 2 | 28 / 28 | 432 / 448 | 55 | 554 / 577 | 0 | 0 | 0 | 0 | 0 | 25 | 39 |
+| Energy and Chemicals | 7 | 52 / 52 | 955 / 978 | 96 | 1228 / 1252 | 0 | 0 | 0 | 0 | 0 | 25 | 49 |
+| Energy and Power | 11 | 105 / 122 | 2065 / 2176 | 137 | 2242 / 2548 | 0 | 0 | 0 | 0 | 0 | 25 | 435 |
+| Engineering Services | 6 | 35 / 35 | 731 / 731 | 76 | 1052 / 1052 | 0 | 0 | 0 | 0 | 0 | 25 | 2 |
+| Environmental Services | 6 | 28 / 30 | 458 / 462 | 52 | 494 / 545 | 0 | 0 | 0 | 0 | 0 | 25 | 59 |
+| Financial Services | 12 | 186 / 186 | 3312 / 3315 | 149 | 2769 / 2769 | 0 | 0 | 0 | 0 | 0 | 25 | 3 |
+| Food Manufacturing | 5 | 22 / 27 | 356 / 362 | 72 | 650 / 767 | 0 | 0 | 0 | 0 | 0 | 25 | 129 |
+| Food Services | 4 | 30 / 31 | 643 / 653 | 79 | 1143 / 1195 | 0 | 0 | 0 | 0 | 0 | 25 | 63 |
+| Government and Public Administration | 6 | 46 / 46 | 549 / 549 | 28 | 413 / 413 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Healthcare | 16 | 193 / 193 | 3923 / 3930 | 174 | 3561 / 3561 | 16 | 108 | 1548 | 14 | 4 | 25 | 7 |
+| Hotel and Accommodation Services | 4 | 37 / 37 | 760 / 789 | 90 | 861 / 883 | 0 | 0 | 0 | 0 | 0 | 25 | 53 |
+| Human Resource | 12 | 70 / 70 | 1846 / 1847 | 87 | 1181 / 1181 | 0 | 0 | 0 | 0 | 0 | 25 | 4 |
+| Information Technology | 12 | 152 / 162 | 3643 / 3795 | 177 | 3404 / 3629 | 28 | 76 | 22 | 10 | 10 | 25 | 389 |
+| Intellectual Property | 3 | 11 / 11 | 283 / 283 | 42 | 273 / 273 | 0 | 0 | 0 | 0 | 0 | 25 | 1 |
+| Landscape | 5 | 17 / 17 | 370 / 370 | 71 | 430 / 430 | 0 | 0 | 0 | 0 | 0 | 25 | 2 |
+| Logistics | 11 | 125 / 125 | 2510 / 2526 | 114 | 1590 / 1604 | 0 | 0 | 0 | 0 | 0 | 25 | 31 |
+| Manufacturing | 4 | 149 / 149 | 2762 / 2762 | 35 | 1479 / 1479 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Marine and Offshore | 5 | 29 / 30 | 665 / 665 | 89 | 893 / 893 | 0 | 0 | 0 | 0 | 0 | 25 | 2 |
+| Marketing | 5 | 30 / 33 | 572 / 572 | 23 | 374 / 374 | 0 | 0 | 0 | 0 | 0 | 25 | 3 |
+| Media | 15 | 153 / 160 | 981 / 981 | 163 | 1386 / 1460 | 0 | 0 | 0 | 0 | 0 | 25 | 81 |
+| Precision Engineering | 2 | 15 / 16 | 244 / 244 | 81 | 565 / 565 | 0 | 0 | 0 | 0 | 0 | 25 | 1 |
+| Public Transport | 4 | 87 / 87 | 1223 / 1223 | 121 | 2189 / 2189 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Retail | 5 | 24 / 24 | 730 / 736 | 175 | 1336 / 1336 | 0 | 0 | 0 | 0 | 0 | 25 | 7 |
+| Science, Technology, Engineering and Mathematics | 2 | 77 / 77 | 1461 / 1461 | 33 | 1340 / 1340 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Sea Transport | 4 | 85 / 85 | 1350 / 1350 | 160 | 1408 / 1408 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Security | 8 | 53 / 53 | 841 / 841 | 61 | 701 / 701 | 0 | 0 | 0 | 0 | 0 | 25 | 0 |
+| Social Service | 6 | 63 / 73 | 1335 / 1382 | 69 | 1236 / 1360 | 0 | 0 | 0 | 0 | 0 | 25 | 182 |
+| Tourism | 10 | 116 / 116 | 2335 / 3190 | 117 | 1908 / 1908 | 0 | 0 | 0 | 0 | 0 | 25 | 855 |
+| Trade Associations and Chambers | 8 | 22 / 22 | 452 / 886 | 65 | 837 / 837 | 0 | 0 | 0 | 0 | 0 | 25 | 434 |
+| Training and Adult Education | 5 | 89 / 89 | 2219 / 2617 | 100 | 1527 / 1527 | 0 | 0 | 0 | 0 | 0 | 25 | 399 |
+| Wholesale Trade | 4 | 42 / 42 | 932 / 1676 | 76 | 1058 / 1058 | 0 | 0 | 0 | 0 | 0 | 25 | 744 |
+| Workplace Safety and Health | 3 | 11 / 11 | 270 / 532 | 54 | 268 / 268 | 0 | 0 | 0 | 0 | 0 | 25 | 262 |
 
 Read "kept / catalogue" as: rows the pack keeps, out of the rows the catalogue holds for that industry before cleaning.
 
@@ -251,7 +251,7 @@ Note: 16 competencies with 108 distinct KASBA items come from the curation file,
 | tasks | same text as another task of the same role | 152 | Chief Data Officer / Chief Artificial Intelligence Officer: Advise the team on new and innovative tools and techniques t; Product Manager: Manage the product line life cycle from strategic planning t; Product Security Engineering Manager: Advise the development of techniques and procedures for the ; Head of Software Engineering: Establish Key Performance Indicators (KPIs) and Service Leve; Head of Software Engineering: Evaluate the suitability of best practices in software devel |
 | role_skills | same skill and level already linked to the role | 225 | Head of Software Engineering: Emerging Technology Synthesis; Head of Software Engineering: Networking; Head of Software Engineering: Strategy Implementation; Head of Software Engineering: IT Strategy; Head of Software Engineering: Product Management |
 
-Note: 28 competencies with 76 distinct KASBA items come from the curation file, not from the catalogue. Frozen on 2026-12-26 from the 28 competencies the owner kept (of 30) in organisation 6. Organisation 6 is not read again: this file is the source.
+Note: 28 competencies with 76 distinct KASBA items come from the curation file, not from the catalogue. Frozen on 2026-12-26 from the 28 competencies the owner kept (of 30) in organisation 6, with the categories added by Claude and the frameworks that organisation 6 holds (members that were dropped are left out). Organisation 6 is not read again: this file 
 
 ### Intellectual Property
 

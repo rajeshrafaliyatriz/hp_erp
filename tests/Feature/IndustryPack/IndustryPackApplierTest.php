@@ -31,7 +31,7 @@ class IndustryPackApplierTest extends TestCase
 
         $this->tenantTables();
 
-        foreach (['2027_02_05_090000_create_industry_pack_master_tables', '2027_02_05_100000_create_industry_pack_ledger_tables'] as $file) {
+        foreach (['2027_02_05_090000_create_industry_pack_master_tables', '2027_02_05_100000_create_industry_pack_ledger_tables', '2027_02_05_110000_add_taxonomy_frameworks_levels_to_industry_packs'] as $file) {
             (require database_path("migrations/{$file}.php"))->up();
         }
 
@@ -69,7 +69,7 @@ class IndustryPackApplierTest extends TestCase
         $results = $this->applyAll();
 
         $this->assertSame(['done'], array_values(array_unique(array_column($results, 'status'))));
-        $this->assertSame(['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies'], array_column($results, 'component'));
+        $this->assertSame(['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies', 'taxonomy', 'frameworks', 'levels'], array_column($results, 'component'));
 
         // departments: the shape the product's own rows have
         $stores = $this->rows('hrms_departments')->where('department', 'Stores')->first();
@@ -113,7 +113,7 @@ class IndustryPackApplierTest extends TestCase
         $this->assertSame([3, 2], $this->rows('jobrole_competency_map')->where('competency_id', $c->id)->orderByDesc('required_proficiency')->pluck('required_proficiency')->map(fn ($v) => (int) $v)->all());
 
         // the ledger
-        $this->assertSame(6, DB::table('industry_pack_applications')->where('sub_institute_id', self::T)->where('status', 'done')->count());
+        $this->assertSame(9, DB::table('industry_pack_applications')->where('sub_institute_id', self::T)->where('status', 'done')->count());
         $this->assertSame('complete', $this->applier->status(self::T, $this->pack)['overall']);
     }
 
@@ -149,7 +149,7 @@ class IndustryPackApplierTest extends TestCase
     {
         $out = [];
 
-        foreach (['hrms_departments', 's_user_jobrole', 's_user_jobrole_task', 's_users_skills', 's_user_skill_jobrole', 'role_skill_reference', 's_user_knowledge', 's_user_behaviour', 'competency', 'competency_kasba_item', 'competency_proficiency_levels', 'jobrole_competency_map', 'industry_pack_map'] as $t) {
+        foreach (['hrms_departments', 's_user_jobrole', 's_user_jobrole_task', 's_users_skills', 's_user_skill_jobrole', 'role_skill_reference', 's_user_knowledge', 's_user_behaviour', 'competency', 'competency_kasba_item', 'competency_proficiency_levels', 'jobrole_competency_map', 'competency_taxonomy', 'competency_taxonomy_link', 's_competency_frameworks', 's_competency_framework_items', 's_proficiency_levels', 's_proficiency_knowledge', 'industry_pack_map'] as $t) {
             $out[$t] = DB::table($t)->count();
         }
 
@@ -237,7 +237,7 @@ class IndustryPackApplierTest extends TestCase
 
         $real = $this->applyAll();
 
-        foreach (['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies'] as $component) {
+        foreach (['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies', 'taxonomy', 'frameworks', 'levels'] as $component) {
             $this->assertSame($this->resultOf($preview, $component)['created'], $this->resultOf($real, $component)['created'], "the preview of {$component} equals the write");
         }
     }
@@ -268,7 +268,7 @@ class IndustryPackApplierTest extends TestCase
         $by = collect($this->applier->industries())->keyBy('industry');
 
         $this->assertSame(['Carbon', 'Draftland', 'Retail'], $by->keys()->sort()->values()->all());
-        $this->assertSame(['departments' => 2, 'roles' => 3, 'tasks' => 4, 'skills' => 2, 'kasba' => 3, 'competencies' => 1], $by['Retail']['components']);
+        $this->assertSame(['departments' => 2, 'roles' => 3, 'tasks' => 4, 'skills' => 2, 'kasba' => 3, 'competencies' => 1, 'taxonomy' => 2, 'frameworks' => 1, 'levels' => 5], $by['Retail']['components']);
         $this->assertSame([], $by['Carbon']['components'], 'an empty pack is listed with nothing to tick');
         $this->assertSame([], $by['Draftland']['components']);
         $this->assertNull($by['Draftland']['pack_id']);

@@ -88,6 +88,9 @@ final class PackBuilder
         'competencies' => 'competencies_count',
         'competency_items' => 'competency_items_count',
         'role_competencies' => 'role_competencies_count',
+        'taxonomy' => 'taxonomy_count',
+        'frameworks' => 'frameworks_count',
+        'levels' => 'levels_count',
     ];
 
     /** Pack table for each component (the competency levels have no count column of their own). */
@@ -102,6 +105,10 @@ final class PackBuilder
         'competency_items' => 'industry_pack_competency_items',
         'competency_levels' => 'industry_pack_competency_levels',
         'role_competencies' => 'industry_pack_role_competencies',
+        'taxonomy' => 'industry_pack_taxonomy',
+        'frameworks' => 'industry_pack_frameworks',
+        'framework_items' => 'industry_pack_framework_items',
+        'levels' => 'industry_pack_levels',
     ];
 
     private readonly string $curationDir;
@@ -477,6 +484,11 @@ final class PackBuilder
             'competency_items' => $curated['competency_items'],
             'competency_levels' => $curated['competency_levels'],
             'role_competencies' => $curated['role_competencies'],
+            'taxonomy' => $curated['taxonomy'],
+            'frameworks' => $curated['frameworks'],
+            'framework_items' => $curated['framework_items'],
+            // The standard proficiency text is the same for every industry: it travels with each pack so a pack is complete by itself.
+            'levels' => $this->standardLevels(),
         ];
 
         $draft['content_hash'] = self::hash($draft);
@@ -490,6 +502,9 @@ final class PackBuilder
                 'competencies' => ['source' => $curated['source_competencies'], 'included' => count($draft['competencies'])],
                 'items' => ['source' => $curated['source_items'], 'included' => count($draft['items'])],
                 'role_competencies' => ['source' => $curated['source_requirements'], 'included' => count($draft['role_competencies'])],
+                'taxonomy' => ['source' => count($draft['taxonomy']), 'included' => count($draft['taxonomy'])],
+                'frameworks' => ['source' => $curated['source_frameworks'], 'included' => count($draft['frameworks'])],
+                'levels' => ['source' => count($draft['levels']), 'included' => count($draft['levels'])],
             ],
             'exclusions' => array_values($exclusions),
             'notes' => $notes,
@@ -520,6 +535,7 @@ final class PackBuilder
         $empty = [
             'source_note' => null, 'items' => [], 'competencies' => [], 'competency_items' => [], 'competency_levels' => [], 'role_competencies' => [],
             'source_competencies' => 0, 'source_items' => 0, 'source_requirements' => 0,
+            'taxonomy' => [], 'frameworks' => [], 'framework_items' => [], 'source_frameworks' => 0,
         ];
         $path = rtrim($this->curationDir, '/\\') . DIRECTORY_SEPARATOR . Str::slug($industry) . '.json';
 
@@ -548,6 +564,7 @@ final class PackBuilder
         }
 
         $need = [];   // role ref => competency code => ['level' => int, 'mandatory' => bool, 'days' => ?int]
+        $taxonomy = [];   // ref => the group or category row
 
         foreach ($file['competencies'] as $c) {
             $out['source_competencies']++;
@@ -603,13 +620,15 @@ final class PackBuilder
             }
 
             $seenCode[mb_strtolower($code)] = true;
+            $type = self::nullable(strtolower((string) ($c['competency_type'] ?? '')));
             $out['competencies'][] = [
                 'code' => $code,
                 'name' => $name,
                 'description' => self::nullableText($c['description'] ?? null),
-                'competency_type' => self::nullable(strtolower((string) ($c['competency_type'] ?? ''))),
+                'competency_type' => $type,
                 'criticality' => self::nullable($c['criticality'] ?? null),
                 'requires_assessment' => (int) (! empty($c['requires_assessment'])),
+                'taxonomy_ref' => $this->taxonomyFor($type, $c['category'] ?? null, $taxonomy),
             ];
 
             foreach ($usable as $u) {
@@ -679,6 +698,71 @@ final class PackBuilder
             }
         }
 
+
+        // ── frameworks: named bundles of the competencies above, optionally for one role of the pack ────
+        $assigned = [];
+        $frameworkNames = [];
+
+        foreach ((array) ($file['frameworks'] ?? []) as $f) {
+            $out['source_frameworks']++;
+            $fname = self::clean($f['name'] ?? '');
+
+            if ($fname === '' || mb_strlen($fname) > 191) {
+                self::exclude($exclusions, 'frameworks', 'framework has no name or the name is too long', $fname !== '' ? mb_substr($fname, 0, 60) : '(no name)');
+
+                continue;
+            }
+
+            if (isset($frameworkNames[self::norm($fname)])) {
+                self::exclude($exclusions, 'frameworks', 'the same framework name appears twice in the curation file', $fname);
+
+                continue;
+            }
+
+            $members = [];
+
+            foreach ((array) ($f['competencies'] ?? []) as $m) {
+                $mcode = trim((string) ($m['code'] ?? ''));
+                $mkey = mb_strtolower($mcode);
+
+                if (! isset($seenCode[$mkey])) {
+                    self::exclude($exclusions, 'frameworks', 'a member is not a competency of this pack', $fname . ' -> ' . $mcode);
+
+                    continue;
+                }
+
+                if (isset($assigned[$mkey])) {
+                    self::exclude($exclusions, 'frameworks', 'a competency can belong to only one framework: it is already in another', $fname . ' -> ' . $mcode);
+
+                    continue;
+                }
+
+                $assigned[$mkey] = true;
+                $members[] = ['competency_code' => $mcode, 'required_proficiency' => isset($m['level']) && $m['level'] !== null ? max(1, min(5, (int) $m['level'])) : null];
+            }
+
+            if ($members === []) {
+                self::exclude($exclusions, 'frameworks', 'no member left', $fname);
+
+                continue;
+            }
+
+            $frameworkNames[self::norm($fname)] = true;
+            $fref = 'f_' . substr(md5(self::norm($fname)), 0, 14);
+            $jobrole = self::nullable($f['jobrole'] ?? null);
+            $out['frameworks'][] = [
+                'ref' => $fref, 'name' => $fname, 'description' => self::nullableText($f['description'] ?? null), 'version' => mb_substr(self::clean($f['version'] ?? '1.0'), 0, 30) ?: '1.0',
+                'jobrole' => $jobrole, 'role_ref' => $jobrole !== null && isset($roleByName[self::norm($jobrole)]) ? $roleByName[self::norm($jobrole)]['ref'] : null,
+                'sort_order' => count($out['frameworks']) + 1,
+            ];
+
+            foreach ($members as $member) {
+                $out['framework_items'][] = ['framework_ref' => $fref] + $member;
+            }
+        }
+
+        $out['taxonomy'] = array_values($taxonomy);
+
         foreach ($need as $roleRef => $byCode) {
             foreach ($byCode as $code => $n) {
                 $out['role_competencies'][] = [
@@ -725,6 +809,9 @@ final class PackBuilder
             foreach (self::COUNT_COLUMNS as $component => $column) {
                 $counts[$column] = count($draft[$component] ?? []);
             }
+
+            // The number beside the "Proficiency levels" tick is the five levels of the scale; the twenty knowledge, ability, attitude and behaviour descriptors travel with them.
+            $counts['levels_count'] = count(array_filter($draft['levels'] ?? [], static fn (array $l) => $l['scale'] === 'org'));
 
             $packId = (int) $db->table('industry_packs')->insertGetId(array_merge($counts, [
                 'industry' => $industry,
@@ -808,6 +895,80 @@ final class PackBuilder
         }
 
         return count($parts) >= 2 ? $listed[self::norm($parts[0])] : null;
+    }
+
+
+    /**
+     * The category a competency is filed under, adding its group and the category to $taxonomy. The GROUP is the competency's type, written the way the Competency Library writes a group
+     * (first letter capital; behavior and behavioral are Behavioural, as CompetencyTaxonomySeed merges them), so a later `capability:taxonomy-seed` finds the same group and adds nothing.
+     * A competency with no type, or a type that only says how it arrived ("migrated"), is not filed. A competency with no category goes to "General", the category the seed uses.
+     *
+     * @param  array<string, array<string,mixed>>  $taxonomy
+     */
+    private function taxonomyFor(?string $type, mixed $category, array &$taxonomy): ?string
+    {
+        if ($type === null || in_array(mb_strtolower($type), \App\Services\Competency\CompetencyTaxonomySeed::MARKERS, true)) {
+            return null;
+        }
+
+        $folded = \App\Services\Competency\CompetencyTaxonomySeed::SPELLINGS[mb_strtolower($type)] ?? mb_strtolower($type);
+        $group = mb_strtoupper(mb_substr($folded, 0, 1)) . mb_substr($folded, 1);
+        $groupRef = 'tg_' . substr(md5(self::norm($group)), 0, 14);
+
+        if (! isset($taxonomy[$groupRef])) {
+            $taxonomy[$groupRef] = ['ref' => $groupRef, 'parent_ref' => null, 'name' => $group, 'sort_order' => count($taxonomy) + 1];
+        }
+
+        $name = self::clean($category ?? '');
+        $name = $name !== '' && mb_strlen($name) <= 191 ? $name : \App\Services\Competency\CompetencyTaxonomySeed::DEFAULT_CATEGORY;
+        $ref = 'tc_' . substr(md5(self::norm($group) . '|' . self::norm($name)), 0, 14);
+
+        if (! isset($taxonomy[$ref])) {
+            $taxonomy[$ref] = ['ref' => $ref, 'parent_ref' => $groupRef, 'name' => $name, 'sort_order' => count($taxonomy) + 1];
+        }
+
+        return $ref;
+    }
+
+    /**
+     * The standard proficiency text (`database/industry-packs/standard-levels.json`): the organisation's five-level scale and the five-level descriptors of knowledge, ability, attitude and
+     * behaviour. The same for every industry; an organisation that already holds any of it keeps its own (see IndustryPackApplier). A missing file means no levels, never an error.
+     *
+     * @return list<array{scale:string, level:int, word:string, description:?string}>
+     */
+    private function standardLevels(): array
+    {
+        $path = dirname($this->curationDir) . DIRECTORY_SEPARATOR . 'standard-levels.json';
+
+        if (! is_file($path)) {
+            return [];
+        }
+
+        try {
+            $file = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new \RuntimeException("The standard levels file {$path} is not valid JSON: " . $e->getMessage());
+        }
+
+        $rows = [];
+
+        foreach (['org', 'knowledge', 'ability', 'attitude', 'behaviour'] as $scale) {
+            $seen = [];
+
+            foreach ((array) ($file[$scale] ?? []) as $r) {
+                $level = (int) ($r['level'] ?? 0);
+                $word = self::clean($r['word'] ?? '');
+
+                if ($level < 1 || $level > 5 || $word === '' || isset($seen[$level])) {
+                    continue;
+                }
+
+                $seen[$level] = true;
+                $rows[] = ['scale' => $scale, 'level' => $level, 'word' => mb_substr($word, 0, 191), 'description' => self::nullableText($r['description'] ?? null)];
+            }
+        }
+
+        return $rows;
     }
 
     /** Trim and collapse runs of white space (the catalogue has leading, trailing and doubled spaces). */

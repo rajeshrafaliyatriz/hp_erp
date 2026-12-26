@@ -1,6 +1,6 @@
 {
     "industry": "Information Technology",
-    "source_note": "Frozen on 2026-12-26 from the 28 competencies the owner kept (of 30) in organisation 6. Organisation 6 is not read again: this file is the source.",
+    "source_note": "Frozen on 2026-12-26 from the 28 competencies the owner kept (of 30) in organisation 6, with the categories added by Claude and the frameworks that organisation 6 holds (members that were dropped are left out). Organisation 6 is not read again: this file is the source.",
     "competencies": [
         {
             "code": "AIML-01",
@@ -34,7 +34,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "AI and Machine Learning"
         },
         {
             "code": "AIML-02",
@@ -68,7 +69,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "AI and Machine Learning"
         },
         {
             "code": "APM-01",
@@ -97,7 +99,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Management"
         },
         {
             "code": "APM-02",
@@ -126,7 +129,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Management"
         },
         {
             "code": "DATA-01",
@@ -155,7 +159,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Data and Analytics"
         },
         {
             "code": "DATA-02",
@@ -184,7 +189,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Data and Analytics"
         },
         {
             "code": "DESIGN-01",
@@ -213,7 +219,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Design"
         },
         {
             "code": "DESIGN-02",
@@ -242,7 +249,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Design"
         },
         {
             "code": "FSD-BED",
@@ -281,7 +289,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Software Engineering"
         },
         {
             "code": "FSD-REQ",
@@ -320,7 +329,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Software Engineering"
         },
         {
             "code": "FSD-SCM",
@@ -359,7 +369,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Software Engineering"
         },
         {
             "code": "FSD-SEC",
@@ -398,7 +409,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Software Engineering"
         },
         {
             "code": "FSD-TST",
@@ -437,7 +449,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Software Engineering"
         },
         {
             "code": "INFRA-01",
@@ -466,7 +479,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Infrastructure and Operations"
         },
         {
             "code": "INFRA-02",
@@ -495,7 +509,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Infrastructure and Operations"
         },
         {
             "code": "ITOPS-01",
@@ -534,7 +549,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Infrastructure and Operations"
         },
         {
             "code": "ITOPS-02",
@@ -568,7 +584,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Infrastructure and Operations"
         },
         {
             "code": "ITOPS-03",
@@ -602,7 +619,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Infrastructure and Operations"
         },
         {
             "code": "PM-01",
@@ -631,7 +649,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Management"
         },
         {
             "code": "PM-02",
@@ -660,7 +679,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Product Management"
         },
         {
             "code": "PSC-ARCH",
@@ -687,7 +707,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "PSC-DATA",
@@ -709,7 +730,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "PSC-DEMO",
@@ -741,7 +763,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "PSC-DISC",
@@ -773,7 +796,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "PSC-PROP",
@@ -805,7 +829,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "PSC-STAK",
@@ -832,7 +857,8 @@
                 }
             ],
             "levels": [],
-            "roles": []
+            "roles": [],
+            "category": "Pre-Sales"
         },
         {
             "code": "SALES-01",
@@ -861,7 +887,8 @@
                     "mandatory": true,
                     "remediation_days": null
                 }
-            ]
+            ],
+            "category": "Sales"
         },
         {
             "code": "SALES-02",
@@ -889,6 +916,201 @@
                     "level": 3,
                     "mandatory": true,
                     "remediation_days": null
+                }
+            ],
+            "category": "Sales"
+        }
+    ],
+    "frameworks": [
+        {
+            "name": "IT Operations and Support Competency Framework",
+            "description": "Capabilities required to run an operations centre: monitoring, incident triage, health reporting, capacity analysis and service levels. Derived from the tasks of the Associate Operations Centre Support Engineer role.",
+            "version": "1.0",
+            "jobrole": "Associate Operations Centre Support Engineer",
+            "competencies": [
+                {
+                    "code": "ITOPS-01",
+                    "level": 3
+                },
+                {
+                    "code": "ITOPS-02",
+                    "level": 3
+                },
+                {
+                    "code": "ITOPS-03",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "AI and Machine Learning Engineering Framework",
+            "description": "Derived from the recorded tasks of the Artificial Intelligence / Machine Learning Engineer role.",
+            "version": "1.0",
+            "jobrole": "Artificial Intelligence / Machine Learning Engineer",
+            "competencies": [
+                {
+                    "code": "AIML-01",
+                    "level": 3
+                },
+                {
+                    "code": "AIML-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Product Management Framework",
+            "description": "Derived from the recorded tasks of the Product Manager role.",
+            "version": "1.0",
+            "jobrole": "Product Manager",
+            "competencies": [
+                {
+                    "code": "PM-01",
+                    "level": 3
+                },
+                {
+                    "code": "PM-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Infrastructure Engineering Framework",
+            "description": "Derived from the recorded tasks of the Infrastructure Support Engineer role.",
+            "version": "1.0",
+            "jobrole": "Infrastructure Support Engineer",
+            "competencies": [
+                {
+                    "code": "INFRA-01",
+                    "level": 3
+                },
+                {
+                    "code": "INFRA-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Sales Execution Framework",
+            "description": "Derived from the recorded tasks of the Sales Executive role.",
+            "version": "1.0",
+            "jobrole": "Sales Executive",
+            "competencies": [
+                {
+                    "code": "SALES-01",
+                    "level": 3
+                },
+                {
+                    "code": "SALES-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Data Analysis and Engineering Framework",
+            "description": "Derived from the recorded tasks of the Data Analyst / Associate Data Engineer role.",
+            "version": "1.0",
+            "jobrole": "Data Analyst / Associate Data Engineer",
+            "competencies": [
+                {
+                    "code": "DATA-01",
+                    "level": 3
+                },
+                {
+                    "code": "DATA-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Product Design Framework",
+            "description": "Derived from the recorded tasks of the Product Designer role.",
+            "version": "1.0",
+            "jobrole": "Product Designer",
+            "competencies": [
+                {
+                    "code": "DESIGN-01",
+                    "level": 3
+                },
+                {
+                    "code": "DESIGN-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Associate Product Management Framework",
+            "description": "Derived from the recorded tasks of the Associate Product Manager role.",
+            "version": "1.0",
+            "jobrole": "Associate Product Manager",
+            "competencies": [
+                {
+                    "code": "APM-01",
+                    "level": 3
+                },
+                {
+                    "code": "APM-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Software Engineering Framework (Full Stack)",
+            "description": "Derived from the Singapore Skills Framework critical work functions carried on the Full Stack Developer role. [SFw-FSD]",
+            "version": "1.0",
+            "jobrole": "Full Stack Developer",
+            "competencies": [
+                {
+                    "code": "FSD-BED",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-REQ",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-SCM",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-SEC",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-TST",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Pre-Sales Education AI Solution Consultant Framework",
+            "description": "Competencies expected of a pre-sales consultant selling AI solutions into education. Authored as a starting point; proficiencies are targets, not assessments.",
+            "version": "1.0",
+            "jobrole": "Pre Sale Education AI Solution Consultant",
+            "competencies": [
+                {
+                    "code": "PSC-ARCH",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-DATA",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-DEMO",
+                    "level": 4
+                },
+                {
+                    "code": "PSC-DISC",
+                    "level": 4
+                },
+                {
+                    "code": "PSC-PROP",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-STAK",
+                    "level": 4
                 }
             ]
         }

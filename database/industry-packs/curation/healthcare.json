@@ -7,6 +7,7 @@
       "name": "Clinical Assessment and Triage",
       "description": "Assess a patient's condition systematically, recognise deterioration early and set the priority of care.",
       "competency_type": "clinical",
+      "category": "Patient Assessment",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -28,6 +29,7 @@
       "name": "Medication Safety",
       "description": "Prepare, check, give and record medicines safely, and report errors and near misses.",
       "competency_type": "clinical",
+      "category": "Medication and Infection Safety",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -49,6 +51,7 @@
       "name": "Infection Prevention and Control",
       "description": "Apply standard precautions consistently to protect patients, colleagues and visitors from infection.",
       "competency_type": "clinical",
+      "category": "Medication and Infection Safety",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -70,6 +73,7 @@
       "name": "Patient Safety and Incident Reporting",
       "description": "Recognise risks to patient safety, act to reduce them and report incidents so the organisation can learn from them.",
       "competency_type": "clinical",
+      "category": "Patient Safety and Emergency",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -91,6 +95,7 @@
       "name": "Clinical Documentation and Records",
       "description": "Keep accurate, timely and confidential records of the care given.",
       "competency_type": "functional",
+      "category": "Records and Handover",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -112,6 +117,7 @@
       "name": "Patient Communication and Empathy",
       "description": "Communicate with patients and families clearly, respectfully and with empathy, including when they are distressed.",
       "competency_type": "behavioural",
+      "category": "Communication and Teamwork",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -133,6 +139,7 @@
       "name": "Handover and Escalation",
       "description": "Pass on patient information accurately at a change of shift and escalate concerns promptly to the right person.",
       "competency_type": "functional",
+      "category": "Records and Handover",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -153,6 +160,7 @@
       "name": "Care Planning and Coordination",
       "description": "Plan care with the patient and coordinate the people and services involved, from admission to discharge.",
       "competency_type": "functional",
+      "category": "Care Coordination and Education",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -173,6 +181,7 @@
       "name": "Emergency Response and Basic Life Support",
       "description": "Recognise a medical emergency, start life support and call for help until the emergency team takes over.",
       "competency_type": "clinical",
+      "category": "Patient Safety and Emergency",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -194,6 +203,7 @@
       "name": "Consent, Privacy and Ethics",
       "description": "Respect the patient's right to decide, to privacy and to dignity, and handle patient information lawfully.",
       "competency_type": "functional",
+      "category": "Ethics and Quality",
       "criticality": "high",
       "requires_assessment": 1,
       "items": [
@@ -215,6 +225,7 @@
       "name": "Interprofessional Teamwork",
       "description": "Work with colleagues from other professions to deliver safe, joined-up care.",
       "competency_type": "behavioural",
+      "category": "Communication and Teamwork",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -235,6 +246,7 @@
       "name": "Team Supervision and Clinical Leadership",
       "description": "Lead a team or unit: allocate work to match patient need, coach staff and take accountability for the standard of care.",
       "competency_type": "leadership",
+      "category": "Clinical Leadership",
       "criticality": "medium",
       "requires_assessment": 1,
       "items": [
@@ -256,6 +268,7 @@
       "name": "Quality Improvement and Clinical Audit",
       "description": "Measure the quality of care and use the results to make practical, lasting improvements.",
       "competency_type": "functional",
+      "category": "Ethics and Quality",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -277,6 +290,7 @@
       "name": "Rehabilitation and Mobility Support",
       "description": "Help patients regain function and move safely, through goal-based programmes agreed with them.",
       "competency_type": "clinical",
+      "category": "Rehabilitation",
       "criticality": "medium",
       "requires_assessment": 1,
       "items": [
@@ -298,6 +312,7 @@
       "name": "Health Education and Patient Self-Care",
       "description": "Teach patients and families to manage a condition and stay well, and check that the message was understood.",
       "competency_type": "functional",
+      "category": "Care Coordination and Education",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -318,6 +333,7 @@
       "name": "Healthcare Operations and Resource Management",
       "description": "Keep a clinic or unit running: schedule patients, manage supplies and equipment, and avoid delay and waste.",
       "competency_type": "functional",
+      "category": "Operations",
       "criticality": "medium",
       "requires_assessment": 0,
       "items": [
@@ -332,6 +348,46 @@
       "levels": [],
       "roles": [
         {"match": "(patient service|medical secretar|medical records|orderl|equipment preparer|support worker|pharmacy technician|pharmacy aide|health services manager|endoscopy)", "exclude": "(researcher|engineer)", "level": 3, "senior_level": 4, "mandatory": true}
+      ]
+    }
+  ],
+  "frameworks": [
+    {
+      "name": "Clinical Practice Framework",
+      "description": "The clinical competencies expected of anyone giving direct patient care: assessing and triaging, giving medicines safely, preventing infection, keeping patients safe, responding to an emergency and supporting rehabilitation. A starting point written without a clinical review.",
+      "version": "1.0",
+      "jobrole": null,
+      "competencies": [
+        {"code": "HC-CLIN-01", "level": 3}, {"code": "HC-MED-01", "level": 3}, {"code": "HC-IPC-01", "level": 3},
+        {"code": "HC-PSAF-01", "level": 3}, {"code": "HC-EMER-01", "level": 3}, {"code": "HC-REHAB-01", "level": 3}
+      ]
+    },
+    {
+      "name": "Patient Care and Communication Framework",
+      "description": "How care is explained, agreed and passed on: communication with patients and families, care planning, handover, health education and consent. A starting point written without a clinical review.",
+      "version": "1.0",
+      "jobrole": null,
+      "competencies": [
+        {"code": "HC-COMM-01", "level": 3}, {"code": "HC-CARE-01", "level": 3}, {"code": "HC-HAND-01", "level": 3},
+        {"code": "HC-HLTH-01", "level": 3}, {"code": "HC-CONS-01", "level": 3}
+      ]
+    },
+    {
+      "name": "Clinical Governance and Operations Framework",
+      "description": "The records, quality work and day-to-day running that keep a clinic or ward safe and efficient. A starting point written without a clinical review.",
+      "version": "1.0",
+      "jobrole": null,
+      "competencies": [
+        {"code": "HC-DOC-01", "level": 3}, {"code": "HC-QUAL-01", "level": 4}, {"code": "HC-OPS-01", "level": 3}
+      ]
+    },
+    {
+      "name": "Team and Leadership Framework",
+      "description": "Working in a multidisciplinary team and leading one. A starting point written without a clinical review.",
+      "version": "1.0",
+      "jobrole": null,
+      "competencies": [
+        {"code": "HC-TEAM-01", "level": 3}, {"code": "HC-SUP-01", "level": 4}
       ]
     }
   ]

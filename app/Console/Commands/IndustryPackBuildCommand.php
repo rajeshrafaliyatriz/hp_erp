@@ -95,7 +95,7 @@ class IndustryPackBuildCommand extends Command
             $drafts[$industry] = $draft;
 
             $line = sprintf(
-                '%-40s departments %3d  roles %4d  tasks %5d  skills %4d  role-skill links %5d  competencies %3d  items %3d  role needs %5d',
+                '%-40s departments %3d  roles %4d  tasks %5d  skills %4d  role-skill links %5d  competencies %3d  items %3d  role needs %5d  categories %3d  frameworks %2d  levels %2d',
                 $industry,
                 count($draft['departments']),
                 count($draft['roles']),
@@ -104,7 +104,10 @@ class IndustryPackBuildCommand extends Command
                 count($draft['role_skills']),
                 count($draft['competencies']),
                 count($draft['items']),
-                count($draft['role_competencies'])
+                count($draft['role_competencies']),
+                count($draft['taxonomy']),
+                count($draft['frameworks']),
+                count(array_filter($draft['levels'], static fn (array $l) => $l['scale'] === 'org'))
             );
 
             if ($apply) {
@@ -160,14 +163,14 @@ class IndustryPackBuildCommand extends Command
         $out[] = '';
         $out[] = '## Summary (what each pack would hold)';
         $out[] = '';
-        $out[] = '| Industry | Departments | Roles (kept / catalogue) | Tasks (kept / catalogue) | Skills | Role-skill links (kept / catalogue) | Competencies | KASBA items | Role needs | Rows left out |';
-        $out[] = '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
+        $out[] = '| Industry | Departments | Roles (kept / catalogue) | Tasks (kept / catalogue) | Skills | Role-skill links (kept / catalogue) | Competencies | KASBA items | Role needs | Taxonomy nodes | Frameworks | Level rows | Rows left out |';
+        $out[] = '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
 
         foreach ($drafts as $industry => $draft) {
             $c = $draft['report']['counts'];
             $left = array_sum(array_column($draft['report']['exclusions'], 'count'));
             $out[] = sprintf(
-                '| %s | %d | %d / %d | %d / %d | %d | %d / %d | %d | %d | %d | %d |',
+                '| %s | %d | %d / %d | %d / %d | %d | %d / %d | %d | %d | %d | %d | %d | %d | %d |',
                 $industry,
                 $c['departments']['included'],
                 $c['roles']['included'],
@@ -180,6 +183,9 @@ class IndustryPackBuildCommand extends Command
                 $c['competencies']['included'],
                 $c['items']['included'],
                 $c['role_competencies']['included'],
+                $c['taxonomy']['included'],
+                $c['frameworks']['included'],
+                $c['levels']['included'],
                 $left
             );
         }

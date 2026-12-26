@@ -80,8 +80,9 @@ class PackBuilderTest extends TestCase
             $t->string('status')->default('Active');
         });
 
-        $migration = require database_path('migrations/2027_02_05_090000_create_industry_pack_master_tables.php');
-        $migration->up();
+        foreach (['2027_02_05_090000_create_industry_pack_master_tables', '2027_02_05_110000_add_taxonomy_frameworks_levels_to_industry_packs'] as $file) {
+            (require database_path("migrations/{$file}.php"))->up();
+        }
     }
 
     // ── the small catalogue every test reads ────────────────────────────────────────────────────────
@@ -390,13 +391,17 @@ class PackBuilderTest extends TestCase
     // ── curated competencies ────────────────────────────────────────────────────────────────────────
 
     /** @param array<string,mixed> $file */
-    private function builderWithCuration(array|string $file): PackBuilder
+    private function builderWithCuration(array|string $file, ?array $levels = null): PackBuilder
     {
-        $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'curation-' . uniqid();
-        mkdir($dir);
-        file_put_contents($dir . DIRECTORY_SEPARATOR . 'retail.json', is_string($file) ? $file : json_encode($file));
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'packs-' . uniqid();
+        mkdir($base . DIRECTORY_SEPARATOR . 'curation', 0777, true);
+        file_put_contents($base . DIRECTORY_SEPARATOR . 'curation' . DIRECTORY_SEPARATOR . 'retail.json', is_string($file) ? $file : json_encode($file));
 
-        return new PackBuilder(null, $dir);
+        if ($levels !== null) {
+            file_put_contents($base . DIRECTORY_SEPARATOR . 'standard-levels.json', json_encode($levels));
+        }
+
+        return new PackBuilder(null, $base . DIRECTORY_SEPARATOR . 'curation');
     }
 
     public function test_a_curation_file_gives_the_pack_competencies_items_and_role_requirements(): void
@@ -451,6 +456,76 @@ class PackBuilderTest extends TestCase
         $this->assertSame([1, 1, 1, 1], [(int) $pack->competencies_count, (int) $pack->items_count, (int) $pack->competency_items_count, (int) $pack->role_competencies_count]);
         $this->assertSame(1, DB::table('industry_pack_competency_levels')->where('pack_id', $id)->count(), 'only levels 1 to 5 are kept');
         $this->assertSame(3, (int) DB::table('industry_pack_role_competencies')->where('pack_id', $id)->value('required_proficiency'), 'a requirement with no level means level 3');
+    }
+
+    public function test_competencies_are_filed_by_type_and_category_in_the_groups_the_seed_would_make(): void
+    {
+        $this->retail();
+        $draft = $this->builderWithCuration(['competencies' => [
+            ['code' => 'A1', 'name' => 'First', 'competency_type' => 'technical', 'category' => 'Sales', 'items' => [['type' => 'skill', 'label' => 'x1']]],
+            ['code' => 'A2', 'name' => 'Second', 'competency_type' => 'Technical', 'category' => 'sales', 'items' => [['type' => 'skill', 'label' => 'x2']]],
+            ['code' => 'B1', 'name' => 'Third', 'competency_type' => 'behavior', 'items' => [['type' => 'skill', 'label' => 'x3']]],
+            ['code' => 'M1', 'name' => 'Fourth', 'competency_type' => 'migrated', 'category' => 'Ignored', 'items' => [['type' => 'skill', 'label' => 'x4']]],
+            ['code' => 'N1', 'name' => 'Fifth', 'items' => [['type' => 'skill', 'label' => 'x5']]],
+        ]])->build('Retail');
+
+        $by = collect($draft['taxonomy'])->keyBy('name');
+        $groups = collect($draft['taxonomy'])->whereNull('parent_ref')->pluck('name')->sort()->values()->all();
+        $this->assertSame(['Behavioural', 'Technical'], $groups, 'Behavior is written Behavioural, as capability:taxonomy-seed merges it, and "technical" and "Technical" are one group');
+        $this->assertCount(4, $draft['taxonomy'], 'Technical, Technical/Sales (once for Sales and sales), Behavioural, Behavioural/General');
+
+        $ref = fn (string $code) => collect($draft['competencies'])->firstWhere('code', $code)['taxonomy_ref'];
+        $this->assertSame($ref('A1'), $ref('A2'));
+        $this->assertSame('General', collect($draft['taxonomy'])->firstWhere('ref', $ref('B1'))['name'], 'no category named: General, the category the seed uses');
+        $this->assertNull($ref('M1'), 'a type that only says how the competency arrived is not a group');
+        $this->assertNull($ref('N1'), 'a competency with no type is not filed');
+        $this->assertSame('Technical', $by['Sales']['parent_ref'] === null ? '' : collect($draft['taxonomy'])->firstWhere('ref', $by['Sales']['parent_ref'])['name']);
+    }
+
+    public function test_frameworks_are_checked_a_competency_belongs_to_one_and_an_unknown_member_is_dropped(): void
+    {
+        $this->retail();
+        $draft = $this->builderWithCuration(['competencies' => [
+            ['code' => 'A1', 'name' => 'First', 'competency_type' => 'technical', 'items' => [['type' => 'skill', 'label' => 'x1']]],
+            ['code' => 'A2', 'name' => 'Second', 'competency_type' => 'technical', 'items' => [['type' => 'skill', 'label' => 'x2']]],
+        ], 'frameworks' => [
+            ['name' => 'Buying', 'description' => 'For the buyer', 'version' => '1.0', 'jobrole' => 'buyer', 'competencies' => [['code' => 'A1', 'level' => 9], ['code' => 'GHOST', 'level' => 3]]],
+            ['name' => 'Again', 'competencies' => [['code' => 'A1', 'level' => 3], ['code' => 'A2']]],
+            ['name' => ' BUYING ', 'competencies' => [['code' => 'A2', 'level' => 3]]],
+            ['name' => 'Empty', 'competencies' => [['code' => 'GHOST2']]],
+            ['name' => '', 'competencies' => [['code' => 'A2']]],
+        ]])->build('Retail');
+
+        $this->assertSame(['Buying', 'Again'], array_column($draft['frameworks'], 'name'));
+        $buyer = collect($draft['roles'])->firstWhere('jobrole', 'Buyer');
+        $this->assertSame($buyer['ref'], $draft['frameworks'][0]['role_ref'], 'the role named by the framework is found by name');
+        $items = collect($draft['framework_items']);
+        $this->assertSame(5, $items->firstWhere('competency_code', 'A1')['required_proficiency'], 'a default level above 5 is held at 5');
+        $this->assertSame(['A1', 'A2'], $items->pluck('competency_code')->sort()->values()->all(), 'A1 only in the first framework, A2 in the second, the ghost nowhere');
+        $this->assertNotNull($this->exclusion($draft, 'frameworks', 'is not a competency of this pack'));
+        $this->assertNotNull($this->exclusion($draft, 'frameworks', 'can belong to only one framework'));
+        $this->assertNotNull($this->exclusion($draft, 'frameworks', 'the same framework name appears twice'));
+        $this->assertNotNull($this->exclusion($draft, 'frameworks', 'no member left'));
+        $this->assertNotNull($this->exclusion($draft, 'frameworks', 'no name'));
+    }
+
+    public function test_the_standard_levels_travel_with_the_pack_and_the_count_is_the_five_level_scale(): void
+    {
+        $this->retail();
+        $level = fn (int $n, string $word) => ['level' => $n, 'word' => $word, 'description' => $word . ' text'];
+        $builder = $this->builderWithCuration(['competencies' => []], [
+            'org' => [$level(1, 'One'), $level(2, 'Two'), $level(3, 'Three'), $level(4, 'Four'), $level(5, 'Five'), $level(6, 'Six')],
+            'knowledge' => [$level(1, 'K1'), $level(2, 'K2'), ['level' => 2, 'word' => 'again'], ['level' => 3, 'word' => '']],
+        ]);
+
+        $draft = $builder->build('Retail');
+        $this->assertCount(7, $draft['levels'], 'org 1-5 and knowledge 1-2: a sixth level, a repeated level and a level with no word are not kept');
+
+        $id = $builder->persist($draft);
+        $pack = DB::table('industry_packs')->where('id', $id)->first();
+        $this->assertSame(5, (int) $pack->levels_count, 'the number beside the tick is the scale, not the descriptors');
+        $this->assertSame(7, DB::table('industry_pack_levels')->where('pack_id', $id)->count());
+        $this->assertSame(['One', 'Five'], [DB::table('industry_pack_levels')->where('pack_id', $id)->where('scale', 'org')->where('level', 1)->value('word'), DB::table('industry_pack_levels')->where('pack_id', $id)->where('scale', 'org')->where('level', 5)->value('word')]);
     }
 
     public function test_a_curation_file_that_is_not_valid_stops_the_build(): void

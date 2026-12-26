@@ -2,6 +2,7 @@
 
 namespace App\Services\IndustryPack;
 
+use App\Services\Competency\CompetencyTaxonomy;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -44,10 +45,10 @@ use Illuminate\Support\Facades\DB;
 final class IndustryPackApplier
 {
     /** The six ticks of the form, in the order they are applied. */
-    public const COMPONENTS = ['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies'];
+    public const COMPONENTS = ['departments', 'roles', 'tasks', 'skills', 'kasba', 'competencies', 'taxonomy', 'frameworks', 'levels'];
 
     /** What a component needs before it can be applied. */
-    public const NEEDS = ['roles' => ['departments'], 'tasks' => ['roles'], 'competencies' => ['kasba']];
+    public const NEEDS = ['roles' => ['departments'], 'tasks' => ['roles'], 'competencies' => ['kasba'], 'taxonomy' => ['competencies'], 'frameworks' => ['competencies']];
 
     private const COLLISION_LIMIT = 50;
 
@@ -129,6 +130,9 @@ final class IndustryPackApplier
             'skills' => (int) $pack->skills_count,
             'kasba' => (int) $pack->items_count,
             'competencies' => (int) $pack->competencies_count,
+            'taxonomy' => (int) $pack->taxonomy_count,
+            'frameworks' => (int) $pack->frameworks_count,
+            'levels' => (int) $pack->levels_count,
         ];
 
         return array_filter($counts, static fn (int $n) => $n > 0);
@@ -192,6 +196,7 @@ final class IndustryPackApplier
         return match ($component) {
             'departments' => $this->live('hrms_departments', $tenant)->exists(),
             'roles' => $this->live('s_user_jobrole', $tenant)->exists(),
+            'competencies' => $this->live('competency', $tenant)->exists(),
             'kasba' => collect(self::ITEM_TABLES)->contains(fn (string $table) => $this->live($table, $tenant)->exists()),
             default => false,
         };
@@ -549,6 +554,14 @@ final class IndustryPackApplier
         $new = [];
         $noDepartment = 0;
 
+        // The "responsibilities" field is empty in every organisation of the product and the catalogue has no such column; the nearest thing it holds is the role's critical work functions
+        // (what the role detail already groups the tasks under). Written only on a role the pack creates, never on one the organisation already had.
+        $responsibilities = [];
+
+        foreach ($this->db()->table('industry_pack_tasks')->where('pack_id', $s['pack']->id)->whereNotNull('critical_work_function')->orderBy('id')->get(['role_ref', 'critical_work_function']) as $t) {
+            $responsibilities[$t->role_ref][PackBuilder::norm($t->critical_work_function)] ??= $t->critical_work_function;
+        }
+
         foreach ($this->db()->table('industry_pack_roles')->where('pack_id', $s['pack']->id)->orderBy('id')->get() as $r) {
             if (isset($s['map']['role'][$r->ref])) {
                 $existing++;
@@ -583,6 +596,7 @@ final class IndustryPackApplier
                 'jobrole' => $r->jobrole, 'description' => $r->description, 'jobrole_category' => $r->jobrole_category,
                 'performance_expectation' => $r->performance_expectation, 'related_jobrole' => $r->related_jobrole,
                 'education' => $r->education, 'experience' => $r->experience, 'training' => $r->training, 'status' => 'Active',
+                'responsibilities' => isset($responsibilities[$r->ref]) ? implode("\n", array_values($responsibilities[$r->ref])) : null,
                 'sub_institute_id' => $s['tenant'], 'created_by' => $s['actor'], 'catalogue_jobrole_id' => $r->catalogue_jobrole_id,
                 'created_at' => $s['now'], 'updated_at' => $s['now'],
             ];
@@ -1193,6 +1207,302 @@ final class IndustryPackApplier
         return ['created' => $created, 'existing' => $existing];
     }
 
+
+    // ── 7. taxonomy: the competency groups and categories, and which competency is filed where ───────────────────
+
+    /** @return array<string,mixed> */
+    private function doTaxonomy(array &$s): array
+    {
+        $created = $existing = 0;
+        $notes = [];
+        $mine = [];   // parent id | folded name => id, over everything the organisation holds
+
+        foreach ($this->db()->table('competency_taxonomy')->where('sub_institute_id', $s['tenant'])->orderBy('id')->get(['id', 'parent_id', 'name']) as $n) {
+            $mine[(int) $n->parent_id . '|' . CompetencyTaxonomy::foldName($n->name)] ??= (int) $n->id;
+        }
+
+        // What would be filed where: only the competencies THIS pack made, and only one that has no category yet (a competency is never moved). The groups and categories are made only for
+        // those: an organisation whose competencies were all its own (tenant 6, whose competencies the IT pack was frozen from) must not be left with empty categories it never asked for.
+        $filed = [];
+        $real = [];
+        $refOf = [];
+
+        foreach ($this->db()->table('industry_pack_competencies')->where('pack_id', $s['pack']->id)->whereNotNull('taxonomy_ref')->get(['code', 'taxonomy_ref']) as $c) {
+            $competencyId = $s['map']['competency'][$c->code]['id'] ?? null;
+
+            if ($competencyId === null) {
+                continue;
+            }
+
+            $refOf[$competencyId] = $c->taxonomy_ref;
+
+            if ($competencyId > 0) {
+                $real[] = $competencyId;
+            }
+        }
+
+        $linked = $real === [] ? [] : array_flip($this->db()->table('competency_taxonomy_link')->where('sub_institute_id', $s['tenant'])->whereIn('competency_id', $real)->pluck('competency_id')->map(fn ($v) => (int) $v)->all());
+        $needed = [];
+
+        foreach ($refOf as $competencyId => $ref) {
+            if (! isset($linked[$competencyId])) {
+                $filed[$competencyId] = $ref;
+                $needed[$ref] = true;
+            }
+        }
+
+        $parentOf = $this->db()->table('industry_pack_taxonomy')->where('pack_id', $s['pack']->id)->pluck('parent_ref', 'ref')->all();
+
+        foreach (array_keys($needed) as $ref) {
+            if (($parentOf[$ref] ?? null) !== null) {
+                $needed[$parentOf[$ref]] = true;
+            }
+        }
+
+        // Groups first, then their categories. A node is found by its FOLDED name under its parent, the rule the Competency Library and `capability:taxonomy-seed` use, so a group the seed (or a
+        // person) already made is reused and never written twice ("Technical" and "technical" are one node; the table's own unique key only stops that by luck of the collation).
+        $nodes = $this->db()->table('industry_pack_taxonomy')->where('pack_id', $s['pack']->id)->orderByRaw('parent_ref is not null')->orderBy('sort_order')->orderBy('id')->get();
+
+        foreach ($nodes as $n) {
+            if (isset($s['map']['taxonomy'][$n->ref])) {
+                $existing++;
+
+                continue;
+            }
+
+            if (! isset($needed[$n->ref])) {
+                continue;
+            }
+
+            $parentId = $n->parent_ref === null ? 0 : ($s['map']['taxonomy'][$n->parent_ref]['id'] ?? null);
+
+            if ($parentId === null) {
+                continue;
+            }
+
+            $key = $parentId . '|' . CompetencyTaxonomy::foldName($n->name);
+
+            if (isset($mine[$key])) {
+                $this->link($s, 'taxonomy', $n->ref, 'competency_taxonomy', $mine[$key], 0);
+                $existing++;
+
+                continue;
+            }
+
+            $id = $s['dry'] ? $this->virtual($s) : (int) $this->db()->table('competency_taxonomy')->insertGetId([
+                'sub_institute_id' => $s['tenant'], 'parent_id' => max($parentId, 0), 'name' => CompetencyTaxonomy::cleanName($n->name), 'created_by' => $s['actor'],
+                'created_at' => $s['now'], 'updated_at' => $s['now'],
+            ]);
+            $mine[$key] = $id;
+            $this->link($s, 'taxonomy', $n->ref, 'competency_taxonomy', $id, 1);
+            $created++;
+        }
+
+        // Filing: now that the categories exist.
+        $rows = [];
+        $count = 0;
+
+        foreach ($filed as $competencyId => $ref) {
+            $categoryId = $s['map']['taxonomy'][$ref]['id'] ?? null;
+
+            if ($categoryId === null) {
+                continue;
+            }
+
+            $count++;
+            $rows[] = ['sub_institute_id' => $s['tenant'], 'competency_id' => $competencyId, 'taxonomy_id' => $categoryId, 'created_by' => $s['actor'], 'created_at' => $s['now'], 'updated_at' => $s['now']];
+        }
+
+        if (! $s['dry']) {
+            foreach (array_chunk($rows, 500) as $chunk) {
+                $this->db()->table('competency_taxonomy_link')->insert($chunk);
+            }
+        }
+
+        if ($count > 0) {
+            $notes[] = number_format($count) . ' competency(ies) were filed under their category.';
+        } elseif ($created === 0) {
+            $notes[] = 'No competency of this pack is waiting for a category in this organisation, so no group or category was added.';
+        }
+
+        return ['created' => $created, 'existing' => $existing, 'collisions' => [], 'notes' => $notes];
+    }
+
+    // ── 8. frameworks ─────────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * A framework is a named bundle of competencies, optionally for one job role. The product has NO unique key on it, so this is the only thing between a re-run and a duplicate: a framework of the
+     * same name is a COLLISION (left alone and listed), and a competency that already belongs to a framework is never moved into this one (a competency has exactly one framework).
+     *
+     * @return array<string,mixed>
+     */
+    private function doFrameworks(array &$s): array
+    {
+        $created = $existing = 0;
+        $collisions = [];
+        $notes = [];
+        $byName = [];
+
+        foreach ($this->live('s_competency_frameworks', $s['tenant'])->orderBy('id')->get(['id', 'name']) as $f) {
+            $byName[PackBuilder::norm($f->name)] ??= (int) $f->id;
+        }
+
+        $itemsOf = $this->db()->table('industry_pack_framework_items')->where('pack_id', $s['pack']->id)->orderBy('id')->get()->groupBy('framework_ref');
+        $filed = 0;
+        $skipped = 0;
+
+        foreach ($this->db()->table('industry_pack_frameworks')->where('pack_id', $s['pack']->id)->orderBy('sort_order')->get() as $f) {
+            if (isset($s['map']['framework'][$f->ref])) {
+                $existing++;
+
+                continue;
+            }
+
+            if (isset($byName[PackBuilder::norm($f->name)])) {
+                $this->collision($collisions, $f->name, 'a framework with this name already exists in this organisation');
+
+                continue;
+            }
+
+            // The members this organisation has, that no framework holds yet.
+            $members = [];
+
+            foreach ($itemsOf[$f->ref] ?? [] as $item) {
+                $competencyId = $s['map']['competency'][$item->competency_code]['id'] ?? null;
+
+                if ($competencyId !== null) {
+                    $members[$competencyId] = $item->required_proficiency;
+                }
+            }
+
+            $real = array_values(array_filter(array_keys($members), static fn (int $id) => $id > 0));
+            $taken = $real === [] ? [] : array_flip($this->db()->table('competency')->where('sub_institute_id', $s['tenant'])->whereIn('id', $real)->where('framework_id', '>', 0)->pluck('id')->map(fn ($v) => (int) $v)->all());
+            $members = array_diff_key($members, $taken);
+
+            if ($members === []) {
+                $skipped++;
+
+                continue;
+            }
+
+            $roleId = $f->role_ref !== null ? ($s['map']['role'][$f->role_ref]['id'] ?? null) : null;
+            $roleName = $f->jobrole;
+
+            if ($roleId !== null && $roleId > 0) {
+                $roleName = $this->db()->table('s_user_jobrole')->where('id', $roleId)->value('jobrole') ?? $roleName;
+            }
+
+            $id = $s['dry'] ? $this->virtual($s) : (int) $this->db()->table('s_competency_frameworks')->insertGetId([
+                'sub_institute_id' => $s['tenant'], 'name' => $f->name, 'description' => $f->description, 'version' => 'v' . ltrim((string) ($f->version ?: '1.0'), 'vV'), 'status' => 'active',
+                'department_id' => null, 'jobrole_id' => $roleId !== null && $roleId > 0 ? $roleId : null, 'jobrole' => $roleName, 'created_by' => $s['actor'],
+                'created_at' => $s['now'], 'updated_at' => $s['now'],
+            ]);
+            $byName[PackBuilder::norm($f->name)] = $id;
+            $this->link($s, 'framework', $f->ref, 's_competency_frameworks', $id, 1);
+            $created++;
+
+            if (! $s['dry']) {
+                $this->db()->table('competency')->where('sub_institute_id', $s['tenant'])->whereIn('id', array_filter(array_keys($members), static fn (int $c) => $c > 0))
+                    ->where(fn ($q) => $q->whereNull('framework_id')->orWhere('framework_id', 0))->update(['framework_id' => $id]);
+                $this->db()->table('s_competency_framework_items')->insert(array_map(fn ($competencyId, $level) => [
+                    'sub_institute_id' => $s['tenant'], 'framework_id' => $id, 'competency_id' => $competencyId, 'required_proficiency' => $level,
+                    'created_by' => $s['actor'], 'created_at' => $s['now'], 'updated_at' => $s['now'],
+                ], array_keys($members), array_values($members)));
+            }
+
+            $filed += count($members);
+        }
+
+        if ($filed > 0) {
+            $notes[] = number_format($filed) . ' competency(ies) were put into their framework.';
+        }
+
+        if ($skipped > 0) {
+            $notes[] = $skipped . ' framework(s) were not added because every competency in them already belongs to a framework or is not in this organisation.';
+        }
+
+        return ['created' => $created, 'existing' => $existing, 'collisions' => $collisions, 'notes' => $notes];
+    }
+
+    // ── 9. the standard proficiency levels ────────────────────────────────────────────────────────────────────
+
+    /**
+     * The organisation's five-level scale (`s_proficiency_levels`, no skill) and the five-level descriptors of knowledge, ability, attitude and behaviour. None of these tables has a unique key,
+     * and the product reads the lowest id it finds, so a second copy would be silently ignored: each is written only when the organisation holds NONE of it. (Until they exist the product shows the
+     * five default words with no description, and the reword pencil does nothing because it needs a stored row.)
+     *
+     * @return array<string,mixed>
+     */
+    private function doLevels(array &$s): array
+    {
+        $created = $existing = 0;
+        $notes = [];
+        $byScale = $this->db()->table('industry_pack_levels')->where('pack_id', $s['pack']->id)->orderBy('level')->get()->groupBy('scale');
+        $descriptors = 0;
+
+        foreach (['org' => 's_proficiency_levels', 'knowledge' => 's_proficiency_knowledge', 'ability' => 's_proficiency_ability', 'attitude' => 's_proficiency_attitude', 'behaviour' => 's_proficiency_behaviour'] as $scale => $table) {
+            $pack = $byScale[$scale] ?? collect();
+
+            if ($pack->isEmpty()) {
+                continue;
+            }
+
+            $has = $scale === 'org'
+                ? $this->live($table, $s['tenant'])->whereNull('skill_id')->exists()
+                : $this->db()->table($table)->where('sub_institute_id', $s['tenant'])->exists();
+
+            if ($has) {
+                if ($scale === 'org') {
+                    $existing += $pack->count();
+                }
+
+                continue;
+            }
+
+            $rows = [];
+
+            foreach ($pack as $l) {
+                $rows[$l->level] = $scale === 'org'
+                    ? ['skill_id' => null, 'proficiency_level' => 'Level ' . $l->level, 'description' => $l->description, 'proficiency_type' => (string) $l->level, 'type_description' => $l->word,
+                        'sub_institute_id' => $s['tenant'], 'created_by' => $s['actor'], 'created_at' => $s['now'], 'updated_at' => $s['now']]
+                    : ['level' => (string) $l->level, 'descriptor' => mb_substr($l->word, 0, 50), 'indicators' => $l->description, 'sub_institute_id' => $s['tenant']];
+            }
+
+            $key = $scale === 'org' ? 'proficiency_type' : 'level';
+
+            if ($s['dry']) {
+                $ids = $this->virtualIds($s, $rows);
+            } else {
+                $found = $this->insertFetch($table, array_values($rows), $s['tenant'], $key, static fn ($v) => (int) $v);
+                $ids = [];
+
+                foreach ($rows as $level => $_) {
+                    $ids[$level] = $found[(int) $level] ?? 0;
+                }
+            }
+
+            foreach ($ids as $level => $id) {
+                if ($id === 0) {
+                    throw new \RuntimeException('A proficiency level was written but its id could not be read back.');
+                }
+
+                $this->link($s, 'level', $scale . ':' . $level, $table, $id, 1);
+            }
+
+            if ($scale === 'org') {
+                $created += count($rows);
+            } else {
+                $descriptors += count($rows);
+            }
+        }
+
+        if ($descriptors > 0) {
+            $notes[] = 'The five-level descriptions of knowledge, ability, attitude and behaviour (' . $descriptors . ' rows) were added.';
+        }
+
+        return ['created' => $created, 'existing' => $existing, 'collisions' => [], 'notes' => $notes];
+    }
+
     // ── taking a run back ─────────────────────────────────────────────────────────────────────────
 
     /**
@@ -1218,6 +1528,20 @@ final class IndustryPackApplier
                 $count[$table] = ($count[$table] ?? 0) + (int) $n;
             };
 
+            // A framework goes first: its members are released (a competency of a created framework is filed nowhere afterwards), then its items and the row.
+            foreach ($by['framework'] ?? [] as $r) {
+                if (! $r->created) {
+                    continue;
+                }
+
+                if (! $dryRun) {
+                    $db->table('competency')->where('sub_institute_id', $r->sub_institute_id)->where('framework_id', $r->new_id)->update(['framework_id' => null]);
+                }
+
+                $del('s_competency_framework_items', $db->table('s_competency_framework_items')->where('sub_institute_id', $r->sub_institute_id)->where('framework_id', $r->new_id));
+                $del('s_competency_frameworks', $db->table('s_competency_frameworks')->where('sub_institute_id', $r->sub_institute_id)->where('id', $r->new_id));
+            }
+
             foreach ($by['competency'] ?? [] as $r) {
                 if (! $r->created) {
                     continue;
@@ -1225,9 +1549,36 @@ final class IndustryPackApplier
 
                 $t = $r->sub_institute_id;
                 $del('jobrole_competency_map', $db->table('jobrole_competency_map')->where('sub_institute_id', $t)->where('competency_id', $r->new_id));
+                $del('competency_taxonomy_link', $db->table('competency_taxonomy_link')->where('sub_institute_id', $t)->where('competency_id', $r->new_id));
                 $del('competency_kasba_item', $db->table('competency_kasba_item')->where('sub_institute_id', $t)->where('competency_id', $r->new_id));
                 $del('competency_proficiency_levels', $db->table('competency_proficiency_levels')->where('competency_id', $r->new_id));
                 $del('competency', $db->table('competency')->where('sub_institute_id', $t)->where('id', $r->new_id));
+            }
+
+            // Categories the run made, and only while nothing is filed in them or under them (a category a person has since used stays); then the groups.
+            foreach ([true, false] as $categories) {
+                foreach ($by['taxonomy'] ?? [] as $r) {
+                    if (! $r->created) {
+                        continue;
+                    }
+
+                    $node = $db->table('competency_taxonomy')->where('sub_institute_id', $r->sub_institute_id)->where('id', $r->new_id)->first(['parent_id']);
+
+                    if (! $node || ((int) $node->parent_id > 0) !== $categories) {
+                        continue;
+                    }
+
+                    $query = $db->table('competency_taxonomy')->where('sub_institute_id', $r->sub_institute_id)->where('id', $r->new_id)
+                        ->whereNotExists(fn ($q) => $q->select($db->raw('1'))->from('competency_taxonomy_link as l')->whereColumn('l.taxonomy_id', 'competency_taxonomy.id'))
+                        ->whereNotExists(fn ($q) => $q->select($db->raw('1'))->from('competency_taxonomy as c')->whereColumn('c.parent_id', 'competency_taxonomy.id'));
+                    $del('competency_taxonomy', $query);
+                }
+            }
+
+            foreach ($by['level'] ?? [] as $r) {
+                if ($r->created) {
+                    $del($r->new_table, $db->table($r->new_table)->where('sub_institute_id', $r->sub_institute_id)->where('id', $r->new_id));
+                }
             }
 
             foreach ($by['item'] ?? [] as $r) {

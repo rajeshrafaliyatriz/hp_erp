@@ -10,6 +10,9 @@
  *   GET  /api/competency/library/jobroles | jobrole-tasks | skills | kasa/knowledge   Capability Intelligence > Roles, Tasks & Skills
  *   GET  /api/competency-library/competency-list            Capability Intelligence > Competencies
  *   GET  /api/competency/role-map                           what each role requires
+ *   GET  /api/competency/competency-taxonomy                the groups and categories of the Competency Library
+ *   GET  /api/competency/frameworks                         Frameworks & Requirements
+ *   GET  /api/competency/studio/proficiency-scale           the organisation's five-level scale
  *   GET  /ajax_sidebar_menu_g2g                             does the administrator's sidebar show the library screens?
  *
  * EVERYTHING runs inside ONE transaction that is ALWAYS rolled back: no organisation, row or ledger entry is kept (all the tables it writes are InnoDB).
@@ -147,6 +150,9 @@ try {
         'Capability Intelligence > Knowledge items' => '/api/competency/library/kasa/knowledge',
         'Capability Intelligence > Competencies' => '/api/competency-library/competency-list',
         'Capability Intelligence > what roles require' => '/api/competency/role-map',
+        'Capability Intelligence > Competency groups' => '/api/competency/competency-taxonomy',
+        'Capability Intelligence > Frameworks' => '/api/competency/frameworks',
+        'Capability Intelligence > Proficiency scale' => '/api/competency/studio/proficiency-scale',
     ];
 
     // "what roles require" is asked for one role: the first that has a requirement.
@@ -159,7 +165,8 @@ try {
     }
 
     // the same figures straight from the tables, so the screens' numbers can be compared
-    printf("\n   from the tables: departments %d, roles %d (with department_id %d), tasks %d, skills %d, competencies %d, role requirements %d\n",
+    printf("\n   from the tables: taxonomy nodes %d, frameworks %d, scale rows %d\n", $db->table('competency_taxonomy')->where('sub_institute_id', $tenant)->count(), $db->table('s_competency_frameworks')->where('sub_institute_id', $tenant)->count(), $db->table('s_proficiency_levels')->where('sub_institute_id', $tenant)->count());
+    printf("   from the tables: departments %d, roles %d (with department_id %d), tasks %d, skills %d, competencies %d, role requirements %d\n",
         $db->table('hrms_departments')->where('sub_institute_id', $tenant)->count(),
         $db->table('s_user_jobrole')->where('sub_institute_id', $tenant)->count(),
         $db->table('s_user_jobrole')->where('sub_institute_id', $tenant)->whereNotNull('department_id')->count(),
@@ -179,11 +186,21 @@ try {
         'competency items with no library row or no label' => "SELECT COUNT(*) FROM competency_kasba_item WHERE sub_institute_id = {$tenant} AND (item_id IS NULL OR item_label IS NULL OR item_label = '')",
         'competencies with no KASBA item' => "SELECT COUNT(*) FROM competency c WHERE c.sub_institute_id = {$tenant} AND NOT EXISTS (SELECT 1 FROM competency_kasba_item i WHERE i.competency_id = c.id)",
         'rows of this pack in ANOTHER organisation (map)' => "SELECT COUNT(*) FROM industry_pack_map WHERE sub_institute_id <> {$tenant} AND run_id IN (SELECT run_id FROM industry_pack_applications WHERE sub_institute_id = {$tenant})",
+        'competencies with a type that are filed under no category' => "SELECT COUNT(*) FROM competency c WHERE c.sub_institute_id = {$tenant} AND c.competency_type IS NOT NULL AND NOT EXISTS (SELECT 1 FROM competency_taxonomy_link l WHERE l.competency_id = c.id)",
+        'taxonomy links to a category that is not this organisation\'s' => "SELECT COUNT(*) FROM competency_taxonomy_link l LEFT JOIN competency_taxonomy n ON n.id = l.taxonomy_id AND n.sub_institute_id = l.sub_institute_id WHERE l.sub_institute_id = {$tenant} AND n.id IS NULL",
+        'duplicate group or category names (folded) in this organisation' => "SELECT COUNT(*) FROM (SELECT parent_id, LOWER(TRIM(name)) n FROM competency_taxonomy WHERE sub_institute_id = {$tenant} GROUP BY parent_id, LOWER(TRIM(name)) HAVING COUNT(*) > 1) x",
+        'framework items whose competency is not filed in that framework' => "SELECT COUNT(*) FROM s_competency_framework_items i LEFT JOIN competency c ON c.id = i.competency_id AND c.framework_id = i.framework_id WHERE i.sub_institute_id = {$tenant} AND c.id IS NULL",
+        'duplicate framework names in this organisation' => "SELECT COUNT(*) FROM (SELECT LOWER(TRIM(name)) n FROM s_competency_frameworks WHERE sub_institute_id = {$tenant} AND deleted_at IS NULL GROUP BY LOWER(TRIM(name)) HAVING COUNT(*) > 1) x",
+        'rows of the organisation scale other than five' => "SELECT ABS(COUNT(*) - 5) AS n FROM s_proficiency_levels WHERE sub_institute_id = {$tenant} AND skill_id IS NULL AND deleted_at IS NULL",
+        'knowledge / ability / attitude / behaviour descriptor sets that are not five rows each' => "SELECT COALESCE(SUM(c <> 5), 0) AS n FROM (SELECT COUNT(*) c FROM s_proficiency_knowledge WHERE sub_institute_id = {$tenant} UNION ALL SELECT COUNT(*) FROM s_proficiency_ability WHERE sub_institute_id = {$tenant} UNION ALL SELECT COUNT(*) FROM s_proficiency_attitude WHERE sub_institute_id = {$tenant} UNION ALL SELECT COUNT(*) FROM s_proficiency_behaviour WHERE sub_institute_id = {$tenant}) x",
+        'roles with tasks but empty responsibilities' => "SELECT COUNT(*) FROM s_user_jobrole r WHERE r.sub_institute_id = {$tenant} AND (r.responsibilities IS NULL OR r.responsibilities = '') AND EXISTS (SELECT 1 FROM s_user_jobrole_task t WHERE t.jobrole_id = r.id AND t.critical_work_function IS NOT NULL AND t.critical_work_function <> '')",
         'ledger components not done' => "SELECT COUNT(*) FROM industry_pack_applications WHERE sub_institute_id = {$tenant} AND status <> 'done'",
     ];
 
     foreach ($zero as $label => $sql) {
-        $n = (int) $db->selectOne(preg_replace('/^SELECT COUNT\(\*\)/', 'SELECT COUNT(*) AS n', $sql))->n;
+        $row = $db->selectOne(preg_replace('/^SELECT COUNT\(\*\)/', 'SELECT COUNT(*) AS n', $sql));
+        assert(isset($row->n), 'the check has no n column: ' . $label);
+        $n = (int) $row->n;
         printf("   %-70s %d  %s\n", $label, $n, $n === 0 ? 'CORRECT' : 'WRONG');
     }
 

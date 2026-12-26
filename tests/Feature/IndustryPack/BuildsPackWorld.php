@@ -54,7 +54,7 @@ trait BuildsPackWorld
             foreach (['industries', 'department', 'sub_department', 'jobrole', 'jobrole_category', 'education', 'experience', 'training', 'status'] as $c) {
                 $t->string($c)->nullable();
             }
-            foreach (['description', 'performance_expectation', 'related_jobrole'] as $c) {
+            foreach (['description', 'performance_expectation', 'related_jobrole', 'responsibilities'] as $c) {
                 $t->text($c)->nullable();
             }
             $t->unsignedBigInteger('department_id')->nullable();
@@ -104,8 +104,67 @@ trait BuildsPackWorld
             $t->text('description')->nullable();
             $t->unsignedTinyInteger('requires_assessment')->nullable();
             $t->unsignedInteger('version')->nullable();
+            $t->unsignedBigInteger('framework_id')->nullable();
             $audit($t);
         });
+        Schema::create('competency_taxonomy', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('parent_id')->default(0);
+            $t->string('name', 191);
+            $t->unsignedBigInteger('created_by')->nullable();
+            $t->unsignedBigInteger('updated_by')->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('updated_at')->nullable();
+            $t->unique(['sub_institute_id', 'parent_id', 'name']);
+        });
+        Schema::create('competency_taxonomy_link', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('competency_id');
+            $t->unsignedBigInteger('taxonomy_id');
+            $t->unsignedBigInteger('created_by')->nullable();
+            $t->unsignedBigInteger('updated_by')->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('updated_at')->nullable();
+            $t->unique(['sub_institute_id', 'competency_id']);
+        });
+        Schema::create('s_competency_frameworks', function (Blueprint $t) use ($audit) {
+            $t->bigIncrements('id');
+            foreach (['name', 'version', 'status', 'jobrole'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->text('description')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->unsignedBigInteger('jobrole_id')->nullable();
+            $audit($t);
+        });
+        Schema::create('s_competency_framework_items', function (Blueprint $t) use ($audit) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('framework_id');
+            $t->unsignedBigInteger('competency_id');
+            $t->unsignedTinyInteger('required_proficiency')->nullable();
+            $audit($t);
+        });
+        Schema::create('s_proficiency_levels', function (Blueprint $t) use ($audit) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('skill_id')->nullable();
+            foreach (['proficiency_level', 'proficiency_type'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->text('description')->nullable();
+            $t->text('type_description')->nullable();
+            $audit($t);
+        });
+        foreach (['s_proficiency_knowledge', 's_proficiency_ability', 's_proficiency_attitude', 's_proficiency_behaviour'] as $table) {
+            Schema::create($table, function (Blueprint $t) {
+                $t->bigIncrements('id');
+                $t->string('level', 1);
+                $t->string('descriptor', 50)->nullable();
+                $t->text('indicators')->nullable();
+                $t->unsignedBigInteger('sub_institute_id')->nullable();
+            });
+        }
         Schema::create('competency_kasba_item', function (Blueprint $t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');
@@ -164,6 +223,7 @@ trait BuildsPackWorld
         DB::table('industry_packs')->insert([
             'id' => 1, 'industry' => 'Retail', 'version' => 1, 'status' => 'published', 'departments_count' => 2, 'roles_count' => 3, 'tasks_count' => 4, 'skills_count' => 2,
             'role_skills_count' => 3, 'items_count' => 3, 'competencies_count' => 1, 'competency_items_count' => 3, 'role_competencies_count' => 2,
+            'taxonomy_count' => 2, 'frameworks_count' => 1, 'levels_count' => 5,
         ]);
         DB::table('industry_pack_departments')->insert([
             ['pack_id' => 1, 'ref' => 'd1', 'name' => 'Stores', 'sort_order' => 1], ['pack_id' => 1, 'ref' => 'd2', 'name' => 'Sales Ops', 'sort_order' => 2],
@@ -183,7 +243,20 @@ trait BuildsPackWorld
             ['pack_id' => 1, 'ref' => 'i_k', 'kasba_type' => 'knowledge', 'title' => 'Retail law'],
             ['pack_id' => 1, 'ref' => 'i_b', 'kasba_type' => 'behaviour', 'title' => 'Greets every customer'],
         ]);
-        DB::table('industry_pack_competencies')->insert(['pack_id' => 1, 'code' => 'C1', 'name' => 'Customer Care', 'description' => 'Looks after customers', 'competency_type' => 'functional', 'criticality' => 'high', 'requires_assessment' => 1]);
+        DB::table('industry_pack_competencies')->insert(['pack_id' => 1, 'code' => 'C1', 'name' => 'Customer Care', 'description' => 'Looks after customers', 'competency_type' => 'functional', 'criticality' => 'high', 'requires_assessment' => 1, 'taxonomy_ref' => 'tc1']);
+        DB::table('industry_pack_taxonomy')->insert([
+            ['pack_id' => 1, 'ref' => 'tg1', 'parent_ref' => null, 'name' => 'Functional', 'sort_order' => 1],
+            ['pack_id' => 1, 'ref' => 'tc1', 'parent_ref' => 'tg1', 'name' => 'Customer', 'sort_order' => 2],
+        ]);
+        DB::table('industry_pack_frameworks')->insert(['pack_id' => 1, 'ref' => 'f1', 'name' => 'Customer Framework', 'description' => 'For the buyer', 'version' => '1.0', 'jobrole' => 'Buyer', 'role_ref' => 'r11', 'sort_order' => 1]);
+        DB::table('industry_pack_framework_items')->insert(['pack_id' => 1, 'framework_ref' => 'f1', 'competency_code' => 'C1', 'required_proficiency' => 3]);
+        $words = ['org' => ['Awareness', 'Working', 'Applied', 'Advanced', 'Strategic'], 'knowledge' => ['K1', 'K2', 'K3', 'K4', 'K5'], 'ability' => ['A1', 'A2', 'A3', 'A4', 'A5'],
+            'attitude' => ['T1', 'T2', 'T3', 'T4', 'T5'], 'behaviour' => ['B1', 'B2', 'B3', 'B4', 'B5']];
+        foreach ($words as $scale => $list) {
+            foreach ($list as $i => $word) {
+                DB::table('industry_pack_levels')->insert(['pack_id' => 1, 'scale' => $scale, 'level' => $i + 1, 'word' => $word, 'description' => $word . ' means level ' . ($i + 1)]);
+            }
+        }
         DB::table('industry_pack_competency_items')->insert([
             ['pack_id' => 1, 'competency_code' => 'C1', 'kasba_type' => 'skill', 'item_ref' => 'i_s', 'item_label' => 'Customer Service', 'weight' => 1],
             ['pack_id' => 1, 'competency_code' => 'C1', 'kasba_type' => 'knowledge', 'item_ref' => 'i_k', 'item_label' => 'Retail law', 'weight' => 1],
