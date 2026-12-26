@@ -15,11 +15,11 @@ Written for: the owner who merges, and the developers who review. **Merge the ba
 ### Deploy
 After the back-end PR is merged and deployed, merge this one (Vercel builds a preview of it). No environment variable changes (the Vercel variable `COMM_NEXT_SEND_ENABLED` is an owner-only follow-up of the sending work, not needed for this PR).
 
-### Checks (clean checkout merged with `origin/main` of 26 Dec 2026, `2a0f36ba`)
+### Checks (clean checkout; the first figures were taken on `origin/main` of 26 Dec 2026 `2a0f36ba`, before the Talent PR was merged)
 - **Tests** (`node --import tsx --test` on the affected folders): **4,240 tests, 4,236 pass, 4 fail.** The 4 failures are in `lib/signals/company-opportunities-screen.test.tsx` (1) and `lib/signals/geo-ingestion.test.tsx` (3); they fail identically on a clean checkout of `origin/main` (I ran both files there: 74 tests, 70 pass, the same 4 fail) and this PR does not touch `lib/signals`.
 - **tsc:** 13 errors in 7 files, all identical to `origin/main`. **eslint** on the 92 changed `.ts`/`.tsx` files: 3 errors, all old (`lead-detail-page.tsx` 2, `create-task-modal.tsx` 1; the same errors on the `origin/main` versions).
 - **Mutation proofs** (each new rule broken on purpose, the tests had to fail): the Repeat / Time tab / templates screens 70 of 70, the one Products & Projects tab 36 of 36, the earlier parts in `docs/agentic-crm/_evidence/chain-*-2026-12-25/`.
-- Trial merge with the Talent branch of PR #500: clean; 5,654 tests, 5,650 pass, the same 4 fail; tsc output identical.
+- Merged with the new `origin/main` (`8af10752`: it holds the Talent round 2 of PR #500 and the autopilot button #493): clean. Re-run on that final tree: **5654 tests, 5650 pass, 4 fail** (the same 4 `lib/signals` failures as above); tsc output identical (13 errors in 7 files identical to `origin/main`).
 
 ### Seen in a browser (local clone, nothing sent)
 Convert to order with Closed Won, Open order, the 422 on a second conversion, Send quote queued, lead chips, source fields, ticket Pick up, Open task, Tickets tab, Add task, the four redirects, the Run log dialog (`SMOKE-1-RESULTS.md`, `SMOKE-2-RESULTS.md`); **Repeat every 2 days ("3 upcoming tasks created", 4 rows), Save as template / Use a template, the Time tab (start, stop, one entry, "1 min"), the one "Products & Projects" tab on the Organization and the Opportunity (link and unlink, read back from the database) and the old `?tab=projects` address (`SMOKE-3-RESULTS.md`)**: all in `docs/agentic-crm/_evidence/chain-smoke-2026-12-25/`.

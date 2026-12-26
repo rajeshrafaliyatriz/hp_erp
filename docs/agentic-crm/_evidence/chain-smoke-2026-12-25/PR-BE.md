@@ -29,12 +29,12 @@ Written for: the owner who merges, and the developers who review. Plain words fi
 - `TaskRecurrenceController::destroy` defaults to scope `all` (it soft-deletes every occurrence) while the panel text says past ones stay: seen, not changed, needs a decision.
 - Linking a delivery project that is not already on a deal is refused (otherwise it could never be unlinked).
 
-### Tests and checks (isolated clean checkout with its own autoloader, merged with `origin/main` of 26 Dec 2026, `f4f1d1e80`)
+### Tests and checks (isolated clean checkout with its own autoloader; the first figures were taken on `origin/main` of 26 Dec 2026 `f4f1d1e80`, before the Talent PR was merged)
 - **Tests**, each file on its own: **69 files OK, 816 tests, 11,970 assertions** (the new and changed tests of every part, the neighbours they touch, the route sweeps and all `tests/Unit/Audit` tests) plus `QuoteSweepTest` (22 tests). `SchedulerHardeningTest` has 3 failures on `origin/main` as well (`kg:ingest-hr-activity` scheduled twice), one deprecation notice in `GtmDealConversionTest` is old: neither is touched here.
 - **Mutation proofs** (each new rule broken on purpose, the tests had to fail): everything reachable was killed (the opportunity project routes 36 of 36; the rest in `docs/agentic-crm/_evidence/chain-*-2026-12-25/` with the few documented equivalent or unreachable survivors).
 - **Race check** of "one order per quote" on a real InnoDB (two PHP processes released at the same instant): with the row lock 5 of 5 trials one order; with the lock removed on purpose 10 of 10 trials two orders.
 - **Browser** (local clone only, nothing sent): Convert to order incl. the Closed Won follow-up and the 422, Send quote queued, ticket Pick up and task card, Tickets tab, CRM Add task to My Tasks, lead chips, Repeat every 2 days (the server made the 4 tasks), the Time tab (one entry, "1 min"), templates, the one Products & Projects tab (link and unlink read back from the database): `docs/agentic-crm/_evidence/chain-smoke-2026-12-25/` (smoke 1, 2, 3).
-- Trial merge with the Talent branch of PR #708: clean (`routes/api.php` merges by itself). The merged tree (the 70 test files of this PR plus 14 Talent round 2 and route-security files): **84 of 84 files OK, 979 tests, 13,728 assertions.**
+- **Merged with the new `origin/main` (`09c8ad7d9`, which holds the Talent round 2 of PR #708):** clean (`routes/api.php` merges by itself). The tree of that merge is byte-identical to the tree that was tested as a whole (the 70 test files of this PR plus 14 Talent round 2 and route-security files): **84 of 84 files OK, 979 tests, 13,728 assertions.** The two Talent migrations of #708 are not part of this PR and are not applied anywhere.
 
 ### Not verified
 - MariaDB 10.1 (live) for the new SQL beyond the retire command that already ran there; the raw-DDL branch of the drop migration has never run on a MariaDB host.
