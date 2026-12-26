@@ -1,0 +1,287 @@
+// Browser smoke 3 (chain effort, tracks C2 and C3) against the LOCAL clone only: backend 127.0.0.1:8000 (scratch worktree), front end localhost:3080 (private copy of the merged scratch tree).
+// Nothing is sent: the clone's mail gate is closed and MAIL_MAILER=log. Tokens are never printed. ONLY=T1,T4 runs the steps whose name starts with one of those.
+const { chromium } = require('D:/dev/.cache/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright-core')
+const fs = require('fs')
+const { execFileSync } = require('child_process')
+
+const SESSION = JSON.parse(fs.readFileSync(process.env.SESSION_FILE, 'utf8'))
+const BASE = 'http://localhost:3080'
+const SHOTS = 'D:/dev/chain-merge/smoke/shots3'
+fs.mkdirSync(SHOTS, { recursive: true })
+const php = (script, ...args) => execFileSync('php', [script, ...args], { encoding: 'utf8', timeout: 240000 })
+const verify = (name, arg) => JSON.parse(php('D:/dev/chain-merge/smoke/verify.php', name, ...(arg !== undefined ? [String(arg)] : [])).trim().split('\n').pop())
+const only = (process.env.ONLY || '').split(',').filter(Boolean)
+
+const TITLE = 'Smoke 3 task (chain effort)'
+const TEMPLATE = 'Smoke 3 template (chain effort)'
+const results = []
+let page
+let inflight = 0
+
+async function step(name, fn) {
+  if (only.length && !only.some((o) => name.startsWith(o))) return
+  const t0 = Date.now()
+  try {
+    const note = await fn()
+    results.push({ name, ok: true, note: note ?? '' })
+    console.log('PASS', name, '|', typeof note === 'string' ? note : JSON.stringify(note))
+  } catch (e) {
+    const msg = String((e && e.message) || e).split('\n').slice(0, 6).map((l) => l.trim()).join(' / ').slice(0, 900)
+    results.push({ name, ok: false, error: msg })
+    console.log('FAIL', name, '|', msg)
+    try { await page.screenshot({ path: `${SHOTS}/FAIL-${name.replace(/\W+/g, '-')}.png` }) } catch {}
+  }
+  console.log('     (' + Math.round((Date.now() - t0) / 1000) + ' s)')
+}
+const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` })
+const iso = (d) => d.toISOString().slice(0, 10)
+
+/** Quiet = no /api request in flight, no skeleton outside the shell, no "Loading" words, for 2 s in a row. */
+async function settle(timeoutMs = 150000) {
+  const t0 = Date.now()
+  let quietSince = null
+  while (Date.now() - t0 < timeoutMs) {
+    const skeletons = await page.$$eval('[class*="animate-pulse"]', (els) => els.filter((e) => !e.closest('aside, nav, header')).length).catch(() => 0)
+    const loading = await page.evaluate(() => /\bLoading\b|Reading the opportunity|Adding…|Saving…/.test(document.body.innerText)).catch(() => false)
+    if (inflight === 0 && skeletons === 0 && !loading) {
+      quietSince = quietSince ?? Date.now()
+      if (Date.now() - quietSince > 2000) return true
+    } else {
+      quietSince = null
+    }
+    await page.waitForTimeout(400)
+  }
+  throw new Error('the page did not settle within ' + Math.round(timeoutMs / 1000) + ' s (in flight: ' + inflight + ')')
+}
+const go = async (path, timeout = 150000) => {
+  await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout })
+  await settle(timeout)
+}
+/** Polls the page text until the pattern shows (a message that comes and goes cannot be waited for with settle). */
+async function textMatching(re, timeoutMs) {
+  const t0 = Date.now()
+  while (Date.now() - t0 < timeoutMs) {
+    const text = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ')
+    const m = text.match(re)
+    if (m) return m[0]
+    await page.waitForTimeout(400)
+  }
+  return null
+}
+async function openAssignDialog() {
+  await go('/module/task-management/task-calendar')
+  const assign = page.getByRole('button', { name: /Assign Task/ }).first()
+  await assign.waitFor({ timeout: 150000 })
+  await assign.click()
+  await page.waitForSelector('[role=dialog]', { timeout: 60000 })
+  await settle(120000)
+}
+/** The Assign Task form with the custom-task title typed in; opens it when it is not open (so a step can run on its own with ONLY=). */
+async function chooseCustomTask() {
+  const buttons = page.locator('[role=dialog]').getByRole('button', { name: 'Custom task', exact: true })
+  console.log('   [custom task buttons in the dialog: ' + (await buttons.count()) + ']')
+  await buttons.first().click()
+}
+async function ensureForm() {
+  if (!(await page.locator('[role=dialog]').count())) await openAssignDialog()
+  if (!(await page.getByPlaceholder('Describe the task to be done').count())) await chooseCustomTask()
+  const title = page.getByPlaceholder('Describe the task to be done')
+  await title.waitFor({ timeout: 60000 })
+  if (!(await title.inputValue())) await title.fill(TITLE)
+  return title
+}
+async function pickOption(combo, optionName) {
+  await combo.click()
+  const opt = optionName ? page.getByRole('option', { name: optionName }).first() : page.getByRole('option').first()
+  await opt.waitFor({ timeout: 60000 })
+  const text = (await opt.innerText()).trim()
+  await opt.click()
+  return text
+}
+
+;(async () => {
+  const browser = await chromium.launch({ executablePath: 'D:/dev/.cache/playwright/chromium-1248/chrome-win64/chrome.exe', headless: true })
+  const context = await browser.newContext({ viewport: { width: 1366, height: 1000 } })
+  await context.addCookies([{ name: 'gtg-session', value: '1', url: BASE }])
+  await context.addInitScript((s) => {
+    localStorage.setItem('userData', JSON.stringify(s.userData))
+    localStorage.setItem('gtg-session', JSON.stringify(s.gtgSession))
+  }, SESSION)
+  context.on('request', (r) => { if (r.url().includes('/api/')) inflight++ })
+  context.on('requestfinished', (r) => { if (r.url().includes('/api/')) inflight = Math.max(0, inflight - 1) })
+  context.on('requestfailed', (r) => { if (r.url().includes('/api/')) inflight = Math.max(0, inflight - 1) })
+  page = await context.newPage()
+  page.on('pageerror', (e) => console.log('   [pageerror]', String(e.message).split('\n')[0].slice(0, 160)))
+
+  // ---- C2 / W9: templates ---------------------------------------------------------------------------------------------------------------------
+  await step('T1 Save as template waits for a title; saving it stores a row; Use a template puts the title back', async () => {
+    await openAssignDialog()
+    await chooseCustomTask()
+    const title = page.getByPlaceholder('Describe the task to be done')
+    await title.waitFor({ timeout: 60000 })
+    const saveBtn = page.getByRole('button', { name: 'Save as template' })
+    const disabledWithoutTitle = !(await saveBtn.isEnabled())
+    await title.fill(TITLE)
+    if (!(await saveBtn.isEnabled())) throw new Error('Save as template stayed disabled after a title was typed')
+    await saveBtn.click()
+    await page.getByLabel('Template name').fill(TEMPLATE)
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByText('Template saved.').waitFor({ timeout: 90000 })
+    await settle(60000)
+    await shot('T1-template-saved')
+    const stored = verify('templates', 'Smoke 3 template')
+    if (!stored.length) throw new Error('no template row in the database')
+    await title.fill('')
+    await pickOption(page.getByRole('combobox', { name: 'Use a template' }), /Smoke 3 template/)
+    await page.getByText(/Template applied/).first().waitFor({ timeout: 60000 })
+    const value = await title.inputValue()
+    await shot('T1-template-applied')
+    if (value !== TITLE) throw new Error('title after applying: ' + JSON.stringify(value))
+    return { disabledWithoutTitle, storedName: stored[0].name, titleAfterApply: value }
+  })
+
+  // ---- C2 / W7: Repeat ------------------------------------------------------------------------------------------------------------------------
+  await step('T2 the Repeat select: "Every 2 days" switches the date label to Repeat until', async () => {
+    await ensureForm()
+    const dialog = page.locator('[role=dialog]')
+    const before = (await dialog.innerText()).includes('Repeat until')
+    await page.getByRole('combobox', { name: 'Repeat' }).click()
+    const options = (await page.getByRole('option').allInnerTexts()).map((o) => o.trim())
+    await page.getByRole('option', { name: /Every 2 days/ }).first().click()
+    await page.waitForTimeout(800)
+    const text = (await dialog.innerText()).replace(/\s+/g, ' ')
+    await shot('T2-repeat-on')
+    if (before) throw new Error('"Repeat until" was already shown while not repeating')
+    if (!/Repeat until/.test(text)) throw new Error('no "Repeat until" label after choosing Every 2 days')
+    return { firstOptions: options.slice(0, 4), count: options.length, hint: (text.match(/Every 2 days[^.]*\./) || [''])[0].slice(0, 140) }
+  })
+  await step('T3 Assign task with Repeat every 2 days makes the series', async () => {
+    // Choosing a department clears the title on a new assignment (by design), so the order is: department, person, observer, THEN the title, the repeat and the dates.
+    if (!(await page.locator('[role=dialog]').count())) await openAssignDialog()
+    const dialog = page.locator('[role=dialog]')
+    const dept = await pickOption(dialog.getByRole('combobox').filter({ hasText: 'Select...' }).first(), 'Development')
+    await settle(90000)
+    const counter = dialog.getByText(/\d+ of \d+ selected/).first()
+    await counter.waitFor({ timeout: 90000 })
+    const multi = counter.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]')
+    const box = multi.locator('input[type=checkbox]:not([disabled])').first()
+    await box.waitFor({ timeout: 60000 })
+    const who = (await box.locator('xpath=ancestor::label[1]').innerText()).trim()
+    await box.check()
+    await settle(90000)
+    // The observer is filled from the assignee's supervisor when there is one; otherwise the first person offered is chosen.
+    const observer = dialog.getByRole('combobox').filter({ hasText: /Select Observer|Loading supervisor/ })
+    let observerNote = 'from the supervisor'
+    for (let i = 0; i < 40 && (await observer.count()) && /Loading supervisor/.test(await observer.first().innerText()); i++) await page.waitForTimeout(500)
+    if (await observer.count()) observerNote = 'picked: ' + (await pickOption(observer.first(), /\S/))
+    if (!(await page.getByPlaceholder('Describe the task to be done').count())) await chooseCustomTask()
+    await page.getByPlaceholder('Describe the task to be done').fill(TITLE)
+    if (!(await page.getByRole('combobox', { name: 'Repeat' }).innerText()).includes('Every 2 days')) {
+      await page.getByRole('combobox', { name: 'Repeat' }).click()
+      await page.getByRole('option', { name: /Every 2 days/ }).first().click()
+    }
+    const dates = dialog.locator('input[type=date]')
+    await dates.nth(0).fill(iso(new Date(Date.now() + 6 * 86400000)))
+    await dates.nth(1).fill(iso(new Date()))
+    await settle(60000)
+    await shot('T3-form-filled')
+    await page.getByRole('button', { name: /^Assign task/ }).click()
+    const banner = await textMatching(/\d+ upcoming tasks? created[^.]*\./, 150000)
+    const stillOpen = await page.locator('[role=dialog]').count()
+    const alert = stillOpen ? ((await page.locator('[role=dialog] [role=alert]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 300) : ''
+    await settle(120000).catch(() => {})
+    await shot('T3-after-assign')
+    const db = verify('tasks_by_title', 'Smoke 3 task')
+    if (!banner) throw new Error('no "upcoming tasks created" message; dialog open: ' + stillOpen + '; alert: ' + alert + '; tasks in db: ' + db.length)
+    return { dept, assignee: who, observer: observerNote, banner, tasksInDb: db.length, dates: db.map((t) => t.task_date).sort() }
+  })
+
+  // ---- C2 / W8: the Time tab --------------------------------------------------------------------------------------------------------------------
+  await step('T4 Time tab: Start timer, a minute later Stop timer, one entry and a total', async () => {
+    await go('/module/task-management/my-tasks?task=6846')
+    const tab = page.getByRole('tab', { name: /^Time/ }).first()
+    await tab.waitFor({ timeout: 150000 })
+    await tab.click()
+    await settle(60000)
+    await shot('T4-time-tab')
+    const empty = await page.getByText('No time has been tracked on this task yet.').count()
+    await page.getByRole('button', { name: /^Start timer$/ }).first().click()
+    await page.getByRole('button', { name: /^Stop timer$/ }).first().waitFor({ timeout: 90000 })
+    const clockBefore = await page.getByRole('timer').first().innerText()
+    await page.waitForTimeout(65000)   // one full minute so the total is not 0
+    const clockAfter = await page.getByRole('timer').first().innerText()
+    await shot('T4-running')
+    await page.getByRole('button', { name: /^Stop timer$/ }).first().click()
+    await page.getByRole('button', { name: /^Start timer$/ }).first().waitFor({ timeout: 90000 })
+    await settle(60000)
+    await shot('T4-stopped')
+    const db = verify('time', 6846)
+    const total = await page.getByTestId('time-total').innerText().catch(() => '(no total element)')
+    if (!db.entries.length) throw new Error('no time entry in the database')
+    return { emptyBefore: empty === 1, clockBefore, clockAfter, entries: db.entries.length, minutes: db.entries[0].minutes, endedAtSet: !!db.entries[0].ended_at, total, actualHours: db.task.actual_hours }
+  })
+
+  // ---- C3 / W11: Organization and Opportunity "Products & Projects" ------------------------------------------------------------------------------
+  async function linkAndUnlink(kind, path, openTab, ownerColumn, ownerId) {
+    await go(path)
+    await openTab()
+    await settle(120000)
+    await shot(`${kind}-products-projects`)
+    const trigger = page.locator('[data-link-project-trigger]').first()
+    await trigger.waitFor({ timeout: 120000 })
+    const rowsBefore = await page.locator('[data-project-row]').count()
+    await trigger.click()
+    await page.waitForSelector('[data-project-option]', { timeout: 90000 })
+    const free = page.locator('[data-project-option]:not([aria-disabled="true"])').first()
+    const chosen = (await free.innerText()).replace(/\s+/g, ' ').trim().slice(0, 70)
+    const chosenId = await free.getAttribute('data-project-option')
+    await free.click()
+    await page.waitForSelector(`[data-project-row="${chosenId}"]`, { timeout: 120000 })
+    await settle(90000)
+    await shot(`${kind}-linked`)
+    const afterLink = verify('project', chosenId)
+    await page.locator(`[data-unlink="${chosenId}"]`).click()
+    await page.getByRole('button', { name: 'Unlink', exact: true }).click()
+    await page.waitForFunction((id) => !document.querySelector(`[data-project-row="${id}"]`), chosenId, { timeout: 120000 })
+    await settle(90000)
+    await shot(`${kind}-unlinked`)
+    const afterUnlink = verify('project', chosenId)
+    if (String(afterLink[ownerColumn]) !== String(ownerId)) throw new Error(`after Link project the database has ${ownerColumn} = ${afterLink[ownerColumn]}, expected ${ownerId}`)
+    if (afterUnlink[ownerColumn] !== null) throw new Error(`after Unlink the database has ${ownerColumn} = ${afterUnlink[ownerColumn]}, expected null`)
+    return { chosen, rowsBefore, [`${ownerColumn} after link`]: afterLink[ownerColumn], [`${ownerColumn} after unlink`]: afterUnlink[ownerColumn] }
+  }
+  await step('T5 Organization 135 > Products & Projects: link a project, see it, unlink it', async () => {
+    const result = await linkAndUnlink('T5-org', '/module/crm/marketing/organizations/135', async () => {
+      await page.locator('[data-tab="products"]').first().waitFor({ timeout: 150000 })
+      await page.locator('[data-tab="products"]').first().click()
+    }, 'crm_organization_id', 135)
+    const label = (await page.locator('[data-tab="products"]').first().innerText()).trim()
+    const oldTab = await page.locator('[data-tab="projects"]').count()
+    if (oldTab) throw new Error('the old Projects tab is still drawn')
+    return { tabLabel: label, oldProjectsTab: oldTab, ...result }
+  })
+  await step('T6 Opportunity 256 > Products & Projects: link a project, see it, unlink it', async () => {
+    const result = await linkAndUnlink('T6-opp', '/module/crm/sales/opportunities/256', async () => {
+      const tab = page.getByRole('button', { name: 'Products & Projects', exact: true })
+      await tab.waitFor({ timeout: 150000 })
+      await tab.click()
+    }, 'crm_opportunity_id', 256)
+    const oldTab = await page.getByRole('button', { name: 'Projects', exact: true }).count()
+    if (oldTab) throw new Error('the old Projects tab is still drawn')
+    const subProducts = await page.getByText(/Sub-products/i).count()
+    return { oldProjectsTab: oldTab, subProductsSectionDrawn: subProducts > 0, ...result }
+  })
+  await step('T7 the old address ?tab=projects opens Products & Projects', async () => {
+    await go('/module/crm/marketing/organizations/135?tab=projects')
+    const products = page.locator('[data-tab="products"]').first()
+    await products.waitFor({ timeout: 150000 })
+    const cls = (await products.getAttribute('class')) || ''
+    await shot('T7-alias')
+    if (!/border-primary/.test(cls)) throw new Error('the Products & Projects tab is not the selected one')
+    return 'Products & Projects is selected'
+  })
+
+  fs.writeFileSync('D:/dev/chain-merge/smoke/results3.json', JSON.stringify(results, null, 2))
+  console.log('\nSUMMARY: ' + results.filter((r) => r.ok).length + ' passed, ' + results.filter((r) => !r.ok).length + ' failed')
+  await browser.close()
+})().catch((e) => { console.log('SCRIPT ERROR', String(e.message || e).split('\n')[0]); process.exit(1) })

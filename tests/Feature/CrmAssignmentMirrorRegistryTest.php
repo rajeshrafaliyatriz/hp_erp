@@ -35,7 +35,6 @@ class CrmAssignmentMirrorRegistryTest extends TestCase
         'signal_contact' => 'app/signals/outreach/page.tsx',
         'signal_company' => 'app/signals/outreach/[id]/page.tsx',
         'gtm_deal' => 'app/gtm/deals/page.tsx',
-        'gtm_renewal' => 'app/gtm/customers/page.tsx',
         'gtm_campaign' => 'app/gtm/campaigns/page.tsx',
     ];
 
@@ -61,7 +60,7 @@ class CrmAssignmentMirrorRegistryTest extends TestCase
     {
         $this->assertSame([
             'lead', 'contact', 'organization', 'opportunity', 'quote', 'sales_order', 'invoice', 'campaign', 'email', 'ticket', 'faq', 'service_contract', 'asset',
-            'signal_inbox', 'signal_contact', 'signal_company', 'gtm_deal', 'gtm_renewal', 'gtm_campaign', 'calendar_event',
+            'signal_inbox', 'signal_contact', 'signal_company', 'gtm_deal', 'gtm_campaign', 'calendar_event',
         ], CrmAssignmentMirror::types());
     }
 

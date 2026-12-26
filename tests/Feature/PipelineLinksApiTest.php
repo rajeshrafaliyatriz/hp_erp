@@ -55,12 +55,20 @@ class PipelineLinksApiTest extends TestCase
         foreach ([$show, $list, $created] as $shape) {
             $this->assertSame(self::OLD_KEYS, array_slice(array_keys($shape), 0, count(self::OLD_KEYS)), 'the old keys, untouched and in order');
             // CHANGED ON PURPOSE (Region > State > City, GEO-CONTRACT 2.3): an opportunity now says where it is, so `stateId` and `cityId` (null when not recorded) follow the two of slice 11.
-            $this->assertSame(['product', 'loss_reason', 'stateId', 'cityId'], array_slice(array_keys($shape), count(self::OLD_KEYS)), 'and exactly these new ones after them');
+            // CHANGED ON PURPOSE (chain effort, 25 Dec 2026, W2): `sourceSignalId` (the signal the deal carries; null when none) follows them. The deal's own page, and only it, adds `sourceSignalTitle`
+            // and `sourceLead` after it.
+            $this->assertSame(['product', 'loss_reason', 'stateId', 'cityId', 'sourceSignalId'], array_slice(array_keys($shape), count(self::OLD_KEYS), 5), 'and exactly these new ones after them');
             $this->assertNull($shape['product']);
             $this->assertNull($shape['loss_reason']);
             $this->assertNull($shape['stateId']);
             $this->assertNull($shape['cityId']);
+            $this->assertNull($shape['sourceSignalId']);
         }
+        $this->assertSame(['sourceSignalTitle', 'sourceLead'], array_slice(array_keys($show), count(self::OLD_KEYS) + 5), 'the deal\'s own page says where it came from');
+        $this->assertSame([], array_slice(array_keys($list), count(self::OLD_KEYS) + 5), 'the list does not');
+        $this->assertSame([], array_slice(array_keys($created), count(self::OLD_KEYS) + 5), 'nor does a create');
+        $this->assertNull($show['sourceSignalTitle']);
+        $this->assertNull($show['sourceLead']);
     }
 
     // ---- the product ----
@@ -335,7 +343,7 @@ class PipelineLinksApiTest extends TestCase
                 continue;
             }
             foreach (array_values(array_diff($route->methods(), ['HEAD', 'OPTIONS'])) as $method) {
-                $url = fn (int $id) => '/' . str_replace(['{id}', '{rowId}'], [(string) $id, '1'], $route->uri());
+                $url = fn (int $id) => '/' . str_replace(['{id}', '{rowId}', '{projectId}'], [(string) $id, '1', '1'], $route->uri());
                 $none = $this->json($method, $url(999999), $body, $this->caller['h']);
                 $theirs = $this->json($method, $url($victim), $body, $this->caller['h']);
                 $this->assertSame(404, $none->getStatusCode(), "{$method} {$route->uri()} with an id that never existed");

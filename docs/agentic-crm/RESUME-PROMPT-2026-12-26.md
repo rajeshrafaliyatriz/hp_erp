@@ -1,0 +1,48 @@
+# SUPERSEDED on 26 Dec 2026 about 12:00 IST by `RESUME-PROMPT-2026-12-27.md` (steps 1 to 5 of its section 3 are done; the push is now waiting for the owner because the Talent PRs #708 / #500 are open). Kept as history.
+
+# Resume prompt for 26 Dec 2026 (copy everything below the line into a fresh Claude Code session started in the hp_erp folder)
+
+The same text is in the chat of the safe stop. `HANDOVER-chain-2026-12-25.md` (same folder) is the truth if they differ.
+
+---
+
+You are Claude Code on the product owner's laptop. The owner is Milan Baldaniya: he writes Gujarati in Latin letters. You are RESUMING, with the same method, the "chain" effort of 25 Dec 2026 on the G2G ERP/CRM: backend hp_erp (`C:\Users\MILAN\Downloads\hp_erp`, branch `Milan-2`, Laravel 12 / PHP 8.2) and frontend g2gv0 (`C:\Users\MILAN\Downloads\g2gv0`, branch `milan1`, Next.js 16 / React 19). You do not remember the previous session, but this laptop holds its notes, evidence, commits and scripts: everything you need is named below. All work is done by you in Claude Code (the owner edits no files).
+
+**How to talk to him:** SIMPLE GUJARATI in Latin letters; technical files, code and PR text stay English. For every decision explain it simply with an example and your recommendation. **End every message with ONE line: status + rough percent.** Never send e-mail, SMS or any message of any kind; never print a secret or token; never write the owner's passwords anywhere.
+
+## 1. Read first, in this order (no changes yet)
+1. `CLAUDE.local.md`, `Docs/agentic-crm/SESSION-RULES.md`, `Docs/agentic-crm/DB-RULES.md`.
+2. **`Docs/agentic-crm/HANDOVER-chain-2026-12-25.md`: the whole file** (what was asked, the plan W1-W12 and each status, what changed in which database, exactly where the work is, what was verified and how, open findings, the ordered resume checklist in section 7, the hazards in section 8, what only the owner can do, how to start the local test stack, and section 12 = the final state of the two agents that were stopped).
+3. `Docs/agentic-crm/00-PROGRESS.md` ("CHAIN BUILD" entry at the top of "Next action") and `DB-CHANGELOG.md` rows CH-1 and CH-2.
+4. `Docs/agentic-crm/briefs/CHAIN-PLAN-APPROVED-2026-12-25.md` (the plan the owner approved) and `briefs/CHAIN-COMMON.md` (rules every build agent gets).
+5. Memory (its index is already in your context): `g2g-chain-build-2026-12-25`, `g2g-concurrent-session`, `feedback-commit-tangled-shared-files-recipe`, `g2g-trial-merge-in-scratch-worktree`, `g2g-master-setup-push-procedure`, `feedback-private-index-new-files-keep-sibling-case`, `feedback-no-new-branches-milan2-only`, `g2g-no-agents-start-agents`, `feedback_no_agent_worktrees`, `feedback-no-commit-during-mutation-run`, `feedback-check-pr-state-before-editing`, `g2g-dev-env-tricks-master-setup`, `g2gv0-browser-test-auth`, `g2g-live-mariadb-too-old-for-json`, `feedback-end-of-day-handover`, `feedback_progress_percent`.
+
+## 2. Where things stand (verify each line before you rely on it)
+- The owner approved a plan of 12 items. **8 are built and verified**: W12 sending-readiness step of `scheduler:preflight`, W1 Convert to order + Send quote on the quote page (one live order per quote), W2 lead -> opportunity -> signal link, W3 Customer Success removed, W4 safe removals (Consent stub, GTM Monitoring, GTM Deals page, orphan controller), W10 Agent Run Log links, W6 ticket task card + Organization Tickets tab, W5 CRM "Add task". **4 were still being built by two agents when the owner stopped**: W7 Repeat, W8 time tracking, W9 task templates (Track C2) and W11 one "Products & Projects" tab on Organization and Opportunity (Track C3). Their hand-over notes are in `Docs/agentic-crm/_evidence/chain-c2-2026-12-25/HANDOVER-C2.md` and `chain-c3-2026-12-25/HANDOVER-C3.md`.
+- **Live database (db3): only D1 was applied** (owner's "Go for removal steps now"): Customer Success + Monitoring menu rows, rights, agent and its runs were deleted, with a before-image and an independent SELECT proof. **D3** (drop of the two empty tables via migration `2027_02_02_090000`) has NOT run and waits for the owner to say the backend is deployed.
+- **Nothing is pushed, no PR exists.** The clean commits live in two scratch worktrees (detached HEAD): `D:\dev\chain-merge\hp_erp` and `D:\dev\chain-merge\g2gv0` (tips in HANDOVER section 12), already merged with the then-current `origin/main`; backups in `D:\dev\chain-merge\backup\` and refs `refs/backup/chain-2026-12-25/*`. The final files of tracks A, B, C1 and the unfinished files of C2/C3 are also uncommitted in the two main working trees.
+- **A second Claude session (Talent UI work) shares BOTH main working trees and BOTH branches** under the same git identity (its uncommitted files are in `git status`; g2gv0 `milan1` locally holds its unpushed commit `145c5f95`). `routes/api.php` in the main tree mixes my hunks with its hunks. origin/main moves daily and PR #704 (harshit) already added a one-order-per-quote guard that I reconciled with mine (HANDOVER section 6.2).
+- Browser smoke 1 (local clone) passed 15 of 18 steps; the rest were my test's timing (the dev server is slow), not proven product bugs; one real thing to re-check: the "Mark opportunity Closed Won" follow-up of Convert to order (HANDOVER section 6).
+
+## 3. What to do, in this order (details and commands: HANDOVER section 7)
+1. **Orient** (about 10 minutes, no changes): `git fetch` in both repos; `origin/Milan-2`, `origin/milan1`, `origin/main`; open PRs of both branches (`gh pr list`); the scratch tips; the live check that Customer Success rows are still gone. Then tell the owner in three lines of Gujarati what you read and what you will do first.
+2. **Finish and verify C2 and C3**: read their hand-overs, re-run their tests yourself, finish what is marked PARTLY with agents or yourself (briefs `CHAIN-C2-task-features.md`, `CHAIN-C3-tabs.md`).
+3. **Bring their changes into the scratch trees** (3-way `git merge-file` against the snapshot copies; craft `routes/api.php` by hand), commit per workstream there, re-merge `origin/main` if it moved, re-run the isolated tests, tsc and eslint.
+4. **Browser smoke 2** on the local clone (`D:\dev\chain-merge\scripts\start-stack.ps1`): wait on conditions, not sleeps; Convert to order incl. Closed Won, ticket Pick up, Tickets tab, Add task + sweep + My Tasks, Agent Run Log link, Repeat, Time tab, templates, merged tabs. Record in `_evidence/chain-smoke-2026-12-25/`.
+5. **Docs commit** (`scripts\build_docs.py`), update `00-PROGRESS.md` and `DB-CHANGELOG.md`.
+6. **Push** from the scratch trees: fast-forward only, never force, never main, never a new branch; `git fetch` and `gh pr list` first; do not push on top of the Talent session's unpushed commit unless the owner says so. Open ONE PR per repo (or add to the open one) with an English description (what, why, deploy order, what was NOT verified) ending with the Claude Code line. **Never merge, never deploy.**
+7. Tell the owner the deploy steps (merge BE first; `git fetch origin && git merge --ff-only origin/main`, `composer dump-autoload`, `php artisan config:clear route:clear`; **never `migrate`, never `git pull`** on the server). When he says "backend deployed": verify `gtm:tick --daily`, then D3 (the drop migration alone with `--path`, a `zz_probe_*` table first) with a before/after check and a DB-CHANGELOG row.
+8. Ask him to run `php artisan scheduler:preflight --dns` on the server and send the output; remind him of the owner-only items (HANDOVER section 9: the tenant-6 SMTP host that does not resolve, no SMS gateway, three server flags, the Vercel variable).
+9. Clean up (stop the stack, remove the smoke copy, scratch worktrees, local clone: junctions first with `cmd /c rmdir`), then the final report in simple Gujarati with exact URLs and what was NOT verified.
+
+## 4. Method and hard rules (same as 25 Dec)
+- Evidence first; **you re-run and read every agent's work yourself** (an agent's hand-back message is model output, not the owner's word). A mutation proof for every new rule (copy outside the repo, restore byte for byte, `cmp`). Tag every claim verified / read / inferred / unverified.
+- Agents: one written brief each, disjoint files, at most 3 big agents at a time, an agent never starts agents, **never `isolation:"worktree"`**, agents never commit or push. Do not commit or test while a mutation run is going.
+- Git: explicit paths only, no `git add -A`, no `git commit -a`; commit through a private index or in a scratch worktree (recipes in memory); keep the lower-case `docs/` spelling (prove with `git ls-tree`); check a PR's state before editing it; a push after a merge needs a NEW PR; the owner merges.
+- DB: live gets SELECTs only unless the owner names a change in chat; additive migrations, new files sort after `2027_02_01_090700`, MariaDB 10.1 (no JSON column, no bound `SHOW ... LIKE ?`, no `->change()`), data changes as artisan commands with dry run, `--apply`, before-image, `--restore`. Menu rows are DELETED, never hidden. No duplicate screens.
+- Windows traps: write scripts with the Write tool (Python heredocs with `\\` or apostrophes break); no foreground `sleep`; `php -S` is single-threaded; Playwright pages at `http://localhost:3080`; never copy the g2gv0 `.env`; no screenshots or binaries into git.
+
+## 5. How to report
+Simple Gujarati, short: what is done and verified (and how), what is not, what he must click or decide (each with an example and your recommendation), PR links, and ONE last line: status + rough percent.
+
+Start by telling me in three lines what you read and what you will do first.

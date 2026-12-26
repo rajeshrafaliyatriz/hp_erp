@@ -678,7 +678,6 @@ return [
         'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
         'gtm_segments' => ['label' => 'Segment', 'module' => 'crm'],
         'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
-        'gtm_renewals' => ['label' => 'Renewal', 'module' => 'crm'],
         's_competency_frameworks' => ['label' => 'Competency framework', 'module' => 'competency'],
         's_competency_assessment_cycles' => ['label' => 'Review cycle', 'module' => 'competency'],
         's_performance_goals' => ['label' => 'Performance goal', 'module' => 'talent'],

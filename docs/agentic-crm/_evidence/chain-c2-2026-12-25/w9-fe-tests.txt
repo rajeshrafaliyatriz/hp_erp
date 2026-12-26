@@ -1,0 +1,37 @@
+frontend: lib/task/task-templates.test.tsx (g2gv0, 2026-12-25, safe-stop run)
+command: node --import tsx --test lib/task/task-templates.test.tsx
+
+    ok 1 - holds the fields of the task and no person: no assignee, no observer, no attachment
+    ok 2 - leaves the department and job role out when the form had none
+    ok 3 - counts the due date in days from today, and gives up on a day in the past or absurdly far off
+    ok 4 - reads a saved payload safely, and not one it does not know
+    ok 5 - asks for a name
+ok 1 - what a template holds
+    ok 1 - fills the task's own fields and has no field for a person
+    ok 2 - keeps the priority the form has when the template's is no longer offered, and says so
+    ok 3 - does not turn Repeat on where the form cannot repeat, and says why
+    ok 4 - leaves the due date alone when the template had none
+    ok 5 - offers the department and job role only while the form has no place, no person and no observer
+    ok 6 - finds the department and job role in the directory, by the job role first
+ok 2 - what applying a template changes
+    ok 1 - reads the templates when the form opens, once, and offers them by name
+    ok 2 - says so when there are none, and when they could not be read
+    ok 3 - fills in the fields of the task from a template: title, description, priority key, key results, due date and repeat
+    ok 4 - never changes who the task is for: the assignees and the observer stay, and so do the department and job role
+    ok 5 - leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken
+    ok 6 - takes the department and job role of the template only while the form has none, and still no person
+    ok 7 - keeps the priority it has, and says so, when the template's is no longer offered
+    ok 8 - saves what is on the form as a template, with the priority KEY and no person
+    ok 9 - does not offer Save as template until the form has a title, and asks for a name
+    ok 10 - shows the server's sentence when a template is not saved
+    ok 11 - offers Delete only when the server says the viewer may, and asks before it deletes
+    ok 12 - does not offer Delete to somebody the server says may not
+    ok 13 - shows the server's sentence when a delete is refused
+    ok 14 - is part of a new assignment only, not of an edit
+ok 3 - the template bar of the Assign Task form
+    ok 1 - shows the bar on a new assignment only
+    ok 2 - shows the delete control on the server's word, and not on a guess from the person's role
+ok 4 - how the form is wired for templates
+# tests 27
+# pass 27
+# fail 0

@@ -22,7 +22,6 @@ final class CommercialAccess
     public const LINK_SIGNALS = '/signals';
     public const LINK_GTM_DEALS = '/gtm/deals';
     public const LINK_GTM_COMMAND_CENTER = '/gtm/command-center';
-    public const LINK_GTM_CUSTOMERS = '/gtm/customers';
     public const LINK_CRM_OPPORTUNITIES = '/module/crm/sales/opportunities';
     public const LINK_CRM_INVOICES = '/module/crm/sales/invoices';
 

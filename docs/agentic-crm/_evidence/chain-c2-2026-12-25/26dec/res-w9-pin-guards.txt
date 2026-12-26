@@ -1,0 +1,15 @@
+BASELINE lib/task/edit-form-guards.test.ts (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 36 pass 36 fail 0
+MUTATION w9-apply-writes-assignees: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-forgets-the-observer: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-applied-without-the-rule: KILLED | exit 1 | tests 36 pass 35 fail 1
+    failing tests: applying a template writes the task's own fields and never a person; The modal asks the rules instead of clearing fields itself
+    expected one of ["applying a template writes the task's own fields and never a person"]: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/edit-form-guards.test.ts: exit 0: tests 36 pass 36 fail 0
+TOTAL killed=3 survived=0 invalid=0

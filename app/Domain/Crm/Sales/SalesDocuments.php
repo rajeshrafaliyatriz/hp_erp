@@ -19,10 +19,35 @@ use Illuminate\Support\Str;
  */
 final class SalesDocuments
 {
-    /** Quote -> Sales Order, copying the quote's header and its frozen line items. @return int the new crm_sales_orders.id */
+    /**
+     * The live (not deleted, not cancelled) sales order made from a quote of this organisation, or null; the lowest id when an older duplicate left two. The one definition of "this quote already has an order":
+     * the guard below, the conversion's refusal, the quote page's "Open order" and the "Create from Quote" picker all ask it (or its twin in a query).
+     */
+    public static function liveOrderFor(int $tenant, int $quoteId): ?int
+    {
+        $id = DB::table('crm_sales_orders')->where('sub_institute_id', $tenant)->where('quote_id', $quoteId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('so_stage')->orWhereNotIn('so_stage', ['Cancelled', 'Canceled']))->orderBy('id')->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /**
+     * Quote -> Sales Order, copying the quote's header and its frozen line items. ONE live order per quote: the quote's row is locked first and a quote that already has an order is refused.
+     * (The lock is a row lock of the real database; the in-memory test database ignores it, so the race itself is proved with two processes on dev, the sequential refusal by the tests.)
+     *
+     * @throws OrderAlreadyExists when a live sales order already exists for this quote; it carries that order's id
+     *
+     * @return int the new crm_sales_orders.id
+     */
     public static function salesOrderFromQuote(object $quote, int $tenant, int $actorId, ?int $assignedTo = null, ?string $subject = null): int
     {
         $id = DB::transaction(function () use ($quote, $tenant, $actorId, $assignedTo, $subject) {
+            // First statement: take the quote's row. A second conversion of the same quote, at the same time or later, waits here, then finds the first one's order and stops.
+            DB::table('crm_quotes')->where('id', $quote->id)->where('sub_institute_id', $tenant)->lockForUpdate()->value('id');
+            if (($existing = self::liveOrderFor($tenant, (int) $quote->id)) !== null) {
+                throw new OrderAlreadyExists($existing, (int) $quote->id);
+            }
+
             $soId = DB::table('crm_sales_orders')->insertGetId([
                 // the number is claimed INSIDE this transaction: if the order cannot be saved the number goes back (Master Setup > Document numbers; a random code until the organisation chooses a series)
                 'so_no' => app(DocumentNumbers::class)->claim($tenant, DocumentNumbers::ORDER, DocumentNumbers::dayOf(null, $tenant), fn () => 'SO-'.Str::upper(Str::random(8))),

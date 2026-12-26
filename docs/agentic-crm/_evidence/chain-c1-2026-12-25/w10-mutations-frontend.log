@@ -1,0 +1,40 @@
+BASELINE GREEN (# pass 15) sha256 9275db575223 lib/agent/run-links.ts
+W10-F1  KILLED    a task links to the Comments tab instead of the Schedule tab
+      caught by: a task: "added a task" and a link to the organisation's Schedule tab
+      caught by: puts the tab after a query string the address already has
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      caught by: says what each step did to a record and links a task and a note to the organisation's own tabs, the CRM address and not the identity id
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F2  KILLED    a confirmed link is linked even when the ref names ANOTHER identity
+      caught by: a confirmed link: the organisation itself, only when the ref is the run's own organisation
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F3  KILLED    a lookup that read rows is said to have written them
+      caught by: a lookup that read rows: "read N rows", never "wrote", no link; one row is singular
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      caught by: says "read N rows" for a lookup, with no link and no "wrote"; the latency and a refusal still sit in the same cell, in the order they had
+      caught by: Agent Run History: the audit trail of a run, in words and with links
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F4  KILLED    the address is used as the server sent it (no plain-path check)
+      caught by: has no link when the run knows no page: no organisation, a removed one, no address, or an address that is not a plain path here
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      caught by: never makes a link from an address that is not a plain path in this application
+      caught by: Agent Run History: the audit trail of a run, in words and with links
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F5  KILLED    a removed organisation still gets a link
+      caught by: has no link when the run knows no page: no organisation, a removed one, no address, or an address that is not a plain path here
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      caught by: shows the words and no link for a run that has no organisation (a server that is not updated yet, or a run about a conversation), and for an organisation with no page
+      caught by: Agent Run History: the audit trail of a run, in words and with links
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F6  KILLED    an unknown ref is always said to be written, whatever the step did
+      caught by: says "wrote" only for a result this screen has not been taught that a step really carried out; anything else is shown as it was sent
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+W10-F7  KILLED    a task is not linked at all
+      caught by: a task: "added a task" and a link to the organisation's Schedule tab
+      caught by: puts the tab after a query string the address already has
+      caught by: stepResult: each result in words, with a link only when there is a page to open
+      caught by: says what each step did to a record and links a task and a note to the organisation's own tabs, the CRM address and not the identity id
+      restored: cmp identical sha256 9275db575223 -> 9275db575223
+DONE 7 mutations, 0 survived or were not applied

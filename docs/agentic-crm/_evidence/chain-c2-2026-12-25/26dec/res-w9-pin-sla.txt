@@ -1,0 +1,7 @@
+BASELINE lib/task/sla-default-screen.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 19 pass 19 fail 0
+MUTATION w9-template-priority-set-directly: KILLED | exit 1 | tests 19 pass 18 fail 1
+    failing tests: picks the priority of a template as any other pick, so the server is asked for its due date; how the form is wired
+    expected one of ['picks the priority of a template as any other pick']: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/sla-default-screen.test.tsx: exit 0: tests 19 pass 19 fail 0
+TOTAL killed=1 survived=0 invalid=0

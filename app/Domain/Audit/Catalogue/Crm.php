@@ -326,6 +326,9 @@ $types += [
     'crm.opportunity.contact_removed' => $opp + ['label' => 'Contact removed from an opportunity', 'changes' => false, 'summary' => '{actor} removed a contact from the opportunity {subject}'],
     'crm.opportunity.product_added' => $opp + ['label' => 'Product added to an opportunity', 'changes' => false, 'summary' => '{actor} added a product to the opportunity {subject}'],
     'crm.opportunity.product_removed' => $opp + ['label' => 'Product removed from an opportunity', 'changes' => false, 'summary' => '{actor} removed a product from the opportunity {subject}'],
+    // Task Management projects connected to an opportunity (the Products & Projects tab). The route hands the floor the project's name as a fact (`audit.floor.with`: project).
+    'crm.opportunity.project_linked' => $opp + ['label' => 'Project connected to an opportunity', 'changes' => false, 'summary' => '{actor} connected the project {with:project|(a project)} to the opportunity {subject}'],
+    'crm.opportunity.project_unlinked' => $opp + ['label' => 'Project disconnected from an opportunity', 'changes' => false, 'summary' => '{actor} disconnected the project {with:project|(a project)} from the opportunity {subject}'],
 ];
 
 // Task Management projects connected to an organization (the Projects tab of the organization). The route hands the floor the project's name as a fact (`audit.floor.with`: project).

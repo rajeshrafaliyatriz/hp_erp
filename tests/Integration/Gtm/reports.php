@@ -31,7 +31,6 @@ try {
     [$c, $j] = $req('POST', '/gtm/deals', ['account_id' => $a, 'name' => 'Verify Rpt Open Deal', 'amount' => 1200, 'currency' => 'INR', 'expected_close_date' => now()->addMonth()->toDateString(), 'stage' => 'proposal']); $dOpen = $j['data']['deal']['id'];
     [$c, $j] = $req('POST', '/gtm/deals', ['account_id' => $a, 'name' => 'Verify Rpt Won Deal', 'amount' => 800, 'currency' => 'USD']); $dWon = $j['data']['deal']['id'];
     $req('POST', "/gtm/deals/$dWon/stage", ['stage' => 'won', 'confirm' => true]);
-    [$c, $j] = $req('POST', '/gtm/renewals', ['account_id' => $a, 'name' => 'Verify Rpt Renewal', 'amount' => 300, 'currency' => 'INR', 'renewal_date' => now()->addDays(20)->toDateString()]);
     [$c, $j] = $req('POST', '/gtm/campaigns', ['name' => 'Verify Rpt Campaign', 'kind' => 'abm']); $camp = $j['data']['campaign']['id']; $req('POST', "/gtm/campaigns/$camp/members", ['account_ids' => [$a]]);
     [$c, $j] = $req('POST', '/gtm/outreach', ['contact_id' => $ct, 'subject' => 'Verify Rpt Mail', 'body' => 'Hello, this is a verification message that is comfortably longer than twenty characters.', 'campaign_id' => $camp]); $msg = $j['data']['message']['id'];
     DB::table('gtm_analyses')->insert([
@@ -95,9 +94,8 @@ try {
     $ok('outreach (admin): the draft with campaign name and full recipient', $ou && $ou['status'] === 'draft' && $ou['campaign'] === 'Verify Rpt Campaign' && $ou['email'] === 'verify.rpt@example.invalid', $ou);
     $ok('outreach filter: status and campaign', $rows('outreach', '?status=sent')->pluck('id')->doesntContain($msg) && $rows('outreach', "?campaign_id=$camp")->pluck('id')->contains($msg));
     $cp = $rows('campaigns')->firstWhere('id', $camp); $ok('campaigns: measured target count and rates (null, not 0, with nothing sent)', $cp && $cp['target_accounts'] === 1 && $cp['reply_rate_pct'] === null, $cp);
-    $rn = $rows('renewals')->firstWhere('name', 'Verify Rpt Renewal'); $ok('renewals: days until the renewal date', $rn && $rn['days_until'] === 20 && $rn['status'] === 'upcoming', $rn);
-    $ok('renewals filter: status', $rows('renewals', '?status=renewed')->pluck('name')->doesntContain('Verify Rpt Renewal'));
-    $ok('customer_health: the customer with band, risks and missing data (and the band filter)', $rows('customer_health')->every(fn ($r) => in_array($r['band'], ['healthy', 'watch', 'at_risk', 'unknown'])) && $rows('customer_health', '?band=healthy')->every(fn ($r) => $r['band'] === 'healthy'));
+    [$c] = $req('GET', '/gtm/reports/renewals'); $ok('renewals report is gone (Customer Success was removed): 404', $c === 404, $c);
+    [$c] = $req('GET', '/gtm/reports/customer_health'); $ok('customer_health report is gone: 404', $c === 404, $c);
     $au = $rows('agent_usage')->firstWhere('id', $runRow); $ok('agent_usage: the run with agent, duration and tokens; summary totals tokens', $au && $au['agent'] === 'gtm-prospecting' && $au['tokens_used'] === 777 && $req('GET', '/gtm/reports/agent_usage')[1]['data']['summary']['total_tokens'] >= 777, $au);
     $ok('agent_usage filter: agent', $rows('agent_usage', '?agent=gtm-revops')->pluck('id')->doesntContain($runRow));
     $wr = $rows('workflows')->firstWhere('workflow', 'Verify Rpt Workflow'); $ok('workflows: the failed run with its error and attempts', $wr && $wr['status'] === 'failed' && $wr['attempts'] === 2 && $wr['error'] === 'boom', $wr);
@@ -141,7 +139,7 @@ try {
         $ok("another tenant's accounts report contains only its own accounts, none of mine", $c === 200 && $names->contains('Verify Other Rpt Co') && $names->doesntContain('Verify Rpt Co') && $names->doesntContain('ShikshaNext'), $names->take(5)->all());
         [$c, $h, $body] = $download('/gtm/reports/accounts/export?format=csv', $O);
         $ok("another tenant's EXPORT contains none of my data", $c === 200 && ! str_contains($body, 'Verify Rpt Co') && ! str_contains($body, 'ShikshaNext') && str_contains($body, 'Verify Other Rpt Co'), $c);
-        foreach (['contacts', 'pipeline', 'closed_deals', 'outreach', 'renewals', 'campaigns', 'workflows', 'audit', 'signals', 'agent_usage', 'methodology'] as $k) {
+        foreach (['contacts', 'pipeline', 'closed_deals', 'outreach', 'campaigns', 'workflows', 'audit', 'signals', 'agent_usage', 'methodology'] as $k) {
             [$c, $j] = $req('GET', "/gtm/reports/$k", [], $O);
             $ok("another tenant's $k report holds none of my rows", $c === 200 && ! str_contains(json_encode($j['data']['rows'] ?? []), 'Verify Rpt') && ! str_contains(json_encode($j['data']['rows'] ?? []), 'ShikshaNext'), $c);
         }

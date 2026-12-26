@@ -1,0 +1,6 @@
+# command: node --import tsx --test lib/crm/org-projects-link.test.tsx lib/org-accounts/detail-tabs.test.ts   (AFTER my edits, at the safe stop)
+# date: 2026-12-25T18:38:00+05:30
+# tests 28
+# suites 5
+# pass 28
+# fail 0

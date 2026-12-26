@@ -13,15 +13,13 @@ use Tests\Unit\Intelligence\Adversarial\AdversarialTestCase;
 
 /**
  * Shared machinery of the cross-functional detector tests: the full hostile two-tenant fixture set (tenants 71 and 92, see AdversarialTestCase) plus the
- * central tables (learning, capability) and the cross tables (capability-gap requests, CRM organisations). Fixed clock: 2026-11-21 10:00 UTC.
+ * central tables (learning, capability) and the cross tables (capability-gap requests). Fixed clock: 2026-11-21 10:00 UTC.
  */
 abstract class CrossTestCase extends AdversarialTestCase
 {
     use CentralTables, CrossTables;
 
     protected const LEARNING = 'cross.learning_capability_gap';
-    protected const RENEWAL = 'cross.renewal_invoice_overlap';
-    protected const CUSTOMER_LINKS = ['/gtm/customers', '/module/crm/sales/invoices'];
 
     /** Phrases that would turn an observed overlap into a claimed cause. None may appear in any cross insight. */
     protected const CAUSAL_PHRASES = ['caused by', 'because', 'due to', 'as a result', 'leads to', 'led to', 'results in', 'resulting from', 'explains', 'driven by', 'responsible for', 'root cause', 'therefore'];
@@ -93,7 +91,7 @@ abstract class CrossTestCase extends AdversarialTestCase
         return $this->callerAs('hr_manager', $tenant, $user, 3, []);
     }
 
-    protected function admin(array $links = self::CUSTOMER_LINKS, int $tenant = self::T1): IntelligenceCaller
+    protected function admin(array $links = [], int $tenant = self::T1): IntelligenceCaller
     {
         return $this->callerAs('administrator', $tenant, 1023, 3, $links);
     }

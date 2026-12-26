@@ -44,6 +44,10 @@ class GtmEventsTest extends TestCase
             if ($file->getExtension() !== 'php' || in_array($file->getFilename(), ['GtmEvents.php', 'EventCatalogue.php'], true)) {
                 continue;
             }
+            // The retire command for the removed GTM screens (25 Dec 2026) names the five Customer Success events only to find a saved workflow that still triggers on one; it emits none.
+            if ($file->getFilename() === 'GtmRetireGtmScreensCommand.php') {
+                continue;
+            }
             // The Audit Log's catalogue (app/Domain/Audit/Catalogue, 21 Dec 2026) is a table of labels and sentences for event types, like the two catalogues above: it names a type
             // without emitting it, and it keeps the words of types whose writers were removed (gtm.contacts.imported, gtm.forecast.settings_updated: the Prospecting and Forecast
             // sub-modules, 26 Nov 2026). Only code that RECORDS an event is scanned here.

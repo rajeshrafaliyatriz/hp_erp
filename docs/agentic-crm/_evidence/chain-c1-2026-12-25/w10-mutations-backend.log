@@ -1,0 +1,13 @@
+BASELINE GREEN (OK (20 tests, 206 assertions)) sha256 e9f397ad58fc app/Domain/AgentGateway/AgentPresenter.php
+W10-B1  KILLED    a run about a conversation (Ask) is given the organisation whose identity id equals the conversation id
+      caught by: Tests\Feature\AgentGatewayApiTest::test_the_organisation_of_a_run_has_no_address_when_its_crm_record_is_gone_and_is_null_for_a_run_that_is_not_about_an_organisation
+      restored: cmp identical sha256 e9f397ad58fc -> e9f397ad58fc
+W10-B2  KILLED    the run detail carries no organisation at all
+      caught by: Tests\Feature\AgentGatewayApiTest::test_a_run_names_the_organisation_it_is_about_with_the_address_of_its_page_which_is_built_from_the_crm_id_not_the_identity_id
+      caught by: Tests\Feature\AgentGatewayApiTest::test_the_organisation_of_a_run_has_no_address_when_its_crm_record_is_gone_and_is_null_for_a_run_that_is_not_about_an_organisation
+      restored: cmp identical sha256 e9f397ad58fc -> e9f397ad58fc
+W10-B3  KILLED    the address is built from the identity id instead of coming from organisations()
+      caught by: Tests\Feature\AgentGatewayApiTest::test_a_run_names_the_organisation_it_is_about_with_the_address_of_its_page_which_is_built_from_the_crm_id_not_the_identity_id
+      caught by: Tests\Feature\AgentGatewayApiTest::test_the_organisation_of_a_run_has_no_address_when_its_crm_record_is_gone_and_is_null_for_a_run_that_is_not_about_an_organisation
+      restored: cmp identical sha256 e9f397ad58fc -> e9f397ad58fc
+DONE 3 mutations, 0 survived or were not applied

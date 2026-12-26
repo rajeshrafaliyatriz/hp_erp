@@ -1,0 +1,10 @@
+pinned source tests, before and after this track (g2gv0)
+lib/task/priority-screens.test.tsx    before 28 pass / 0 fail   after 28 pass / 0 fail   (one pin updated: /priority, repeatDays, dueDate/ became /priority, repeatDays: send.repeatDays, dueDate: send.dueDate/)
+lib/task/edit-form-guards.test.ts     before 35 pass / 0 fail   after 36 pass / 0 fail   (+1: applying a template never writes a person)
+lib/task/sla-default-screen.test.tsx  before 18 pass / 0 fail   after 19 pass / 0 fail   (+1: a template's priority is picked like any other pick)
+
+neighbour backend tests (hp_erp), run after the changes: tests/Feature/SupportQueueAndProjectLinkTest.php OK (28 tests, 151 assertions); tests/Feature/ProjectManagement/ProjectDeleteTest.php OK (5 tests, 141 assertions)
+
+tsc (node node_modules/typescript/bin/tsc --noEmit -p .): baseline 21 errors, final 21 errors, same files, none of them mine (.next/types/validator.ts x6, .next/dev/types/validator.ts x2, help-guide-registry.test.tsx, LeaveTypesTab.tsx, lib/signals/* x11)
+eslint (node node_modules/eslint/bin/eslint.js <my 15 frontend files>): 1 error, create-task-modal.tsx:530 react-hooks/set-state-in-effect (setLoading(true) in the edit prefill effect): it is in the committed file too (line 497 there), not from this track. Every other file clean.
+php -l: no syntax errors in the 4 changed controllers/services and the 3 new test files.

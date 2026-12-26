@@ -1,0 +1,438 @@
+{
+ "runner": "node",
+ "root": "D:/dev/chain-merge/g2gv0",
+ "mutations": [
+  {
+   "label": "fe-tabs-alias-removed",
+   "target": "lib/org-accounts/detail-tabs.ts",
+   "replace": [
+    [
+     "const asked = wanted === 'projects' ? 'products' : wanted",
+     "const asked = wanted ?? null"
+    ]
+   ],
+   "test": "lib/org-accounts/detail-tabs.test.ts",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-tabs-alias-too-wide",
+   "target": "lib/org-accounts/detail-tabs.ts",
+   "replace": [
+    [
+     "const asked = wanted === 'projects' ? 'products' : wanted",
+     "const asked = wanted?.startsWith('projects') ? 'products' : wanted"
+    ]
+   ],
+   "test": "lib/org-accounts/detail-tabs.test.ts",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-tabs-label-is-products-only",
+   "target": "lib/org-accounts/detail-tabs.ts",
+   "replace": [
+    [
+     "{ id: 'products', label: 'Products & Projects' },",
+     "{ id: 'products', label: 'Products' },"
+    ]
+   ],
+   "test": "lib/org-accounts/detail-tabs.test.ts",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-tabs-separate-projects-tab-back",
+   "target": "lib/org-accounts/detail-tabs.ts",
+   "replace": [
+    [
+     "  { id: 'history', label: 'History' },\n]",
+     "  { id: 'history', label: 'History' },\n  { id: 'projects', label: 'Projects' },\n]"
+    ]
+   ],
+   "test": "lib/org-accounts/detail-tabs.test.ts",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-org-delivery-filter-removed",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "return linkedProjects.filter((project) => !delivery.has(String(project.id)))",
+     "return linkedProjects"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-delivery-compare-not-as-text",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "!delivery.has(String(project.id))",
+     "!delivery.has(project.id as unknown as string)"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-no-flash-gate-removed",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "projects={products === undefined ? [] : otherProjects}",
+     "projects={otherProjects}"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-loading-gate-removed",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "loading={linkedProjectsLoading || products === undefined}",
+     "loading={linkedProjectsLoading}"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-products-callback-not-wired",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "canEdit={organizationRights.edit} onProducts={setProducts} />",
+     "canEdit={organizationRights.edit} />"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-section-editable-by-everyone",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "canEdit={organizationRights.edit}\n              owner={{ kind: 'organization', id: organization.id }}",
+     "canEdit={true}\n              owner={{ kind: 'organization', id: organization.id }}"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-org-section-owner-is-a-deal",
+   "target": "components/domain/crm/organization-detail-page.tsx",
+   "replace": [
+    [
+     "owner={{ kind: 'organization', id: organization.id }}",
+     "owner={{ kind: 'opportunity', id: organization.id }}"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-products-ready-reports-nothing-known",
+   "target": "components/domain/customer-products/organization-products-tab.tsx",
+   "replace": [
+    [
+     "if (state.phase === 'ready') onProducts?.(state.rows)",
+     "if (state.phase === 'ready') onProducts?.(null)"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-products-unavailable-never-reported",
+   "target": "components/domain/customer-products/organization-products-tab.tsx",
+   "replace": [
+    [
+     "else if (state.phase !== 'loading') onProducts?.(null)",
+     "else if (state.phase !== 'loading') { void 0 }"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-products-loading-reported-as-unavailable",
+   "target": "components/domain/customer-products/organization-products-tab.tsx",
+   "replace": [
+    [
+     "else if (state.phase !== 'loading') onProducts?.(null)",
+     "else onProducts?.(null)"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-tab-delivery-row-keeps-unlink",
+   "target": "components/domain/crm/crm-projects-tab.tsx",
+   "replace": [
+    [
+     "{editable && !delivers(project) && (",
+     "{editable && ("
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-tab-delivery-label-removed",
+   "target": "components/domain/crm/crm-projects-tab.tsx",
+   "replace": [
+    [
+     "{delivers(project) ? ' \u00b7 Delivery project' : ''}",
+     "{''}"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-tab-delivery-compare-not-as-text",
+   "target": "components/domain/crm/crm-projects-tab.tsx",
+   "replace": [
+    [
+     "deliveryProjectIds?.has(String(project.id)) === true",
+     "deliveryProjectIds?.has(project.id as unknown as string) === true"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-tab-empty-state-words-of-an-organization-for-a-deal",
+   "target": "components/domain/crm/crm-projects-tab.tsx",
+   "replace": [
+    [
+     "owner?.kind === 'opportunity' ? 'Link a Task Management project to this opportunity.' : ",
+     ""
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-tab.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-tab-unlink-goes-to-the-organization",
+   "target": "components/domain/crm/crm-projects-tab.tsx",
+   "replace": [
+    [
+     "await projectCalls(kind).unlink(getLaravelContext(), id, project.id)",
+     "await projectCalls('organization').unlink(getLaravelContext(), id, project.id)"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-picker-elsewhere-state-removed",
+   "target": "components/domain/crm/crm-project-link-picker.tsx",
+   "replace": [
+    [
+     "  if (option.other_organization) return { kind: 'elsewhere', organization: option.other_organization.name }\n",
+     ""
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-picker-belongs-to-words-removed",
+   "target": "components/domain/crm/crm-project-link-picker.tsx",
+   "replace": [
+    [
+     "{state.kind === 'elsewhere' && ` \u00b7 Belongs to ${state.organization}`}",
+     "{state.kind === 'elsewhere' && ' \u00b7 Elsewhere'}"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-picker-deal-options-from-the-organization",
+   "target": "components/domain/crm/crm-project-link-picker.tsx",
+   "replace": [
+    [
+     "  : { options: crmService.getOpportunityProjectOptions, link: crmService.linkOpportunityProject, unlink: crmService.unlinkOpportunityProject })",
+     "  : { options: crmService.getOrganizationProjectOptions, link: crmService.linkOpportunityProject, unlink: crmService.unlinkOpportunityProject })"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-picker-deal-link-goes-to-the-organization",
+   "target": "components/domain/crm/crm-project-link-picker.tsx",
+   "replace": [
+    [
+     "  : { options: crmService.getOpportunityProjectOptions, link: crmService.linkOpportunityProject, unlink: crmService.unlinkOpportunityProject })",
+     "  : { options: crmService.getOpportunityProjectOptions, link: crmService.linkOrganizationProject, unlink: crmService.unlinkOpportunityProject })"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-picker-organization-options-from-the-deal",
+   "target": "components/domain/crm/crm-project-link-picker.tsx",
+   "replace": [
+    [
+     "  ? { options: crmService.getOrganizationProjectOptions, link: crmService.linkOrganizationProject, unlink: crmService.unlinkOrganizationProject }",
+     "  ? { options: crmService.getOpportunityProjectOptions, link: crmService.linkOrganizationProject, unlink: crmService.unlinkOrganizationProject }"
+    ]
+   ],
+   "test": "lib/crm/org-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-rights-read-from-the-organizations-row",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "const OPPORTUNITY_ACCESS_LINKS: readonly string[] = ['/module/crm/sales/opportunities']",
+     "const OPPORTUNITY_ACCESS_LINKS: readonly string[] = ['/module/crm/marketing/organizations']"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-tab.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-section-editable-by-everyone",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "canEdit={canEditOpportunity}",
+     "canEdit={true}"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-tab.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-products-asked-before-the-tab-is-open",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "if (!productsTabOpen || !opportunity.organizationId || !isLaravelContextReady(context)) return",
+     "if (!opportunity.organizationId || !isLaravelContextReady(context)) return"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-products-asked-for-a-deal-without-organization",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "if (!productsTabOpen || !opportunity.organizationId || !isLaravelContextReady(context)) return",
+     "if (!productsTabOpen || !isLaravelContextReady(context)) return"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-products-asked-for-every-organization",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "customerProductsService.list(context, { organizationId: opportunity.organizationId, perPage: 100 })",
+     "customerProductsService.list(context, { perPage: 100 })"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-delivery-ids-always-empty",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "  return new Set(ids)\n}",
+     "  void ids\n  return new Set<string>()\n}"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-products-failure-unhandled",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "      .catch(() => { /* no markers: the tab is as it is without them */ })\n",
+     ""
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-section-owner-is-an-organization",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "owner={{ kind: 'opportunity', id: opportunity.id }}",
+     "owner={{ kind: 'organization', id: opportunity.id }}"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-opp-delivery-ids-not-passed-to-the-section",
+   "target": "components/domain/crm/opportunity-detail-page.tsx",
+   "replace": [
+    [
+     "            deliveryProjectIds={deliveryProjectIds}\n",
+     ""
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "copy"
+  },
+  {
+   "label": "fe-service-link-sends-the-id-as-text",
+   "target": "services/crm/index.ts",
+   "replace": [
+    [
+     "`/crm/opportunities/${id}/projects`, { project_id: Number(projectId), ...baseParams(context) })",
+     "`/crm/opportunities/${id}/projects`, { project_id: projectId, ...baseParams(context) })"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-service-options-search-dropped",
+   "target": "services/crm/index.ts",
+   "replace": [
+    [
+     "`/crm/opportunities/${id}/projects/options`, {\n      ...baseParams(context),\n      ...(search?.trim() ? { search: search.trim() } : {}),",
+     "`/crm/opportunities/${id}/projects/options`, {\n      ...baseParams(context),"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "inverse"
+  },
+  {
+   "label": "fe-service-unlink-address-wrong",
+   "target": "services/crm/index.ts",
+   "replace": [
+    [
+     "(`/crm/opportunities/${id}/projects/${projectId}`, baseParams(context)),",
+     "(`/crm/opportunities/${id}/project/${projectId}`, baseParams(context)),"
+    ]
+   ],
+   "test": "lib/opportunities/opportunity-projects-link.test.tsx",
+   "restore": "inverse"
+  }
+ ]
+}

@@ -6,7 +6,7 @@
  *
  * NOT declared, on purpose, because the controller already writes its own event (the floor stays silent for such a request, so a declaration would only be noise):
  *   the update/delete/stage/payment routes of leads, contacts, organizations, opportunities, quotes, sales orders, invoices, products, campaigns and assets (`recordCrmAudit`, `SalesEvents`),
- *   every route of a contact (bulk, merge, transfer, primary), lead create/import/convert (`LeadFactory`, `LeadConverter`), the GTM deal/outreach/playbook/renewal/segment/suppression/workflow
+ *   every route of a contact (bulk, merge, transfer, primary), lead create/import/convert (`LeadFactory`, `LeadConverter`), the GTM deal/outreach/playbook/segment/suppression/workflow
  *   routes (`GtmAudit`), the workflow-run decisions (`WorkflowEngine`), the product master (`ProductWriteAudit`, `ProductChangeEvents`), the agent gateway (`AgentEvents`).
  * Left generic, with the reason: `POST api/crm/ai-chat` (a chat, writes no business record), `POST api/gtm/workflows/recipes/{key}/install` (re-adding a recipe that already exists answers 200
  * and would be worded as an install), the public webhooks and the public lead form (no signed-in person), and the `api/gtm/agents/{slug}/run` / `api/agent/*` runs (written by their services).
@@ -67,6 +67,10 @@ $routes = [
     'DELETE api/crm/opportunities/{id}/contacts/{rowId}' => $opp + ['type' => 'crm.opportunity.contact_removed'],
     'POST api/crm/opportunities/{id}/products' => $opp + ['type' => 'crm.opportunity.product_added'],
     'DELETE api/crm/opportunities/{id}/products/{rowId}' => $opp + ['type' => 'crm.opportunity.product_removed'],
+    // The Products & Projects tab: the first numeric parameter is the opportunity; the controller hands the floor the project's name (`audit.floor.with`). A link that was already there answers
+    // `replayed: true` and so leaves no event.
+    'POST api/crm/opportunities/{id}/projects' => $opp + ['type' => 'crm.opportunity.project_linked'],
+    'DELETE api/crm/opportunities/{id}/projects/{projectId}' => $opp + ['type' => 'crm.opportunity.project_unlinked'],
     'PUT api/crm/quotes/{id}/line-items' => $quote + ['type' => 'crm.quote.lines_saved'],
     'PUT api/crm/sales-orders/{id}/line-items' => $salesOrder + ['type' => 'crm.sales_order.lines_saved'],
     'PUT api/crm/invoices/{id}/line-items' => $invoice + ['type' => 'crm.invoice.lines_saved'],

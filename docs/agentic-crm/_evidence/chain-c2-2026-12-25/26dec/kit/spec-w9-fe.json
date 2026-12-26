@@ -1,0 +1,233 @@
+{
+ "repo": "D:/dev/chain-merge/g2gv0",
+ "test": "lib/task/task-templates.test.tsx",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "D:/dev/chain-merge/c2-scratch/mut-fe",
+ "mutations": [
+  {
+   "name": "w9-apply-writes-assignees",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    setTitleSource('custom'); setSelectedTaskId(''); setTaskSearch(''); setTaskDropdownOpen(false)",
+   "replace": "    setTitleSource('custom'); setSelectedTaskId(''); setTaskSearch(''); setTaskDropdownOpen(false); setAssignees([])",
+   "expect": [
+    "never changes who the task is for"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-place-guard-off",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "hasPlaceOrPeople: Boolean(department || jobRole || assignees.length || observerId),",
+   "replace": "hasPlaceOrPeople: false,",
+   "expect": [
+    "never changes who the task is for",
+    "leaves the observer alone"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-place-guard-forgets-the-observer",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "hasPlaceOrPeople: Boolean(department || jobRole || assignees.length || observerId),",
+   "replace": "hasPlaceOrPeople: Boolean(department || jobRole || assignees.length),",
+   "expect": [
+    "leaves the observer alone"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-payload-carries-the-word-not-the-key",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    title, description, priority, kra, kpa, observation, departmentId, jobRoleId: jobRole,",
+   "replace": "    title, description, priority: (priorityChoiceList.find((choice) => choice.name === priority)?.label ?? priority), kra, kpa, observation, departmentId, jobRoleId: jobRole,",
+   "expect": [
+    "saves what is on the form as a template"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-payload-carries-a-person",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "edits": [
+    {
+     "find": "  const templatePayload = (): TemplatePayload => buildTemplatePayload({",
+     "replace": "  const templatePayload = (): TemplatePayload => ({ ...({ assignee_ids: assignees } as object), ...buildTemplatePayload({"
+    },
+    {
+     "find": "    repeatDays: repeatOn ? intervalOf(repeatDays) : null, dueDate, today: new Date(),\n  })",
+     "replace": "    repeatDays: repeatOn ? intervalOf(repeatDays) : null, dueDate, today: new Date(),\n  }) } as TemplatePayload)"
+    }
+   ],
+   "expect": [
+    "saves what is on the form as a template"
+   ]
+  },
+  {
+   "name": "w9-delete-offered-to-everybody",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "{canDelete && picked && !confirming && (",
+   "replace": "{picked && !confirming && (",
+   "expect": [
+    "does not offer Delete to somebody the server says may not",
+    "shows the delete control on the server's word"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-delete-without-asking",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "onClick={() => setConfirming(true)}",
+   "replace": "onClick={() => void remove()}",
+   "expect": [
+    "offers Delete only when the server says the viewer may"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-delete-offered-on-a-guess",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "setCanDelete(response.data?.can_delete === true)",
+   "replace": "setCanDelete(true)",
+   "expect": [
+    "does not offer Delete to somebody the server says may not",
+    "shows the delete control on the server's word"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-bar-offered-when-editing",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "      {!isEdit && (\n        <TaskTemplateBar",
+   "replace": "      {true && (\n        <TaskTemplateBar",
+   "expect": [
+    "is part of a new assignment only",
+    "shows the bar on a new assignment only"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-name-not-asked-for",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "const problem = templateNameProblem(name)",
+   "replace": "const problem = ''",
+   "expect": [
+    "does not offer Save as template until the form has a title"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-save-offered-without-a-title",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "disabled={!hasTitle || busy !== null}",
+   "replace": "disabled={busy !== null}",
+   "expect": [
+    "does not offer Save as template until the form has a title"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-unoffered-priority-forced-in",
+   "file": "lib/task/task-template.ts",
+   "find": "if (form.priorityKeys.includes(payload.priority)) fill.priority = payload.priority",
+   "replace": "if (true) fill.priority = payload.priority",
+   "expect": [
+    "keeps the priority the form has when the template's is no longer offered",
+    "keeps the priority it has, and says so"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-due-date-off-by-one",
+   "file": "lib/task/task-template.ts",
+   "find": "fill.dueDate = dayAfterToday(payload.due_in_days, form.today)",
+   "replace": "fill.dueDate = dayAfterToday(payload.due_in_days + 1, form.today)",
+   "expect": [
+    "fills the task's own fields and has no field for a person",
+    "fills in the fields of the task from a template"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-repeat-forced-on-while-blocked",
+   "file": "lib/task/task-template.ts",
+   "find": "    if (form.repeatBlocker) notes.push(repeatLeftOffNote(form.repeatBlocker))\n    else fill.repeatDays = payload.repeat_days",
+   "replace": "    if (form.repeatBlocker) notes.push(repeatLeftOffNote(form.repeatBlocker))\n    fill.repeatDays = payload.repeat_days",
+   "expect": [
+    "does not turn Repeat on where the form cannot repeat"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-any-version-read",
+   "file": "lib/task/task-template.ts",
+   "find": "if (stored.v !== 1) return null",
+   "replace": "if (false) return null",
+   "expect": [
+    "reads a saved payload safely"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-role-not-awaited-so-the-title-is-lost",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "      if (spot.jobRoleId) await chooseJobRole(spot.jobRoleId)",
+   "replace": "      if (spot.jobRoleId) void chooseJobRole(spot.jobRoleId)",
+   "expect": [
+    "takes the department and job role of the template only while the form has none"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-list-not-read-after-save",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "      setMessage('Template saved.')\n      await load()",
+   "replace": "      setMessage('Template saved.')",
+   "expect": [
+    "saves what is on the form as a template"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-list-not-read-after-delete",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "      setMessage('Template deleted.')\n      await load()",
+   "replace": "      setMessage('Template deleted.')",
+   "expect": [
+    "offers Delete only when the server says the viewer may"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-templates-not-read-on-open",
+   "file": "components/domain/task/task-template-bar.tsx",
+   "find": "queueMicrotask(() => { if (active) void load() })",
+   "replace": "queueMicrotask(() => { if (active) void 0 })",
+   "expect": [
+    "reads the templates when the form opens"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-place-not-found-by-job-role",
+   "file": "lib/task/task-template.ts",
+   "find": "  if (place.jobRoleId) {\n    for (const [departmentName, roles] of Object.entries(directory)) {",
+   "replace": "  if (false) {\n    for (const [departmentName, roles] of Object.entries(directory)) {",
+   "expect": [
+    "finds the department and job role in the directory"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-name-length-unchecked",
+   "file": "lib/task/task-template.ts",
+   "find": "  if (text.length > 191) return 'The name can have at most 191 characters.'\n",
+   "replace": "",
+   "expect": [
+    "asks for a name"
+   ],
+   "count": 1
+  }
+ ]
+}

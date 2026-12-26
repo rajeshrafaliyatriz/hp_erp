@@ -1,0 +1,71 @@
+W8 backend: mutation proofs (hp_erp, 2026-12-25)
+command: python mutate.py spec-w8-be.json (scratchpad/c2; holds the shared phpunit lock; backs up, mutates, lints, runs the test file, restores byte for byte, cmp)
+baseline must be green first; every run restores the file and compares it with the backup
+
+BASELINE tests/Feature/TaskManagement/TaskTimeTrackingRulesTest.php: exit 0: OK (17 tests, 84 assertions)
+MUTATION w8-start-assignee-rule-off: KILLED | exit 1 | Tests: 17, Assertions: 77, Failures: 1.
+    failing tests: test_only_the_assignee_or_an_administrator_starts_a_timer
+    expected one of ['test_only_the_assignee_or_an_administrator_starts_a_timer']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-gate-off: KILLED | exit 1 | Tests: 17, Assertions: 79, Failures: 1.
+    failing tests: test_somebody_else_cannot_stop_a_timer_and_the_assignees_timer_keeps_running
+    expected one of ['test_somebody_else_cannot_stop_a_timer_and_the_assignees_timer_keeps_running']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-literal-brief-no-owner-exception: KILLED | exit 1 | Tests: 17, Assertions: 83, Failures: 1.
+    failing tests: test_the_person_who_was_the_assignee_can_still_stop_the_timer_they_started
+    expected one of ['test_the_person_who_was_the_assignee_can_still_stop_the_timer_they_started']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-completed-refusal-off: KILLED | exit 1 | Tests: 17, Assertions: 81, Failures: 1.
+    failing tests: test_start_is_refused_on_a_completed_task_and_works_again_once_it_is_reopened
+    expected one of ['test_start_is_refused_on_a_completed_task_and_works_again_once_it_is_reopened']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-tenant-filter-on-no-timer-lookup-off: KILLED | exit 1 | Tests: 17, Assertions: 83, Failures: 1.
+    failing tests: test_a_task_of_another_organisation_is_not_found_even_for_an_administrator_of_this_one
+    expected one of ['test_a_task_of_another_organisation_is_not_found']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-tenant-filter-on-rollup-update-off: KILLED | exit 1 | Tests: 17, Assertions: 80, Failures: 1.
+    failing tests: test_stop_never_touches_a_task_of_another_organisation
+    expected one of ['test_stop_never_touches_a_task_of_another_organisation']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-rollback-when-task-not-in-tenant-off: KILLED | exit 1 | Tests: 17, Assertions: 80, Failures: 1.
+    failing tests: test_stop_never_touches_a_task_of_another_organisation
+    expected one of ['test_stop_never_touches_a_task_of_another_organisation']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-circle-off: KILLED | exit 1 | Tests: 17, Assertions: 81, Failures: 2.
+    failing tests: test_somebody_who_cannot_open_the_task_gets_the_answer_a_missing_task_gets, test_the_entries_are_for_the_people_who_may_open_the_task
+    expected one of ['test_the_entries_are_for_the_people_who_may_open_the_task', 'test_somebody_who_cannot_open_the_task']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-circle-tenant-filter-off: KILLED | exit 1 | Tests: 17, Assertions: 80, Failures: 1.
+    failing tests: test_a_task_of_another_organisation_is_not_found_even_for_an_administrator_of_this_one
+    expected one of ['test_a_task_of_another_organisation_is_not_found']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-linked-visibility-off: KILLED | exit 1 | Tests: 17, Assertions: 84, Failures: 1.
+    failing tests: test_a_private_task_that_stands_for_a_record_is_not_read_by_the_person_who_gave_it
+    expected one of ['test_a_private_task_that_stands_for_a_record_is_not_read_by_the_person_who_gave_it']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-total-of-listed-rows-only: KILLED | exit 1 | Tests: 17, Assertions: 84, Failures: 1.
+    failing tests: test_the_total_is_of_every_entry_and_not_of_the_hundred_that_are_listed
+    expected one of ['test_the_total_is_of_every_entry_and_not_of_the_hundred_that_are_listed']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-one-timer-per-person-off: KILLED | exit 1 | Tests: 17, Assertions: 83, Failures: 1.
+    failing tests: test_a_second_start_while_a_timer_runs_is_refused_and_opens_nothing
+    expected one of ['test_a_second_start_while_a_timer_runs_is_refused_and_opens_nothing']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-minutes-truncated-not-rounded: KILLED | exit 1 | Tests: 17, Assertions: 77, Failures: 1.
+    failing tests: test_the_assignee_starts_and_stops_a_timer_and_the_minutes_roll_up_into_the_tasks_actual_hours
+    expected one of ['test_the_assignee_starts_and_stops_a_timer']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-at-least-one-minute-off: KILLED | exit 1 | Tests: 17, Assertions: 83, Failures: 1.
+    failing tests: test_a_stop_adds_to_the_hours_the_task_already_has_and_a_timer_under_a_minute_counts_as_one
+    expected one of ['test_a_stop_adds_to_the_hours_the_task_already_has_and_a_timer_under_a_minute_counts_as_one']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-started-at-without-offset: KILLED | exit 1 | Tests: 17, Assertions: 71, Failures: 1.
+    failing tests: test_the_assignee_starts_and_stops_a_timer_and_the_minutes_roll_up_into_the_tasks_actual_hours
+    expected one of ['test_the_assignee_starts_and_stops_a_timer']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8-stop-only-open-timer-guard-off: SURVIVED | exit 0 | OK (17 tests, 84 assertions)
+    failing tests: (none)
+    file restored byte for byte (cmp): YES
+AFTER RESTORE tests/Feature/TaskManagement/TaskTimeTrackingRulesTest.php: exit 0: OK (17 tests, 84 assertions)
+TOTAL killed=15 survived=1 invalid=0
+NOTE: w8-stop-only-open-timer-guard-off SURVIVED on purpose-by-nature: it is the guard for two Stop presses at the very same moment (the second finds the entry already closed). One PHP process runs one request at a time, so no test can reach it; the rule it protects is also kept by the early 'no open timer' answer.

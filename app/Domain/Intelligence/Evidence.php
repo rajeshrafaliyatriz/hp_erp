@@ -44,8 +44,6 @@ final class Evidence
         'g2g_research_runs' => 'Research runs',
         'gtm_deals' => 'GTM deals',
         'gtm_activities' => 'GTM activity log',
-        'gtm_renewals' => 'Renewals',
-        'gtm_health_snapshots' => 'Customer health snapshots',
         'gtm_accounts' => 'GTM accounts',
         'crm_opportunities' => 'CRM opportunities',
         'crm_invoices' => 'Invoices',

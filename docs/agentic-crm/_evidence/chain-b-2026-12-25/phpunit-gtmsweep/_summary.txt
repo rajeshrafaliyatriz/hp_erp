@@ -1,0 +1,24 @@
+tests/Feature/GtmCampaignLinksTest.php exit=0 OK (10 tests, 78 assertions) 
+tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php exit=0 OK (11 tests, 88 assertions) 
+tests/Feature/GtmDealConversionTest.php exit=0 OK, but there were issues! Tests: 10, Assertions: 65, PHPUnit Deprecations: 1. 
+tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php exit=0 OK (6 tests, 18 assertions) 
+tests/Feature/GtmDropForecastTablesMigrationTest.php exit=0 OK (4 tests, 12 assertions) 
+tests/Feature/GtmProspectingForecastRemovedRoutesTest.php exit=0 OK (7 tests, 47 assertions) 
+tests/Feature/GtmRetireGtmScreensCommandTest.php exit=0 OK (29 tests, 231 assertions) 
+tests/Feature/GtmRetireProspectingForecastCommandTest.php exit=0 OK (14 tests, 62 assertions) 
+tests/Feature/GtmWorkflowCatalogApiTest.php exit=0 OK (4 tests, 346 assertions) 
+tests/Feature/GtmWorkflowHealthTest.php exit=0 OK (11 tests, 58 assertions) 
+tests/Feature/GtmWorkflowListApiTest.php exit=0 OK (7 tests, 74 assertions) 
+tests/Feature/GtmWorkflowRecipesApiTest.php exit=0 OK (12 tests, 606 assertions) 
+tests/Feature/GtmWorkflowRecipesMenuRightsTest.php exit=0 OK (4 tests, 21 assertions) 
+tests/Feature/OrgAccountsGtmSyncLinkTest.php exit=0 OK (4 tests, 27 assertions) 
+tests/Feature/OutreachMailersGateTest.php exit=1 FAILURES! Tests: 16, Assertions: 237, Failures: 1. 
+tests/Feature/SchedulerPreflightTest.php exit=1 FAILURES! Tests: 6, Assertions: 16, Failures: 1. 
+tests/Unit/Gtm/ForecastMathTest.php exit=0 OK (9 tests, 27 assertions) 
+tests/Unit/Gtm/GtmEventsTest.php exit=0 OK (5 tests, 149 assertions) 
+tests/Unit/Gtm/OutreachSafetyTest.php exit=0 OK (19 tests, 40 assertions) 
+tests/Unit/Gtm/ReportSafetyTest.php exit=0 OK (20 tests, 37 assertions) 
+tests/Unit/Gtm/WorkflowCatalogParamsTest.php exit=0 OK (6 tests, 569 assertions) 
+tests/Unit/Gtm/WorkflowLogicTest.php exit=0 OK (40 tests, 703 assertions) 
+tests/Unit/Gtm/WorkflowSentenceTest.php exit=0 OK (7 tests, 213 assertions) 
+ALL DONE

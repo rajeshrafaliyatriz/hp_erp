@@ -1,0 +1,45 @@
+gtm:retire-gtm-screens - APPLY on connection live
+  information: gtm_renewals holds 0 row(s); it is dropped later by 2027_02_02_090000, not by this command
+  information: gtm_health_snapshots holds 0 row(s); it is dropped later by 2027_02_02_090000, not by this command
+  menu row 466 "Customer Success" (parent 446, status 1, access_link /gtm/customers)
+  menu row 469 "Monitoring" (parent 199, status 0, access_link /gtm/monitoring)
+  right 9498 on menu row 466: profile 1, organisation 1, view/add/edit/delete 1/1/1/1
+  right 9499 on menu row 466: profile 4, organisation 2, view/add/edit/delete 1/1/1/1
+  right 9500 on menu row 466: profile 7, organisation 3, view/add/edit/delete 1/1/1/1
+  right 9501 on menu row 466: profile 10, organisation 4, view/add/edit/delete 1/1/1/1
+  right 9502 on menu row 466: profile 13, organisation 5, view/add/edit/delete 1/1/1/1
+  right 9504 on menu row 466: profile 19, organisation 7, view/add/edit/delete 1/1/1/1
+  right 9505 on menu row 466: profile 22, organisation 8, view/add/edit/delete 1/1/1/1
+  right 9506 on menu row 466: profile 25, organisation 9, view/add/edit/delete 1/1/1/1
+  right 9507 on menu row 466: profile 28, organisation 10, view/add/edit/delete 1/1/1/1
+  right 9508 on menu row 466: profile 37, organisation 13, view/add/edit/delete 1/1/1/1
+  right 9509 on menu row 466: profile 40, organisation 14, view/add/edit/delete 1/1/1/1
+  right 9510 on menu row 466: profile 49, organisation 6, view/add/edit/delete 1/0/0/0
+  right 9511 on menu row 466: profile 55, organisation 7, view/add/edit/delete 1/0/0/0
+  right 9527 on menu row 469: profile 1, organisation 1, view/add/edit/delete 1/1/1/1
+  right 9529 on menu row 469: profile 4, organisation 2, view/add/edit/delete 1/1/1/1
+  right 9531 on menu row 469: profile 7, organisation 3, view/add/edit/delete 1/1/1/1
+  right 9533 on menu row 469: profile 10, organisation 4, view/add/edit/delete 1/1/1/1
+  right 9535 on menu row 469: profile 13, organisation 5, view/add/edit/delete 1/1/1/1
+  right 9539 on menu row 469: profile 19, organisation 7, view/add/edit/delete 1/1/1/1
+  right 9541 on menu row 469: profile 22, organisation 8, view/add/edit/delete 1/1/1/1
+  right 9543 on menu row 469: profile 25, organisation 9, view/add/edit/delete 1/1/1/1
+  right 9545 on menu row 469: profile 28, organisation 10, view/add/edit/delete 1/1/1/1
+  right 9547 on menu row 469: profile 37, organisation 13, view/add/edit/delete 1/1/1/1
+  right 9549 on menu row 469: profile 40, organisation 14, view/add/edit/delete 1/1/1/1
+  right 9551 on menu row 469: profile 49, organisation 6, view/add/edit/delete 1/0/0/0
+  right 9553 on menu row 469: profile 55, organisation 7, view/add/edit/delete 1/0/0/0
+  right 11668 on menu row 466: profile 72, organisation 16, view/add/edit/delete 1/1/1/1
+  right 11670 on menu row 469: profile 72, organisation 16, view/add/edit/delete 1/1/1/1
+  right 12621 on menu row 469: profile 16, organisation 6, view/add/edit/delete 1/1/1/1
+  right 13840 on menu row 466: profile 16, organisation 6, view/add/edit/delete 1/1/1/1
+  agent 40 "Customer Success Agent" (slug gtm-customer-success, status deployed)
+  run 214 of agent 40: error, organisation 1, started 2026-10-19 10:24:20
+  run 218 of agent 40: error, organisation 6, started 2026-10-28 12:41:17
+  run 219 of agent 40: error, organisation 6, started 2026-10-28 12:41:18
+  run 220 of agent 40: error, organisation 6, started 2026-10-31 05:51:39
+  run 221 of agent 40: error, organisation 6, started 2026-10-31 05:51:42
+  run 222 of agent 40: error, organisation 6, started 2026-10-31 05:51:43
+  counts: 2 menu row(s), 30 right(s) (tblgroupwise_rights_g2g), 0 individual right(s), 1 agent row(s), 6 run(s)
+Before-image of 2 menu row(s), 30 right(s), 0 individual right(s), 1 agent row(s) and 6 run(s) saved to Docs/agentic-crm/_evidence/chain-b-2026-12-25/live-d1/retire-gtm-screens-20261225-115848-5173.json (undo with --restore=Docs/agentic-crm/_evidence/chain-b-2026-12-25/live-d1/retire-gtm-screens-20261225-115848-5173.json)
+DONE: the menu rows, their rights, the agent and its runs are gone. Running it again changes nothing.

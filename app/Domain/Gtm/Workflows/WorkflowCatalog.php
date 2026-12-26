@@ -21,7 +21,7 @@ final class WorkflowCatalog
     /** which entities a trigger's event makes available, by the table the event is about */
     public const PROVIDES = [
         'gtm_accounts' => ['account'], 'gtm_contacts' => ['contact', 'account'], 'gtm_deals' => ['deal', 'account'],
-        'gtm_outreach_messages' => ['message', 'contact', 'account'], 'gtm_renewals' => ['renewal', 'account'],
+        'gtm_outreach_messages' => ['message', 'contact', 'account'],
         'crm_leads' => ['lead'],
         'crm_opportunities' => ['opportunity'],
         'crm_quotes' => ['quote'], 'crm_sales_orders' => ['sales_order'], 'crm_invoices' => ['invoice'],
@@ -98,20 +98,12 @@ final class WorkflowCatalog
             'message.id' => ['type' => 'number', 'label' => 'Message id'], 'message.status' => ['type' => 'string', 'label' => 'Message status'],
             'message.step' => ['type' => 'number', 'label' => 'Sequence step'], 'message.has_campaign' => ['type' => 'bool', 'label' => 'Belongs to a campaign'],
         ],
-        'renewal' => [
-            'renewal.id' => ['type' => 'number', 'label' => 'Renewal id'], 'renewal.name' => ['type' => 'string', 'label' => 'Renewal name'],
-            'renewal.status' => ['type' => 'enum', 'label' => 'Renewal status', 'options' => ['upcoming', 'in_progress', 'renewed', 'churned', 'cancelled']],
-            'renewal.days_until' => ['type' => 'number', 'label' => 'Days until renewal (negative = overdue)'], 'renewal.amount' => ['type' => 'number', 'label' => 'Renewal amount'],
-            'renewal.currency' => ['type' => 'string', 'label' => 'Renewal currency'],
-        ],
     ];
 
     /** facts that come from the event's own payload, per event type */
     private const EVENT_FIELDS = [
         'gtm.deal.stage_changed' => ['event.from' => ['type' => 'enum', 'label' => 'Stage moved from', 'options' => GtmDeal::STAGES], 'event.to' => ['type' => 'enum', 'label' => 'Stage moved to', 'options' => GtmDeal::STAGES]],
         'gtm.deal.health_flagged' => ['event.flag' => ['type' => 'enum', 'label' => 'Health flag raised', 'options' => []]],
-        'gtm.renewal.due_soon' => ['event.kind' => ['type' => 'enum', 'label' => 'Alert kind', 'options' => ['overdue', 'due_soon_not_started']], 'event.days' => ['type' => 'number', 'label' => 'Days until renewal']],
-        'gtm.renewal.status_changed' => ['event.from' => ['type' => 'enum', 'label' => 'Status moved from', 'options' => ['upcoming', 'in_progress']], 'event.to' => ['type' => 'enum', 'label' => 'Status moved to', 'options' => ['in_progress', 'renewed', 'churned', 'cancelled']]],
         'crm.opportunity.created' => ['event.from_lead' => ['type' => 'bool', 'label' => 'Created by converting a lead']],
         'crm.opportunity.stage_changed' => ['event.from' => ['type' => 'string', 'label' => 'Stage moved from'], 'event.to' => ['type' => 'string', 'label' => 'Stage moved to']],
         'crm.opportunity.inactive' => ['event.days_inactive' => ['type' => 'number', 'label' => 'Days without activity']],
@@ -127,12 +119,11 @@ final class WorkflowCatalog
         'crm.lead.replied' => ['event.inbound_id' => ['type' => 'number', 'label' => 'Inbound reply id'], 'event.classification' => ['type' => 'enum', 'label' => 'Already-known classification (set when the customer asked to stop)', 'options' => ['no_further_contact']]],
         'crm.lead.reply_classified' => ['event.inbound_id' => ['type' => 'number', 'label' => 'Inbound reply id'], 'event.classification' => ['type' => 'enum', 'label' => 'What the reply says', 'options' => ['interested', 'needs_information', 'meeting_requested', 'not_interested', 'no_further_contact', 'unclear']], 'event.confidence' => ['type' => 'enum', 'label' => 'Classifier confidence', 'options' => ['high', 'medium', 'low']]],
         'crm.lead.meeting_proposed' => ['event.inbound_id' => ['type' => 'number', 'label' => 'Inbound reply id'], 'event.slot_count' => ['type' => 'number', 'label' => 'How many free times were found'], 'event.slot_start' => ['type' => 'string', 'label' => 'First proposed time (start)'], 'event.slot_end' => ['type' => 'string', 'label' => 'First proposed time (end)']],
-        'gtm.customer.at_risk' => ['event.score' => ['type' => 'number', 'label' => 'Health score']],
     ];
 
     public const AGENT_INPUTS = [
         'gtm-prospecting' => ['mode', 'account_id'], 'gtm-outreach' => ['account_id', 'contact_id', 'mode', 'campaign_id'],
-        'gtm-deal-coach' => ['deal_id'], 'gtm-revops' => [], 'gtm-customer-success' => ['mode'],
+        'gtm-deal-coach' => ['deal_id'], 'gtm-revops' => [],
     ];
 
     /** @var ?array<string, array<string, mixed>> the action list with its typed parameters, built once per process (it is plain data, no query) */
@@ -349,8 +340,7 @@ final class WorkflowCatalog
         'gtm.account.updated' => 'an account is updated', 'gtm.contact.unsubscribed' => 'a contact unsubscribes', 'gtm.contact.replied' => 'a contact replies',
         'gtm.contact.bounced' => 'a contact\'s email bounces', 'gtm.deal.created' => 'a deal is created', 'gtm.deal.stage_changed' => 'a deal moves to another stage',
         'gtm.deal.scored' => 'a deal is scored', 'gtm.deal.health_flagged' => 'a deal is newly flagged by a health rule', 'gtm.outreach.approved' => 'an outreach email is approved',
-        'gtm.outreach.sent' => 'an outreach email is sent', 'gtm.renewal.created' => 'a renewal is recorded', 'gtm.renewal.status_changed' => 'a renewal changes status',
-        'gtm.renewal.due_soon' => 'a renewal is due soon without progress', 'gtm.customer.at_risk' => 'a customer is newly at risk',
+        'gtm.outreach.sent' => 'an outreach email is sent',
         'crm.lead.created' => 'a lead is created', 'crm.lead.qualified' => 'a lead becomes Qualified', 'crm.lead.converted' => 'a lead is converted',
         'crm.lead.ready' => 'a lead\'s missing details are completed', 'crm.lead.replied' => 'a customer replies to a lead email', 'crm.lead.reply_classified' => 'a lead\'s reply has been read',
         'crm.lead.meeting_proposed' => 'meeting times are proposed for a lead',

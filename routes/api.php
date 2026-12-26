@@ -4319,15 +4319,15 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::get('/overview', [$ovr, 'show']);
     });
 
-    // Accounts are read-only over the API: the GTM screens that need one (Deals, Outreach, Campaigns, Customers, Agents) pick it from this list. Accounts and contacts are
+    // Accounts are read-only over the API: the GTM screens that need one (Deals, Outreach, Campaigns, Agents) pick it from this list. Accounts and contacts are
     // made from CRM opportunities (OpportunityGtmSyncBridge), never from a GTM screen. The middleware ORs the `|`-separated links, so a person who holds view on any one of
     // the screens that picks from the list may read it.
-    Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents', 'view'))->group(function () use ($acc) {
+    Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/agents', 'view'))->group(function () use ($acc) {
         Route::get('/accounts', [$acc, 'index']);
         Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
     });
 
-    // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).
+    // Phase 5+ GTM routes (segments, campaigns, workflows, reports, monitoring, inbound ...).
     require __DIR__.'/gtm.php';
 });
 
@@ -4590,6 +4590,12 @@ Route::prefix('crm')->group(function () {
     Route::get('opportunities/{id}/emails', [$crmOpportunity, 'getEmails'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
     Route::get('opportunities/{id}/projects', [$crmOpportunity, 'projects'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
 
+    // Connect / disconnect a Task Management project from the Opportunity's Products & Projects tab (the mirror of the Organization's three routes). `options` (the picker) is declared before the
+    // write routes that carry a second id; connecting and disconnecting are edits of the Opportunity, gated like every other write of it.
+    Route::get('opportunities/{id}/projects/options', [$crmOpportunity, 'projectOptions'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::post('opportunities/{id}/projects', [$crmOpportunity, 'linkProject'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::delete('opportunities/{id}/projects/{projectId}', [$crmOpportunity, 'unlinkProject'])->whereNumber(['id', 'projectId'])->middleware("platformright:{$oppLink},edit");
+
     $crmQuote = \App\Http\Controllers\Api\Crm\CrmQuoteController::class;
     $quoteLink = '/module/crm/sales/quotes';
     Route::get('quotes', [$crmQuote, 'index'])->middleware("platformright:{$quoteLink},view");
@@ -4666,6 +4672,8 @@ Route::prefix('crm')->group(function () {
     Route::post('tickets/{id}/documents', [$crmTicket, 'attachDocument'])->whereNumber('id')->middleware("platformright:{$ticketLink},edit");
     Route::get('tickets/{id}/emails', [$crmTicket, 'getEmails'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
     Route::get('tickets/{id}/history', [$crmTicket, 'history'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
+    // The task that stands for the ticket (the card on the ticket page); read only.
+    Route::get('tickets/{id}/task', [$crmTicket, 'task'])->whereNumber('id')->middleware("platformright:{$ticketLink},view");
 
     // Sales & Marketing gap-closure, Wave 4: support SLA timers, admin policy config.
     $crmSlaPolicy = \App\Http\Controllers\Api\Crm\CrmSlaPolicyController::class;

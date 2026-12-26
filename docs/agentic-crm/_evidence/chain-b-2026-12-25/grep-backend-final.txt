@@ -1,0 +1,14 @@
+BACKEND grep (grep -rIn, so untracked files count too) over app routes config tests database bootstrap resources; pattern: gtm_renewals|gtm_health_snapshots|gtm_renewal|CustomerService|CustomerHealth|CustomerSuccess|customer-success|gtm/customers|renewalService|RenewalController|gtm\.customer\.at_risk|gtm\.renewal
+== all matches, file:count
+app/Console/Commands/GtmRetireGtmScreensCommand.php : 12
+app/Domain/Audit/Catalogue/Crm.php : 5
+tests/Feature/CrmGroupSidebarCommandTest.php : 1
+tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php : 15
+tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php : 16
+tests/Feature/GtmRetireGtmScreensCommandTest.php : 26
+tests/Integration/Gtm/agents.php : 1
+tests/Unit/OrganisationReferencesScanTest.php : 2
+database/migrations/2026_10_11_120000_gtm_customers.php : 14
+database/migrations/2026_12_06_100000_unify_sales_marketing_pipeline_lifecycle.php : 2
+database/migrations/2026_12_11_170000_reorder_crm_lifecycle_sidebar_and_cleanup_icons.php : 1
+database/migrations/2027_02_02_090000_drop_gtm_health_snapshots_and_renewals.php : 18

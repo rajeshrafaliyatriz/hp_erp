@@ -1,0 +1,36 @@
+frontend: lib/task/create-task-repeat.test.tsx (g2gv0, 2026-12-25, safe-stop run)
+command: node --import tsx --test lib/task/create-task-repeat.test.tsx
+
+    ok 1 - reads the interval as a whole number from 1 to 14
+    ok 2 - sends one day and the due date when the task does not repeat, whatever the interval holds
+    ok 3 - sends the interval and the START date when the task repeats: the server dates the row it makes by repeat_until
+    ok 4 - knows when the rule would make nothing
+    ok 5 - says why Repeat is not offered, naming what is set
+    ok 6 - says it plainly that Sundays are not skipped
+    ok 7 - says how many upcoming tasks were made, and that the rest of a long series follows by itself
+    ok 8 - puts a full stop after the server's message, which has none
+    ok 9 - says which of the saved tasks did not repeat, and why
+ok 1 - what the form sends for a repeat
+    ok 1 - gives every task the rule, one after the other, and adds up the repeats made
+    ok 2 - does not stop at a refusal: the rest are tried, and the refused one is named
+    ok 3 - tries only the failed ones the second time, because it is given only those
+ok 2 - giving each task its rule
+    ok 1 - makes one task and calls no recurrence when it does not repeat, with a Due date and a repeat of 1 day
+    ok 2 - says "Repeat until" while it repeats, and says how often and that Sundays are not skipped
+    ok 3 - makes each task on its START date, then gives each task the rule up to and including Repeat until
+    ok 4 - says that the rest of a long series follows by itself
+    ok 5 - asks for a later date when the first repeat would fall after Repeat until, and makes nothing
+    ok 6 - keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again
+    ok 7 - tells the screen behind, as an error, when the window is closed with a repeat still refused
+    ok 8 - says so when the server does not name the task it made, and sets nothing
+    ok 9 - says it when a replayed create names only one of the tasks of several people
+    ok 10 - does not offer Repeat with a project, and says why; the task is then made once
+    ok 11 - does not let the autofill switch Repeat on: it fills the interval and nothing more
+    ok 12 - has no Repeat when a task is edited: repeating is set when a task is made, or from the task itself
+ok 3 - the Assign Task form with Repeat
+    ok 1 - keeps whether it repeats apart from the interval the autofill fills in
+    ok 2 - turns repeating off with the form and forgets a repeat that was refused
+ok 4 - how the form is wired
+# tests 26
+# pass 26
+# fail 0

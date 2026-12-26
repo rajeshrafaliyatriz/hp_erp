@@ -1,0 +1,290 @@
+{
+ "repo": "C:/Users/MILAN/Downloads/hp_erp",
+ "test": "tests/Feature/TaskManagement/TaskRecurrenceMaterializeTest.php",
+ "backup_dir": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/3e74afa1-f290-4cab-8754-5a548eebbe41/scratchpad/c2/mut",
+ "mutations": [
+  {
+   "name": "w7-clone-does-not-copy-time_start",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-time_end",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-kra",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-kpa",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-observation_point",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-jobrole_task_id",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-required_skills",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-skill_id",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'task_attachment', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-task_attachment",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'file_size', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-file_size",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_type'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-does-not-copy-file_type",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];",
+   "replace": "$copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size'];",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-copies-nothing",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "            foreach ($copied as $column) {\n                if (property_exists($anchor, $column)) {\n                    $row[$column] = $anchor->{$column};\n                }\n            }\n",
+   "replace": "",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-planned-start-not-set",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "            if (property_exists($anchor, 'planned_start_date')) {\n                $row['planned_start_date'] = $date->toDateString();\n            }\n",
+   "replace": "",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-planned-start-is-the-anchors",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$row['planned_start_date'] = $date->toDateString();",
+   "replace": "$row['planned_start_date'] = $anchor->planned_start_date;",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-status-inherited",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "'status' => 'PENDING', // each occurrence starts fresh",
+   "replace": "'status' => $anchor->status, // each occurrence starts fresh",
+   "expect": [
+    "test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day"
+   ]
+  },
+  {
+   "name": "w7-clone-column-guard-off",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "                if (property_exists($anchor, $column)) {",
+   "replace": "                if (true) {",
+   "expect": [
+    "test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats"
+   ]
+  },
+  {
+   "name": "w7-clone-planned-start-guard-off",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "            if (property_exists($anchor, 'planned_start_date')) {",
+   "replace": "            if (true) {",
+   "expect": [
+    "test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats"
+   ]
+  },
+  {
+   "name": "w7-clone-copies-progress-too",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "'task_attachment', 'file_size', 'file_type'];",
+   "replace": "'task_attachment', 'file_size', 'file_type', 'reply', 'status_label', 'actual_hours', 'remaining_hours', 'approve_status', 'approve_remarks', 'approved_by', 'delay_category', 'delay_reason'];",
+   "expect": [
+    "test_a_copy_does_not_inherit_progress_remarks_hours_or_a_decision"
+   ]
+  },
+  {
+   "name": "w7-until-exclusive",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "if ($cursor->gt($effectiveCeiling)) {",
+   "replace": "if ($cursor->gte($effectiveCeiling)) {",
+   "expect": [
+    "test_the_task_is_occurrence_one",
+    "test_every_third_day"
+   ]
+  },
+  {
+   "name": "w7-interval-ignored",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "default => $next->addDays($interval), // 'daily'",
+   "replace": "default => $next->addDays(1), // 'daily'",
+   "expect": [
+    "test_every_third_day"
+   ]
+  },
+  {
+   "name": "w7-anchor-is-not-occurrence-one",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "'sequence_no' => 1, 'created_at' => now(), 'updated_at' => now(),",
+   "replace": "'sequence_no' => 0, 'created_at' => now(), 'updated_at' => now(),",
+   "expect": [
+    "test_the_task_is_occurrence_one"
+   ]
+  },
+  {
+   "name": "w7-reput-duplicates-dates",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "->where('recurrence_id', $recurrenceId)->orderByDesc('occurrence_date')->first();",
+   "replace": "->where('recurrence_id', $recurrenceId)->orderBy('occurrence_date')->first();",
+   "expect": [
+    "test_the_same_rule_sent_again_changes_nothing",
+    "test_a_later_until_adds_only_the_dates_that_are_missing"
+   ]
+  },
+  {
+   "name": "w7-horizon-ignored",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "$ceiling = $until ? Carbon::parse($until)->min($horizon) : $horizon;",
+   "replace": "$ceiling = $until ? Carbon::parse($until) : $horizon;",
+   "expect": [
+    "test_an_until_beyond_ninety_days"
+   ]
+  },
+  {
+   "name": "w7-find-entry-tenant-filter-off",
+   "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+   "find": "->where('id', $id)->where('sub_institute_id', $subInstituteId)\n            ->where($entryType === 'TASK' ? 'SYEAR' : 'syear', $syear)\n            ->whereNull('deleted_at')->first();",
+   "replace": "->where('id', $id)\n            ->where($entryType === 'TASK' ? 'SYEAR' : 'syear', $syear)\n            ->whereNull('deleted_at')->first();",
+   "expect": [
+    "test_a_task_of_another_organisation_is_not_found_and_nothing_is_made"
+   ]
+  },
+  {
+   "name": "w7-linked-and-ongoing-refusal-off",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "find": "        if ($refusal !== null) {",
+   "replace": "        if (false) {",
+   "expect": [
+    "test_a_task_that_stands_for_a_record_cannot_repeat",
+    "test_an_ongoing_responsibility_does_not_repeat"
+   ]
+  },
+  {
+   "name": "w7-rule-validation-off",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "find": "        if ($validator->fails()) {\n            return $this->fail($validator->errors()->first(), 422, $validator->errors()->toArray());\n        }\n",
+   "replace": "",
+   "expect": [
+    "test_the_rule_is_checked_before_anything_is_made"
+   ]
+  },
+  {
+   "name": "w7-edit-access-rule-off",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "find": "        if (!TaskEditAccess::can((int) $context['user_id'], $task)) {",
+   "replace": "        if (false) {",
+   "expect": [
+    "test_only_the_people_of_a_task_may_set_or_stop_its_repeat"
+   ]
+  },
+  {
+   "name": "w7-edit-access-not-asked-on-upsert",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "find": "        $denied = $this->editRefusal($context, $id);\n        if ($denied !== null) {\n            return $denied;\n        }\n\n        // A linked task",
+   "replace": "        // A linked task",
+   "expect": [
+    "test_only_the_people_of_a_task_may_set_or_stop_its_repeat"
+   ]
+  },
+  {
+   "name": "w7-edit-access-not-asked-on-destroy",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "find": "        $denied = $this->editRefusal($context, $id);\n        if ($denied !== null) {\n            return $denied;\n        }\n\n        $result = $this->recurrence->deleteScoped(",
+   "replace": "        $result = $this->recurrence->deleteScoped(",
+   "expect": [
+    "test_only_the_people_of_a_task_may_set_or_stop_its_repeat"
+   ]
+  },
+  {
+   "name": "w7-tenant-filter-off-in-both-layers",
+   "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+   "edits": [
+    {
+     "file": "app/Http/Controllers/Api/TaskManagement/TaskRecurrenceController.php",
+     "find": "            ->where('sub_institute_id', $context['sub_institute_id'])\n            ->whereNull('deleted_at')\n            ->first();",
+     "replace": "            ->whereNull('deleted_at')\n            ->first();"
+    },
+    {
+     "file": "app/Services/TaskManagement/CalendarRecurrenceService.php",
+     "find": "->where('id', $id)->where('sub_institute_id', $subInstituteId)\n            ->where($entryType === 'TASK' ? 'SYEAR' : 'syear', $syear)\n            ->whereNull('deleted_at')->first();",
+     "replace": "->where('id', $id)\n            ->where($entryType === 'TASK' ? 'SYEAR' : 'syear', $syear)\n            ->whereNull('deleted_at')->first();"
+    }
+   ],
+   "expect": [
+    "test_a_task_of_another_organisation_is_not_found_and_nothing_is_made"
+   ]
+  }
+ ]
+}

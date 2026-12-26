@@ -1,0 +1,6 @@
+# command (in D:\dev\chain-merge\g2gv0): node --import tsx --test lib/people-tab/organization-people.test.tsx   (26 Dec, neighbour that mounts a page I changed)
+# date: 2026-12-26T11:04:21+05:30
+# tests 16
+# suites 2
+# pass 16
+# fail 0

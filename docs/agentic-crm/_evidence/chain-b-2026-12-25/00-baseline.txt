@@ -1,0 +1,19 @@
+Chain Track B (removals) - baseline taken 2026-12-25 before any edit
+
+hp_erp (branch Milan-2) git status --short at start:
+  ?? Docs/agentic-crm/briefs/CHAIN-A-sales.md
+  ?? Docs/agentic-crm/briefs/CHAIN-B-removals.md
+  ?? Docs/agentic-crm/briefs/CHAIN-C1-crm-tasks.md
+  ?? Docs/agentic-crm/briefs/CHAIN-COMMON.md
+  (no tracked file modified; HEAD ac3520ae7)
+
+g2gv0 (branch milan1) git status --short at start: clean (HEAD b71b5955)
+
+tsc baseline (g2gv0): node node_modules/typescript/bin/tsc --noEmit -p .   ->  exit 2, 23 errors, 3 min 4 s
+  all pre-existing and none of them in a file this track owns:
+   - 8 in .next/types/validator.ts + .next/dev/types/validator.ts (stale generated types)
+   - lib/signals/outreach-model.ts (3), outreach-filters-*.test.* (7), signal-parts.test.tsx (1)  (region_* typing)
+   - lib/intelligence-center/{pages,intelligence-components}.test.tsx: Cannot find module '../signal-review/router-harness'
+     (the folder lib/signal-review/ no longer exists, so those two test files cannot even load at baseline)
+   - components/domain/hrms/.../LeaveTypesTab.tsx (1), components/domain/help-guides/help-guide-registry.test.tsx (1)
+  full output: tsc-baseline-start.txt

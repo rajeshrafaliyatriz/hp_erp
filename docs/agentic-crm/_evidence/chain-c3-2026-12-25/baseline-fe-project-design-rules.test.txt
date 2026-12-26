@@ -1,0 +1,24 @@
+# command: node --import tsx --test lib/task/project-design-rules.test.ts   (BASELINE, before any edit of mine)
+# date: 2026-12-25T18:12:29+05:30
+  ...
+# Subtest: the words of the screens
+    # Subtest: never say "Support Project" or "Customer implementation" on a screen of Project Management: that feature is gone, and a project is a project
+    ok 1 - never say "Support Project" or "Customer implementation" on a screen of Project Management: that feature is gone, and a project is a project
+      ---
+      duration_ms: 3.5289
+      ...
+    1..1
+ok 2 - the words of the screens
+  ---
+  duration_ms: 3.9639
+  type: 'suite'
+  ...
+1..2
+# tests 13
+# suites 2
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 613.3973

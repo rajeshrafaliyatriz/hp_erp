@@ -1,0 +1,566 @@
+TAP version 13
+# Subtest: Company Opportunities: a link that only searches
+    # Subtest: opens on All products, with every status and the search applied, and asks the server for exactly that
+    ok 1 - opens on All products, with every status and the search applied, and asks the server for exactly that
+      ---
+      duration_ms: 1588.7466
+      ...
+    # Subtest: does not start a run or look up a product's research days, and Generate says why it is off
+    ok 2 - does not start a run or look up a product's research days, and Generate says why it is off
+      ---
+      duration_ms: 117.3529
+      ...
+    # Subtest: writes the choice into the address, so clearing the search does not move the screen to another product
+    ok 3 - writes the choice into the address, so clearing the search does not move the screen to another product
+      ---
+      duration_ms: 599.2425
+      ...
+    # Subtest: keeps a page number in the link when it writes the product into the address
+    ok 4 - keeps a page number in the link when it writes the product into the address
+      ---
+      duration_ms: 100.2722
+      ...
+    # Subtest: with no parameters at all the screen is what it was: the first ready product, whose research days it looks up, and nothing is written
+    ok 5 - with no parameters at all the screen is what it was: the first ready product, whose research days it looks up, and nothing is written
+      ---
+      duration_ms: 158.764
+      ...
+    # Subtest: with no parameters it opens on the product this browser remembered
+    ok 6 - with no parameters it opens on the product this browser remembered
+      ---
+      duration_ms: 143.6487
+      ...
+    1..6
+ok 1 - Company Opportunities: a link that only searches
+  ---
+  duration_ms: 2709.4286
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: what stays as it was for one product
+    # Subtest: a product keeps its research days, the calendar, adding by hand and the Advanced tools; All products has none of them (they belong to one product)
+    ok 1 - a product keeps its research days, the calendar, adding by hand and the Advanced tools; All products has none of them (they belong to one product)
+      ---
+      duration_ms: 239.0741
+      ...
+    # Subtest: changing what the list is about (here the ICP type) sends it back to page one, and leaves the other filters alone
+    ok 2 - changing what the list is about (here the ICP type) sends it back to page one, and leaves the other filters alone
+      ---
+      duration_ms: 166.7991
+      ...
+    # Subtest: the source tabs (All Sources, Web Search, LLM Models, Connectors, Website / Documents, Manually Added) narrow the list, and go back to page one
+    not ok 3 - the source tabs (All Sources, Web Search, LLM Models, Connectors, Website / Documents, Manually Added) narrow the list, and go back to page one
+      ---
+      duration_ms: 144.8001
+      location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\company-opportunities-screen.test.tsx:2:12317'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        + actual - expected
+        
+        + 'all'
+        - 'web_search'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 'web_search'
+      actual: 'all'
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (D:\dev\chain-merge\g2gv0-main\lib\signals\company-opportunities-screen.test.tsx:218:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: the Market Context status tabs ask for assigned, unassigned or needs_review, and "All" asks for no filter
+    ok 4 - the Market Context status tabs ask for assigned, unassigned or needs_review, and "All" asks for no filter
+      ---
+      duration_ms: 467.9467
+      ...
+    1..4
+not ok 2 - Company Opportunities: what stays as it was for one product
+  ---
+  duration_ms: 1019.2127
+  type: 'suite'
+  location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\company-opportunities-screen.test.tsx:2:10054'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: Company Opportunities: product in the address
+    # Subtest: a product key selects that product and sends it
+    ok 1 - a product key selects that product and sends it
+      ---
+      duration_ms: 120.2697
+      ...
+    # Subtest: a sub-product of a product selects it too
+    ok 2 - a sub-product of a product selects it too
+      ---
+      duration_ms: 70.4157
+      ...
+    # Subtest: a number is a Product Master record: the request carries product_master_id and the box names the record
+    ok 3 - a number is a Product Master record: the request carries product_master_id and the box names the record
+      ---
+      duration_ms: 81.0504
+      ...
+    # Subtest: a number the options do not know is still kept, named by its number, so the box never shows a wrong product
+    ok 4 - a number the options do not know is still kept, named by its number, so the box never shows a wrong product
+      ---
+      duration_ms: 79.5465
+      ...
+    # Subtest: choosing a product writes it to the address and remembers it; choosing All products writes "all" and remembers nothing new
+    ok 5 - choosing a product writes it to the address and remembers it; choosing All products writes "all" and remembers nothing new
+      ---
+      duration_ms: 204.3082
+      ...
+    1..5
+ok 3 - Company Opportunities: product in the address
+  ---
+  duration_ms: 556.0789
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: the address, with no filter boxes of its own
+    # Subtest: the list has no Status, Freshness, Fit, Sort or Page size box, and no select of its own: only the selectors at the top
+    ok 1 - the list has no Status, Freshness, Fit, Sort or Page size box, and no select of its own: only the selectors at the top
+      ---
+      duration_ms: 84.1616
+      ...
+    # Subtest: a link made for the Signal Review still applies its status, freshness, fit and sort, and the search; nothing on this screen writes them
+    ok 2 - a link made for the Signal Review still applies its status, freshness, fit and sort, and the search; nothing on this screen writes them
+      ---
+      duration_ms: 169.3559
+      ...
+    # Subtest: the page size is five whatever the address says (there is no per)
+    ok 3 - the page size is five whatever the address says (there is no per)
+      ---
+      duration_ms: 93.7855
+      ...
+    # Subtest: an old Signal Review link opens the same view here
+    ok 4 - an old Signal Review link opens the same view here
+      ---
+      duration_ms: 98.336
+      ...
+    1..4
+ok 4 - Company Opportunities: the address, with no filter boxes of its own
+  ---
+  duration_ms: 446.1098
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: paging in the address
+    # Subtest: a page past the end (a stale link) goes to the last page instead of showing an empty list
+    ok 1 - a page past the end (a stale link) goes to the last page instead of showing an empty list
+      ---
+      duration_ms: 107.1962
+      ...
+    # Subtest: pages with Previous and Next, in the address
+    ok 2 - pages with Previous and Next, in the address
+      ---
+      duration_ms: 206.0589
+      ...
+    1..2
+ok 5 - Company Opportunities: paging in the address
+  ---
+  duration_ms: 313.636
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: the counts
+    # Subtest: shows the server's counts, not a count of the rows on the page
+    ok 1 - shows the server's counts, not a count of the rows on the page
+      ---
+      duration_ms: 108.1959
+      ...
+    # Subtest: moves the counts with a decision, without loading the list again
+    ok 2 - moves the counts with a decision, without loading the list again
+      ---
+      duration_ms: 203.0515
+      ...
+    1..2
+ok 6 - Company Opportunities: the counts
+  ---
+  duration_ms: 311.5987
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: deciding on a signal
+    # Subtest: replaces the three lenient buttons with the Signal Review's decisions for the card's status
+    ok 1 - replaces the three lenient buttons with the Signal Review's decisions for the card's status
+      ---
+      duration_ms: 114.4517
+      ...
+    # Subtest: sends the status the person was looking at (expected_status) with the decision
+    ok 2 - sends the status the person was looking at (expected_status) with the decision
+      ---
+      duration_ms: 262.9038
+      ...
+    # Subtest: "Not relevant" needs a reason from the server's list, and sends it
+    ok 3 - "Not relevant" needs a reason from the server's list, and sends it
+      ---
+      duration_ms: 374.9906
+      ...
+    # Subtest: says someone decided first when the server answers 409, and does not overwrite their decision
+    ok 4 - says someone decided first when the server answers 409, and does not overwrite their decision
+      ---
+      duration_ms: 301.9789
+      ...
+    # Subtest: tells a person who may view but not decide so (403), and turns the buttons off
+    ok 5 - tells a person who may view but not decide so (403), and turns the buttons off
+      ---
+      duration_ms: 188.88
+      ...
+    # Subtest: keeps "Not relevant…" off, and says why, while the list of reasons has not loaded (the other decisions need no reason)
+    ok 6 - keeps "Not relevant…" off, and says why, while the list of reasons has not loaded (the other decisions need no reason)
+      ---
+      duration_ms: 94.0895
+      ...
+    # Subtest: Reopen puts a not-relevant signal back, and the counts follow
+    ok 7 - Reopen puts a not-relevant signal back, and the counts follow
+      ---
+      duration_ms: 255.9363
+      ...
+    1..7
+ok 7 - Company Opportunities: deciding on a signal
+  ---
+  duration_ms: 1594.3257
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: history, fit and score
+    # Subtest: reads a card's decision history only when its details are opened, and shows it
+    ok 1 - reads a card's decision history only when its details are opened, and shows it
+      ---
+      duration_ms: 218.0061
+      ...
+    # Subtest: shows the source's own wording, its link and how the date was found: what a decision rests on
+    ok 2 - shows the source's own wording, its link and how the date was found: what a decision rests on
+      ---
+      duration_ms: 111.5746
+      ...
+    # Subtest: shows Fit & score from the signal's own fields
+    ok 3 - shows Fit & score from the signal's own fields
+      ---
+      duration_ms: 61.8286
+      ...
+    # Subtest: gives every card its own heading ids, so fifty cards on a page have no duplicate id
+    ok 4 - gives every card its own heading ids, so fifty cards on a page have no duplicate id
+      ---
+      duration_ms: 63.7973
+      ...
+    # Subtest: adds a decision to the history on screen without asking for it again
+    ok 5 - adds a decision to the history on screen without asking for it again
+      ---
+      duration_ms: 230.8805
+      ...
+    1..5
+ok 8 - Company Opportunities: history, fit and score
+  ---
+  duration_ms: 686.4869
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: turning a signal into a lead
+    # Subtest: asks first, and makes the lead only once the person confirms
+    ok 1 - asks first, and makes the lead only once the person confirms
+      ---
+      duration_ms: 220.2146
+      ...
+    # Subtest: a cancelled question makes nothing
+    ok 2 - a cancelled question makes nothing
+      ---
+      duration_ms: 173.9673
+      ...
+    # Subtest: a double click makes one question and one request
+    ok 3 - a double click makes one question and one request
+      ---
+      duration_ms: 173.4827
+      ...
+    # Subtest: says a signal that already has a lead is not given a second, and links to the lead it has
+    ok 4 - says a signal that already has a lead is not given a second, and links to the lead it has
+      ---
+      duration_ms: 47.0004
+      ...
+    # Subtest: tells a person who may not create leads (403) in the words of the Signal Review
+    ok 5 - tells a person who may not create leads (403) in the words of the Signal Review
+      ---
+      duration_ms: 127.3836
+      ...
+    1..5
+ok 9 - Company Opportunities: turning a signal into a lead
+  ---
+  duration_ms: 742.4172
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: turning a signal into a lead, in every way it can end
+    # Subtest: makes the lead once, puts it on the card as a status (not an alert), and does not decide on the signal
+    ok 1 - makes the lead once, puts it on the card as a status (not an alert), and does not decide on the signal
+      ---
+      duration_ms: 158.7439
+      ...
+    # Subtest: reads the history again, with the lead in it, only if the card's details were opened
+    ok 2 - reads the history again, with the lead in it, only if the card's details were opened
+      ---
+      duration_ms: 358.6281
+      ...
+    # Subtest: says it is working while the request runs: the button and the decisions wait, and a second press adds nothing
+    ok 3 - says it is working while the request runs: the button and the decisions wait, and a second press adds nothing
+      ---
+      duration_ms: 286.9997
+      ...
+    # Subtest: treats a lead that was already there as the same lead: a status, no alert, no second history read
+    ok 4 - treats a lead that was already there as the same lead: a status, no alert, no second history read
+      ---
+      duration_ms: 224.028
+      ...
+    # Subtest: a 403 says leads (not decisions), stops offering the button and leaves the decisions alone
+    ok 5 - a 403 says leads (not decisions), stops offering the button and leaves the decisions alone
+      ---
+      duration_ms: 155.967
+      ...
+    # Subtest: a network failure is said plainly, the button stays, and the same press can be tried again
+    ok 6 - a network failure is said plainly, the button stays, and the same press can be tried again
+      ---
+      duration_ms: 379.1338
+      ...
+    # Subtest: a 404 says the signal can no longer be found, and makes nothing
+    ok 7 - a 404 says the signal can no longer be found, and makes nothing
+      ---
+      duration_ms: 217.4891
+      ...
+    # Subtest: an answer that names no lead does not pretend one was made
+    ok 8 - an answer that names no lead does not pretend one was made
+      ---
+      duration_ms: 237.1937
+      ...
+    # Subtest: links to the lead with its number and status when the server gave them, and with just "Open lead" when it gave none
+    ok 9 - links to the lead with its number and status when the server gave them, and with just "Open lead" when it gave none
+      ---
+      duration_ms: 65.7994
+      ...
+    1..9
+ok 10 - Company Opportunities: turning a signal into a lead, in every way it can end
+  ---
+  duration_ms: 2085.0497
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: deciding on a signal, in every way it can end
+    # Subtest: a 422 puts each server message under its field and keeps the dialog open
+    ok 1 - a 422 puts each server message under its field and keeps the dialog open
+      ---
+      duration_ms: 202.2961
+      ...
+    # Subtest: while saving, the dialog says Saving…, the card's buttons wait, and a second submit in the same instant sends nothing
+    ok 2 - while saving, the dialog says Saving…, the card's buttons wait, and a second submit in the same instant sends nothing
+      ---
+      duration_ms: 250.3607
+      ...
+    # Subtest: Cancel on "someone decided first" closes the dialog, sends nothing more and keeps the status that got there first
+    ok 3 - Cancel on "someone decided first" closes the dialog, sends nothing more and keeps the status that got there first
+      ---
+      duration_ms: 289.0132
+      ...
+    # Subtest: a 409 "unchanged" says the server's sentence on the form and reads the signal again
+    ok 4 - a 409 "unchanged" says the server's sentence on the form and reads the signal again
+      ---
+      duration_ms: 188.4127
+      ...
+    # Subtest: a network failure is said on the form, and the same answer can be sent again
+    ok 5 - a network failure is said on the form, and the same answer can be sent again
+      ---
+      duration_ms: 188.4754
+      ...
+    # Subtest: a history that could not be read says so, and Retry reads it again
+    ok 6 - a history that could not be read says so, and Retry reads it again
+      ---
+      duration_ms: 183.4751
+      ...
+    1..6
+ok 11 - Company Opportunities: deciding on a signal, in every way it can end
+  ---
+  duration_ms: 1302.6871
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: the list, as the Signal Review's list tests proved it
+    # Subtest: never shows the stored word Follow-up: the cards say Contacted
+    ok 1 - never shows the stored word Follow-up: the cards say Contacted
+      ---
+      duration_ms: 110.5654
+      ...
+    # Subtest: keeps the search and the selectors on screen when nothing matches, and Clear filters is the way out of a link's filters
+    ok 2 - keeps the search and the selectors on screen when nothing matches, and Clear filters is the way out of a link's filters
+      ---
+      duration_ms: 76.8026
+      ...
+    # Subtest: Previous is off on the first page and Next on the last
+    ok 3 - Previous is off on the first page and Next on the last
+      ---
+      duration_ms: 206.5357
+      ...
+    1..3
+ok 12 - Company Opportunities: the list, as the Signal Review's list tests proved it
+  ---
+  duration_ms: 394.3518
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: accessibility (axe on the fake page: names, roles, labels, ids; colour contrast is checked in contrast.test.ts)
+    # Subtest: the list, its filters, its counts and its cards have no axe violation, with a card's details open
+    ok 1 - the list, its filters, its counts and its cards have no axe violation, with a card's details open
+      ---
+      duration_ms: 629.5003
+      ...
+    # Subtest: the decision dialog and the lead question have no axe violation
+    ok 2 - the decision dialog and the lead question have no axe violation
+      ---
+      duration_ms: 374.3389
+      ...
+    1..2
+ok 13 - Company Opportunities: accessibility (axe on the fake page: names, roles, labels, ids; colour contrast is checked in contrast.test.ts)
+  ---
+  duration_ms: 1004.0623
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: states
+    # Subtest: says "No saved signals yet" for an organisation with none, and offers no Clear filters
+    ok 1 - says "No saved signals yet" for an organisation with none, and offers no Clear filters
+      ---
+      duration_ms: 50.15
+      ...
+    # Subtest: says "No signals match these filters" for a search that matched nothing, and Clear filters brings the list back
+    ok 2 - says "No signals match these filters" for a search that matched nothing, and Clear filters brings the list back
+      ---
+      duration_ms: 159.9728
+      ...
+    # Subtest: shows a loading state, then an error with Try again that loads the list
+    ok 3 - shows a loading state, then an error with Try again that loads the list
+      ---
+      duration_ms: 174.5081
+      ...
+    # Subtest: shows skeleton rows before the first answer
+    ok 4 - shows skeleton rows before the first answer
+      ---
+      duration_ms: 75.9434
+      ...
+    # Subtest: wraps its filters: nothing has a fixed width wider than a phone, and the controls can wrap
+    ok 5 - wraps its filters: nothing has a fixed width wider than a phone, and the controls can wrap
+      ---
+      duration_ms: 161.6496
+      ...
+    1..5
+ok 14 - Company Opportunities: states
+  ---
+  duration_ms: 622.8578
+  type: 'suite'
+  ...
+# Subtest: Company Opportunities: the four selectors filter the list
+    # Subtest: sends the sub-product, the ICP type and the places as scope_filter filters, and a change of one is sent at once, from page one
+    ok 1 - sends the sub-product, the ICP type and the places as scope_filter filters, and a change of one is sent at once, from page one
+      ---
+      duration_ms: 376.1856
+      ...
+    # Subtest: "All ICP types" sends no ICP filter (the rest stay), turns Generate Signals off with its reason, and asks for the days across every scope
+    ok 2 - "All ICP types" sends no ICP filter (the rest stay), turns Generate Signals off with its reason, and asks for the days across every scope
+      ---
+      duration_ms: 221.7075
+      ...
+    # Subtest: on All products the ICP type filters too, "All ICP types" removes it, and Generate stays off
+    ok 3 - on All products the ICP type filters too, "All ICP types" removes it, and Generate stays off
+      ---
+      duration_ms: 187.3574
+      ...
+    # Subtest: the opening B2B keeps signals with no customer model; an explicit pick is strict
+    ok 4 - the opening B2B keeps signals with no customer model; an explicit pick is strict
+      ---
+      duration_ms: 137.1303
+      ...
+    # Subtest: the Connectors tab is asked of the server, and what the server sends is shown whole (no client post-filter)
+    ok 5 - the Connectors tab is asked of the server, and what the server sends is shown whole (no client post-filter)
+      ---
+      duration_ms: 125.6649
+      ...
+    # Subtest: a saved non-default region keeps unscoped signals on load, and Website / Documents shows Ingestion · Document cards including Unassigned ones
+    ok 6 - a saved non-default region keeps unscoped signals on load, and Website / Documents shows Ingestion · Document cards including Unassigned ones
+      ---
+      duration_ms: 252.249
+      ...
+    1..6
+ok 15 - Company Opportunities: the four selectors filter the list
+  ---
+  duration_ms: 1300.9836
+  type: 'suite'
+  ...
+# Subtest: Ingestion Engine: the place filter on the items read
+    # Subtest: draws Region, State and City above the items, asks for the options with the list, and shows each item's place beside its name
+    not ok 1 - draws Region, State and City above the items, asks for the options with the list, and shows each item's place beside its name
+      ---
+      duration_ms: 1086.385
+      location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\geo-ingestion.test.tsx:2:4208'
+      failureType: 'testCodeFailure'
+      error: "Cannot read properties of undefined (reading 'imported')"
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        <anonymous> (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:155)
+        Array.map (<anonymous>)
+        SignalsReceived (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:23)
+        Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+        renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+        updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+        beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+        runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+        performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+        workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)
+      ...
+    # Subtest: choosing a state asks the server again with exactly that place and narrows the items; All states brings every item back
+    not ok 2 - choosing a state asks the server again with exactly that place and narrows the items; All states brings every item back
+      ---
+      duration_ms: 46.5586
+      location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\geo-ingestion.test.tsx:2:4778'
+      failureType: 'testCodeFailure'
+      error: "Cannot read properties of undefined (reading 'imported')"
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        <anonymous> (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:155)
+        Array.map (<anonymous>)
+        SignalsReceived (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:23)
+        Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+        renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+        updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+        beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+        runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+        performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+        workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)
+      ...
+    # Subtest: draws no bar when the server cannot filter by place, and none against a server that sends no place options
+    not ok 3 - draws no bar when the server cannot filter by place, and none against a server that sends no place options
+      ---
+      duration_ms: 53.7066
+      location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\geo-ingestion.test.tsx:2:5345'
+      failureType: 'testCodeFailure'
+      error: "Cannot read properties of undefined (reading 'imported')"
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        <anonymous> (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:155)
+        Array.map (<anonymous>)
+        SignalsReceived (D:\dev\chain-merge\g2gv0-main\components\domain\signals\signals-received.tsx:135:23)
+        Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+        renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+        updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+        beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+        runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+        performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+        workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)
+      ...
+    1..3
+not ok 16 - Ingestion Engine: the place filter on the items read
+  ---
+  duration_ms: 1188.2981
+  type: 'suite'
+  location: 'D:\\dev\\chain-merge\\g2gv0-main\\lib\\signals\\geo-ingestion.test.tsx:2:4039'
+  failureType: 'subtestsFailed'
+  error: '3 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..16
+# tests 74
+# suites 16
+# pass 70
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16650.6611

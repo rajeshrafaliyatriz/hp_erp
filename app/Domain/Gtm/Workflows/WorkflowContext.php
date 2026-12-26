@@ -81,16 +81,6 @@ final class WorkflowContext
                     $values += ['contact.id' => (int) $c->id, 'contact.full_name' => $c->full_name, 'contact.title' => $c->title, 'contact.role_in_deal' => $c->role_in_deal, 'contact.status' => $c->status, 'contact.has_email' => trim((string) $c->email) !== ''];
                 }
                 break;
-            case 'gtm_renewals':
-                $r = DB::table('gtm_renewals')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->find($entityId);
-                if (! $r) {
-                    return null;
-                }
-                $ids['renewal'] = (int) $r->id;
-                $accountId = (int) $r->account_id;
-                $values += ['renewal.id' => (int) $r->id, 'renewal.name' => $r->name, 'renewal.status' => $r->status, 'renewal.amount' => $r->amount !== null ? (float) $r->amount : null, 'renewal.currency' => $r->currency,
-                    'renewal.days_until' => (int) now()->startOfDay()->diffInDays(Carbon::parse($r->renewal_date)->startOfDay(), false)];
-                break;
             default:
                 return null;
         }
