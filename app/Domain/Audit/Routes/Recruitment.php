@@ -102,6 +102,24 @@ return [
     'POST api/interview-schedules/{id}/participants/{pid}/resolve' => $interview + ['type' => 'recruitment.interviewer_resolved'],
     // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------------
 
+    // ---- BEGIN interviewer programme, wave 3, slice S5 (26 Dec 2026): outside guest interviewers -----------------------------------------------------------------------------------------------------
+    // The five HR routes of the guest door. Each is declared against the INTERVIEW and tracks its `status` and nothing else, so the floor writes NOTHING for them: the typed line is written by
+    // App\Services\Talent\InterviewGuestLinks inside the request (who, to which guest by NAME; never the e-mail, never the passcode), and the floor stays silent for a request that wrote its own.
+    // The reveal of the passcode is a read sent as POST, and it is a line EVERY time. The guest's own routes (`api/interview-guest/*`) carry no bearer token and are invisible to the floor: they are
+    // not listed; the guest controller writes "a guest opened the brief" (once a day) and the lock itself, and the scorecard service writes every scorecard line.
+    'POST api/interview-schedules/{id}/guests' => $interview + ['type' => 'recruitment.guest_interviewer_added'],
+    'POST api/interview-schedules/{id}/participants/{pid}/access' => $interview + ['type' => 'recruitment.guest_access_viewed'],
+    'POST api/interview-schedules/{id}/participants/{pid}/regenerate' => $interview + ['type' => 'recruitment.guest_access_regenerated'],
+    'POST api/interview-schedules/{id}/participants/{pid}/revoke' => $interview + ['type' => 'recruitment.guest_access_revoked'],
+    'POST api/interview-schedules/{id}/participants/{pid}/resend' => $interview + ['type' => 'recruitment.guest_access_emailed'],
+    // ---- END interviewer programme, wave 3, slice S5 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S6 (26 Dec 2026): HR's "Remind" ------------------------------------------------------------------------------------------------------------
+    // Declared against the INTERVIEW and tracking its `status` and nothing else, like the other participant actions: a reminder changes no field the floor tracks, so the floor writes NOTHING and the
+    // typed line `recruitment.interviewer_reminded` is written by App\Services\Talent\InterviewReminders::nudge, ONLY when a reminder really went (a refusal, a closed mail gate and the six-hour wait leave no line).
+    'POST api/interview-schedules/{id}/participants/{pid}/remind' => $interview + ['type' => 'recruitment.interviewer_reminded'],
+    // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
+
     // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
     'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],
     'PUT api/talent/admin/offer-templates/{id}' => $template + ['type' => 'recruitment.offer_template_updated'],

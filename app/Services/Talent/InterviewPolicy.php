@@ -52,7 +52,7 @@ final class InterviewPolicy
         return self::whole('legacy_grace_days', 1, 0, 3650);
     }
 
-    /** @return array{first_after_minutes: int, repeat_every_hours: int, max: int, window_start: string, window_end: string} */
+    /** @return array{first_after_minutes: int, repeat_every_hours: int, max: int, window_start: string, window_end: string, manual_nudge_hours: int} */
     public static function reminders(?int $tenant = null): array
     {
         $set = (array) config('talent_interviews.reminders', []);
@@ -64,6 +64,7 @@ final class InterviewPolicy
             'max' => self::clamp($set['max'] ?? null, 7, 0, 30),
             'window_start' => $clock($set['window_start'] ?? null, '08:00'),
             'window_end' => $clock($set['window_end'] ?? null, '20:00'),
+            'manual_nudge_hours' => self::clamp($set['manual_nudge_hours'] ?? null, 6, 1, 168),
         ];
     }
 

@@ -756,7 +756,30 @@ class InterviewScorecardService
     /** @param array<string, mixed> $facts */
     private function audit(string $type, int $tenant, int $interviewId, int $actorId, array $facts): \App\Domain\Audit\AuditEntry
     {
-        return Audit::event($type)->tenant($tenant)->subject('interview_schedule', $interviewId)->actor($actorId > 0 ? $actorId : null)->with($facts);
+        $entry = Audit::event($type)->tenant($tenant)->subject('interview_schedule', $interviewId);
+
+        if ($actorId > 0) {
+            return $entry->actor($actorId)->with($facts);
+        }
+
+        // An actor of 0 is a person who is not signed in: an outside guest interviewer at the guest door. They are not "the system": the line says so the way a candidate's answer to an offer does
+        // (`anonymous()`), and carries the guest's NAME as a fact (never the e-mail address or anything they wrote).
+        $name = isset($facts['participant_id']) ? $this->guestNameOf((int) $facts['participant_id'], $tenant) : null;
+
+        return $entry->anonymous()->with($name !== null ? $facts + ['interviewer' => $name] : $facts);
+    }
+
+    /** The name an outside guest was added under, or null (an employee has none here; a host without the roster table has no guests). */
+    private function guestNameOf(int $participantId, int $tenant): ?string
+    {
+        if ($participantId <= 0 || ! \App\Domain\EmployeeRecord\RecordSchema::tableExists(InterviewRoster::PARTICIPANTS)) {
+            return null;
+        }
+
+        $name = DB::table(InterviewRoster::PARTICIPANTS)->where('id', $participantId)->where('sub_institute_id', $tenant)->whereNull('user_id')->value('guest_name');
+        $name = is_string($name) ? trim($name) : '';
+
+        return $name !== '' ? $name : null;
     }
 
     /** @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null} */

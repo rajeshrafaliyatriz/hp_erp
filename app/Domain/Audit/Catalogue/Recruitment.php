@@ -231,6 +231,29 @@ return [
     'recruitment.interviewers_backfilled' => $interview + ['label' => 'Interview panels brought up to date', 'changes' => false, 'summary' => 'The panels of past interviews were brought up to date {with:detail}'],
     // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------
 
+    // ---- BEGIN interviewer programme, wave 3, slice S5 (26 Dec 2026): outside guest interviewers ------------------------------------------------------------------------------------------------
+    // The lines say WHAT happened to a guest's access and by NAME which guest; never their e-mail address and never the passcode (the passcode is derived and is in no line, no fact and no log).
+    // Five are the HR actions (written by App\Services\Talent\InterviewGuestLinks in the request; the routes are declared and track only the interview's status, so the floor stays silent for them),
+    // and two are the guest's own, written with no signed-in person: the sentence starts with the guest's name, as an offer answered by a candidate does. The reveal is a line EVERY time it is read.
+    'recruitment.guest_interviewer_added' => $interview + ['label' => 'Guest interviewer added', 'summary' => '{actor} added the guest interviewer {with:guest|a guest} to an interview and issued their access', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_viewed' => $interview + ['label' => 'Guest access details viewed', 'summary' => '{actor} viewed the access details (the Interview ID and the passcode) of the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_regenerated' => $interview + ['label' => 'Guest access made new', 'summary' => '{actor} made new access details for the guest interviewer {with:guest|a guest} (the old passcode no longer works)', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_revoked' => $interview + ['label' => 'Guest access switched off', 'summary' => '{actor} switched off the access of the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_emailed' => $interview + ['label' => 'Guest access e-mailed', 'summary' => '{actor} e-mailed the access details to the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    // The guest's OWN lines (no staff token: the floor cannot see them, the code writes them): the brief opened (at most once a day for one guest) and the lock after five wrong passcodes.
+    'recruitment.guest_opened_brief' => $interview + ['label' => 'Guest interviewer opened the brief', 'changes' => false, 'summary' => '{with:guest|A guest interviewer} opened the brief of an interview using the Interview ID and passcode they were sent'],
+    'recruitment.guest_access_locked' => $interview + ['label' => 'Guest access locked', 'changes' => false, 'summary' => 'The access of the guest interviewer {with:guest|a guest} was locked for a while after too many wrong passcodes'],
+    // ---- END interviewer programme, wave 3, slice S5 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S6 (26 Dec 2026): reminders and notices -------------------------------------------------------------------------------------------------
+    // `interviewer_reminded` is HR's "Remind" button (written by App\Services\Talent\InterviewReminders::nudge, only when a reminder really went; the participant's number and its kind are the facts,
+    // never a name or an address). The two `talent.` types are the EVENTS the notice dispatcher reads (App\Services\Talent\InterviewNotices), one for each person told, written by the system with the
+    // interview as the subject and the plain headline or the "how long ago" as the only words; they are filed under Recruitment > Interviews so the log reads them with the rest of the interview.
+    'recruitment.interviewer_reminded' => $interview + ['label' => 'Interviewer reminded to give feedback', 'summary' => '{actor} reminded an interviewer to give their scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'talent.interview_panel_notice' => ['tier' => 'activity'] + $interview + ['label' => 'Interviewer told about an interview', 'changes' => false, 'summary' => 'An interviewer was told: {with:headline|an interview changed}'],
+    'talent.interview_feedback_due' => ['tier' => 'activity'] + $interview + ['label' => 'Interviewer reminded that a scorecard is waiting', 'changes' => false, 'summary' => 'An interviewer was reminded that their scorecard is waiting ({with:ended_label|a while ago})'],
+    // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
+
     // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
     // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is
     // already archived, changes nothing the floor tracks and so writes nothing. The order in the list is tracked so that a change of ONLY the order is not lost.

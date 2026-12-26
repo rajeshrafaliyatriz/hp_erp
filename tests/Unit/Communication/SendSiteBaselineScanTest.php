@@ -71,6 +71,10 @@ class SendSiteBaselineScanTest extends TestCase
         // rule that sends the next test after a clear pass share ONE code path, and the mail is its `deliver()` seam (behind MailGate, through the organisation's own mailer; it holds the mail back when the link would
         // not open). Not behind Communicator yet: added here deliberately, in the same change, like the bulk e-mail above.
         'app/Services/Talent/CandidateInvitations.php',
+        // Talent > Recruitment > Interviews (26 Dec 2026, interviewer programme wave 3): the e-mail with an outside guest interviewer's link, Interview ID and passcode (and the reminder that repeats them). It is the ONE place a
+        // guest's mail is built and sent (`sendAccessMail`, with the same seam as the candidate's test mail: behind MailGate, through the organisation's own mailer, held back when the link would not open). Not behind
+        // Communicator yet: added here deliberately, in the same change, like the candidate e-mails above.
+        'app/Services/Talent/InterviewGuestLinks.php',
         'app/Services/Whatsapp/TenantWhatsappCloud.php',
         'app/Support/MailSender.php',
     ];

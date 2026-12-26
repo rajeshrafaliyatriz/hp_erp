@@ -40,5 +40,7 @@ return [
         'max' => 7,
         'window_start' => '08:00',
         'window_end' => '20:00',
+        /* HR's "Remind" button: at most one reminder to the same person in this many hours (slice S6, wave 3). */
+        'manual_nudge_hours' => 6,
     ],
 ];

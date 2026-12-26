@@ -5,6 +5,9 @@ namespace App\Services\Notifications;
 use App\Services\Leave\LeaveApprovalWorkflow;
 use App\Services\Lms\CourseAlerts;
 use App\Services\Lms\CourseAssessmentGate;
+use App\Services\Talent\InterviewFeedbackState;
+use App\Services\Talent\InterviewNotices;
+use App\Services\Talent\InterviewRoster;
 use App\Support\Competency\CredentialExpired;
 use App\Support\Competency\PlanOverdue;
 use App\Support\Competency\RatingRequested;
@@ -117,6 +120,10 @@ class RecipientResolver
             'employee.hired'                    => $this->hireTeam($event, $payload, $tenant),
             'performance.self_review_sent',
             'performance.self_review_passed_on' => $this->reviewManager($event, $tenant),
+
+            // Talent interviewer programme (wave 3, 26 Dec 2026): one event per PERSON on a panel. The person is read again, from the roster row the payload names, at delivery.
+            'talent.interview_panel_notice',
+            'talent.interview_feedback_due'     => $this->interviewPanel($event, $payload, $tenant),
 
             default                     => [],
         };
@@ -628,6 +635,57 @@ class RecipientResolver
         }
 
         return [];
+    }
+
+    // ── Talent interviewer programme (wave 3, 26 Dec 2026): an interviewer told about their interview, and reminded that their scorecard is waiting ────────────────
+
+    /**
+     * The ONE employee a panel notice or a scorecard reminder is for: the person on the roster row (`talent_interview_interviewers`) that the event's `participant_id` names, on THIS event's
+     * interview, inside the event's organisation, read NOW and not from the event. Nobody is a result, not an error.
+     *
+     *   - never a GUEST (a row with no user): a guest has no account and is e-mailed by InterviewGuestLinks;
+     *   - never somebody who is not a live, ENABLED user of this organisation (`tbluser.status` is 1, never the word 'active'; not deleted);
+     *   - `talent.interview_panel_notice`: assigned, rescheduled and cancelled go to a person who is ACTIVE on the interview now; `removed` goes to a person who is REMOVED from it now (being told you
+     *     were taken off is the point of the notice). A person who was excused, who said they did not attend, or who was removed after being told "assigned" is not told the rest;
+     *   - `talent.interview_feedback_due`: only while the scorecard is STILL owed at delivery, by the one definition (InterviewFeedbackState): the sweep and the delivery can be ten minutes
+     *     apart, and a person who submitted in between is not reminded.
+     */
+    private function interviewPanel(object $event, array $payload, int $tenant): array
+    {
+        $interviewId = (int) ($event->entity_id ?? $payload['interview_id'] ?? 0);
+        $participantId = (int) ($payload['participant_id'] ?? 0);
+
+        if ($interviewId <= 0 || $participantId <= 0 || ! InterviewRoster::tracked()) {
+            return [];
+        }
+
+        $row = DB::table(InterviewRoster::PARTICIPANTS)
+            ->where('id', $participantId)
+            ->where('interview_id', $interviewId)
+            ->where('sub_institute_id', $tenant)
+            ->first(['user_id', 'state']);
+
+        if ($row === null || $row->user_id === null || (int) $row->user_id <= 0) {
+            return [];
+        }
+
+        $userId = (int) $row->user_id;
+
+        if ($event->type === InterviewNotices::DUE_EVENT) {
+            $owed = InterviewFeedbackState::forUser($tenant, $userId, [$interviewId])[$interviewId]['pending'] ?? false;
+
+            return $owed ? $this->liveOnce([['user_id' => $userId, 'reason' => 'interview_scorecard_owed']], $tenant) : [];
+        }
+
+        $change = $payload['change'] ?? null;
+
+        if (! in_array($change, InterviewNotices::CHANGES, true)) {
+            return [];
+        }
+
+        $state = $change === InterviewNotices::REMOVED ? InterviewRoster::STATE_REMOVED : InterviewRoster::STATE_ACTIVE;
+
+        return (string) $row->state === $state ? $this->liveOnce([['user_id' => $userId, 'reason' => 'interview_panel_member']], $tenant) : [];
     }
 
     /**

@@ -74,6 +74,8 @@ class SchedulerHardeningTest extends TestCase
             'g2g:eb-crossref-sync' => 60,
             // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
             'ai:competency-course-autopilot' => 30,
+            // Interviewer programme, wave 3 (26 Dec 2026, slice S6): the scorecard reminders, every 15 minutes; a lock left behind by a killed run must be gone before the next quarter-hour.
+            'talent:interview-sweep' => 30,
         ];
         $seen = [];
 

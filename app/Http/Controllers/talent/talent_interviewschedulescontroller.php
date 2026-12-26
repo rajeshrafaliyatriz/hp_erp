@@ -73,6 +73,8 @@ class talent_interviewschedulescontroller extends Controller
                 // ONE definition (InterviewFeedbackState). Only on a host that can say: an older host sends the rows exactly as before, with no `participants` key at all.
                 if (InterviewFeedbackState::ready()) {
                     $people = InterviewFeedbackState::participantsByInterview((int) $sub_institute_id, $interview_schedules->pluck('id')->map(fn ($id) => (int) $id)->all());
+                    // wave 3, slice S5: an outside guest's chip also says where their access stands (`access_state`: active, locked, expired, revoked) and whether they ever opened it (`opened`); never a secret
+                    $people = \App\Services\Talent\InterviewGuestLinks::decorate((int) $sub_institute_id, $people);
                     $interview_schedules = $interview_schedules->map(function ($row) use ($people) {
                         $row->participants = $people[(int) $row->id] ?? [];
 
@@ -653,6 +655,10 @@ class talent_interviewschedulescontroller extends Controller
         if ($outcome === null) {
             return response()->json(['status' => 0, 'message' => 'This interview is no longer scheduled, so it cannot be cancelled.'], 422);
         }
+
+        // wave 3, slice S6: everybody on the panel is told it was cancelled, AFTER this response and after the audit floor has written the line of this request (the notice is queued; it never throws
+        // and never changes the answer below). The status was changed with a raw query, so the model's own hook never saw it.
+        \App\Services\Talent\InterviewNotices::cancelled($interview, $tenant, $actor);
 
         return response()->json([
             'status' => 1,

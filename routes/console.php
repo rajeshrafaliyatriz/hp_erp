@@ -681,3 +681,22 @@ TaskRunLedger::track(
         ->onOneServer(),
     'audit.spool_drain'
 );
+
+/*
+ * INTERVIEW SCORECARD REMINDERS (Talent interviewer programme, wave 3, 26 Dec 2026, slice S6).
+ *
+ * Every 15 minutes, for each organisation: the interviewers who still owe a scorecard (App\Services\Talent\InterviewFeedbackState, the one definition of "pending") are reminded when one is due. The first
+ * reminder is due 60 minutes after the interview ended, the next ones every 24 hours, at most 7, and only between 08:00 and 20:00 on the ORGANISATION's own clock (config/talent_interviews.php, read through
+ * InterviewPolicy). A person with an account gets the event `talent.interview_feedback_due` (events:react writes the in-app notice); an outside guest gets an e-mail, and only while e-mail is open for the
+ * organisation. It also clears a guest's old access 30 days after it ended. It SETTLES NO INTERVIEW (in the new path nobody does) and it is idempotent: two runs in one quarter-hour send once.
+ * A host that has not run the interview migrations has nothing to do, and the command says so and ends, so there is no table guard here. `--dry-run` writes and sends nothing.
+ * The overlap lock expires after 10 minutes, before the next quarter-hour (a lock left behind by a killed run must not block the next one).
+ */
+TaskRunLedger::track(
+    Schedule::command('talent:interview-sweep')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'talent.interview_sweep'
+);

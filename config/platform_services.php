@@ -591,6 +591,16 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation that switched it on; each course is created inside its own organisation.',
         ],
+        'talent.interview_sweep' => [
+            'label' => 'Interview scorecard reminders',
+            'description' => 'Every 15 minutes: reminds the interviewers who still owe a scorecard (the first reminder 60 minutes after the interview ended, then every 24 hours, at most 7, only between 08:00 and 20:00 on the organisation\'s own clock) '
+                . 'and clears an outside interviewer\'s old access 30 days after it ended. A person with an account gets an in-app notice (delivered by events:react); a guest gets an e-mail, only while e-mail is on for the organisation. It never settles an interview.',
+            'command' => 'talent:interview-sweep',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each reminder is judged on its own organisation\'s clock.',
+        ],
 
         'documents.purge_trash' => [
             'label' => 'Purge document trash',

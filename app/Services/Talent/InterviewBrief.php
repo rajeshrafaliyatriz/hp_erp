@@ -164,6 +164,141 @@ class InterviewBrief
         ];
     }
 
+    // ---- the outside guest's brief (wave 3, slice S5) -------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * THE BRIEF OF ONE INTERVIEW FOR AN OUTSIDE GUEST (the public door, App\Http\Controllers\talent\InterviewGuestController). The caller has already proved who the guest is (the ID and the
+     * passcode, or a live session): this takes the guest's participant row and answers about THAT row's interview and no other.
+     *
+     * The same narrowing as an employee's brief (the pack's allow-list is the only list of what an interviewer may see: the stored resume address, the reason and the decider of the shortlist
+     * decision, and the hiring side's status words are taken out), and then three more things only a guest gets: the shortlist decision's reason and decider are NEVER given (not even after the
+     * guest's own scorecard), the candidate's other interviews are left out (only this interview is listed), and the others' scorecards are never opened (`others` is the count and nothing else:
+     * the blind rule with `$guest = true`). The panel is names only. There is no e-mail, no mobile number, no salary, no HR note, no `additional_notes`, nobody else's scorecard, no other candidate.
+     *
+     * Null when the interview or the participant is not found in this organisation, the row is not a guest, or the application is gone.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function forParticipant(int $interviewId, int $tenantId, int $participantId): ?array
+    {
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
+        $participant = $schedule ? $this->participantOf($participantId, $interviewId, $tenantId) : null;
+        $applicationId = $schedule ? (int) $schedule->applicant_id : 0;
+
+        if ($schedule === null || $participant === null || $participant->user_id !== null || $applicationId <= 0) {
+            return null;
+        }
+
+        // a guest has no person number: the pack marks no interview as theirs and the narrowing below lists only this one
+        $pack = app(CandidatePack::class)->for($applicationId, $tenantId, CandidatePack::INTERVIEWER, null);
+
+        if ($pack === null) {
+            return null;
+        }
+
+        // Fail closed, as for an employee.
+        if (isset($pack['audience']) && $pack['audience'] !== CandidatePack::INTERVIEWER) {
+            throw new \UnexpectedValueException('The candidate pack was not built for the interviewer audience.');
+        }
+
+        $facts = $this->facts($schedule, $tenantId, 0);
+        $facts['panel'] = $this->guestPanel($schedule, $tenantId, $participant);
+        $viewer = $this->guestViewer($schedule, $tenantId, $participant, $pack);
+
+        // the decision's reason and decider stay out for a guest (narrowed() is given no decider)
+        $narrowed = $this->narrowed($pack, null);
+        $narrowed['interviews'] = [['interview_no' => $facts['interview_no'], 'date' => $facts['date'], 'time' => $facts['time'], 'status' => $facts['status'], 'is_mine' => true]];
+
+        if (isset($narrowed['verdict']) && is_array($narrowed['verdict'])) {
+            unset($narrowed['verdict']['reason']);
+        }
+
+        return [
+            'interview' => $facts,
+            'candidate_pack' => $narrowed,
+            'my_scorecard' => $viewer['form'],
+            'others' => $viewer['others'],
+            'feedback_state' => $viewer['feedback_state'],
+        ];
+    }
+
+    /**
+     * A guest's own scorecard, as the same call an employee's goes through: by the participant's row. `$typist` is 0 (the guest is not a user), so the line the service writes has no actor and
+     * `entered_by` stays empty. Null when the participant is not found on this interview.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, status: int, code: string|null, message: string, changed: bool, scorecard: array<string, mixed>|null}|null
+     */
+    public function saveAsGuest(int $interviewId, int $tenantId, int $participantId, array $input, bool $submit): ?array
+    {
+        if (! InterviewFeedbackState::ready()) {
+            return ['ok' => false, 'status' => 409, 'code' => 'not_ready', 'message' => InterviewScorecardService::NOT_READY, 'changed' => false, 'scorecard' => null];
+        }
+
+        return $this->saveFor($interviewId, $tenantId, $participantId, 0, $input, $submit);
+    }
+
+    /** "I did not attend" (`$attended` false) or "I did attend after all" for a guest's participant row. Null when the participant is not found on this interview. */
+    public function attendanceAsGuest(int $interviewId, int $tenantId, int $participantId, bool $attended): ?array
+    {
+        $schedule = InterviewRoster::scheduleRow($interviewId, $tenantId);
+        $participant = $schedule ? $this->participantOf($participantId, $interviewId, $tenantId) : null;
+
+        if ($schedule === null || $participant === null || $participant->user_id !== null) {
+            return null;
+        }
+
+        if (! InterviewFeedbackState::ready()) {
+            return ['ok' => false, 'status' => 409, 'code' => 'not_ready', 'message' => InterviewScorecardService::NOT_READY, 'changed' => false, 'scorecard' => null];
+        }
+
+        return $this->cards()->attendance($tenantId, $schedule, $participant, $attended, 0);
+    }
+
+    /**
+     * The guest's side of the brief: the form, the others (a count: a guest never reads another interviewer's scorecard), where they stand. `$pack` is the pack already built (so the criteria are
+     * read from it, once).
+     *
+     * @param  array<string, mixed>  $pack
+     * @return array{form: array<string, mixed>|null, others: array<string, mixed>|null, feedback_state: string}
+     */
+    private function guestViewer(object $schedule, int $tenantId, object $participant, array $pack): array
+    {
+        if (! InterviewFeedbackState::ready()) {
+            return ['form' => null, 'others' => null, 'feedback_state' => self::NOT_AVAILABLE_YET];
+        }
+
+        $interviewId = (int) $schedule->id;
+        $submitted = InterviewFeedbackState::submittedParticipantIds([(int) $participant->id]);
+        $state = isset($submitted[(int) $participant->id]) ? InterviewFeedbackState::SUBMITTED : InterviewFeedbackState::stateWord((string) $participant->state);
+        $due = $state === InterviewFeedbackState::PENDING
+            && InterviewRoster::statusKey($schedule->status ?? null) !== InterviewRoster::CANCELLED
+            && InterviewClock::hasEnded($schedule, $tenantId);
+        $late = $due && InterviewClock::endedMoreThanHoursAgo($schedule, $tenantId, InterviewPolicy::overdueAfterHours($tenantId));
+        $form = $this->cards()->form($tenantId, $schedule, $participant, null, $pack) + ['feedback_due' => $due, 'overdue' => $late];
+
+        return ['form' => $form, 'others' => $this->others($interviewId, $tenantId, $participant, false, true), 'feedback_state' => $state];
+    }
+
+    /**
+     * Who is on the panel, by display name: the employees (live, enabled people of the organisation, as an employee's brief lists them) and the other guests who are still on it. The guest
+     * themselves is marked. Names only, nothing about anybody else's access.
+     *
+     * @return list<array{name: string, is_me: bool}>
+     */
+    private function guestPanel(object $schedule, int $tenantId, object $participant): array
+    {
+        $panel = $this->panel($schedule, $tenantId, 0);
+
+        foreach (InterviewRoster::participantsOf((int) $schedule->id, $tenantId) as $person) {
+            if ($person->kind === 'guest' && $person->state !== InterviewRoster::STATE_REMOVED) {
+                $panel[] = ['name' => $person->name, 'is_me' => (int) $person->id === (int) $participant->id];
+            }
+        }
+
+        return $panel;
+    }
+
     // ---- the scorecard (wave 2) -----------------------------------------------------------------------------------------------------------------------------------
 
     /**
@@ -215,8 +350,9 @@ class InterviewBrief
             return null;
         }
 
-        // the audit line names who DID it (the typist); the participant is the author of the scorecard and travels as a fact
-        return $this->cards()->save($tenantId, $schedule, $participant, $input, $typistId, $submit, $typistId);
+        // the audit line names who DID it (the typist); the participant is the author of the scorecard and travels as a fact. A typist of 0 is an outside guest filing their own scorecard
+        // (slice S5): nobody typed it for them, so `entered_by` stays empty instead of holding a person number that is nobody's.
+        return $this->cards()->save($tenantId, $schedule, $participant, $input, $typistId, $submit, $typistId > 0 ? $typistId : null);
     }
 
     /**
@@ -348,7 +484,17 @@ class InterviewBrief
      */
     public function resumeLink(int $interviewId, int $tenantId, int $userId): ?array
     {
-        $schedule = $this->mySchedule($interviewId, $tenantId, $userId);
+        return $this->resumeLinkOf($this->mySchedule($interviewId, $tenantId, $userId), $tenantId);
+    }
+
+    /**
+     * The same signed address for an interview the CALLER has already proved the person is on: the employee door above, and the guest door (slice S5, wave 3: a guest's interview is the one their
+     * access names, decided by InterviewGuestLinks before this is called). Null for no interview or no application; `url` null when there is nothing to hand out. Nothing in the request names the key.
+     *
+     * @return array{url: string|null, expires_at: string|null}|null
+     */
+    public function resumeLinkOf(?object $schedule, int $tenantId): ?array
+    {
         $applicationId = $schedule ? (int) $schedule->applicant_id : 0;
 
         if ($schedule === null || $applicationId <= 0 || ! RecordSchema::hasTable(self::APPLICATIONS)) {
