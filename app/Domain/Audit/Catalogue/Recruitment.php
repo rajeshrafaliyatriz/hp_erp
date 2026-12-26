@@ -102,6 +102,14 @@ return [
     'recruitment.application_updated' => $application + ['label' => 'Application changed', 'summary' => '{actor} changed the application of {subject}', 'fields' => $applicationFields],
     'recruitment.application_stage_changed' => $application + ['label' => 'Application moved to another stage', 'summary' => '{actor} moved the application of {subject} to another stage', 'fields' => ['status' => $applicationFields['status']]],
     'recruitment.application_deleted' => $application + ['label' => 'Application deleted', 'changes' => false, 'summary' => '{actor} deleted the application of {subject}'],
+    // The shortlist decision after the tests (Talent interviewer programme, wave 1, 26 Dec 2026): Move to interview, Hold or Do not move forward, or cleared. Written by
+    // App\Services\Talent\ShortlistVerdict inside the transaction of the change (so the line and the decision stand or fall together); the route is declared too, and the floor stays silent for a
+    // request that wrote its own line. The reason is a hiring judgement about a person: the log says THAT it changed, never what it said. A move of the application to Interview Scheduled that
+    // an "advance" causes is its own line (`recruitment.application_stage_changed`); this line only names the stage in its facts.
+    'recruitment.shortlist_decided' => $application + ['label' => 'Shortlist decision recorded', 'summary' => '{actor} recorded the shortlist decision for {subject}', 'fields' => [
+        'shortlist_verdict' => ['label' => 'Shortlist decision', 'type' => 'status', 'map' => ['advance' => 'Move to interview', 'hold' => 'Hold', 'decline' => 'Do not move forward']],
+        'shortlist_reason' => ['label' => 'Reason', 'class' => 'changed_only'],
+    ]],
 
     // ---- interviews ------------------------------------------------------------------------------------------------------------------------------------------------------
     'recruitment.interview_scheduled' => $interview + ['label' => 'Interview scheduled', 'summary' => '{actor} scheduled an interview', 'fields' => $interviewFields],

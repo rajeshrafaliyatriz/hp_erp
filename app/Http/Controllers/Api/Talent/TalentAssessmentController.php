@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\TenantJobRoles;
 use App\Services\Talent\CandidateAssessmentService;
-use App\Services\Talent\CandidateCompetencyRollup;
+use App\Services\Talent\CandidatePack;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
 use App\Support\CandidateLink;
 use App\Support\MailGate;
@@ -814,48 +814,27 @@ class TalentAssessmentController extends Controller
 
         $sid = (int) $context['sub_institute_id'];
 
-        $row = DB::table('talent_candidate_assessments as a')
-            ->leftJoin('talent_assessment_blueprints as b', function ($join) use ($sid) {
-                $join->on('b.id', '=', 'a.blueprint_id')->where('b.sub_institute_id', '=', $sid);
-            })
-            ->leftJoin('competency_assessment_test as t', function ($join) use ($sid) {
-                $join->on('t.id', '=', 'a.test_id')
-                    ->where('t.sub_institute_id', '=', $sid)
-                    ->whereNull('t.deleted_at');
-            })
-            ->where('a.application_id', $applicationId)
-            ->where('a.sub_institute_id', $sid)
-            ->whereNull('a.deleted_at')
-            ->first(array_merge([
-                'a.id', 'a.status', 'a.score', 'a.max_score', 'a.percent', 'a.qualified',
-                'a.invited_at', 'a.submitted_at', 'a.graded_at', 'a.token_expires_at',
-                'a.token_used_at', 'a.attempt_id', 'a.test_id',
-                'b.qualification_marks', 'b.total_marks', 't.title',
-            ],
-                RecordSchema::hasColumn('talent_candidate_assessments', 'fit_percent') ? ['a.fit_percent'] : [],
-                RecordSchema::hasColumn('talent_candidate_assessments', 'strategy') ? ['a.strategy'] : []));
+        /*
+         * THE SUMMARY COMES FROM THE CANDIDATE PACK, the same round builder the candidate report and the interviewer's brief read, so the three can never disagree about a result (score, percent,
+         * pass or fail, fit, competencies). This method keeps what only HR's Screening tab needs and the pack never carries: the answers themselves.
+         */
+        $round = app(CandidatePack::class)->currentRound($applicationId, $sid);
 
-        if (!$row) {
+        if ($round === null) {
             return response()->json(['status' => 1, 'data' => null], 200);
         }
 
         /*
-         * PER COMPETENCY, as the roll-up kept it (CandidateCompetencyRollup): the level the candidate reached against the level the role requires. Empty for a paper written from the
-         * skills catalogue (nothing cites a competency) and on a host that has not run the migration. `level` and `score_percent` are NULL for a competency that could not be measured
-         * yet - an answer still waits for a mark - which is "not measured", never zero.
+         * THE ANSWERS OF THIS SITTING ONLY. They were read by paper and subject type alone, so the day two candidates sit one paper (the same fixed paper for every candidate) this
+         * screen would have shown one candidate the other's answers. The read is now keyed on the person the answers were saved under (the attempt's own, which is also what the marking and
+         * the competency roll-up read): `_engine_user` of the round.
          */
-        $competencies = CandidateCompetencyRollup::available()
-            ? DB::table(CandidateCompetencyRollup::TABLE)
-                ->where('candidate_assessment_id', $row->id)->where('sub_institute_id', $sid)
-                ->orderByDesc('is_mandatory')->orderByDesc('required_level')->orderBy('competency_name')
-                ->get(['competency_id', 'competency_name', 'required_level', 'is_mandatory', 'score_percent', 'level', 'measured_items'])
-            : collect();
-
-        $answers = $row->attempt_id
+        $answers = ($round['_attempt_id'] !== null && $round['_engine_user'] !== null)
             ? DB::table('competency_assessment_response as r')
                 ->join('competency_assessment_question as q', 'q.id', '=', 'r.question_id')
                 ->where('r.sub_institute_id', $sid)
-                ->where('r.test_id', $row->test_id)
+                ->where('r.test_id', $round['_test_id'])
+                ->where('r.user_id', $round['_engine_user'])
                 ->where('r.subject_type', 'candidate')
                 ->orderBy('q.sort_order')
                 ->get([
@@ -867,33 +846,38 @@ class TalentAssessmentController extends Controller
         return response()->json([
             'status' => 1,
             'data' => [
-                'id'         => (int) $row->id,
-                'status'     => $row->status,
-                'title'      => $row->title,
-                'score'      => $row->score === null ? null : (float) $row->score,
-                'max_score'  => $row->max_score === null ? null : (float) $row->max_score,
-                'percent'    => $row->percent === null ? null : (float) $row->percent,
-                'qualification_marks' => $row->qualification_marks === null ? null : (int) $row->qualification_marks,
+                'id'         => $round['sitting_id'],
+                'status'     => $round['state'],
+                'title'      => $round['title'],
+                'score'      => $round['score'],
+                'max_score'  => $round['max_score'],
+                'percent'    => $round['percent'],
+                'qualification_marks' => $round['qualification_marks'],
                 // Tri-state on purpose: true, false, and NULL for "not judged
                 // yet". Collapsing null to false would show a candidate as
                 // failed while their paper is still being marked.
-                'qualified'  => $row->qualified === null ? null : (bool) $row->qualified,
-                'fit_percent' => ($row->fit_percent ?? null) === null ? null : (float) $row->fit_percent,
-                'strategy'   => $row->strategy ?? null,
-                'competencies' => $competencies->map(fn ($c) => [
-                    'competency_id'  => (int) $c->competency_id,
-                    'name'           => $c->competency_name,
-                    'required_level' => $c->required_level === null ? null : (int) $c->required_level,
-                    'level'          => $c->level === null ? null : (int) $c->level,
-                    'score_percent'  => $c->score_percent === null ? null : (float) $c->score_percent,
-                    'measured_items' => (int) $c->measured_items,
-                    'is_mandatory'   => (bool) $c->is_mandatory,
-                ])->values(),
-                'invited_at' => $row->invited_at,
-                'submitted_at' => $row->submitted_at,
-                'graded_at'  => $row->graded_at,
-                'expires_at' => $row->token_expires_at,
-                'link_used'  => $row->token_used_at !== null,
+                'qualified'  => $round['qualified'],
+                'fit_percent' => $round['fit_percent'],
+                'strategy'   => $round['strategy'],
+                /*
+                 * PER COMPETENCY, as the roll-up kept it (CandidateCompetencyRollup): the level the candidate reached against the level the role requires. Empty for a paper written from the
+                 * skills catalogue (nothing cites a competency) and on a host that has not run the migration. `level` and `score_percent` are NULL for a competency that could not be measured
+                 * yet - an answer still waits for a mark - which is "not measured", never zero.
+                 */
+                'competencies' => array_map(fn (array $c) => [
+                    'competency_id'  => $c['competency_id'],
+                    'name'           => $c['name'],
+                    'required_level' => $c['required_level'],
+                    'level'          => $c['level'],
+                    'score_percent'  => $c['score_percent'],
+                    'measured_items' => $c['measured_items'],
+                    'is_mandatory'   => $c['mandatory'],
+                ], $round['competencies']),
+                'invited_at' => $round['invited_at'],
+                'submitted_at' => $round['submitted_at'],
+                'graded_at'  => $round['graded_at'],
+                'expires_at' => $round['expires_at'],
+                'link_used'  => $round['link_used'],
                 'answers'    => $answers->map(fn ($a) => [
                     'question_id' => (int) $a->id,
                     'format'      => $a->format,

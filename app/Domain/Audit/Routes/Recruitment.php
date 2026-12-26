@@ -34,6 +34,9 @@ return [
     'PUT api/job-applications/{job_application}' => $application + ['type' => 'recruitment.application_updated'],
     'POST api/job-applications/{id}/status' => $application + ['type' => 'recruitment.application_stage_changed'],
     'DELETE api/job-applications/{job_application}' => $application + ['type' => 'recruitment.application_deleted'],
+    // The shortlist decision after the tests (interviewer programme, 26 Dec 2026). ShortlistVerdict writes the typed line itself, inside the transaction of the change; the declaration lists the
+    // route with its type, so the floor reads the same record and stays silent for the request that wrote its own line. The body (the reason) is never read.
+    'POST api/talent/applications/{id}/shortlist' => $application + ['type' => 'recruitment.shortlist_decided'],
 
     'POST api/interview-schedules' => $interview + ['type' => 'recruitment.interview_scheduled', 'create' => true],
     'PUT api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_updated'],

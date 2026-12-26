@@ -198,11 +198,13 @@ return [
             // not listed: the analytics POSTs (api/talent-acquisition/*, reads) and the three public candidate links (careers apply, assessment answer, offer response)
             'paths' => ['api/job-postings', 'api/job-postings/*', 'api/job-applications', 'api/job-applications/*', 'api/interview-schedules', 'api/interview-schedules/*',
                 'api/interview-panel/*', 'api/interviews/*/decision', 'api/talent-offers', 'api/talent-offers/*', 'api/talent-screening-results',
-                'api/talent/applications/*/assessment/invite', 'api/talent/assessment/blueprints', 'api/talent/assessment/blueprints/*',
+                'api/talent/applications/*/assessment/invite', 'api/talent/applications/*/shortlist', 'api/talent/assessment/blueprints', 'api/talent/assessment/blueprints/*',
                 'api/talent/resume-screenings', 'api/talent/resume-screenings/*'],
             'except' => ['api/job-postings/*/decision'],   // the requisition approval step: decided by the approval chain
             'action_paths' => ['api/interview-panel/store' => 'add', 'api/interview-panel/update/*' => 'edit', 'api/interview-panel/delete/*' => 'delete',
-                'api/interviews/*/decision' => 'edit', 'api/talent/applications/*/assessment/invite' => 'edit'],
+                'api/interviews/*/decision' => 'edit', 'api/talent/applications/*/assessment/invite' => 'edit',
+                // the shortlist decision after the tests (interviewer programme, 26 Dec 2026): a decision about an existing candidate is an Edit of the Recruitment screen
+                'api/talent/applications/*/shortlist' => 'edit'],
         ],
         'hiring-team' => [
             'menu' => '/module/talent-management/administration',
