@@ -343,7 +343,7 @@ class PipelineLinksApiTest extends TestCase
                 continue;
             }
             foreach (array_values(array_diff($route->methods(), ['HEAD', 'OPTIONS'])) as $method) {
-                $url = fn (int $id) => '/' . str_replace(['{id}', '{rowId}'], [(string) $id, '1'], $route->uri());
+                $url = fn (int $id) => '/' . str_replace(['{id}', '{rowId}', '{projectId}'], [(string) $id, '1', '1'], $route->uri());
                 $none = $this->json($method, $url(999999), $body, $this->caller['h']);
                 $theirs = $this->json($method, $url($victim), $body, $this->caller['h']);
                 $this->assertSame(404, $none->getStatusCode(), "{$method} {$route->uri()} with an id that never existed");

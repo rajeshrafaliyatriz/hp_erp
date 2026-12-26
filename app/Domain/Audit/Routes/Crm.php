@@ -67,6 +67,10 @@ $routes = [
     'DELETE api/crm/opportunities/{id}/contacts/{rowId}' => $opp + ['type' => 'crm.opportunity.contact_removed'],
     'POST api/crm/opportunities/{id}/products' => $opp + ['type' => 'crm.opportunity.product_added'],
     'DELETE api/crm/opportunities/{id}/products/{rowId}' => $opp + ['type' => 'crm.opportunity.product_removed'],
+    // The Products & Projects tab: the first numeric parameter is the opportunity; the controller hands the floor the project's name (`audit.floor.with`). A link that was already there answers
+    // `replayed: true` and so leaves no event.
+    'POST api/crm/opportunities/{id}/projects' => $opp + ['type' => 'crm.opportunity.project_linked'],
+    'DELETE api/crm/opportunities/{id}/projects/{projectId}' => $opp + ['type' => 'crm.opportunity.project_unlinked'],
     'PUT api/crm/quotes/{id}/line-items' => $quote + ['type' => 'crm.quote.lines_saved'],
     'PUT api/crm/sales-orders/{id}/line-items' => $salesOrder + ['type' => 'crm.sales_order.lines_saved'],
     'PUT api/crm/invoices/{id}/line-items' => $invoice + ['type' => 'crm.invoice.lines_saved'],

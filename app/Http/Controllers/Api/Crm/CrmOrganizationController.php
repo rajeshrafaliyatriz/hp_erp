@@ -876,6 +876,8 @@ class CrmOrganizationController extends Controller
      *
      * Only a project that is linked to THIS Organization (and is of the caller's own organisation) can be unlinked: any other project, a missing one, another organisation's one, and a
      * second call after the first all answer the same 404. An archived project can be unlinked (it must be possible to clean up).
+     * One more refusal, 422: a product's DELIVERY project (the project a live crm_customer_products.project_id points at) stays on its Organization, because the product, the customer's portal
+     * and the Products tab all find it from there. Nothing is written; once the product is removed the project can be unlinked like any other.
      */
     public function unlinkProject(Request $request, int $id, int $projectId): JsonResponse
     {
@@ -898,11 +900,25 @@ class CrmOrganizationController extends Controller
             return $notLinked;
         }
 
+        if ($this->isDeliveryProject($tenant, (int) $project->id)) {
+            return response()->json(['status' => 0, 'message' => 'This project delivers a product the customer bought, so it stays linked. Remove the product to unlink it.'], 422);
+        }
+
         $this->handToAuditFloor($request, $project);
         $changed = DB::table('task_management_projects')->where('id', $project->id)->where('sub_institute_id', $tenant)->where('crm_organization_id', $id)
             ->update(['crm_organization_id' => null, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);
 
         return $changed === 0 ? $notLinked : response()->json(['status' => 1, 'message' => 'Project unlinked.', 'data' => ['id' => (string) $project->id]]);
+    }
+
+    /**
+     * Is this project the delivery project of a customer product (a live crm_customer_products.project_id)? The same test ProductProjects::link applies to the other side. A host with no such
+     * table has no delivery projects, so the guard stays out of the way there.
+     */
+    private function isDeliveryProject(int $tenantId, int $projectId): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasTable('crm_customer_products')
+            && DB::table('crm_customer_products')->where('sub_institute_id', $tenantId)->where('project_id', $projectId)->whereNull('deleted_at')->exists();
     }
 
     /** A project of THIS organisation (never another's) by id, with what the link rules read. */

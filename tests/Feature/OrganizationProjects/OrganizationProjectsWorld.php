@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\OrganizationProjects;
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\SupportProjects\SpliceWorld;
 
 /**
@@ -105,5 +107,39 @@ trait OrganizationProjectsWorld
     protected function listedIds(int $organizationId, int $as): array
     {
         return collect($this->projectsOfOrganization($organizationId, $as)->assertOk()->json('data'))->pluck('id')->all();
+    }
+
+    // ── delivery projects (the guard that keeps a product's project on its organization and its deal) ──────────────────────────────────────
+
+    /**
+     * The table of what an organisation bought, with only the columns the delivery guard reads. The tests that need it make it (and drop it with tearDownOrganizationProjectsWorld); the older ones
+     * run without it, which proves the guard stays out of the way on a host that has no such table.
+     */
+    protected function createCustomerProductsTable(): void
+    {
+        Schema::dropIfExists('crm_customer_products');
+        Schema::create('crm_customer_products', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('organization_id');
+            $t->unsignedBigInteger('opportunity_id')->nullable();
+            $t->unsignedBigInteger('project_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+    }
+
+    /** A bought product whose delivery project is `$projectId`; a removed product keeps its project id but is soft-deleted, as the application leaves it. */
+    protected function customerProduct(int $organizationId, ?int $projectId, bool $removed = false, ?int $tenant = null, ?int $opportunityId = null): int
+    {
+        return (int) DB::table('crm_customer_products')->insertGetId([
+            'sub_institute_id' => $tenant ?? $this->T, 'organization_id' => $organizationId, 'opportunity_id' => $opportunityId, 'project_id' => $projectId, 'deleted_at' => $removed ? now() : null,
+        ]);
+    }
+
+    /** Tear down what this world made, the customer products table included. */
+    protected function tearDownOrganizationProjectsWorld(): void
+    {
+        Schema::dropIfExists('crm_customer_products');
+        $this->tearDownSpliceWorld();
     }
 }

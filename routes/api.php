@@ -4589,6 +4589,12 @@ Route::prefix('crm')->group(function () {
     Route::get('opportunities/{id}/emails', [$crmOpportunity, 'getEmails'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
     Route::get('opportunities/{id}/projects', [$crmOpportunity, 'projects'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
 
+    // Connect / disconnect a Task Management project from the Opportunity's Products & Projects tab (the mirror of the Organization's three routes). `options` (the picker) is declared before the
+    // write routes that carry a second id; connecting and disconnecting are edits of the Opportunity, gated like every other write of it.
+    Route::get('opportunities/{id}/projects/options', [$crmOpportunity, 'projectOptions'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::post('opportunities/{id}/projects', [$crmOpportunity, 'linkProject'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::delete('opportunities/{id}/projects/{projectId}', [$crmOpportunity, 'unlinkProject'])->whereNumber(['id', 'projectId'])->middleware("platformright:{$oppLink},edit");
+
     $crmQuote = \App\Http\Controllers\Api\Crm\CrmQuoteController::class;
     $quoteLink = '/module/crm/sales/quotes';
     Route::get('quotes', [$crmQuote, 'index'])->middleware("platformright:{$quoteLink},view");
