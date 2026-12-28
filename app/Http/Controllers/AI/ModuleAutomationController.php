@@ -208,6 +208,12 @@ class ModuleAutomationController extends AiController
     {
         return $this->guarded($request, function ($scope) use ($id) {
             $a = app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->find($scope, $id) ?? throw new \InvalidArgumentException('That agent is not in this organisation.');
+            if (! $a['active']) {
+                throw new \InvalidArgumentException('"' . $a['name'] . '" is not switched on yet. Switch it on first; then it can work.');
+            }
+            if ($a['job_role_id'] < 1) {
+                throw new \InvalidArgumentException('This agent was not made from a job role.');
+            }
 
             return ['Started.', app(\App\Domain\AI\ModuleAutomation\G2gRoleTaskDoer::class)->start($scope, $a['job_role_id'])];
         });
@@ -220,6 +226,9 @@ class ModuleAutomationController extends AiController
 
         return $this->guarded($request, function ($scope) use ($id, $v) {
             $a = app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->find($scope, $id) ?? throw new \InvalidArgumentException('That agent is not in this organisation.');
+            if (! $a['active']) {
+                throw new \InvalidArgumentException('"' . $a['name'] . '" is not switched on yet. Switch it on first; then it can work.');
+            }
 
             return ['Started.', $this->tasks()->start($a['brief'] . "\n\nRequest: " . trim($v['request']), $scope)];
         });

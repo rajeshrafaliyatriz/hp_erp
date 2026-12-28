@@ -122,15 +122,13 @@ final class G2gEngine
 
                     return $this->useExisting($started, $module, $requirement, ['agent_key' => $key, 'name' => $key === 'g2g:course_builder' ? 'Course Builder Agent' : 'Assessment Agent', 'purpose' => ''], '', $steps, $scope);
                 }
-                // A job role named in plain words is looked up here, so the person never gives an id and the agent never asks for a token.
-                $grounded = G2gJobRoleGrounding::ground($requirement, $inst);
-                $task = $this->tasks->start($grounded['requirement'], $scope);
-                if ($grounded['role'] !== null) {
-                    $steps[] = $this->step('Find the job role', 'Found the job role "' . $grounded['role']['name'] . '" and its tasks in your organisation.', true);
-                }
-                $steps[] = $this->step('Start an agent', 'An agent is working on your requirement. It asks before it changes anything.', true);
+                // No agent fits: a new agent is made from the requirement and stored in agent management. It does nothing until the person
+                // switches it on; the work then goes to it (use_agent).
+                $made = app(G2gRequirementAgent::class)->create($scope, $requirement, $module);
+                $steps[] = $this->step('Make the agent', ($made['already_existed'] ? 'An agent for this was already stored: "' : 'A new agent "') . $made['name'] . '" is saved in your agents list (Open all agents).', true);
+                $steps[] = $this->step('Permission', $made['status'] === 'deployed' ? 'It is already switched on.' : 'It is not active yet. Switch it on to let it work; it never changes anything without asking.', $made['status'] === 'deployed');
 
-                return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);
+                return $this->report($started, 'agent_created', $made['status'] === 'deployed' ? 'The agent is ready and active. Start the work.' : 'The agent is made. Switch it on, then it does the work.', $module, $steps, [], ['new_agent' => $made + ['requirement' => $requirement]]);
             }
 
             // 1. Which module is this about?
@@ -619,6 +617,7 @@ final class G2gEngine
         if ($this->tasks === null) {
             throw new RuntimeException('Agents cannot be given work here yet.');
         }
+        $requirement = G2gJobRoleGrounding::ground($requirement, $scope->selectedInstituteId)['requirement'];
         $brief = 'You are "' . $d->name . '". ' . mb_substr($d->purpose, 0, 380) . ' Use only this application\'s real data; never invent; ask before you add or change anything; end with what was done and what was not, with the reason.';
         $task = $this->tasks->start($brief . "\n\nRequest: " . mb_substr($requirement, 0, 1400), $scope);
         $steps[] = $this->step('Start the work', 'The agent is working on your requirement. It asks before it changes anything.', true);
