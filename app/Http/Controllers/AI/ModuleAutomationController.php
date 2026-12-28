@@ -92,7 +92,9 @@ class ModuleAutomationController extends AiController
                 $pilot = new \App\Services\Lms\Builder\G2gCompetencyAutopilot(null, null, $src);
                 $s = $pilot->settings($inst);
                 $out[] = ['source' => $key, 'label' => $src->label(), 'noun' => $src->noun(), 'note' => $src->describe(), 'records' => count($src->items($inst)),
-                    'enabled' => (bool) $s['enabled'], 'requirements' => count((array) $s['jobs']), 'made' => count(array_filter((array) $s['attempts'], static fn ($a) => ($a['status'] ?? '') === 'created'))];
+                    'enabled' => (bool) $s['enabled'], 'requirements' => count((array) $s['jobs']), 'made' => count(array_filter((array) $s['attempts'], static fn ($a) => ($a['status'] ?? '') === 'created')),
+                    // what was asked for and how far each request is, so "my automations" can be shown without opening each screen
+                    'jobs' => (array) ($s['jobs'] === [] ? [] : $pilot->status($scope)['jobs'])];
             }
 
             return ['Loaded.', ['sources' => $out]];
@@ -127,6 +129,65 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', $this->autopilot($request)->start($scope->selectedInstituteId, $scope)];
         });
+    }
+
+    /** The agents this organisation can use again. */
+    public function taskAgents(Request $request)
+    {
+        return $this->guarded($request, fn ($scope) => ['Loaded.', ['agents' => $this->tasks()->agents($scope->selectedInstituteId)]]);
+    }
+
+    /** Starts a task, optionally with a saved agent's tools. */
+    public function taskStart(Request $request)
+    {
+        $v = $request->validate(['requirement' => ['required', 'string', 'min:3', 'max:2000'], 'agent_id' => ['nullable', 'string', 'max:20']]);
+
+        return $this->guarded($request, fn ($scope) => ['Started.', $this->tasks()->start($v['requirement'], $scope, $v['agent_id'] ?? null)]);
+    }
+
+    /** Moves a task on by a few steps; the screen calls this while the task says "working". */
+    public function taskContinue(Request $request, string $id)
+    {
+        return $this->guarded($request, function ($scope) use ($request, $id) {
+            @set_time_limit(180);
+
+            return ['Done.', $this->tasks()->advance($id, $scope, (string) $request->bearerToken())];
+        });
+    }
+
+    public function taskAnswer(Request $request, string $id)
+    {
+        $v = $request->validate(['answers' => ['required', 'array', 'max:3'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:500']]);
+
+        return $this->guarded($request, fn ($scope) => ['Saved.', $this->tasks()->answer($id, $v['answers'], $scope)]);
+    }
+
+    /** The person's yes or no to the one change that is waiting. */
+    public function taskDecide(Request $request, string $id)
+    {
+        $v = $request->validate(['key' => ['required', 'string', 'max:20'], 'approve' => ['required', 'boolean']]);
+
+        return $this->guarded($request, function ($scope) use ($request, $id, $v) {
+            @set_time_limit(180);
+
+            return ['Done.', $this->tasks()->decide($id, $v['key'], (bool) $v['approve'], $scope, (string) $request->bearerToken())];
+        });
+    }
+
+    public function taskResume(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Resumed.', $this->tasks()->resume($id, $scope)]);
+    }
+
+    private function tasks(): \App\Domain\AI\ModuleAutomation\G2gTaskAgent
+    {
+        return app(\App\Domain\AI\ModuleAutomation\G2gTaskAgent::class);
+    }
+
+    /** The person's permission to file the bugs a test run found as tickets for the development team. */
+    public function engineFileBugs(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->fileBugs($id, $scope)]);
     }
 
     /** The administrator's yes to a course automation the engine described: stores the requirement, switches it on, starts the first cycle. */

@@ -492,6 +492,33 @@ class G2gModuleAutomationPhaseBTest extends TestCase
         $this->assertSame([], app(G2gAutomationStore::class)->all(1), 'suggesting stores nothing');
     }
 
+    public function test_engine_change_request_shows_the_records_and_writes_nothing_until_the_second_yes(): void
+    {
+        $store = app(G2gAutomationStore::class);
+        $a = $store->propose(1, 5, $this->blueprint('leave'), $this->valid());
+        $tables = $a['blueprint'];
+        $tables['tables'][0]['access'] = 'read_write';
+        $a = $store->propose(1, 5, $tables, $this->valid());
+        $store->recordPreview(1, $a['id'], ['ok' => true], 5);
+        $store->requestChange(1, $a['id'], ['table' => 'demo_leave', 'column' => 'reason', 'value' => 'Not given', 'where' => [['column' => 'reason', 'op' => 'empty']]]);
+        $changes = app(\App\Domain\AI\ModuleAutomation\G2gChangeService::class);
+        $e = new \App\Domain\AI\ModuleAutomation\G2gEngine(
+            app(\App\Domain\AI\ModuleAutomation\G2gModuleCatalogue::class), $this->router(fn () => [], null), app(G2gAutomationService::class),
+            $store, app(CentralAgentRegistry::class), fn () => ['answer' => ''], null, null, $changes
+        );
+        $before = $this->reasonFor(1);
+
+        $r = $e->approveAndRun($a['id'], $this->scope());
+
+        $this->assertSame('needs_approval', $r['status'], json_encode($r));
+        $this->assertSame(2, $r['change']['count']);
+        $this->assertSame($before, $this->reasonFor(1), 'nothing written yet');
+
+        $changes->approve($r['change']['automation_id'], $r['change']['change_id'], $this->scope());
+        $changes->apply($r['change']['automation_id'], $r['change']['change_id'], $this->scope());
+        $this->assertSame([1 => 'SECRET-A', 2 => 'Not given', 3 => 'Not given'], $this->reasonFor(1));
+    }
+
     private function engine(callable $routerLlm, callable $moduleLlm, ?array $existingAgents = null): \App\Domain\AI\ModuleAutomation\G2gEngine
     {
         return new \App\Domain\AI\ModuleAutomation\G2gEngine(

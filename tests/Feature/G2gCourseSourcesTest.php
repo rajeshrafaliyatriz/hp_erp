@@ -61,6 +61,11 @@ class G2gCourseSourcesTest extends TestCase
             $t->integer('sub_institute_id');
             $t->string('jobrole');
             $t->integer('department_id')->nullable();
+            $t->text('description')->nullable();
+            $t->string('jobrole_category')->nullable();
+            $t->string('job_level')->nullable();
+            $t->string('status')->nullable();
+            $t->timestamp('created_at')->nullable();
             $t->softDeletes();
         });
         Schema::create('s_skill_knowledge_ability', function ($t) {
@@ -345,6 +350,28 @@ class G2gCourseSourcesTest extends TestCase
         $this->assertSame('plan', $r['kind']);
         $this->assertSame(['department' => '2'], $r['plan']['filters'], 'the picked department is in, so the work is not widened to every skill');
         $this->assertSame(1, $r['plan']['total']);
+    }
+
+    public function test_a_broad_request_with_no_department_is_asked_once_whether_all_are_meant(): void
+    {
+        for ($i = 0; $i < 40; $i++) {
+            DB::table('s_users_skills')->insert(['sub_institute_id' => 1, 'title' => "Bulk {$i}", 'department_id' => 1, 'category' => 'Technical Skills', 'status' => 'Active', 'approve_status' => 'Approved']);
+        }
+        $intent = $this->intent(fn () => ['source' => 'skill', 'filters' => []]);
+
+        $first = $intent->decide('Make a course for every skill', [], $this->scope());
+        $this->assertSame('need_info', $first['kind']);
+        $q = $first['questions'][0];
+        $this->assertStringContainsString('did not name a department', $q['question']);
+        $this->assertSame('__all__', $q['options'][0]['id']);
+
+        $all = $intent->decide('Make a course for every skill', [['question' => $q['question'], 'answer' => '__all__']], $this->scope());
+        $this->assertSame('plan', $all['kind'], 'asked once, never twice');
+        $this->assertSame([], $all['plan']['filters']);
+        $this->assertSame(44, $all['plan']['total']);
+
+        $one = $intent->decide('Make a course for every skill', [['question' => $q['question'], 'answer' => '2']], $this->scope());
+        $this->assertSame(['department' => '2'], $one['plan']['filters']);
     }
 
     public function test_approving_stores_the_requirement_switches_it_on_and_makes_the_first_course(): void

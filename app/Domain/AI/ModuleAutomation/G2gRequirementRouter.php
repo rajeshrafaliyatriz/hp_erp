@@ -177,7 +177,15 @@ final class G2gRequirementRouter
 
         $proposal = $this->service->proposeFromAnalysis($module, mb_substr($instruction, 0, 1900), $analysis, $scope);
 
-        return ['decision' => 'proposal', 'proposal_id' => $proposal['id'], 'tables' => array_keys($chosen), 'message' => $this->text($ai['summary'] ?? '', 'Here is what I would build. Try it on your data before switching it on.')];
+        $out = ['decision' => 'proposal', 'proposal_id' => $proposal['id'], 'tables' => array_keys($chosen), 'message' => $this->text($ai['summary'] ?? '', 'Here is what I would build. Try it on your data before switching it on.')];
+        $c = is_array($ai['change'] ?? null) ? $ai['change'] : [];
+        $t = (string) ($c['table'] ?? '');
+        if (isset($chosen[$t]) && ($chosen[$t]['access'] ?? '') === 'read_write' && in_array((string) ($c['column'] ?? ''), $chosen[$t]['columns'], true)
+            && is_scalar($c['value'] ?? null) && is_array($c['where'] ?? null) && $c['where'] !== []) {
+            $out['change'] = ['table' => $t, 'column' => (string) $c['column'], 'value' => $c['value'], 'where' => array_values($c['where'])];
+        }
+
+        return $out;
     }
 
     /** @param array<string,mixed> $analysis @return array<string,array<string,mixed>> real tables that are separated by organisation and readable */
@@ -212,7 +220,7 @@ final class G2gRequirementRouter
     {
         $t = [];
         foreach ($tables as $name => $def) {
-            $t[] = $name . ' (' . implode(', ', array_slice($def['columns'], 0, 40)) . ')';
+            $t[] = $name . ' (' . implode(', ', array_slice($def['columns'], 0, 40)) . ')' . (($def['access'] ?? '') === 'read_write' ? ' [writable]' : '');
         }
         $a = [];
         foreach ($agents as $key => $def) {
@@ -225,10 +233,11 @@ final class G2gRequirementRouter
 
         $system = 'You decide how to handle a request for the "' . $module . '" module of a business application. You are given ONLY real names: '
             . 'tables with their columns, and agents that already exist. Never use a name that is not in the lists. Return only JSON: '
-            . '{"decision":"use_existing|need_info|build|cannot","reason":"","agent_key":"","questions":[{"question":"","why":""}],"tables":[{"name":"","focus_column":""}],"summary":""}. '
+            . '{"decision":"use_existing|need_info|build|cannot","reason":"","agent_key":"","questions":[{"question":"","why":""}],"tables":[{"name":"","focus_column":""}],"change":null,"summary":""}. '
             . 'use_existing: an existing agent already does the request (give its agent_key). need_info: the request is too vague to choose tables (max 3 short questions; '
             . 'never ask what the lists already tell you). build: choose up to 6 tables from the list and, for each, one column to break the counts down by (focus_column, may be empty). '
-            . 'cannot: nothing in the lists can serve the request. The automation only reads and reports counts; it never changes data. '
+            . 'cannot: nothing in the lists can serve the request. '
+            . 'change: keep it null for a report. ONLY when the request asks to set or fill a value on records, set it to {"table":"","column":"","value":"","where":[{"column":"","op":"empty|eq","value":""}]} using a [writable] table that is also in "tables"; "where" says which records (never empty) and "value" must be given by the person (ask with need_info when it is not). '
             . 'The request may be in any language: write reason, questions and summary in the language of the request, but keep every table, column and agent name exactly as listed.'
             . ($forceBuild || $answers !== [] ? ' Do not answer use_existing or ask again: decide build or cannot.' : '');
 

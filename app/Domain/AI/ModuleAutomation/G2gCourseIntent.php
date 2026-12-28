@@ -27,6 +27,22 @@ use App\Services\Lms\Builder\G2gCompetencyAutopilot;
 final class G2gCourseIntent
 {
     /** The agents that do the work, in the order they work. They already exist in the registry; they are used, not rebuilt. */
+    /** More records than this with no department named: ask whether all of them are meant. */
+    private const SCOPE_ASK_OVER = 30;
+    private const SCOPE_QUESTION = 'You did not name a department.';
+
+    /** @param array<int,array{question:string,answer:string}> $answers */
+    private function scopeAsked(array $answers): bool
+    {
+        foreach ($answers as $a) {
+            if (str_starts_with((string) ($a['question'] ?? ''), self::SCOPE_QUESTION)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private const TEAM = ['g2g:course_builder', 'g2g:course_outline', 'g2g:course_lesson_writer', 'g2g:course_quiz_writer'];
 
     /**
@@ -63,7 +79,7 @@ final class G2gCourseIntent
         foreach ($sources as $key => $src) {
             $lines = [];
             foreach ($src->filterOptions($inst) as $fk => $f) {
-                $lines[] = "    filter \"{$fk}\" ({$f['label']}), allowed values: " . ($f['options'] === [] ? '(none)' : implode(' | ', array_slice(array_map(static fn ($o) => (string) $o['label'], $f['options']), 0, 250)));
+                $lines[] = "    filter \"{$fk}\" ({$f['label']}), allowed values: " . ($f['options'] === [] ? '(none)' : implode(' | ', array_slice(array_map(static fn ($o) => (string) $o['label'], $f['options']), 0, 250)) . (count($f['options']) > 250 ? ' | ... (' . count($f['options']) . ' in all; if the request names one that is not shown, write its name exactly as the request does)' : ''));
             }
             $catalog[] = "- {$key}: {$src->describe()}" . ($lines === [] ? '' : "\n" . implode("\n", $lines));
         }
@@ -75,7 +91,7 @@ final class G2gCourseIntent
             ['role' => 'system', 'content' => 'You decide whether a request asks for COURSES TO BE MADE AUTOMATICALLY from the records of one module (one course for every competency, every skill, all the skills of a department, ...). '
                 . 'Return only JSON: {"source":"<key or empty>","filters":{"<filter>":"<allowed value>"},"language":"","reason":""}. '
                 . 'Set "source" ONLY to a key from the list, and only when the request is about making courses from that module\'s own records (all of them, each of them, or a group of them). '
-                . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A question, a report or a count is NOT this: leave it empty. '
+                . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A request to build the course(s) for one named job role, or to do the tasks of a job role, IS this: source "jobrole" with the filter "jobrole" set to that role\'s name. A question, a report or a count is NOT this: leave it empty. '
                 . 'Put a filter only when the request narrows the work (for example one department or one category), and copy its value EXACTLY from that filter\'s allowed values; never invent a value. '
                 . '"language" only when the request names the language the courses must be in (for example Hindi or Gujarati). The request may be in any language.'],
             ['role' => 'user', 'content' => "Modules:\n" . implode("\n", $catalog) . "\n\nRequest: " . mb_substr($requirement, 0, 1200) . ($answered !== '' ? "\nEarlier questions and answers:\n{$answered}" : '')],
@@ -121,6 +137,19 @@ final class G2gCourseIntent
         }
         if ($questions !== []) {
             return ['kind' => 'need_info', 'questions' => $questions, 'source' => $key];
+        }
+
+        // Nothing narrowed it down and it is a lot of records: ask once whether that is really what is meant. Only asked when it matters
+        // (a module that waits for a requirement, a department list to choose from, more than SCOPE_ASK_OVER records), and never twice.
+        if ($filters === [] && $src->key() !== 'competency' && isset($options['department']) && $options['department']['options'] !== [] && ! $this->scopeAsked($answers)) {
+            $count = $this->plan($src, trim($requirement), [], '', $scope)['total'];
+            if ($count > self::SCOPE_ASK_OVER) {
+                return ['kind' => 'need_info', 'source' => $key, 'questions' => [[
+                    'question' => self::SCOPE_QUESTION . " {$count} {$src->label()} would each get a course. All of them, or only one department?",
+                    'why' => 'So only the courses you really want are made. You can add another department later.', 'field' => 'department',
+                    'options' => array_merge([['id' => '__all__', 'label' => "All departments ({$count})"]], array_slice($options['department']['options'], 0, 250)),
+                ]]];
+            }
         }
         $language = $this->language((string) ($ai['language'] ?? ''));
 

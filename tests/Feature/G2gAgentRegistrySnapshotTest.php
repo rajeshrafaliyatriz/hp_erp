@@ -43,8 +43,10 @@ class G2gAgentRegistrySnapshotTest extends TestCase
             'g2g:course_outline|people_competency|course_team',
             'g2g:course_lesson_writer|people_competency|course_team',
             'g2g:course_quiz_writer|people_competency|course_team',
+            'g2g:qa_tester|people_competency|qa_tester',
             'g2g:course_autopilot:competency|people_competency|course_autopilot',
             'g2g:course_autopilot:skill|people_competency|course_autopilot',
+            'g2g:course_autopilot:jobrole|people_competency|course_autopilot',
             'ai_master_orchestrator|shared|coordinator',
         ], $rows);
     }
@@ -74,7 +76,7 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         }
 
         config(['ai.orchestration.agent_providers' => ['No\\Such\\Provider']]);
-        $this->assertCount(17, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(20, app(CentralAgentRegistry::class)->all(1));
         $this->assertTrue(is_subclass_of(\App\Domain\AI\Orchestration\G2gAgentProvider::class, AgentProvider::class));
         $this->assertInstanceOf(ExistingAgentExecutor::class, app(ExistingAgentExecutor::class));
     }
@@ -84,9 +86,9 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         $this->assertTrue((bool) config('ai.orchestration.isolate_products'));
         $this->assertSame('people_competency', config('ai.orchestration.product'));
 
-        // Every G2G agent is people_competency or shared, so isolation on lists the same 17.
-        $this->assertCount(17, app(CentralAgentRegistry::class)->all(1));
-        $this->assertCount(17, app(CentralAgentRegistry::class)->all(1, 'all'));
+        // Every G2G agent is people_competency or shared, so isolation on lists the same 19.
+        $this->assertCount(20, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(20, app(CentralAgentRegistry::class)->all(1, 'all'));
         // Asking for another product's agents still returns only this product's.
         foreach (app(CentralAgentRegistry::class)->all(1, 'k12') as $d) {
             $this->assertContains($d->product, ['people_competency', 'shared']);

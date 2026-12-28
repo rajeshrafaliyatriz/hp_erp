@@ -382,6 +382,7 @@ class G2gCompetencyAutopilot
             $cid = (int) $i['course_id'];
             $byCourse[$cid] ??= ['course_id' => $cid, 'title' => (string) ($titles[$cid] ?? ''), 'competencies' => [], 'by' => 'existing', 'published' => in_array($cid, $published, true)];
             $byCourse[$cid]['competencies'][] = $i['name'];
+            $byCourse[$cid]['coverage'] ??= $attempts[$i['id']]['coverage'] ?? null;
             if ($i['state'] === 'autopilot') {
                 $byCourse[$cid]['by'] = 'autopilot';
             }
@@ -405,7 +406,8 @@ class G2gCompetencyAutopilot
             'source' => $this->source->key(), 'source_label' => $this->source->label(), 'noun' => $noun, 'source_note' => $this->source->describe(),
             'jobs' => $this->jobsView($inst, $s, $everyItem, $covered, $attempts),
             'needs_requirement' => $this->requiresJob() && (array) $s['jobs'] === [],
-            'filter_options' => $this->source->filterOptions($inst),
+            'filter_options' => array_map(static fn ($f) => ['label' => $f['label'], 'options' => array_slice($f['options'], 0, 300)], $this->source->filterOptions($inst)),
+            'work_report' => $this->workReport($items, $attempts),
             'flow' => $flow, 'log' => array_reverse((array) ($s['log'] ?? [])),
             'next_check' => $s['enabled'] ? ['at' => $next->toIso8601String(), 'seconds' => (int) now()->diffInSeconds($next)] : null,
             'scheduler_ok' => $schedulerOk, 'last_check' => $lastCheck,
@@ -418,6 +420,41 @@ class G2gCompetencyAutopilot
                 'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count(array_filter($attempts, static fn ($a) => ($a['status'] ?? '') === 'created'))], 'waiting' => array_slice($waiting, 0, self::LIST_CAP), 'created' => $made, 'departments' => $departments,
             'schedule' => 'Checked every 5 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
+    }
+
+    /**
+     * What was done and what could not be, in plain figures: items with a course made by the autopilot, items that could not be
+     * done (with the reason), and - for items that have tasks - how many tasks the written courses cover.
+     *
+     * @param array<int,array<string,mixed>> $items
+     * @param array<int|string,mixed> $attempts
+     * @return array<string,mixed>
+     */
+    private function workReport(array $items, array $attempts): array
+    {
+        $done = 0;
+        $couldNot = [];
+        $tasks = 0;
+        $covered = 0;
+        $notCovered = [];
+        foreach ($items as $i) {
+            if ($i['state'] === 'autopilot') {
+                $done++;
+                $cov = $attempts[$i['id']]['coverage'] ?? null;
+                if (is_array($cov)) {
+                    $tasks += (int) $cov['tasks'];
+                    $covered += (int) $cov['covered'];
+                    foreach ((array) $cov['not_covered'] as $t) {
+                        $notCovered[] = ['item' => $i['name'], 'task' => $t];
+                    }
+                }
+            } elseif (in_array($i['state'], ['failed', 'blocked', 'partial'], true)) {
+                $couldNot[] = ['name' => $i['name'], 'state' => $i['state'], 'reason' => (string) ($i['reason'] ?? '')];
+            }
+        }
+
+        return ['done' => $done, 'could_not' => array_slice($couldNot, 0, 30), 'could_not_count' => count($couldNot), 'tasks' => $tasks, 'tasks_covered' => $covered, 'tasks_not_covered' => array_slice($notCovered, 0, 20),
+            'method' => $tasks > 0 ? 'Task coverage is estimated by matching the words of each task with the written lessons.' : null];
     }
 
     /**
@@ -535,6 +572,7 @@ class G2gCompetencyAutopilot
                     $a['status'] = 'created';
                     $a['course_id'] = (int) $r['course_id'];
                     $a['reason'] = null;
+                    $a['coverage'] = $plan['_coverage'] ?? null;
                     $created[] = ['competency' => $c['name'], 'course_id' => (int) $r['course_id'], 'title' => (string) ($plan['title'] ?? '')];
                     $this->note($s, 'created', "Course #{$r['course_id']} \"" . ($plan['title'] ?? '') . "\" is ready for you to review and publish (for \"{$c['name']}\")", (int) $r['course_id']);
                     $s['attempts'][$c['id']] = $a;
@@ -688,6 +726,7 @@ class G2gCompetencyAutopilot
         $plan = (array) $r['plan'];
         if (! $this->source->mapsAsCompetency()) {
             $plan['competencies'] = [];
+            $plan['_coverage'] = $this->taskCoverage((array) ($x['tasks'] ?? []), (int) ($x['tasks_total'] ?? 0), $plan);
 
             return $plan;
         }
@@ -695,6 +734,52 @@ class G2gCompetencyAutopilot
         $plan['competencies'] = array_merge([['id' => $c['id'], 'name' => $c['name'], 'proficiency_level' => (int) ($x['level'] ?? 3), 'is_primary' => true]], array_map(static fn ($x) => ['is_primary' => false] + $x, array_slice($others, 0, 2)));
 
         return $plan;
+    }
+
+    /**
+     * How many of the item's tasks the written course really teaches, estimated by words: a task counts as covered when at least half
+     * of its meaningful words appear in ONE module of the course (title, lesson titles and lesson text). It is an estimate, and it is
+     * shown as one; null when the item has no tasks or the plan has no modules to look in (nothing is claimed then).
+     *
+     * @param array<int,array{function:string,task:string}> $tasks the tasks that were given to the course team
+     * @param array<string,mixed> $plan
+     * @return array{tasks:int,given:int,covered:int,not_covered:array<int,string>,method:string}|null
+     */
+    private function taskCoverage(array $tasks, int $totalTasks, array $plan): ?array
+    {
+        $modules = (array) ($plan['modules'] ?? []);
+        if ($tasks === [] || $modules === []) {
+            return null;
+        }
+        $words = static function (string $t): array {
+            preg_match_all('/\p{L}{4,}/u', mb_strtolower($t), $m);
+            $stop = ['that', 'with', 'from', 'this', 'their', 'have', 'been', 'into', 'such', 'other', 'which', 'while', 'where', 'when', 'will', 'also', 'ensure', 'support', 'related'];
+
+            return array_values(array_unique(array_map(static fn ($w) => mb_substr($w, 0, 5), array_diff($m[0], $stop))));
+        };
+        $bag = [];
+        foreach ($modules as $mod) {
+            $text = (string) ($mod['title'] ?? '') . ' ' . (string) ($mod['description'] ?? '');
+            foreach ((array) ($mod['lessons'] ?? []) as $l) {
+                $text .= ' ' . (string) ($l['title'] ?? '') . ' ' . (string) ($l['body'] ?? '');
+            }
+            $bag[] = array_flip($words($text));
+        }
+        $covered = 0;
+        $missing = [];
+        foreach ($tasks as $t) {
+            $w = $words((string) $t['task']);
+            $hit = false;
+            foreach ($bag as $b) {
+                if ($w !== [] && count(array_filter($w, static fn ($x) => isset($b[$x]))) / count($w) >= 0.5) {
+                    $hit = true;
+                    break;
+                }
+            }
+            $hit ? $covered++ : $missing[] = mb_substr((string) $t['task'], 0, 160);
+        }
+
+        return ['tasks' => max($totalTasks, count($tasks)), 'given' => count($tasks), 'covered' => $covered, 'not_covered' => array_slice($missing, 0, 12), 'method' => 'estimated by matching words'];
     }
 
     /** The competency autopilot keeps its original folder, so what was already switched on keeps running. */
