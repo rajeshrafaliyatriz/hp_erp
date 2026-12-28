@@ -4110,6 +4110,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     // Connector Settings: the provider application credentials, entered in the app by an administrator (encrypted per organisation; the server
     // environment keeps working as the fallback). Admin only. No response ever carries a secret.
     Route::middleware('profile:admin')->group(function () {
+        // Which web search provider the organisation uses (and its SearXNG address): admin only, like the connector credentials.
+        Route::put('/providers/search', [\App\Http\Controllers\Api\Signals\ProviderController::class, 'updateSearch'])->middleware('throttle:20,1,search-provider');
         $settings = \App\Http\Controllers\Api\Signals\ConnectorSettingsController::class;
         Route::get('/ingestion/connector-settings', [$settings, 'index']);
         Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');

@@ -1,0 +1,16 @@
+use_default_settings: true
+
+server:
+  # The secret comes from SEARXNG_SECRET (docker-compose.yml).
+  limiter: false          # a private instance called by one server; the bot limiter would block API requests and needs Valkey
+  public_instance: false
+
+search:
+  formats:
+    - html
+    - json                # required: without it the API answers 403
+  safe_search: 1
+
+outgoing:
+  request_timeout: 6.0    # seconds per engine
+  max_request_timeout: 10.0

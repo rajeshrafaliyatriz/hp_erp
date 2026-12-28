@@ -26,8 +26,8 @@ class SignalsEnrichContacts extends Command
 
             return self::FAILURE;
         }
-        if (! EnrichSignalContactsJob::isAvailable()) {
-            $this->warn('Contact research is off or no web-search provider key is configured. Nothing queued.');
+        if (! EnrichSignalContactsJob::isAvailable($tenant)) {
+            $this->warn('Contact research is off or the selected web search provider is not configured. Nothing queued.');
 
             return self::SUCCESS;
         }

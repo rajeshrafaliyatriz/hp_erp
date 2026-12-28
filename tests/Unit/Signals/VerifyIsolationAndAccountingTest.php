@@ -369,7 +369,10 @@ class VerifyIsolationAndAccountingTest extends TestCase
 
         // The fourth site is the market-source adapters' shared base (YouTube, Reddit and Google CSE search, flag-gated and off by default, from 24 Nov 2026): it spends from
         // the same search ceiling as the search providers, at the request itself, before the request is made.
-        $this->assertSame(['AbstractApiAdapter.php', 'BraveSearchProvider.php', 'SafeUrlFetcher.php', 'TavilySearchProvider.php'], $found, 'every outbound HTTP call in Signals is one of the four budgeted sites');
+        // The fifth is the SearXNG search provider (chosen per organisation instead of Tavily): the same search ceiling, spent before its first request.
+        $this->assertSame(['AbstractApiAdapter.php', 'BraveSearchProvider.php', 'SafeUrlFetcher.php', 'SearXNGSearchProvider.php', 'TavilySearchProvider.php'], $found, 'every outbound HTTP call in Signals is one of the five budgeted sites');
+        $searxng = $this->source('app/Domain/Signals/Opportunities/SearXNGSearchProvider.php');
+        $this->assertLessThan(strpos($searxng, '$this->fetch($endpoint'), strpos($searxng, 'RunBudget::takeOrFail(RunBudget::SEARCH)'), 'SearXNG: the spend precedes the request');
         $adapter = $this->source('app/Domain/Signals/Sources/Adapters/AbstractApiAdapter.php');
         $this->assertSame(1, substr_count($adapter, '$call($this->client())'), 'the one place an adapter makes its request');
         $spend = strpos($adapter, 'RunBudget::take(\App\Domain\Signals\Run\RunBudget::SEARCH)');

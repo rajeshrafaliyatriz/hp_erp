@@ -329,9 +329,9 @@ class OpportunityResearcher
             $this->targets = $this->loadTargets($tenantId);
             $this->scanTarget = $company !== null ? $this->findScanTarget($company) : null;
 
-            $search = SearchProviderFactory::make();
+            $search = SearchProviderFactory::make($tenantId);
             if ($search === null || ! $search->isConfigured()) {
-                $msg = 'No web search provider is configured. An administrator must set SIGNALS_SEARCH_DRIVER and its API key.';
+                $msg = 'The selected web search provider is not configured. An administrator can choose and set it up under AI & web search connectivity.';
                 return $run
                     ? $this->finish($run, $started, 'skipped', ['stage' => 'failed', 'stage_message' => $msg], 'research_not_configured', $msg)
                     : $this->record($tenantId, $trigger, $userId, 'skipped', 'research_not_configured', $msg);
@@ -2651,7 +2651,7 @@ TXT;
 
             return [];
         }
-        $restricts = $search->name() === 'tavily';   // Tavily honours include_domains; Brave's news search takes no domain filter
+        $restricts = in_array($search->name(), ['tavily', 'searxng'], true);   // both honour include_domains; Brave's news search takes no domain filter
         try {
             $pick = (new SourceSelector(new SourceRegistry()))->select(now(config('signals.timezone')), $slots, [
                 'products' => (array) ($this->ctx->pack->config()['registry_products'] ?? []),

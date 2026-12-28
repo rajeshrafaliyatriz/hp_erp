@@ -161,7 +161,7 @@ class IngestionAnalyzer
                     $heartbeat();
                 }
                 try {
-                    $search = SearchProviderFactory::make();
+                    $search = SearchProviderFactory::make((int) $tenantId);
                     if ($search && $search->isConfigured()) {
                         $newsResults = $search->search("\"{$searchTarget}\" news contracts expansion updates", 30, 5);
                         foreach ($newsResults as $nr) {
