@@ -1,0 +1,42 @@
+=== START SCREEN ===
+Scholar Clone Pvt. Ltd.
+Test 1 of 2 · Aptitude test
+Smoke, here is your assessment
+Aptitude test paper
+5 questions · 5 marks in total · open until 4 Jan 2027
+Read each question and pick one answer.
+You have 20 minutes. The clock starts when you press Start and the server keeps the time.
+Your answers save as you type. When the time is up, what you have answered is submitted. Nothing you saved is lost.
+We note how many times you leave this page and whether you paste text into an answer. This is a hint for the hiring team and is never a reason to fail you by itself.
+Your answers are used only to assess your application. Ask the hiring team to correct or delete them.
+Start
+question text drawn on the Start screen? false
+"5 questions" on the Start screen? true
+WIRE before Start: [{"n":1,"status":200,"started":false,"questions":0,"question_count":5,"texts_found":0}]
+start pressed; { settled: true, ms: 2041 }
+=== PAPER AFTER START (first lines) ===
+SCHOLAR CLONE PVT. LTD.
+Test 1 of 2 · Aptitude test
+Smoke, here is your assessment
+5 marks in total · about 20 minutes · open until 4 Jan 2027
+Aptitude test paper
+Read each question and pick one answer.
+0 of 5 answered · 5 outstanding
+19:58 left
+1.A train covers 60 km in 1.5 hours. What is its speed?
+1 mark
+30 km/h
+40 km/h
+question texts drawn after Start: 5 of 5
+WIRE after Start: [{"n":2,"status":200,"started":true,"questions":5,"question_count":5,"texts_found":4}]
+focus is on: INPUT[radio]
+=== AFTER A RELOAD ===
+Start screen again? false
+question texts drawn: 5 of 5 ; "Previously answered" shown: true ; countdown: 19:53
+WIRE all: [{"n":1,"status":200,"started":false,"questions":0,"question_count":5,"texts_found":0},{"n":2,"status":200,"started":true,"questions":5,"question_count":5,"texts_found":4},{"n":3,"status":200,"started":true,"questions":5,"question_count":5,"texts_found":4}]
+API calls (no query): GET http://127.0.0.1:8000/api/candidate-assessment/<token> 200
+  POST http://127.0.0.1:8000/api/candidate-assessment/<token>/start 200
+  GET http://127.0.0.1:8000/api/candidate-assessment/<token> 200
+  POST http://127.0.0.1:8000/api/candidate-assessment/<token>/answer 200
+  GET http://127.0.0.1:8000/api/candidate-assessment/<token> 200
+--- candidate page (the paper comes with Start): api calls 5, failed 0, console errors 0, page errors 0, off-host 0

@@ -9,8 +9,8 @@ migration: 2027_02_04_080000_add_my_interviews_menu_and_rights.php
   tblgroupwise_rights_g2g: 7720 rows, checksum 1226497573
 
 --- AFTER up()
-  tblmenumaster_g2g: 295 rows, checksum 26494967
-  tblgroupwise_rights_g2g: 7774 rows, checksum 2016451472
+  tblmenumaster_g2g: 295 rows, checksum 2648236673
+  tblgroupwise_rights_g2g: 7774 rows, checksum 1297861558
 
 rows added by up(): {"tblmenumaster_g2g":1,"tblgroupwise_rights_g2g":54}
 something was written: YES
