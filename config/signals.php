@@ -153,6 +153,18 @@ return [
         'tavily_keys' => env('TAVILY_API_KEYS'),
         'tavily_key_rest_hours' => (int) env('SIGNALS_TAVILY_KEY_REST_HOURS', 6),
         'brave_key' => env('BRAVE_SEARCH_API_KEY'),
+        // SearXNG. An organisation can also choose it and enter its own address on the Connectivity screen. SIGNALS_SEARXNG_URL is the server's
+        // own instance (may be internal, never shown to users); SIGNALS_SEARXNG_ALLOWED_INTERNAL ("host:port,...") lists internal addresses that
+        // an organisation may enter. See docs/searxng/README.md.
+        'searxng' => [
+            'url' => env('SIGNALS_SEARXNG_URL'),
+            'token' => env('SIGNALS_SEARXNG_TOKEN'),
+            'allowed_internal' => env('SIGNALS_SEARXNG_ALLOWED_INTERNAL', ''),
+            'retries' => (int) env('SIGNALS_SEARXNG_RETRIES', 2),
+            'retry_delay_ms' => (int) env('SIGNALS_SEARXNG_RETRY_DELAY_MS', 500),
+            'max_pages' => (int) env('SIGNALS_SEARXNG_MAX_PAGES', 2),
+            'max_bytes' => 2_000_000,
+        ],
         'timeout' => (int) env('SIGNALS_SEARCH_TIMEOUT', 20),
         'min_interval_ms' => (int) env('SIGNALS_SEARCH_MIN_INTERVAL_MS', 300),
     ],

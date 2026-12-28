@@ -1,0 +1,12 @@
+# A private SearXNG for Market Signals. See README.md in this folder.
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest   # pin to the tag you tested
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"                 # this machine only; never publish it to the internet
+    volumes:
+      - ./config:/etc/searxng
+      - ./data:/var/cache/searxng
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET to a long random string}

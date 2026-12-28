@@ -39,7 +39,7 @@ final class MonitoringService
         foreach ([
             fn () => $this->schema(),
             fn () => $this->aiProvider($tenant, $probeAi),
-            fn () => $this->webSearch(),
+            fn () => $this->webSearch($tenant),
             fn () => $this->agents($tenant),
             fn () => $this->mail($tenant, $probeSmtp),
             fn () => $this->delivery($tenant),
@@ -131,9 +131,9 @@ final class MonitoringService
     }
 
     /** @return array<string, mixed> */
-    private function webSearch(): array
+    private function webSearch(int $tenant): array
     {
-        $p = SearchProviderFactory::make();
+        $p = SearchProviderFactory::make($tenant);
         $ok = $p !== null && $p->isConfigured();
 
         return ['key' => 'web_search', 'label' => 'Web search (company research)', 'status' => $ok ? 'ok' : 'warn',
@@ -319,7 +319,7 @@ final class MonitoringService
 
         return [
             ['name' => 'AI provider key', 'ready' => $cfg->hasKey(), 'where' => 'AI & Intelligence → AI Providers'],
-            ['name' => 'Web search key', 'ready' => (SearchProviderFactory::make()?->isConfigured() ?? false), 'where' => 'backend environment (TAVILY_API_KEY)'],
+            ['name' => 'Web search provider', 'ready' => (SearchProviderFactory::make($tenant)?->isConfigured() ?? false), 'where' => 'Market Signals → AI & web search connectivity'],
             ['name' => 'Public API address (for unsubscribe links)', 'ready' => $mail['unsubscribe_link_ok'], 'where' => 'backend environment (APP_URL)'],
             ['name' => 'Mail allowed for this organisation', 'ready' => $mail['platform_gate_allows'], 'where' => 'backend environment (G2G_NOTIFY_EMAIL_TENANTS)'],
             ['name' => 'GTM sending switched on', 'ready' => $mail['gtm_sending_enabled'], 'where' => 'backend environment (GTM_OUTREACH_SENDING_ENABLED)'],

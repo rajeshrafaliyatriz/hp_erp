@@ -137,7 +137,7 @@ class OpportunityController extends Controller
 
         $profile = ProductProfile::where('sub_institute_id', $tenantId)->first();
         $completeness = $this->profiles->completeness($profile);
-        $search = SearchProviderFactory::make();
+        $search = SearchProviderFactory::make($tenantId);
 
         // Readiness of the product the screen has selected: what is configured and what is still missing for discovery.
         $productStatus = null;
@@ -415,11 +415,11 @@ class OpportunityController extends Controller
         }
         $product = (new ProductCatalog())->describe($tenantId, $productKey);
 
-        $search = SearchProviderFactory::make();
+        $search = SearchProviderFactory::make($tenantId);
 
         // Refuse up front, with the reason, instead of starting a run that can only skip.
         if ($search === null || ! $search->isConfigured()) {
-            return response()->json(['status' => 0, 'code' => 'research_not_configured', 'message' => 'No web search provider is configured. An administrator must set SIGNALS_SEARCH_DRIVER and its API key in the backend environment.'], 422);
+            return response()->json(['status' => 0, 'code' => 'research_not_configured', 'message' => 'The selected web search provider is not configured. An administrator can choose and set it up under AI & web search connectivity.'], 422);
         }
         if (! app(SignalRunner::class)->aiConfigured($tenantId)) {
             return response()->json(['status' => 0, 'code' => 'ai_not_configured', 'message' => 'No AI provider is configured for this organisation.'], 422);
@@ -1794,7 +1794,7 @@ class OpportunityController extends Controller
             $foundContacts = [];   // contacts are extra information: a problem reading them must never stop the signals from loading
             \Illuminate\Support\Facades\Log::warning('signals.contact_read_failed', ['error' => class_basename($e)]);
         }
-        $searchOn = \App\Jobs\EnrichSignalContactsJob::isAvailable();
+        $searchOn = \App\Jobs\EnrichSignalContactsJob::isAvailable($tenantId);
 
         return $rows->map(function ($row) use ($matches, $accounts, $promotedLeads, $productNames, $converted, $sourceText, $foundContacts, $searchOn, $tenantId) {
             $out = $this->presentOpportunity($row, false, $productNames);
@@ -1859,8 +1859,8 @@ class OpportunityController extends Controller
         if (! $row) {
             return response()->json(['status' => 0, 'message' => 'Signal not found.'], 404);
         }
-        if (! \App\Jobs\EnrichSignalContactsJob::isAvailable()) {
-            return response()->json(['status' => 0, 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
+        if (! \App\Jobs\EnrichSignalContactsJob::isAvailable($tenantId)) {
+            return response()->json(['status' => 0, 'message' => 'Contact search is not set up: the selected web search provider is not configured.'], 422);
         }
         if (! \App\Jobs\EnrichSignalContactsJob::dispatchFor($tenantId, (int) $row->id, true)) {
             return response()->json(['status' => 0, 'message' => 'The contact search could not be started. Please try again in a moment.'], 503);

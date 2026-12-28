@@ -45,7 +45,7 @@ final class SignalsTenantOverview
         $blockedByIcp = $icps->isNotEmpty() && $active->isEmpty();
         $next = ($profile && $scheduleOn && ! $blockedByIcp) ? $this->profiles->nextRun($profile) : null;
 
-        $search = SearchProviderFactory::make();
+        $search = SearchProviderFactory::make($tenantId);
         $last = ResearchRun::where('sub_institute_id', $tenantId)->orderByDesc('id')->first();
         $tick = Cache::get('signals:scheduler:last_tick');
 
