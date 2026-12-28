@@ -68,6 +68,11 @@ class G2gQaTesterTest extends TestCase
         $this->assertFalse(G2gQaTester::isRequirement('Create a course for QA testers'));
         $this->assertFalse(G2gQaTester::isRequirement('Show pending leave requests by status'));
         $this->assertFalse(G2gQaTester::isRequirement('Which employees have the Software Tester jobrole?'));
+
+        $routes = ['api/employee/list', 'api/leave/list'];
+        $this->assertSame('', G2gQaTester::namedModule('Create a QA agent that acts as an employee to test the application', $routes));
+        $this->assertSame('leave', G2gQaTester::namedModule('test the leave module and report bugs', $routes));
+        $this->assertSame('employee', G2gQaTester::namedModule('find bugs in the employee screens', $routes));
     }
 }
 

@@ -49,7 +49,7 @@ final class G2gEngine
      * @param  array<int,array{question:string,answer:string}>  $answers  answers to earlier questions of THIS request
      * @return array<string,mixed>  the run report
      */
-    public function run(string $requirement, ?string $module, array $answers, AiRequestScope $scope, bool $forceBuild = false): array
+    public function run(string $requirement, ?string $module, array $answers, AiRequestScope $scope, bool $forceBuild = false, ?string $useAgent = null, bool $skipChoice = false): array
     {
         @set_time_limit(240);   // studying a module and the AI calls can take over a minute; the dev server's 60s default would cut it off
         $started = microtime(true);
@@ -77,6 +77,43 @@ final class G2gEngine
                 }
             }
 
+            // "Make an agent from a job role": list the roles that already have the data and the tools, and let the person pick one.
+            if (G2gJobRoleGrounding::wantsRoleAgent($requirement)) {
+                $list = app(G2gRoleAgentBuilder::class)->candidates($scope, $requirement);
+                $steps[] = $this->step('Find the job roles', $list['total'] . ' job role(s)' . ($list['department'] ? ' in ' . $list['department'] : '') . ' checked for data (description, tasks, skills) and tools.', true);
+                $steps[] = $this->step('Check what is ready', $list['ready'] . ' of them have everything an agent needs. Pick one and the agent is built from it; nothing else has to be typed.', true);
+
+                return $this->report($started, 'role_agents', $list['total'] === 0 ? 'No job roles were found for that.' : 'These job roles can become an agent. Pick one.', 'jobrole', $steps, [], ['role_agents' => $list]);
+            }
+
+            // "Do the tasks of the job role X": each recorded task is worked on and reported as completed / partly done / not done, with the reason.
+            if (G2gJobRoleGrounding::wantsTasksDone($requirement)) {
+                $found = G2gJobRoleGrounding::ground($requirement, $inst)['role'];
+                if ($found !== null) {
+                    $view = app(G2gRoleTaskDoer::class)->start($scope, $found['id']);
+                    $steps[] = $this->step('Find the job role', 'Found the job role "' . $found['name'] . '" and its ' . $view['counts']['total'] . ' tasks in your organisation.', true);
+                    $steps[] = $this->step('Do the tasks', 'Each task is worked on, a few at a time. What can be written is written as a draft for you to review; what needs a person or another system is reported as not done, with the reason.', true);
+
+                    return $this->report($started, 'role_tasks', 'Working on the tasks of "' . $found['name'] . '".', 'jobrole', $steps, [], ['role_tasks' => $view]);
+                }
+            }
+
+            // The person chose an agent that already exists: the work is given to it.
+            if ($useAgent !== null && $useAgent !== '') {
+                return $this->workWithChosen($started, $useAgent, $requirement, $module, $scope);
+            }
+
+            // Before anything is started: the agents that already fit this requirement are shown first, and the person says whether to use one
+            // of them or to make a new agent.
+            if (! $skipChoice && $this->tasks !== null) {
+                $options = app(G2gAgentChooser::class)->candidates($requirement, $scope);
+                if ($options !== []) {
+                    $steps[] = $this->step('Check the existing agents', count($options) . ' agent(s) of your organisation already fit this. Pick one to do the work, or make a new agent.', true);
+
+                    return $this->report($started, 'choose_agent', 'These agents can already do this. Pick one, or make a new agent.', $module, $steps, [], ['agent_choice' => ['requirement' => $requirement, 'agents' => $options]]);
+                }
+            }
+
             // Making one course, content or assessment has its own screen and agent (the AI's own routes are not task tools).
             // Everything else is work for the general task agent, which uses the application's APIs.
             if ($this->tasks !== null) {
@@ -85,7 +122,12 @@ final class G2gEngine
 
                     return $this->useExisting($started, $module, $requirement, ['agent_key' => $key, 'name' => $key === 'g2g:course_builder' ? 'Course Builder Agent' : 'Assessment Agent', 'purpose' => ''], '', $steps, $scope);
                 }
-                $task = $this->tasks->start($requirement, $scope);
+                // A job role named in plain words is looked up here, so the person never gives an id and the agent never asks for a token.
+                $grounded = G2gJobRoleGrounding::ground($requirement, $inst);
+                $task = $this->tasks->start($grounded['requirement'], $scope);
+                if ($grounded['role'] !== null) {
+                    $steps[] = $this->step('Find the job role', 'Found the job role "' . $grounded['role']['name'] . '" and its tasks in your organisation.', true);
+                }
                 $steps[] = $this->step('Start an agent', 'An agent is working on your requirement. It asks before it changes anything.', true);
 
                 return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);
@@ -329,12 +371,7 @@ final class G2gEngine
     {
         // A module is tested alone only when the person is on it or names it; otherwise the whole application, batch by batch.
         if ($module === '') {
-            foreach (array_keys(array_flip(array_map(static fn ($u) => explode('/', $u)[1] ?? '', $this->qa->routes()))) as $m) {
-                if (strlen($m) >= 3 && ! in_array($m, ['app', 'test', 'bug', 'user'], true) && preg_match('/\b' . preg_quote((string) $m, '/') . '\b/i', $requirement) === 1) {
-                    $module = (string) $m;
-                    break;
-                }
-            }
+            $module = G2gQaTester::namedModule($requirement, $this->qa->routes());
         }
         $r = $this->qa->run($module === '' ? null : $module, $scope, request());
         $bugs = count($r['bugs']);
@@ -565,6 +602,30 @@ final class G2gEngine
      * @param array<string,mixed> $extra
      * @return array<string,mixed>
      */
+    /** The work goes to the agent the person picked: its own brief and the requirement, through the general task agent (which asks before any change). @return array<string,mixed> */
+    private function workWithChosen(float $started, string $key, string $requirement, string $module, AiRequestScope $scope): array
+    {
+        $d = $this->registry->find($key, $scope->selectedInstituteId);
+        if ($d === null) {
+            throw new InvalidArgumentException('That agent is not available to your organisation.');
+        }
+        if (! $d->available) {
+            throw new InvalidArgumentException('That agent is not switched on yet. Switch it on in "Open all agents", then use it.');
+        }
+        $steps = [$this->step('Use the agent', 'The work goes to "' . $d->name . '".', true)];
+        if (str_starts_with($key, 'g2g:')) {
+            return $this->useExisting($started, $module, $requirement, ['agent_key' => $key, 'name' => $d->name, 'purpose' => $d->purpose], '', $steps, $scope);
+        }
+        if ($this->tasks === null) {
+            throw new RuntimeException('Agents cannot be given work here yet.');
+        }
+        $brief = 'You are "' . $d->name . '". ' . mb_substr($d->purpose, 0, 380) . ' Use only this application\'s real data; never invent; ask before you add or change anything; end with what was done and what was not, with the reason.';
+        $task = $this->tasks->start($brief . "\n\nRequest: " . mb_substr($requirement, 0, 1400), $scope);
+        $steps[] = $this->step('Start the work', 'The agent is working on your requirement. It asks before it changes anything.', true);
+
+        return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);
+    }
+
     private function report(float $started, string $status, string $message, string $module, array $steps, array $agents, array $extra = []): array
     {
         $calls = G2gAgentAi::$trace;

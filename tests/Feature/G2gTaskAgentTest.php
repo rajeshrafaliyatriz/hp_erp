@@ -109,6 +109,15 @@ class G2gTaskAgentTest extends TestCase
         $this->assertSame([], $agent->agents(2), 'another organisation does not see it');
     }
 
+    public function test_the_engine_the_application_builds_has_every_agent(): void
+    {
+        $engine = app(\App\Domain\AI\ModuleAutomation\G2gEngine::class);
+        foreach (['courses', 'qa', 'changes', 'tasks'] as $name) {
+            $property = new \ReflectionProperty($engine, $name);
+            $this->assertNotNull($property->getValue($engine), "the engine has no {$name}");
+        }
+    }
+
     public function test_a_refused_change_is_not_made_and_blocked_routes_are_never_tools(): void
     {
         $agent = $this->agent([['modules' => ['taskdemo']], ['pick' => true], ['use' => 'POST', 'body' => ['name' => 'X']], ['action' => 'cannot', 'reason' => 'You said no.']]);

@@ -53,4 +53,20 @@ class G2gAgentAiFailoverTest extends TestCase
         $this->expectExceptionMessage('402');
         (new G2gAgentAi)->json([['role' => 'user', 'content' => 'hi']], 1, 1, self::META);
     }
+
+    public function test_a_used_up_gemini_model_falls_to_the_next_gemini_model_before_any_other_provider(): void
+    {
+        config(['ai.agent_builder_provider' => 'gemini', 'ai.agent_builder_model' => 'gem-a', 'ai.agent_builder_models' => 'gem-b']);
+        \Illuminate\Support\Facades\Cache::flush();
+        Http::fake([
+            '*gem-a*' => Http::response(['error' => ['message' => 'quota exceeded']], 429),
+            '*gem-b*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"ok":true}']]]]]], 200),
+        ]);
+        $this->fakeDeepSeek(false, 'must not be reached');
+
+        $out = (new G2gAgentAi)->json([['role' => 'user', 'content' => 'hi']], 1, 1, self::META);
+
+        $this->assertSame(['ok' => true], $out);
+        $this->assertTrue(\Illuminate\Support\Facades\Cache::has('g2g_ai_dead:gem-a'), 'the used-up model is skipped for a while');
+    }
 }

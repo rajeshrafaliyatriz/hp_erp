@@ -17,6 +17,10 @@ final class JobRoleSource implements CourseSource
     private const DEAD = ['inactive', 'archived', 'retired', 'deprecated', '0'];
     private const MAX_TASKS = 40;
 
+    /** The role list is read once per source object (a request builds one): it is thousands of rows over a remote database, and one request asks for it several times. */
+    private array $itemsMemo = [];
+    private array $optionsMemo = [];
+
     public function key(): string
     {
         return 'jobrole';
@@ -43,6 +47,11 @@ final class JobRoleSource implements CourseSource
     }
 
     public function items(int $inst): array
+    {
+        return $this->itemsMemo[$inst] ??= $this->readItems($inst);
+    }
+
+    private function readItems(int $inst): array
     {
         $rows = DB::table('s_user_jobrole')->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotNull('jobrole')->where('jobrole', '<>', '')
             ->where(static function ($q) {
@@ -139,6 +148,11 @@ final class JobRoleSource implements CourseSource
     }
 
     public function filterOptions(int $inst): array
+    {
+        return $this->optionsMemo[$inst] ??= $this->readOptions($inst);
+    }
+
+    private function readOptions(int $inst): array
     {
         $items = $this->items($inst);
         $deptIds = array_values(array_unique(array_filter(array_map(static fn ($i) => (int) $i['attrs']['department_id'], $items))));
