@@ -213,6 +213,30 @@ try {
         printf("   %-70s %d  %s\n", $label, $n, $n === 0 ? 'CORRECT' : 'WRONG');
     }
 
+    // ── 4b. every mapping the pack holds arrived in the organisation, count for count ──────────────────────────
+    // A new organisation has nothing of its own, so no row is a collision and the number the pack holds must be the number the organisation got.
+    printf("\n4b. mappings: what the pack holds against what the organisation received (must be equal):\n");
+    $pid = (int) $pack->id;
+    $mappings = [
+        'role -> department (department_id set)' => ["SELECT COUNT(*) AS n FROM industry_pack_roles WHERE pack_id = {$pid} AND department_ref IS NOT NULL", "SELECT COUNT(*) AS n FROM s_user_jobrole WHERE sub_institute_id = {$tenant} AND department_id IS NOT NULL AND deleted_at IS NULL"],
+        'task -> role (jobrole_id set)' => ["SELECT COUNT(*) AS n FROM industry_pack_tasks WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM s_user_jobrole_task WHERE sub_institute_id = {$tenant} AND jobrole_id IS NOT NULL AND deleted_at IS NULL"],
+        'role <-> skill (text table, both ids set)' => ["SELECT COUNT(*) AS n FROM industry_pack_role_skills WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM s_user_skill_jobrole WHERE sub_institute_id = {$tenant} AND jobrole_id IS NOT NULL AND skill_id IS NOT NULL AND deleted_at IS NULL"],
+        'role <-> skill (reference table: one per role and skill, number level)' => ["SELECT COUNT(*) AS n FROM (SELECT 1 FROM industry_pack_role_skills WHERE pack_id = {$pid} AND proficiency_level REGEXP '^[0-9]+\$' AND proficiency_level + 0 >= 1 GROUP BY role_ref, skill_ref) x", "SELECT COUNT(*) AS n FROM role_skill_reference WHERE sub_institute_id = {$tenant}"],
+        'competency <-> KASBA item' => ["SELECT COUNT(*) AS n FROM industry_pack_competency_items WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM competency_kasba_item WHERE sub_institute_id = {$tenant} AND item_id IS NOT NULL"],
+        'role <-> competency requirement' => ["SELECT COUNT(*) AS n FROM industry_pack_role_competencies WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM jobrole_competency_map WHERE sub_institute_id = {$tenant}"],
+        'competency -> category' => ["SELECT COUNT(*) AS n FROM industry_pack_competencies WHERE pack_id = {$pid} AND taxonomy_ref IS NOT NULL", "SELECT COUNT(*) AS n FROM competency_taxonomy_link WHERE sub_institute_id = {$tenant}"],
+        'category -> group (the tree)' => ["SELECT COUNT(*) AS n FROM industry_pack_taxonomy WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM competency_taxonomy WHERE sub_institute_id = {$tenant}"],
+        'framework -> role' => ["SELECT COUNT(*) AS n FROM industry_pack_frameworks WHERE pack_id = {$pid} AND role_ref IS NOT NULL", "SELECT COUNT(*) AS n FROM s_competency_frameworks WHERE sub_institute_id = {$tenant} AND jobrole_id IS NOT NULL AND deleted_at IS NULL"],
+        'framework -> competency (the member rows)' => ["SELECT COUNT(*) AS n FROM industry_pack_framework_items WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM s_competency_framework_items WHERE sub_institute_id = {$tenant} AND deleted_at IS NULL"],
+        'competency -> its framework (competency.framework_id)' => ["SELECT COUNT(*) AS n FROM industry_pack_framework_items WHERE pack_id = {$pid}", "SELECT COUNT(*) AS n FROM competency WHERE sub_institute_id = {$tenant} AND framework_id IS NOT NULL"],
+    ];
+
+    foreach ($mappings as $label => [$expectedSql, $actualSql]) {
+        $expected = (int) $db->selectOne($expectedSql)->n;
+        $actual = (int) $db->selectOne($actualSql)->n;
+        printf("   %-74s pack %6d   organisation %6d  %s\n", $label, $expected, $actual, $expected === $actual ? 'CORRECT' : 'WRONG');
+    }
+
     // ── 5. the sidebar ──────────────────────────────────────────────────────────────────────────
     // The sidebar is a session (web) route, so the rule it applies is checked directly: a screen shows only when it AND every ancestor row has view for the profile
     // (tblmenumasterG2gController::buildMenuTree). Menus are found by access link, never by id.
