@@ -8,9 +8,12 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
+use App\Support\ColumnExists;
 use App\Support\Competency\UsableCompetencies;
+use App\Support\OrgLocations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * THE 9-BOX'S SECOND AXIS. (G-FLOW-26's single illustration, corrected 2026-08-11)
@@ -66,11 +69,19 @@ class NineBoxController extends Controller
 
         $tenant = $identity['sub_institute_id'];
 
+        // "Rating from: Selected cycle" (UI rework, 25 Dec 2026): an optional `cycle_id` reads each person's rating from THAT cycle's review instead of their latest rated review. It is
+        // ignored on a database whose reviews carry no cycle column, and a cycle of another organisation matches no review of this one (the reviews are read for this organisation only).
+        $cycleId = (int) $request->input('cycle_id', 0);
+        $inCycle = $cycleId > 0 && ColumnExists::has('s_performance_reviews', 'cycle_id');
+
         // Most recent rated review per employee. A person with three reviews is
         // one point on the grid, not three.
         $reviews = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNotNull('manager_rating')
+            // A review that was removed (soft-deleted) places nobody on the grid. Read only where the table has the column (ColumnExists, never Schema::hasColumn: it throws on MariaDB 10.1).
+            ->when(ColumnExists::has('s_performance_reviews', 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'))
+            ->when($inCycle, fn ($query) => $query->where('cycle_id', $cycleId))
             ->orderByDesc('id')
             ->get(['user_id', 'manager_rating', 'overall_rating', 'potential_rating']);
 
@@ -83,7 +94,9 @@ class NineBoxController extends Controller
             return response()->json(['status' => 1, 'data' => [
                 'employees' => [], 'grid' => [], 'unplaced' => 0,
                 'bands' => ['performance' => self::PERF_BANDS, 'capability' => self::CAP_BANDS],
-                'note' => 'No rated performance reviews in this organisation, so there is no grid to draw.',
+                'note' => $inCycle
+                    ? 'No rated performance reviews in this review cycle, so there is no grid to draw.'
+                    : 'No rated performance reviews in this organisation, so there is no grid to draw.',
             ]]);
         }
 
@@ -91,19 +104,37 @@ class NineBoxController extends Controller
 
         // Each employee's job role, then that role's required competencies. The same read gives each person's name (T-B22, 24 Dec 2026): tbluser is read for THIS organisation only,
         // because a review row can name a person of another organisation, and that person's name is not this organisation's to be told.
+        // Where each person works (UI rework, 25 Dec 2026, for the 9-Box filters): the department column and the centre column are read only when THIS database has them (ColumnExists, never
+        // Schema::hasColumn, which throws on the live MariaDB 10.1; the centre columns behind OrgLocations::ready()), so a host that is ahead of its schema answers the same grid with nulls.
+        $hasDepartment = ColumnExists::has('tbluser', 'department_id');
+        $hasCenters = OrgLocations::ready();
+        $userColumns = array_merge(
+            ['id', 'jobtitle_id', 'allocated_standards', 'first_name', 'last_name'],
+            $hasDepartment ? ['department_id'] : [],
+            $hasCenters ? ['location_id'] : []
+        );
+
         $roleRows = DB::table('tbluser')
             ->whereIn('id', $userIds)
             ->where('sub_institute_id', $tenant)
-            ->get(['id', 'jobtitle_id', 'allocated_standards', 'first_name', 'last_name']);
+            ->get($userColumns);
 
         // jobRoleFromUserRow's sibling: resolve per already-loaded row rather
         // than re-querying tbluser once per employee.
         $roles = [];
         $names = [];
+        $departmentOf = [];
+        $centerOf = [];
         foreach ($roleRows as $row) {
             $roles[(int) $row->id] = $this->resolveJobRoleId($row);
             $names[(int) $row->id] = $this->displayNameOf($row->first_name ?? null, $row->last_name ?? null);
+            $departmentOf[(int) $row->id] = (int) ($row->department_id ?? 0) ?: null;
+            $centerOf[(int) $row->id] = (int) ($row->location_id ?? 0) ?: null;
         }
+
+        $departmentNames = $this->departmentNames((int) $tenant, array_values(array_filter($departmentOf)));
+        $roleNames = $this->jobRoleNames((int) $tenant, array_values(array_filter(array_map('intval', $roles))));
+        $centerNames = $hasCenters ? OrgLocations::namesByIds((int) $tenant, array_values(array_filter($centerOf))) : [];
 
         $employees = [];
         $grid = [];
@@ -185,6 +216,13 @@ class NineBoxController extends Controller
                 'capability'  => $capability,        // NULL means unmeasured, never 0
                 'box'         => $box,               // NULL means unplaceable, not bottom-left
                 'competencies_required' => count($competencyIds),
+                // Where the person works, for the Department / Center / Role filters of the screen. Every key is always there; NULL means this database has no such column, the person has
+                // none, or the person is not this organisation's (never an id with no name beside it).
+                'department_id' => $departmentOf[$uid] ?? null,
+                'department'    => isset($departmentOf[$uid]) ? ($departmentNames[$departmentOf[$uid]] ?? null) : null,
+                'jobrole'       => $roleId > 0 ? ($roleNames[$roleId] ?? null) : null,
+                'center_id'     => $centerOf[$uid] ?? null,
+                'center'        => isset($centerOf[$uid]) ? ($centerNames[$centerOf[$uid]] ?? null) : null,
             ] + ($switches === null ? [] : [
                 // only while a switch is on: the readings left out of the capability axis, and why
                 'competencies_unverified' => $left[EngineRules::UNVERIFIED],
@@ -214,6 +252,59 @@ class NineBoxController extends Controller
         $name = trim((string) (preg_replace('/\s+/u', ' ', $joined) ?? preg_replace('/\s+/', ' ', $joined)));
 
         return $name === '' ? null : $name;
+    }
+
+    /**
+     * Department names by id, for the people on the grid. Read for this organisation only where the department master carries the organisation, and not at all (an empty list, so every
+     * name is null) on a database without the master: the grid never fails because a label could not be found.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, string>
+     */
+    private function departmentNames(int $tenant, array $ids): array
+    {
+        if ($ids === [] || ! Schema::hasTable('hrms_departments') || ! ColumnExists::has('hrms_departments', 'department')) {
+            return [];
+        }
+
+        $query = DB::table('hrms_departments')->whereIn('id', array_values(array_unique($ids)));
+
+        if (ColumnExists::has('hrms_departments', 'sub_institute_id')) {
+            $query->where('sub_institute_id', $tenant);
+        }
+
+        $names = [];
+        foreach ($query->get(['id', 'department']) as $row) {
+            $name = trim((string) $row->department);
+            if ($name !== '') {
+                $names[(int) $row->id] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Job role names by id (the roles the capability axis was worked out against), for this organisation only.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, string>
+     */
+    private function jobRoleNames(int $tenant, array $ids): array
+    {
+        if ($ids === [] || ! Schema::hasTable('s_user_jobrole')) {
+            return [];
+        }
+
+        $names = [];
+        foreach (DB::table('s_user_jobrole')->where('sub_institute_id', $tenant)->whereIn('id', array_values(array_unique($ids)))->get(['id', 'jobrole']) as $row) {
+            $name = trim((string) $row->jobrole);
+            if ($name !== '') {
+                $names[(int) $row->id] = $name;
+            }
+        }
+
+        return $names;
     }
 
     private function band(float $value, array $bands): string

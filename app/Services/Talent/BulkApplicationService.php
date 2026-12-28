@@ -40,7 +40,10 @@ class BulkApplicationService
     /** Longest tag, in characters. The column is varchar(40) on purpose: see the migration. */
     public const TAG_MAX_LENGTH = 40;
 
-    /** The hiring-team roles that may recruit a candidate. */
+    /**
+     * The hiring-team role words that may recruit a candidate while the organisation's roles are not stored yet (TalentTeamRoles::DEFAULTS says the same). Once they are, the
+     * role's own `can_recruit` flag decides and this list is only the fallback.
+     */
     public const RECRUITER_ROLES = ['Recruiter', 'HR Manager'];
 
     public const NOT_FOUND = 'Candidate not found.';
@@ -54,8 +57,12 @@ class BulkApplicationService
     // ── who can be a recruiter ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * The roster: active hiring-team members of THIS organisation with role Recruiter or HR Manager. One query serves both the dropdown and the check on a submitted recruiter,
-     * so the screen can never offer somebody the endpoint then refuses. Names only, no e-mail.
+     * The roster: active hiring-team members of THIS organisation whose ACTIVE hiring role can be assigned as recruiter (the role's `can_recruit` flag, set under Administration >
+     * Hiring team > Manage roles). One answer serves both the dropdown and the check on a submitted recruiter, so the screen can never offer somebody the endpoint then refuses.
+     * Names only, no e-mail.
+     *
+     * The read goes through the hiring team reader, which also covers a host that has not had the hiring roles update yet: a member is then judged by the word on their row, and
+     * "Recruiter" and "HR Manager" (RECRUITER_ROLES) are the ones that can recruit, exactly as before.
      *
      * @return list<array{user_id:int, name:string, role:string}>
      */
@@ -63,37 +70,17 @@ class BulkApplicationService
     {
         $people = [];
 
-        foreach ($this->rosterQuery($tenant)->orderBy('u.first_name')->orderBy('u.last_name')->orderBy('m.id')->get(['m.user_id', 'm.role', 'u.first_name', 'u.last_name']) as $row) {
-            // one entry per person, even if somebody holds both roles
-            if (isset($people[$row->user_id])) {
-                continue;
-            }
-
-            $people[(int) $row->user_id] = [
-                'user_id' => (int) $row->user_id,
-                'name' => trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')) ?: 'Unknown employee',
-                'role' => (string) $row->role,
-            ];
+        // one entry per person, even if somebody holds two rows (the reader keeps the first)
+        foreach (HiringTeamReader::eligible($tenant, 'can_recruit') as $person) {
+            $people[] = ['user_id' => $person['user_id'], 'name' => $person['name'], 'role' => $person['role']];
         }
 
-        return array_values($people);
+        return $people;
     }
 
     public function isRecruiterOfTenant(int $tenant, int $userId): bool
     {
-        return $this->rosterQuery($tenant)->where('m.user_id', $userId)->exists();
-    }
-
-    private function rosterQuery(int $tenant)
-    {
-        return DB::table('talent_team_members as m')
-            ->join('tbluser as u', function ($join) use ($tenant) {
-                $join->on('u.id', '=', 'm.user_id')->where('u.sub_institute_id', '=', $tenant)->whereNull('u.deleted_at');
-            })
-            ->where('m.sub_institute_id', $tenant)
-            ->whereNull('m.deleted_at')
-            ->where('m.active', 1)
-            ->whereIn('m.role', self::RECRUITER_ROLES);
+        return isset(HiringTeamReader::eligible($tenant, 'can_recruit')[$userId]);
     }
 
     // ── assign a recruiter ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -69,12 +69,6 @@ final class GtmEvents
         'gtm.campaign.updated' => ['entity' => 'gtm_campaigns', 'label' => 'Campaign updated', 'triggerable' => false],
         'gtm.campaign.status_changed' => ['entity' => 'gtm_campaigns', 'label' => 'Campaign status changed', 'triggerable' => false],
         'gtm.campaign.members_added' => ['entity' => 'gtm_campaigns', 'label' => 'Campaign targets added', 'triggerable' => false],
-        // customers
-        'gtm.renewal.created' => ['entity' => 'gtm_renewals', 'label' => 'Renewal recorded', 'triggerable' => true],
-        'gtm.renewal.updated' => ['entity' => 'gtm_renewals', 'label' => 'Renewal updated', 'triggerable' => false],
-        'gtm.renewal.status_changed' => ['entity' => 'gtm_renewals', 'label' => 'Renewal status changed', 'triggerable' => true],
-        'gtm.renewal.due_soon' => ['entity' => 'gtm_renewals', 'label' => 'Renewal due soon without progress', 'triggerable' => true],
-        'gtm.customer.at_risk' => ['entity' => 'gtm_accounts', 'label' => 'Customer newly at risk', 'triggerable' => true],
         // CRM leads (the lead-processing automation starts here; consumed by the same workflow runner)
         'crm.lead.created' => ['entity' => 'crm_leads', 'label' => 'CRM lead created (signal promotion, manual, import or web form)', 'triggerable' => true],
         'crm.lead.qualified' => ['entity' => 'crm_leads', 'label' => 'Lead became Qualified', 'triggerable' => true],

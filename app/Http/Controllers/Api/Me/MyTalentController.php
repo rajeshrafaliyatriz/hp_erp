@@ -41,7 +41,7 @@ class MyTalentController extends Controller
      * A case in either of these (compared lower-case) is over. Everything else is in flight, which is deliberately wider than OffboardingCase::ACTIVE_STATUSES: the table holds two
      * vocabularies (that model's 'notice-period' and the HR centre's 'Notice Period'), and a person with an HR-opened case must not be able to file a second one.
      */
-    private const EXIT_ENDED = ['closed', 'cancelled'];
+    private const EXIT_ENDED = ['closed', 'cancelled', 'withdrawn'];
 
     /** A closed exit stays on the person's page this long, then the page is empty again. */
     private const CLOSED_EXIT_VISIBLE_DAYS = 90;
@@ -170,8 +170,8 @@ class MyTalentController extends Controller
                 'progress_percent'    => $progress['pct'],
                 'position'            => $journey->position ?: ($self['designation'] ?? null),
                 'department'          => $self['department'] ?? $this->departmentName($tenant, $journey->department_id),
-                // The journey's own place of work. Never tbluser.city, which is where the person lives.
-                'location'            => $journey->location ?: null,
+                // The person's work centre first (D16, 24 Dec 2026: the same rule as the HR screen), then the journey's own place of work. Never tbluser.city, which is where the person lives.
+                'location'            => ($self['centre'] ?? null) ?: ($journey->location ?: null),
                 'manager'             => $this->personRef($directory, $journey->manager_id),
                 'buddy'               => $this->personRef($directory, $journey->buddy_id),
             ],
@@ -624,7 +624,7 @@ class MyTalentController extends Controller
             ->where('sub_institute_id', $tenant)
             ->where('employee_id', $userId)
             ->whereNull('deleted_at')
-            ->whereRaw('LOWER(status) <> ?', [self::EXIT_STATUS_WITHDRAWN])
+            ->whereRaw('LOWER(status) NOT IN (?, ?)', [self::EXIT_STATUS_WITHDRAWN, 'withdrawn'])
             ->orderByDesc('id')
             ->first();
 
@@ -738,7 +738,7 @@ class MyTalentController extends Controller
             'exit-interview'                     => 'Exit interview',
             'awaiting-fnf', 'awaiting-f&f'       => 'Awaiting final settlement',
             'closed'                             => 'Closed',
-            'cancelled'                          => 'Withdrawn',
+            'cancelled', 'withdrawn'             => 'Withdrawn',
             default                              => ucfirst(strtolower(str_replace('-', ' ', $key))),
         };
     }

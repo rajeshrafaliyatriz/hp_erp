@@ -433,6 +433,9 @@ class OnboardingJourneyController extends Controller
             $journey->delete();
         });
 
+        // D1 (24 Dec 2026): the open tasks of this journey in Task Management are released with it (a finished one stays as the record). Best effort: it never fails the delete.
+        app(\App\Services\Talent\OnboardingTaskLinker::class)->releaseJourney($tenant, (int) $journey->id);
+
         $this->logOnboardingActivity(
             $tenant,
             $context['user_id'],
@@ -1038,7 +1041,12 @@ class OnboardingJourneyController extends Controller
             'position'            => $journey->position ?: ($employee['designation'] ?? null),
             'department_id'       => $journey->department_id ? (int) $journey->department_id : null,
             'department'          => $employee['department'] ?? $this->departmentName($journey->department_id),
-            'location'            => $journey->location ?: ($employee['location'] ?? null),
+            // D16 (24 Dec 2026, T-C15): the work centre the Employee Directory holds for the person comes FIRST - a hire who has an employee record has a real centre, and the journey's
+            // free text was typed (or copied from a requisition) before that. The journey's own text is second, and the employee's home city is what was always shown when there
+            // is neither (it is not an office, but it is better than a blank for a journey that has nothing else).
+            'location'            => ($employee['centre'] ?? null) ?: ($journey->location ?: ($employee['location'] ?? null)),
+            // The journey's OWN free text, untouched by the centre-first rule: the edit form seeds from this one, so saving a journey never writes the centre's name into its text.
+            'location_text'       => $journey->location ?: null,
             'joining_date'        => optional($journey->joining_date)->toDateString(),
             'joining_date_label'  => $this->onbDateLabel($journey->joining_date),
             'stage'               => $journey->stage,

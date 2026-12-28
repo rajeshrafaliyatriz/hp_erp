@@ -65,7 +65,7 @@ class OnboardingJourneyFactory
         // Master Setup > Probation and notice: a journey with a joining date and no typed probation end is given the organisation's probation length (nothing when none is set).
         $attributes = $this->withProbationDefault($tenant, $attributes);
 
-        return DB::transaction(function () use ($tenant, $actorId, $attributes, $seedStages) {
+        $journey = DB::transaction(function () use ($tenant, $actorId, $attributes, $seedStages) {
             $journey = OnboardingJourney::create(array_merge($attributes, [
                 'sub_institute_id'    => $tenant,
                 'journey_code'        => $this->nextJourneyCode($tenant),
@@ -130,6 +130,20 @@ class OnboardingJourneyFactory
 
             return $journey;
         });
+
+        /*
+         * WHO OWNS EACH TASK, AND WHERE IT IS DONE (finish run of 24 Dec 2026, decision D1).
+         *
+         * The journey is committed; only now does each seeded task get its owner by kind (IT head, the new person's manager, the HR person who started the journey) and, with an
+         * owner, a task in Task Management for that person. It is AFTER the commit and inside a catch-all on purpose: nothing in Task Management can fail a hire's journey, and a task
+         * whose owner or task could not be made simply stays unowned, as every task was until today (OnboardingTaskLinker::backfill picks it up later). It does nothing at all on a
+         * host that has not got the `task_id` column yet.
+         */
+        if ($seedStages) {
+            app(OnboardingTaskLinker::class)->linkJourney($journey, $actorId);
+        }
+
+        return $journey;
     }
 
     /**
@@ -440,10 +454,10 @@ class OnboardingJourneyFactory
                 'title'            => $task['title'],
                 'category'         => $task['category'],
                 /*
-                 * owner_label only. `owner_id` stays NULL because HR completes
-                 * every task on this module - there is no IT or Finance login
-                 * gate here, and assigning to a role nobody holds would strand
-                 * the task. The label tells HR who to chase.
+                 * Seeded with NO owner, and the label says which team is accountable. The owner is set right after the journey is committed, by OnboardingTaskLinker (24 Dec
+                 * 2026, D1): an IT task goes to the head of the IT department, a task for the new person's manager to that manager, every other task to the HR person who started
+                 * the journey, and each owned task also becomes a Task Management task for that person. Where no such person can be found the task stays unowned - what every
+                 * task was before - and HR completes it.
                  */
                 'owner_id'         => null,
                 'owner_label'      => $task['owner_label'],

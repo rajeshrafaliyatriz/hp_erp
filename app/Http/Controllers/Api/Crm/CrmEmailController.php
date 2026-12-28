@@ -146,6 +146,10 @@ class CrmEmailController extends Controller
             'assignedTo' => 'nullable|integer',
             'linkedType' => 'required|string|in:' . implode(',', array_keys(self::LINKED_TABLES)),
             'linkedId' => 'required|integer',
+            // optional: ONE more record the same email is shown on (a quote e-mail is linked to its contact AND its opportunity)
+            'alsoLinked' => 'nullable|array',
+            'alsoLinked.linkedType' => 'required_with:alsoLinked|string|in:' . implode(',', array_keys(self::LINKED_TABLES)),
+            'alsoLinked.linkedId' => 'required_with:alsoLinked|integer',
         ]);
 
         if ($validator->fails()) {
@@ -165,6 +169,26 @@ class CrmEmailController extends Controller
             return response()->json(['status' => 0, 'message' => 'That record was not found.'], 422);
         }
 
+        // The second link, when asked for. The first (linkedType / linkedId) stays THE link of the email: the recipient's opt-out and the unsubscribe link are keyed on it, exactly as before; the
+        // second only makes the email show on that record too. The same record named twice is one link.
+        $also = null;
+        if (is_array($request->input('alsoLinked')) && $request->input('alsoLinked') !== []) {
+            $also = ['type' => strtoupper((string) $request->input('alsoLinked.linkedType')), 'id' => (int) $request->input('alsoLinked.linkedId')];
+
+            $alsoExists = DB::table(self::LINKED_TABLES[$also['type']])
+                ->where('id', $also['id'])
+                ->where('sub_institute_id', $identity['sub_institute_id'])
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (! $alsoExists) {
+                return response()->json(['status' => 0, 'message' => 'The second linked record was not found.'], 422);
+            }
+            if ($also['type'] === $linkedType && $also['id'] === $linkedId) {
+                $also = null;
+            }
+        }
+
         if ($request->filled('templateId')) {
             $templateExists = DB::table('crm_email_templates')
                 ->where('id', (int) $request->input('templateId'))
@@ -177,7 +201,7 @@ class CrmEmailController extends Controller
             }
         }
 
-        $emailId = DB::transaction(function () use ($request, $identity, $linkedType, $linkedId) {
+        $emailId = DB::transaction(function () use ($request, $identity, $linkedType, $linkedId, $also) {
             $emailId = DB::table('crm_emails')->insertGetId([
                 'subject' => $request->input('subject'),
                 'body' => $request->input('body'),
@@ -199,6 +223,17 @@ class CrmEmailController extends Controller
                 'created_by' => $identity['user_id'],
                 'created_at' => now(),
             ]);
+
+            if ($also !== null) {
+                DB::table('crm_email_links')->insert([
+                    'email_id' => $emailId,
+                    'linked_type' => $also['type'],
+                    'linked_id' => $also['id'],
+                    'sub_institute_id' => $identity['sub_institute_id'],
+                    'created_by' => $identity['user_id'],
+                    'created_at' => now(),
+                ]);
+            }
 
             return $emailId;
         });

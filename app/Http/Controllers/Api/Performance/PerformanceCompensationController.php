@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCompensationRevision;
+use App\Services\Performance\CycleLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -123,6 +124,12 @@ class PerformanceCompensationController extends Controller
                 ->find($validated['review_id'])
             : null;
 
+        // A pay revision is not added to a CLOSED cycle (25 Dec 2026): neither the cycle the request names nor the cycle of the review or of the appraisal it is about may be closed (a revision
+        // is stored with all three). A revision that names none of them is in no cycle and is not locked.
+        if ($closed = CycleLock::refusalAny($tenant, [$validated['cycle_id'] ?? null, $review->cycle_id ?? null], [], [$validated['appraisal_id'] ?? null])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $currentCtc = $validated['current_ctc'] ?? $this->payrollCtc($tenant, $employeeId);
 
         $revision = PerformanceCompensationRevision::create(array_merge(
@@ -172,6 +179,11 @@ class PerformanceCompensationController extends Controller
 
         if (!$revision) {
             return $this->performanceError('Compensation revision not found', 404);
+        }
+
+        // A pay revision of a CLOSED cycle is not changed (25 Dec 2026), whichever of its cycle, its review's cycle and its appraisal's cycle is the closed one.
+        if ($closed = CycleLock::refusalAny($tenant, [$revision->cycle_id], [$revision->review_id], [$revision->appraisal_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($revision->status === 'approved' && !$request->boolean('force')) {
@@ -239,6 +251,11 @@ class PerformanceCompensationController extends Controller
             return $this->performanceError('Compensation revision not found', 404);
         }
 
+        // A pay revision of a CLOSED cycle is not decided (25 Dec 2026): no submit, approve or reject until the cycle is reopened.
+        if ($closed = CycleLock::refusalAny($tenant, [$revision->cycle_id], [$revision->review_id], [$revision->appraisal_id])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $validated = $request->validate([
             'action'  => 'required|in:submit,approve,reject',
             'remarks' => 'nullable|string',
@@ -303,6 +320,13 @@ class PerformanceCompensationController extends Controller
             'action' => 'required|in:submit,approve,reject',
         ]);
 
+        // ALL OR NOTHING (25 Dec 2026): one revision of a CLOSED cycle among the selected ones refuses the whole request, so none of the others is decided either. Only this organisation's rows
+        // are read, so another organisation's cycle can never lock a selection.
+        $selected = PerformanceCompensationRevision::where('sub_institute_id', $tenant)->whereIn('id', $validated['ids'])->get(['cycle_id', 'review_id', 'appraisal_id']);
+        if ($closed = CycleLock::refusalAny($tenant, $selected->pluck('cycle_id'), $selected->pluck('review_id'), $selected->pluck('appraisal_id'))) {
+            return $this->performanceError($closed, 422);
+        }
+
         $target = match ($validated['action']) {
             'submit'  => 'pending_approval',
             'approve' => 'approved',
@@ -362,6 +386,11 @@ class PerformanceCompensationController extends Controller
 
         if (!$revision) {
             return $this->performanceError('Compensation revision not found', 404);
+        }
+
+        // A pay revision of a CLOSED cycle is not removed (25 Dec 2026).
+        if ($closed = CycleLock::refusalAny($tenant, [$revision->cycle_id], [$revision->review_id], [$revision->appraisal_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($revision->status === 'approved') {

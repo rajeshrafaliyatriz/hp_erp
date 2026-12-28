@@ -1,0 +1,145 @@
+Mutation proofs, 25 Dec 2026 (each: baseline green first, then one deliberate break, the named tests that failed, then the file restored and cmp-ed)
+--- baselines (green before any mutation)
+== baseline :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: OK (29 tests, 231 assertions) 
+== baseline :: tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php
+   verdict: OK (6 tests, 18 assertions) 
+== baseline :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: OK (10 tests, 71 assertions) 
+== baseline :: tests/Feature/CrmGroupSidebarCommandTest.php
+   verdict: OK (5 tests, 50 assertions) 
+--- M1: refusals() returns [] (no refusal is ever raised)
+== M1 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 135, Failures: 12. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a child of a menu row" (Closu
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a saved workflow on a renewal
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a saved workflow on the at-ri
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a saved workflow that runs th
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a task link of a renewal" (Cl
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a custom field defined on ren
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a saved custom-field value on
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a report of the renewals modu
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a report with a schedule" (Cl
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a report that is shared" (Clo
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "an agent configuration" (Clos
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_reports_the_refusal_and_an_apply_is_refused_with_nothing_written with data set "a step of a run" (Closure Obj
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M2: the before-image is never saved or checked (if (false) { instead of if (! save()) {): the delete would go on without an image
+== M2 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 197, Failures: 8. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_apply_saves_the_before_image_then_deletes_exactly_the_screens_and_the_agent_and_nothing_else
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_soft_deleted_copy_of_the_agent_goes_too
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_nothing_is_deleted_when_the_before_image_cannot_be_written
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_the_before_image_goes_where_image_dir_says
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_apply_finds_nothing_to_do_and_writes_no_second_image
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_restore_puts_every_row_back_with_its_own_id_byte_for_byte
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_restore_changes_nothing
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_restore_refuses_and_writes_nothing_when_an_id_an_address_or_the_slug_is_taken
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M3: restore skips the agent row (the insert into agentic_agents is removed)
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+== M3 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 229, Failures: 2. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_restore_puts_every_row_back_with_its_own_id_byte_for_byte
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_restore_changes_nothing
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M4: the menu selection also takes a look-alike address (/gtm/customers/archive)
+== M4 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 202, Failures: 6. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_lists_what_it_would_delete_and_writes_nothing
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_apply_saves_the_before_image_then_deletes_exactly_the_screens_and_the_agent_and_nothing_else
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_apply_finds_nothing_to_do_and_writes_no_second_image
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_restore_puts_every_row_back_with_its_own_id_byte_for_byte
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_restore_changes_nothing
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_with_nothing_to_remove_it_says_so_and_writes_nothing
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M5: the agent selection forgets 'platform rows only' (a tenant-owned agent with the same slug is selected too)
+== M5 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 205, Failures: 7. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_dry_run_lists_what_it_would_delete_and_writes_nothing
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_apply_saves_the_before_image_then_deletes_exactly_the_screens_and_the_agent_and_nothing_else
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_soft_deleted_copy_of_the_agent_goes_too
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_apply_finds_nothing_to_do_and_writes_no_second_image
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_restore_puts_every_row_back_with_its_own_id_byte_for_byte
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_restore_changes_nothing
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_with_nothing_to_remove_it_says_so_and_writes_nothing
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M6: nothing-to-do guard removed (a second apply would save another before-image)
+== M6 :: tests/Feature/GtmRetireGtmScreensCommandTest.php
+   verdict: FAILURES! Tests: 29, Assertions: 227, Failures: 2. 
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_a_second_apply_finds_nothing_to_do_and_writes_no_second_image
+   FAILED: Tests\Feature\GtmRetireGtmScreensCommandTest::test_with_nothing_to_remove_it_says_so_and_writes_nothing
+   restored byte for byte (cmp identical): app/Console/Commands/GtmRetireGtmScreensCommand.php
+--- M7: down() forgets the unique index of gtm_health_snapshots (sqlite branch)
+== M7 :: tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php
+   verdict: FAILURES! Tests: 6, Assertions: 15, Failures: 2. 
+   FAILED: Tests\Feature\GtmDropCustomerSuccessTablesMigrationTest::test_down_recreates_both_tables_empty_with_the_original_columns_and_indexes
+   FAILED: Tests\Feature\GtmDropCustomerSuccessTablesMigrationTest::test_the_named_indexes_of_the_original_are_kept
+   restored byte for byte (cmp identical): database/migrations/2027_02_02_090000_drop_gtm_health_snapshots_and_renewals.php
+--- M8: up() also drops gtm_deals (one table too many)
+== M8 :: tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php
+   verdict: FAILURES! Tests: 6, Assertions: 16, Failures: 1. 
+   FAILED: Tests\Feature\GtmDropCustomerSuccessTablesMigrationTest::test_up_drops_only_these_two_tables
+   restored byte for byte (cmp identical): database/migrations/2027_02_02_090000_drop_gtm_health_snapshots_and_renewals.php
+--- M9: down() creates gtm_renewals without its tenant+account index
+== M9 :: tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php
+   verdict: FAILURES! Tests: 6, Assertions: 14, Failures: 2. 
+   FAILED: Tests\Feature\GtmDropCustomerSuccessTablesMigrationTest::test_down_recreates_both_tables_empty_with_the_original_columns_and_indexes
+   FAILED: Tests\Feature\GtmDropCustomerSuccessTablesMigrationTest::test_the_named_indexes_of_the_original_are_kept
+   restored byte for byte (cmp identical): database/migrations/2027_02_02_090000_drop_gtm_health_snapshots_and_renewals.php
+--- M10: CrmGroupSidebarCommand puts /gtm/customers back into the Sales group
+== M10 :: tests/Feature/CrmGroupSidebarCommandTest.php
+   verdict: FAILURES! Tests: 5, Assertions: 39, Failures: 1. 
+   FAILED: Tests\Feature\CrmGroupSidebarCommandTest::test_the_removed_gtm_screens_are_in_no_group_so_this_command_can_never_bring_them_back
+   restored byte for byte (cmp identical): app/Console/Commands/CrmGroupSidebarCommand.php
+--- M11: GtmEvents offers gtm.customer.at_risk as a workflow trigger again
+== M11 :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: OK (10 tests, 71 assertions) 
+   restored byte for byte (cmp identical): app/Domain/Gtm/GtmEvents.php
+(M11 above survived: my first assertion used assertArrayNotHasKey on GtmEvents::all(), which is a LIST of names, so it could never fail. Fixed to assertNotContains / exists(); baseline re-proved and M11 re-run:)
+== baseline-after-fix :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: OK (10 tests, 81 assertions) 
+--- M11 (re-run): GtmEvents offers gtm.customer.at_risk as a workflow trigger again
+== M11b :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: FAILURES! Tests: 10, Assertions: 75, Failures: 1. 
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_no_event_catalogue_trigger_list_or_workflow_catalogue_names_renewals_or_customer_risk
+   restored byte for byte (cmp identical): app/Domain/Gtm/GtmEvents.php
+--- M12: routes/gtm.php gets a GET /renewals route again (shared file: mutated and restored with single-line Edit calls, not a whole-file copy)
+== M12 :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: FAILURES! Tests: 10, Assertions: 81, Failures: 3. 
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_no_route_and_no_middleware_names_customers_or_renewals
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_every_route_the_removal_took_away_is_gone
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_what_stays_stays
+- M12 restored: the route line is gone again (grep MUTATION in routes/gtm.php = 0)
+--- FRONT END (node --import tsx --test lib/gtm-retired-addresses.test.ts): baseline first
+# tests 9 # pass 9 # fail 0 
+--- M13: /gtm/customers redirects to /module/crm/marketing/leads instead of organizations
+    not ok 1 - /gtm/customers sends a visit to /module/crm/marketing/organizations as a temporary (307) redirect that replaces the history entry
+not ok 1 - the redirect pages of the retired GTM addresses
+# tests 9
+# pass 8
+# fail 1
+   restored byte for byte (cmp identical): app/gtm/customers/page.tsx
+--- M14: the GTM Deals page stops redirecting and renders a screen again ('use client' + ProtectedLayout)
+    not ok 2 - /gtm/deals sends a visit to /module/crm/sales/opportunities as a temporary (307) redirect that replaces the history entry
+    not ok 5 - keeps each redirect page as the only file in its folder, with no screen of its own
+not ok 1 - the redirect pages of the retired GTM addresses
+# tests 9
+# pass 7
+# fail 2
+   restored byte for byte (cmp identical): app/gtm/deals/page.tsx
+--- M15: lib/workflows/labels.ts gets the Renewals group back
+    not ok 4 - no longer offers Customer Success anywhere: not in the Command Center links, not in the Agents screen, not in the workflow words
+not ok 2 - nothing is left of the removed Customer Success and the two stubs
+# tests 9
+# pass 8
+# fail 1
+   restored byte for byte (cmp identical): lib/workflows/labels.ts
+--- M12b: same mutation again, after I fixed my vacuous route:list search (the raw JSON has \/ for every slash): the route:list test must be among the failures
+== M12b :: tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php
+   verdict: FAILURES! Tests: 11, Assertions: 85, Failures: 4. 
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_no_route_and_no_middleware_names_customers_or_renewals
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_route_list_works_and_says_the_same
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_every_route_the_removal_took_away_is_gone
+   FAILED: Tests\Feature\GtmCustomerSuccessRemovedRoutesTest::test_what_stays_stays
+   M12b restored by a single-line Edit (grep MUTATION in routes/gtm.php = 0)

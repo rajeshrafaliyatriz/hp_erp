@@ -66,29 +66,11 @@ trait CommercialTables
             $t->string('role_in_deal', 30)->nullable();
             $t->softDeletes();
         });
-        Schema::create('gtm_renewals', function (Blueprint $t) {
-            $t->bigIncrements('id');
-            $t->unsignedBigInteger('sub_institute_id');
-            $t->unsignedBigInteger('account_id');
-            $t->date('renewal_date');
-            $t->string('status', 12)->default('upcoming');
-            $t->unsignedBigInteger('owner_user_id')->nullable();
-            $t->softDeletes();
-        });
         Schema::create('gtm_accounts', function (Blueprint $t) {
             $t->unsignedBigInteger('id');
             $t->unsignedBigInteger('sub_institute_id');
-            $t->unsignedBigInteger('crm_organization_id')->nullable();   // 2026_11_24_081100: the GTM <-> CRM link read by the cross-functional detector
             $t->softDeletes();
             $t->primary(['id', 'sub_institute_id']);   // ids may collide across tenants in tests
-        });
-        Schema::create('gtm_health_snapshots', function (Blueprint $t) {
-            $t->bigIncrements('id');
-            $t->unsignedBigInteger('sub_institute_id');
-            $t->unsignedBigInteger('account_id');
-            $t->date('snapshot_date');
-            $t->unsignedTinyInteger('score')->nullable();
-            $t->string('band', 12);
         });
         Schema::create('crm_opportunities', function (Blueprint $t) {
             $t->bigIncrements('id');

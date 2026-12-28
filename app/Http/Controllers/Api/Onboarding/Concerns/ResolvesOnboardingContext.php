@@ -400,7 +400,7 @@ trait ResolvesOnboardingContext
      * resolved from tbluser + hrms_departments + org_designation.
      *
      * @param  array<int, int> $userIds
-     * @return array<int, array{id:int, name:string, employee_no:?string, email:?string, mobile:?string, initials:string, department_id:?int, department:?string, designation:?string, joined_date:?string, image:?string}>
+     * @return array<int, array{id:int, name:string, employee_no:?string, email:?string, mobile:?string, initials:string, department_id:?int, department:?string, designation:?string, joined_date:?string, location:?string, centre:?string, image:?string}>
      */
     protected function onboardingDirectory(int $subInstituteId, array $userIds): array
     {
@@ -410,14 +410,28 @@ trait ResolvesOnboardingContext
             return [];
         }
 
+        // D16 (24 Dec 2026): the work centre of each person (`tbluser.location_id` -> `org_locations.name`), only on a database that has the centres (OrgLocations::ready()).
+        $withCentres = \App\Support\OrgLocations::ready();
+
         $users = DB::table('tbluser')
             ->where('sub_institute_id', $subInstituteId)
             ->whereIn('id', $userIds)
-            ->get([
+            ->get(array_merge([
                 'id', 'first_name', 'last_name', 'user_name', 'employee_no', 'email', 'mobile',
                 'department_id', 'joined_date', 'image', 'city',
                 'probation_period_from', 'probation_period_to',
-            ]);
+            ], $withCentres ? ['location_id'] : []));
+
+        $centreIds = $withCentres ? $users->pluck('location_id')->filter()->unique()->values()->all() : [];
+
+        // The organisation's own centres only, and not a deleted one: the name of a centre that is gone is not where anybody works.
+        $centres = empty($centreIds)
+            ? collect()
+            : DB::table('org_locations')
+                ->where('sub_institute_id', $subInstituteId)
+                ->whereNull('deleted_at')
+                ->whereIn('id', $centreIds)
+                ->pluck('name', 'id');
 
         $departmentIds = $users->pluck('department_id')->filter()->unique()->values()->all();
 
@@ -438,6 +452,7 @@ trait ResolvesOnboardingContext
         foreach ($users as $user) {
             $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
             $name = $name !== '' ? $name : ($user->user_name ?? 'Unknown');
+            $centre = ($user->location_id ?? null) ? trim((string) ($centres[$user->location_id] ?? '')) : '';
 
             $directory[(int) $user->id] = [
                 'id'                    => (int) $user->id,
@@ -451,6 +466,8 @@ trait ResolvesOnboardingContext
                 'designation'           => $designations[$user->id] ?? null,
                 'joined_date'           => $user->joined_date,
                 'location'              => $user->city,
+                // The person's work centre (D16), or null: no centre set, a deleted one, or a database without centres.
+                'centre'                => $centre !== '' ? $centre : null,
                 'image'                 => $user->image,
                 'probation_period_from' => $user->probation_period_from,
                 'probation_period_to'   => $user->probation_period_to,

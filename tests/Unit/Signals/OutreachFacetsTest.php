@@ -739,7 +739,25 @@ class OutreachFacetsTest extends TestCase
     /** @return array<string, mixed> */
     private function answerFor(array $rows, array $input = []): array
     {
-        return $this->facets()->answer($rows, OutreachFacets::selection($input));
+        return $this->rowed($this->facets()->answer($rows, OutreachFacets::selection($input)));
+    }
+
+    /**
+     * The facets without the catalogue's unused options (offered with 0 since 25 Dec 2026), so a count assertion reads only what the rows say. A chosen option stays.
+     * The unused ones are checked by their own test.
+     *
+     * @param  array<string, mixed>|null  $f
+     * @return array<string, mixed>|null
+     */
+    private function rowed(?array $f): ?array
+    {
+        foreach (['products' => 'product', 'subProducts' => 'subProduct', 'icps' => 'icp'] as $list => $chosen) {
+            if (isset($f[$list])) {
+                $f[$list] = array_values(array_filter($f[$list], fn (array $o) => $o['count'] > 0 || $o['value'] === ($f['active'][$chosen] ?? null)));
+            }
+        }
+
+        return $f;
     }
 
     /** @param list<array<string, mixed>> $options @return array<string, int> */
@@ -883,5 +901,16 @@ class OutreachFacetsTest extends TestCase
 
         $this->assertSame(4, $a['subProducts'][0]['productId']);
         $this->assertSame(2, $a['subProducts'][0]['count']);
+    }
+
+    public function test_every_product_sub_product_and_icp_is_offered_even_when_no_row_has_it(): void
+    {
+        $a = $this->facets()->answer([], OutreachFacets::selection([]));
+
+        $this->assertContains('Enterprise Brain', array_column($a['products'], 'label'));
+        $this->assertContains((string) $this->admissions, array_column($a['subProducts'], 'value'));
+        $this->assertSame(['b2b', 'b2c', 'b2g'], array_column($a['icps'], 'value'));
+        $this->assertSame([0], array_values(array_unique(array_column($a['products'], 'count'))));
+        $this->assertSame([], $a['regions'], 'regions have no catalogue');
     }
 }

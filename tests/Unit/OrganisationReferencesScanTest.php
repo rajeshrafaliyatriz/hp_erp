@@ -26,6 +26,9 @@ class OrganisationReferencesScanTest extends TestCase
      * @var array<string, string> "table.column" => reason
      */
     private const ALLOWED = [
+        // Customer Portal (25 Dec 2026)
+        'crm_portal_tokens.account_id' => 'points at crm_portal_accounts.id, a customer contact\'s portal sign-in, not an organisation account',
+        '(2027_02_01_090500_add_portal_columns_to_crm_tickets.php).organization_id' => 'named only in the index crm_tickets_portal_idx (sub_institute_id, organization_id); crm_tickets.organization_id is registered in OrganisationReferences',
         'crm_purchase_orders.organization_id' => 'the table was dropped with the Purchase Orders module (2026_12_27_090300); its create migration stays as history and the drop migration recreates it empty in down(), so no row is left to move',
         'gtm_contacts.account_id' => 'points at gtm_accounts, the GTM account, not a CRM organisation',
         'gtm_activities.account_id' => 'points at gtm_accounts, the GTM account, not a CRM organisation',

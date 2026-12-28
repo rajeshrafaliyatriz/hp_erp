@@ -26,6 +26,8 @@ return [
     'PUT api/performance/cycles/{id}' => $cycle + ['type' => 'performance.cycle_updated'],
     'POST api/performance/cycles/{id}/launch' => $cycle + ['type' => 'performance.cycle_launched'],
     'POST api/performance/cycles/{id}/close' => $cycle + ['type' => 'performance.cycle_closed'],
+    // The way back from `close` (25 Dec 2026): a closed cycle refuses every content write until HR or an administrator reopens it.
+    'POST api/performance/cycles/{id}/reopen' => $cycle + ['type' => 'performance.cycle_reopened'],
     'DELETE api/performance/cycles/{id}' => $cycle + ['type' => 'performance.cycle_deleted'],
 
     // ---- reviews ---------------------------------------------------------------------------------------------------------------------------------------------------------

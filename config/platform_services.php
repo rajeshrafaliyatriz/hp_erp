@@ -678,7 +678,6 @@ return [
         'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
         'gtm_segments' => ['label' => 'Segment', 'module' => 'crm'],
         'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
-        'gtm_renewals' => ['label' => 'Renewal', 'module' => 'crm'],
         's_competency_frameworks' => ['label' => 'Competency framework', 'module' => 'competency'],
         's_competency_assessment_cycles' => ['label' => 'Review cycle', 'module' => 'competency'],
         's_performance_goals' => ['label' => 'Performance goal', 'module' => 'talent'],
@@ -710,6 +709,8 @@ return [
         'crm_email_templates' => ['label' => 'Email Template', 'module' => 'crm'],
         'task_management_backlog_items' => ['label' => 'Backlog item', 'module' => 'task'],
         'talent_team_members' => ['label' => 'Hiring team member', 'module' => 'talent'],
+        // Finish run, 24 Dec 2026 (D15): the Schedule interview / Reschedule interview drawer (config/fields.php says the same, and FieldRegistryTest fails when the two lists differ).
+        'talent_interview_schedules' => ['label' => 'Interview schedule', 'module' => 'talent'],
     ],
 
     /*

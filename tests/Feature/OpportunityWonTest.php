@@ -212,6 +212,22 @@ class OpportunityWonTest extends TestCase
         $this->assertSame('Riverdale Trust', DB::table('crm_organizations')->sole()->name, 'the "- Opportunity" tail is not part of a company\'s name');
     }
 
+    public function test_a_won_deal_from_a_lead_with_no_company_is_named_by_the_signal_the_lead_came_from(): void
+    {
+        // Convert Lead now carries the signal onto the deal (chain effort, W2), so the signal's company is a naming fallback for the customer. Before, such a deal was named after the person ("Rahul Verma").
+        $signal = $this->makeSignal(self::T, ['title' => 'Opens a new campus'], ['name' => 'Greenfield School', 'normalized_name' => 'greenfield', 'industry' => 'Education']);
+        $lead = $this->makeLead(self::T, ['company' => null, 'first_name' => 'Rahul', 'last_name' => 'Verma', 'email' => 'rahul@greenfield.example', 'source_company_opportunity_id' => $signal->id]);
+        $out = LeadConverter::convert(DB::table('crm_leads')->find($lead), self::T, $this->caller['id'], $this->caller['id'], false, true, null, true);
+        $opp = (int) $out['opportunity_id'];
+        $this->assertSame((int) $signal->id, (int) DB::table('crm_opportunities')->where('id', $opp)->value('source_company_opportunity_id'), 'the deal carries its signal');
+
+        $this->moveTo($opp, 'Closed Won')->assertOk();
+
+        $org = DB::table('crm_organizations')->sole();
+        $this->assertSame(['Greenfield School', 'Education'], [$org->name, $org->industry], 'named and described by the signal\'s company, not by the person');
+        $this->assertSame((int) $org->id, (int) DB::table('crm_opportunities')->where('id', $opp)->value('organization_id'));
+    }
+
     public function test_a_win_never_leaks_into_another_organisation(): void
     {
         $theirs = $this->makeOpportunity(2, ['name' => 'Theirs - Opportunity']);

@@ -1,0 +1,10 @@
+FAIL Employees whose center is not their department's center (R7): 6
+       first 6 id(s): 564, 574, 575, 577, 578, 579
+OK   Departments pointing at a center that is missing, deleted or another institute's: 0
+OK   Child departments whose center is not their parent's center (R4): 0
+OK   Employees pointing at a center that is missing, deleted or another institute's: 0
+OK   Centers sharing a name inside one institute (R1): 0
+
+Notes: 0 inactive center(s); 312 active employee(s) with no center yet; 1240 institute-wide department(s). None of these is a problem.
+
+org:check: 6 problem row(s) - see above.

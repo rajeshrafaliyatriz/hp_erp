@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\CrmGroupSidebarCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -104,6 +105,17 @@ class CrmGroupSidebarCommandTest extends TestCase
     private function folderViewers(int $folder): array
     {
         return DB::table('tblgroupwise_rights_g2g')->where('menu_id', $folder)->where('can_view', 1)->orderBy('profile_id')->pluck('profile_id')->map(fn ($p) => (int) $p)->all();
+    }
+
+    public function test_the_removed_gtm_screens_are_in_no_group_so_this_command_can_never_bring_them_back(): void
+    {
+        $leaves = array_merge(...array_map(fn (array $group) => $group[2], array_values(CrmGroupSidebarCommand::GROUPS)));
+
+        foreach (['/gtm/customers', '/gtm/monitoring', '/gtm/prospecting', '/gtm/forecast'] as $removed) {
+            $this->assertNotContains($removed, $leaves, "{$removed} left the sidebar for good (gtm:retire-gtm-screens / gtm:retire-prospecting-forecast delete its row)");
+            $this->assertArrayNotHasKey($removed, CrmGroupSidebarCommand::FOLDED);
+            $this->assertArrayNotHasKey($removed, CrmGroupSidebarCommand::GROUPS);
+        }
     }
 
     public function test_a_dry_run_prints_the_plan_and_writes_nothing(): void

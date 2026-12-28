@@ -103,7 +103,7 @@ final class AgentSelector
     {
         $map = [
             'org_account' => ['organisation', 'organization', 'account', 'company'],
-            'gtm_accounts' => ['gtm', 'prospect', 'outreach', 'deal', 'revops', 'renewal', 'pipeline'],
+            'gtm_accounts' => ['gtm', 'prospect', 'outreach', 'deal', 'revops', 'pipeline'],
             'crm_organizations' => ['crm', 'lead', 'opportunity', 'contact'],
             'task_management' => ['task', 'tasks', 'kra', 'kpa', 'overdue'],
             'capability_library' => ['skill', 'competency', 'job role', 'capability'],
@@ -126,7 +126,7 @@ final class AgentSelector
     private function inferCapabilities(string $text): array
     {
         $map = [
-            'gtm_intelligence' => ['gtm', 'prospect', 'outreach', 'deal', 'revops', 'customer success'],
+            'gtm_intelligence' => ['gtm', 'prospect', 'outreach', 'deal', 'revops'],
             'organisation_briefing' => ['organisation', 'organization', 'account brief'],
             'crm_ai' => ['crm', 'opportunity', 'lead'],
             'data_source_read' => ['readiness', 'coverage', 'pipeline', 'tasks', 'report'],

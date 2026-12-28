@@ -770,6 +770,51 @@ class LinkedTaskServiceTest extends TestCase
         $this->assertSame('PENDING', DB::table('task')->where('id', $ongoing)->value('status'));
     }
 
+    public function test_task_for_source_reports_the_live_task_of_one_record_and_nothing_else(): void
+    {
+        // The route test (TicketTaskRouteTest) proves who may open it; this is the service on its own, as a privileged viewer (so no reporting-line tables are needed).
+        Schema::dropIfExists('tbluser');
+        Schema::create('tbluser', function (Blueprint $t) {
+            $t->id();
+            $t->string('first_name')->nullable();
+            $t->string('last_name')->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+        });
+        DB::table('tbluser')->insert(['id' => 35, 'first_name' => 'Asha', 'last_name' => 'Rao', 'sub_institute_id' => self::T]);
+        DB::table('tbluser')->insert(['id' => 36, 'first_name' => 'Elsewhere', 'last_name' => 'Person', 'sub_institute_id' => 99]);
+        $ticket = $this->ticket(['assigned_to' => 35]);
+        $made = $this->service()->ensure(self::T, '2025', 'ticket', $ticket, 35, 40, ['title' => '[TT-1] Printer down', 'description' => 'It jams.', 'priority' => 'High', 'due_date' => '2026-12-29'])['task_id'];
+
+        $task = $this->service()->taskForSource(self::T, 'ticket', $ticket, 9, true);
+        $this->assertSame(['id' => $made, 'title' => '[TT-1] Printer down', 'status' => 'PENDING', 'priority' => 'High', 'due' => '2026-12-29', 'assignee' => 'Asha Rao', 'canOpen' => true], $task);
+        $this->assertArrayNotHasKey('description', $task);
+
+        $this->assertNull($this->service()->taskForSource(self::T, 'calendar_event', $ticket, 9, true), 'a ticket number is not an event number');
+        $this->assertNull($this->service()->taskForSource(self::T, 'ticket', $ticket + 1, 9, true), 'no link');
+        $this->assertNull($this->service()->taskForSource(7, 'ticket', $ticket, 9, true), 'another organisation');
+
+        // A link row of this organisation that points at a task of ANOTHER one (a corrupt row) reports nothing: the task is not this organisation's to show.
+        $misfiled = $this->ticket();
+        $foreign = DB::table('task')->insertGetId(['task_title' => 'Another organisation\'s secret', 'sub_institute_id' => 7, 'status' => 'PENDING', 'task_allocated_to' => 36]);
+        DB::table('task_links')->insert(['sub_institute_id' => self::T, 'task_id' => $foreign, 'source_type' => 'ticket', 'source_id' => $misfiled, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertNull($this->service()->taskForSource(self::T, 'ticket', $misfiled, 9, true));
+
+        // The assignee of ANOTHER organisation (a corrupt row) is not named; a task with no assignee has none to name.
+        DB::table('task')->where('id', $made)->update(['task_allocated_to' => 36]);
+        $this->assertNull($this->service()->taskForSource(self::T, 'ticket', $ticket, 9, true)['assignee']);
+        DB::table('task')->where('id', $made)->update(['task_allocated_to' => null, 'task_date' => null, 'task_type' => null, 'status' => null]);
+        $bare = $this->service()->taskForSource(self::T, 'ticket', $ticket, 9, true);
+        $this->assertSame([null, null, null, 'PENDING'], [$bare['assignee'], $bare['due'], $bare['priority'], $bare['status']]);
+
+        DB::table('task')->where('id', $made)->update(['deleted_at' => now()]);
+        $this->assertNull($this->service()->taskForSource(self::T, 'ticket', $ticket, 9, true), 'a deleted task is not reported');
+
+        DB::table('task')->where('id', $made)->update(['deleted_at' => null]);
+        config(['task_links.enabled' => false]);
+        LinkedTaskService::forgetTableCache();
+        $this->assertNull($this->service()->taskForSource(self::T, 'ticket', $ticket, 9, true), 'the switch is off');
+    }
+
     public function test_the_status_vocabulary_maps_both_ways(): void
     {
         $this->assertSame('COMPLETED', LinkedTaskService::ticketToTaskStatus('Closed'));

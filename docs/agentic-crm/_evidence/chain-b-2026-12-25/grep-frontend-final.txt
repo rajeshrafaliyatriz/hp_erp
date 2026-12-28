@@ -1,0 +1,4 @@
+FRONT END grep (grep -rIn, untracked files included) over app components hooks lib services types packages; pattern: gtm_renewals|gtm_health_snapshots|gtm_renewal|CustomerService|CustomerHealth|CustomerSuccess|customer-success|gtm/customers|renewalService|RenewalController|gtm\.customer\.at_risk|gtm\.renewal
+lib/gtm-retired-addresses.test.ts : 7
+== monitoring/consent/deals leftovers (pattern: monitoring-view|MonitoringView|services/gtm/monitoring|monitoringService|module/crm/monitoring|consent-list-view|ConsentListView|deals-view|DealsView|gtm/monitoring)
+lib/gtm-retired-addresses.test.ts

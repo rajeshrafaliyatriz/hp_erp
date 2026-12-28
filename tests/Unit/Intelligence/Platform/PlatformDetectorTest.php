@@ -59,7 +59,7 @@ class PlatformDetectorTest extends PlatformTestCase
             $byId[$d->id()] = $d;
         }
 
-        $this->assertCount(23, $byId);
+        $this->assertCount(21, $byId);
         foreach (self::IDS as $id) {
             $this->assertArrayHasKey($id, $byId);
             $this->assertSame(Taxonomy::DOMAIN_PLATFORM, $byId[$id]->domain(), $id);

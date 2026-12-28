@@ -2,6 +2,7 @@
 
 namespace App\Services\Talent;
 
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\talent\talent_jobapplicationcontroller;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Events\EventRecorder;
@@ -65,7 +66,7 @@ class CandidateAssessmentService
      *
      * @return array{token:string, expires_at:\Illuminate\Support\Carbon, id:int}
      */
-    public function mint(int $applicationId, int $testId, ?int $blueprintId, int $tenantId, ?int $actorId, ?int $candidateId): array
+    public function mint(int $applicationId, int $testId, ?int $blueprintId, int $tenantId, ?int $actorId, ?int $candidateId, ?string $strategy = null): array
     {
         $token = Str::random(64);
         $expiresAt = now()->addDays(self::TTL_DAYS);
@@ -85,6 +86,13 @@ class CandidateAssessmentService
             'updated_at'       => now(),
         ];
 
+        // How THIS paper was written ('competency' | 'catalogue'), decided at invite time and kept on the sitting rather than the template: the role's competency map can change between
+        // two invitations. A host that has not run 2027_02_03_110000 has no column for it, and is left alone.
+        $keepsStrategy = RecordSchema::hasColumn('talent_candidate_assessments', 'strategy');
+        if ($keepsStrategy) {
+            $shared['strategy'] = $strategy;
+        }
+
         $existing = DB::table('talent_candidate_assessments')
             ->where('application_id', $applicationId)
             ->where('sub_institute_id', $tenantId)
@@ -92,7 +100,35 @@ class CandidateAssessmentService
             ->first(['id']);
 
         if ($existing) {
-            DB::table('talent_candidate_assessments')->where('id', $existing->id)->update($shared);
+            /*
+             * A RE-INVITATION STARTS A NEW SITTING, so nothing of the old one may stay on the row.
+             *
+             * Only the link, the paper and the status were reset. The row kept the old attempt_id, so when the candidate opened the new paper openAttempt() handed back the OLD attempt
+             * (an attempt on the old paper): their answers to the new questions were saved, and then the sitting was marked against the old paper's questions and the old answers. It also
+             * kept the old score, percent, pass / fail and fit, so a candidate invited again read as "Qualified" before they had opened the new link. All of that is cleared with the link,
+             * and the old per-competency rows go with it. The old attempt and its answers stay in the competency tables as the record of what was sat.
+             */
+            $reset = [
+                'attempt_id'   => null,
+                'score'        => null,
+                'max_score'    => null,
+                'percent'      => null,
+                'qualified'    => null,
+                'submitted_at' => null,
+                'graded_at'    => null,
+            ];
+            if (RecordSchema::hasColumn('talent_candidate_assessments', 'fit_percent')) {
+                $reset['fit_percent'] = null;
+            }
+
+            DB::transaction(function () use ($existing, $shared, $reset, $tenantId) {
+                DB::table('talent_candidate_assessments')->where('id', $existing->id)->update($shared + $reset);
+
+                if (CandidateCompetencyRollup::available()) {
+                    DB::table(CandidateCompetencyRollup::TABLE)
+                        ->where('candidate_assessment_id', $existing->id)->where('sub_institute_id', $tenantId)->delete();
+                }
+            });
             $id = (int) $existing->id;
         } else {
             $id = (int) DB::table('talent_candidate_assessments')->insertGetId($shared + [
@@ -196,6 +232,9 @@ class CandidateAssessmentService
                 'updated_at'   => now(),
             ]);
 
+            // what is marked so far, per competency (an answer still waiting leaves its item unmeasured, never 0)
+            $this->rollUpQuietly($assessment, $tenantId);
+
             return [
                 'ok' => true, 'score' => $score, 'max' => $max, 'percent' => $result['percent'],
                 'qualified' => false, 'awaiting' => $awaiting, 'moved' => false,
@@ -270,6 +309,9 @@ class CandidateAssessmentService
             ]);
         }
 
+        // the decision above is final for this marking; the per-competency result is kept beside it
+        $this->rollUpQuietly($assessment, $tenantId);
+
         return [
             'ok' => true, 'score' => $score, 'max' => $max, 'percent' => $result['percent'],
             'qualified' => $qualified, 'awaiting' => 0, 'moved' => $moved,
@@ -280,6 +322,49 @@ class CandidateAssessmentService
                 : 'Below the pass mark of ' . rtrim(rtrim(number_format($threshold, 2), '0'), '.')
                   . '. The application stays in Assessment for a recruiter to decide.',
         ];
+    }
+
+    /**
+     * Decide a sitting again after a person marked one of its answers.
+     *
+     * The attempt is the key a mark arrives with (AssessmentReviewController::scoreAnswer). Only a SUBMITTED sitting is decided: a person can open a response before the candidate has
+     * pressed Submit, and grading a half-finished paper would close it. The same rule as at submit decides (finaliseAndShortlist), and the per-competency result is rebuilt with it;
+     * both are idempotent, so marking the same answer twice leaves one result.
+     *
+     * @return array<string, mixed>|null the decision, or null when the attempt belongs to no submitted hiring sitting of this organisation
+     */
+    public function redecideForAttempt(int $attemptId, int $tenantId, ?int $actorId): ?array
+    {
+        $assessment = DB::table('talent_candidate_assessments')
+            ->where('attempt_id', $attemptId)->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')->first();
+
+        if (! $assessment || ! in_array($assessment->status, [self::STATUS_SUBMITTED, self::STATUS_GRADED], true)) {
+            return null;
+        }
+
+        return $this->finaliseAndShortlist($assessment, $tenantId, $actorId);
+    }
+
+    /**
+     * The per-competency result of the paper, kept beside the decision.
+     *
+     * Advisory: a failure here is logged and NEVER blocks or changes the hiring decision that has already been taken. A paper written from the skills catalogue carries no competency,
+     * so there is nothing to compare and nothing is written.
+     */
+    private function rollUpQuietly(object $assessment, int $tenantId): void
+    {
+        if (($assessment->strategy ?? null) === 'catalogue') {
+            return;
+        }
+
+        try {
+            app(CandidateCompetencyRollup::class)->persist($assessment, $tenantId);
+        } catch (\Throwable $e) {
+            Log::warning('Candidate competency roll-up failed; the hiring decision is unaffected', [
+                'assessment' => $assessment->id ?? null, 'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

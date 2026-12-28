@@ -108,6 +108,13 @@ class talent_jobapplicationcontroller extends Controller
 
                 $sub_institute_id = $this->apiTenantId($request);
 
+                // D7 (finish run, 24 Dec 2026): `?consent=not_recorded|recorded` keeps only the applications whose candidate's consent to keep their details is (not) on file. READ ONLY: nothing is
+                // written, defaulted or sent. See App\Services\Talent\CandidateConsent.
+                $consentFilter = $request->input('consent');
+                if (! \App\Services\Talent\CandidateConsent::validFilter($consentFilter)) {
+                    return response()->json(['status' => 0, 'message' => 'consent must be one of: ' . implode(', ', \App\Services\Talent\CandidateConsent::FILTERS) . '.'], 422);
+                }
+
                 // fetch jobrole data from table
                 $talent = DB::table('talent_job_applications as a')
                             ->select('*')
@@ -121,9 +128,19 @@ class talent_jobapplicationcontroller extends Controller
                     $talent = app(\App\Services\Talent\BulkApplicationService::class)->decorateApplicationRows($talent, (int) $sub_institute_id);
                 }
 
+                // Consent: a `summary` beside the data and the filter above. The rows themselves are NOT changed (this list is pinned exactly as it was; the candidate board, `GET /api/candidate`, carries
+                // `consent_status` per row). The summary counts EVERY row of the list, before the consent filter, so the figures do not move when the filter is switched.
+                $consent = app(\App\Services\Talent\CandidateConsent::class);
+                $consentByApplication = $consent->forApplications((int) $sub_institute_id, $talent->pluck('id')->all());
+                $consentSummary = $consent->summary($consentByApplication);
+                if ($consentFilter !== null && $consentFilter !== '') {
+                    $talent = $talent->filter(fn ($row) => ($consentByApplication[(int) $row->id]['status'] ?? \App\Services\Talent\CandidateConsent::NOT_RECORDED) === $consentFilter)->values();
+                }
+
                 return response()->json([
                     'message' => ' fetched successfully',
                     'data'    => $talent,
+                    'summary' => $consentSummary,
                     // The pipeline vocabulary travels with the data so the client
                     // does not keep its own copy and drift from it, which is how
                     // 'Assessment' and 'Offered' came to be written by a kanban
@@ -494,6 +511,8 @@ class talent_jobapplicationcontroller extends Controller
             // 🎯 Dynamic Status Validation
             $allowedStatuses = self::STATUSES;
 
+            $stageBefore = (string) $application->getOriginal('status');
+
             if ($request->filled('status') && in_array($request->status, $allowedStatuses)) {
                 $application->status = $request->status;
             }
@@ -515,6 +534,9 @@ class talent_jobapplicationcontroller extends Controller
 
             // 💾 Save update
             if ($application->save()) {
+                // Workflows (finish run D11): the stage moved (the board and the stage select land here). Nothing is written when the word did not change; never fails the save.
+                \App\Services\Talent\RecruitmentEvents::applicationStageChanged($application, $stageBefore, (string) $application->status, $application->updated_by ? (int) $application->updated_by : null, $request);
+
                 return response()->json([
                     'message' => 'Application updated successfully!',
                     'data' => $application
@@ -586,10 +608,14 @@ public function updateStatus(Request $request, $id)
             // 🧠 Update status only. The actor is the token's owner - the tenant
             // guard on the lookup above is already correct, this closes the same
             // request-supplied-identity gap on updated_by (F-67).
+            $stageBefore = (string) $application->status;
             $application->status = $request->status;
             $application->updated_by = $this->apiUserId($request) ?? $application->updated_by;
 
             if ($application->save()) {
+                // Workflows (finish run D11): the stage moved. Nothing is written when the word did not change; never fails the save.
+                \App\Services\Talent\RecruitmentEvents::applicationStageChanged($application, $stageBefore, (string) $application->status, $application->updated_by ? (int) $application->updated_by : null, $request);
+
                 return response()->json([
                     'message' => 'Application status updated successfully!',
                     'data' => [

@@ -22,7 +22,6 @@ final class G2gAgentProvider implements AgentProvider
         'gtm-outreach',
         'gtm-deal-coach',
         'gtm-revops',
-        'gtm-customer-success',
     ];
 
     public function __construct(private readonly ModuleDataSourceCatalog $sources)

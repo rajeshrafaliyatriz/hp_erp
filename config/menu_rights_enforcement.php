@@ -107,7 +107,7 @@ return [
             'paths' => ['api/performance/cycles', 'api/performance/cycles/*', 'api/performance/reviews/bulk', 'DELETE api/performance/reviews/*', 'api/performance/reviews/*/advance',
                 'api/performance/reviews/*/reminder', 'api/performance/goals', 'api/performance/goals/*', 'api/performance/calibration-sessions', 'api/performance/calibration-sessions/*'],
             'action_paths' => ['api/performance/reviews/bulk' => 'add', 'api/performance/reviews/*/advance' => 'edit', 'api/performance/reviews/*/reminder' => 'edit',
-                'api/performance/cycles/*/launch' => 'edit', 'api/performance/cycles/*/close' => 'edit', 'api/performance/calibration-sessions/*/lock' => 'edit'],
+                'api/performance/cycles/*/launch' => 'edit', 'api/performance/cycles/*/close' => 'edit', 'api/performance/cycles/*/reopen' => 'edit', 'api/performance/calibration-sessions/*/lock' => 'edit'],
         ],
 
         // ---- leave (configuration only; applying, withdrawing and cancelling are the caller's own, deciding is the approval chain's) ----------------------------------------
@@ -206,8 +206,18 @@ return [
         ],
         'hiring-team' => [
             'menu' => '/module/talent-management/administration',
-            'paths' => ['api/talent/hiring-team', 'api/talent/hiring-team/*'],
+            // the roster, and the hiring roles list it gives roles from (a role is switched off with a PUT, never deleted): both are the Administration screen's own Add / Edit / Delete
+            'paths' => ['api/talent/hiring-team', 'api/talent/hiring-team/*', 'api/talent/hiring-roles', 'api/talent/hiring-roles/*'],
             'actions' => ['POST' => ['add']],
+        ],
+        // The offer letter templates are the other half of the same screen (Administration > Templates). `preview` only renders a letter and saves nothing, so it is never judged;
+        // archive and restore change a template, which is an Edit (every other POST here creates one).
+        'offer-templates' => [
+            'menu' => '/module/talent-management/administration',
+            'paths' => ['api/talent/admin/offer-templates', 'api/talent/admin/offer-templates/*'],
+            'except' => ['api/talent/admin/offer-templates/preview'],
+            'actions' => ['POST' => ['add']],
+            'action_paths' => ['api/talent/admin/offer-templates/*/archive' => 'edit', 'api/talent/admin/offer-templates/*/restore' => 'edit'],
         ],
         'onboarding' => [
             'menu' => '/module/talent-management/onboarding',

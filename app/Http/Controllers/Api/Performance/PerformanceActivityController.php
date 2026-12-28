@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceAttachment;
 use App\Models\Performance\PerformanceNote;
+use App\Services\Performance\CycleLock;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -544,6 +545,11 @@ class PerformanceActivityController extends Controller
             return $refusal;
         }
 
+        // A note or a comment is not added to a review of a CLOSED cycle (25 Dec 2026); the way back is the cycle's reopen.
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
+        }
+
         $validated = $request->validate([
             'body'       => 'required|string',
             'note_type'  => 'nullable|in:comment,note',
@@ -605,6 +611,11 @@ class PerformanceActivityController extends Controller
             return $refusal;
         }
 
+        // A note of a review of a CLOSED cycle is not edited (25 Dec 2026): the note's own cycle and the cycle of its review are both asked.
+        if ($closed = CycleLock::refusalAny($tenant, [$note->cycle_id], [$note->review_id])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $validated = $request->validate([
             'body'       => 'sometimes|required|string',
             'visibility' => 'nullable|in:all,manager,hr,private',
@@ -657,6 +668,11 @@ class PerformanceActivityController extends Controller
 
         if ($refusal = $this->refuseUnlessAuthor($context, $note, 'notes')) {
             return $refusal;
+        }
+
+        // A note of a review of a CLOSED cycle is not removed (25 Dec 2026).
+        if ($closed = CycleLock::refusalAny($tenant, [$note->cycle_id], [$note->review_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         $noteType = $note->note_type;
@@ -749,6 +765,11 @@ class PerformanceActivityController extends Controller
 
         if ($refusal = $this->refuseUnlessReviewIsTheirs($context, $review)) {
             return $refusal;
+        }
+
+        // A file is not attached to a review of a CLOSED cycle (25 Dec 2026), and nothing is stored: this is asked before the upload is read.
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
         }
 
         $validated = $request->validate([
@@ -857,6 +878,11 @@ class PerformanceActivityController extends Controller
 
         if ($refusal = $this->refuseUnlessAuthor($context, $attachment, 'attachments')) {
             return $refusal;
+        }
+
+        // An attachment of a review of a CLOSED cycle is not removed (25 Dec 2026): the attachment's own cycle and the cycle of its review are both asked.
+        if ($closed = CycleLock::refusalAny($tenant, [$attachment->cycle_id], [$attachment->review_id])) {
+            return $this->performanceError($closed, 422);
         }
 
         $fileName = $attachment->file_name;

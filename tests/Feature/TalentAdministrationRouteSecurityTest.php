@@ -8,16 +8,18 @@ use Tests\TestCase;
 /**
  * Administration and offboarding expose organisation-wide people records.
  * Keep their coarse role boundaries visible at the router, independently of
- * controller-level tenant and subject checks.
+ * controller-level tenant and subject checks. (Administration keeps the offer letter
+ * templates and the hiring team since 25 Dec 2026; its workflows and audit-log reads
+ * are gone, see TalentAdminWorkflowRoutesGoneTest.)
  */
 class TalentAdministrationRouteSecurityTest extends TestCase
 {
     public function test_talent_administration_read_routes_use_the_read_tier_which_includes_the_auditor(): void
     {
         foreach ([
-            ['GET', '/api/talent/admin/workflows'],
-            ['GET', '/api/talent/admin/workflows/wf-12'],
-            ['GET', '/api/talent/admin/audit-logs'],
+            ['GET', '/api/talent/admin/offer-templates'],
+            ['GET', '/api/talent/admin/offer-templates/placeholders'],
+            ['GET', '/api/talent/admin/offer-templates/12'],
         ] as [$method, $uri]) {
             $route = $this->app['router']->getRoutes()->match(Request::create($uri, $method));
 

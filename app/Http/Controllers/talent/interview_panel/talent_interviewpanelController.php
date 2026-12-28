@@ -99,6 +99,9 @@ public function getInterviewPanel(Request $request)
             }
             $sub_institute_id = $this->panelTenantId($request);
         }
+        // The people the hiring team lets onto an interview panel (an active member whose active role has "Can sit on interview panels", Administration > Hiring team): marked
+        // `hiring_team: {role}` so the picker lists them first. Everybody else is still listed; this only says who is on the team.
+        $hiringTeam = \App\Services\Talent\HiringTeamReader::eligible((int) $this->apiTenantId($request), 'can_interview');
         $users = DB::table('tbluser')
                 ->leftJoin('s_user_jobrole', 'tbluser.allocated_standards', '=', 's_user_jobrole.id')
                 ->leftJoin('s_users_skills', 's_user_jobrole.department_id', '=', 's_users_skills.department_id')
@@ -113,10 +116,11 @@ public function getInterviewPanel(Request $request)
                 ->where('tbluser.sub_institute_id', $this->apiTenantId($request))
                 ->get()
                 ->groupBy('id')
-                ->map(function ($group) {
+                ->map(function ($group) use ($hiringTeam) {
                     $user = $group->first();
                     $user->skills = $group->pluck('skill')->filter()->values()->take(3)->toArray();
                     unset($user->skill);
+                    $user->hiring_team = isset($hiringTeam[(int) $user->id]) ? ['role' => $hiringTeam[(int) $user->id]['role']] : null;
                     return $user;
                 })
                 ->values();

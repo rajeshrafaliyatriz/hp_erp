@@ -1,14 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\Gtm\CampaignController;
-use App\Http\Controllers\Api\Gtm\CustomerController;
 use App\Http\Controllers\Api\Gtm\InboundController;
-use App\Http\Controllers\Api\Gtm\MonitoringController;
 use App\Http\Controllers\Api\Gtm\OutreachController;
 use App\Http\Controllers\Api\Gtm\ReportController;
 use App\Http\Controllers\Api\Gtm\SuppressionController;
 use App\Http\Controllers\Api\Gtm\WorkflowController;
-use App\Http\Controllers\Api\Gtm\RenewalController;
 use App\Http\Controllers\Api\Gtm\SegmentController;
 use App\Support\ModuleGate;
 use Illuminate\Support\Facades\Route;
@@ -50,23 +47,6 @@ Route::middleware(ModuleGate::gtm('/gtm/campaigns', 'edit'))->group(function () 
 });
 
 Route::delete('/segments/{id}', [SegmentController::class, 'destroy'])->whereNumber('id')->middleware(ModuleGate::gtm('/gtm/campaigns', 'delete'));
-
-// Customers + Renewals -> the Customers screen (/gtm/customers): renewals are customer lifecycle events.
-Route::middleware(ModuleGate::gtm('/gtm/customers', 'view'))->group(function () {
-    Route::get('/customers', [CustomerController::class, 'index']);
-    Route::get('/customers/alerts', [CustomerController::class, 'alerts']);
-    Route::get('/customers/{accountId}', [CustomerController::class, 'show'])->whereNumber('accountId');
-    Route::get('/renewals', [RenewalController::class, 'index']);
-});
-
-Route::post('/renewals', [RenewalController::class, 'store'])->middleware(ModuleGate::gtm('/gtm/customers', 'add'));
-
-Route::middleware(ModuleGate::gtm('/gtm/customers', 'edit'))->group(function () {
-    Route::patch('/renewals/{id}', [RenewalController::class, 'update'])->whereNumber('id');
-    Route::post('/renewals/{id}/status', [RenewalController::class, 'status'])->whereNumber('id');
-});
-
-Route::delete('/renewals/{id}', [RenewalController::class, 'destroy'])->whereNumber('id')->middleware(ModuleGate::gtm('/gtm/customers', 'delete'));
 
 // Outreach + Suppressions -> the Outreach screen (/gtm/outreach): suppression is outreach compliance.
 Route::middleware(ModuleGate::gtm('/gtm/outreach', 'view'))->group(function () {
@@ -116,9 +96,6 @@ Route::middleware(ModuleGate::gtm('/gtm/reports', 'view'))->group(function () {
     Route::get('/reports/{key}', [ReportController::class, 'show'])->where('key', '[a-z_]+');
     Route::get('/reports/{key}/export', [ReportController::class, 'export'])->where('key', '[a-z_]+')->middleware('throttle:20,1');
 });
-
-// Monitoring -> the Monitoring screen (/gtm/monitoring).
-Route::get('/monitoring', [MonitoringController::class, 'show'])->middleware([ModuleGate::gtm('/gtm/monitoring', 'view'), 'throttle:30,1']);
 
 // Inbound event recording against a contact -> the Outreach screen (/gtm/outreach), which calls it.
 Route::post('/contacts/{contactId}/record-event', [InboundController::class, 'record'])->whereNumber('contactId')->middleware([ModuleGate::gtm('/gtm/outreach', 'edit'), 'throttle:60,1']);

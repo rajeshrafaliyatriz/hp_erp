@@ -162,6 +162,10 @@ class CrmInvoiceController extends Controller
             }
         }
 
+        if ($request->filled('salesOrderId') && $this->liveInvoiceFor($identity['sub_institute_id'], (int) $request->input('salesOrderId')) !== null) {
+            return $this->alreadyInvoiced($identity['sub_institute_id'], (int) $request->input('salesOrderId'));
+        }
+
         $data = $this->payload($request);
         /*
          * shipping_handling_amount/adjustment are NOT NULL with a DB-level
@@ -556,7 +560,17 @@ class CrmInvoiceController extends Controller
         }
 
         // The conversion lives in SalesDocuments (moved there unchanged) so the workflow action runs the same code.
-        $id = SalesDocuments::invoiceFromSalesOrder($salesOrder, $identity['sub_institute_id'], $identity['user_id']);
+        // One live Invoice per Sales Order. The order's row is locked, so two presses at once cannot both get through.
+        $id = DB::transaction(function () use ($identity, $salesOrder) {
+            DB::table('crm_sales_orders')->where('id', $salesOrder->id)->lockForUpdate()->first(['id']);
+
+            return $this->liveInvoiceFor($identity['sub_institute_id'], (int) $salesOrder->id) !== null
+                ? null
+                : SalesDocuments::invoiceFromSalesOrder($salesOrder, $identity['sub_institute_id'], $identity['user_id']);
+        });
+        if ($id === null) {
+            return $this->alreadyInvoiced($identity['sub_institute_id'], (int) $salesOrder->id);
+        }
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
 
@@ -570,6 +584,20 @@ class CrmInvoiceController extends Controller
      * $dompdf->output() is captured once into $pdfContent and never streamed
      * a second time.
      */
+    /** The number of the Sales Order's live Invoice (not deleted, not cancelled), or null. */
+    private function liveInvoiceFor(int $tenantId, int $salesOrderId): ?string
+    {
+        $row = DB::table('crm_invoices')->where('sub_institute_id', $tenantId)->where('sales_order_id', $salesOrderId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('invoice_stage')->orWhereNotIn('invoice_stage', ['Cancelled', 'Canceled', 'Cancel']))->first(['id', 'invoice_no']);
+
+        return $row ? (string) ($row->invoice_no ?: '#' . $row->id) : null;
+    }
+
+    private function alreadyInvoiced(int $tenantId, int $salesOrderId): JsonResponse
+    {
+        return response()->json(['status' => 0, 'message' => 'This Sales Order already has Invoice ' . $this->liveInvoiceFor($tenantId, $salesOrderId) . '. Cancel or delete it to make a new one.'], 422);
+    }
+
     public function pdf(Request $request, int $id)
     {
         $identity = $this->resolveApiIdentity($request);

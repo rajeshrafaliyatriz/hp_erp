@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Schema;
  *   4. set the survivor's `crm_product_id`;
  *   5. mirror the kept name (the Portfolio's by default; a person may keep the catalogue's) and the Product to the master row, the offer row and the CRM row with
  *      ProductMasterSync::mirror (P2-B2): one record, one name;
- *   6. repoint every `product_master_id` that holds the husk's id to the survivor's: the nine columns of ProductPointers::toMaster() EXCEPT crm_products.product_master_id,
+ *   6. repoint every `product_master_id` that holds the husk's id to the survivor's: the thirteen columns of ProductPointers::toMaster() EXCEPT crm_products.product_master_id,
  *      which names the PRODUCT an item sits under and never holds an item's id. Where g2g_product_claims would collide on (organisation, product, claim hash) the
  *      SURVIVOR's claim stays and the duplicate is retired (status `retired`, still pointing at the husk, never deleted). The refs left at the husk are counted: none, but
  *      the retired duplicates;

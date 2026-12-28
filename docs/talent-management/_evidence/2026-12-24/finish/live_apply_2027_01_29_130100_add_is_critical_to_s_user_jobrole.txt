@@ -1,0 +1,92 @@
+=== 2027_01_29_130100_add_is_critical_to_s_user_jobrole.php on live, 2026-12-24 16:56 IST
+--- BEFORE: s_user_jobrole
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  industries | varchar(191) | null=YES
+  department | varchar(191) | null=YES
+  sub_department | varchar(191) | null=YES
+  department_id | bigint(20) unsigned | null=YES
+  jobrole | varchar(191) | null=YES
+  description | text | null=YES
+  job_level | varchar(191) | null=YES
+  sequence_order | int(11) | null=YES
+  has_vertical_progression | tinyint(1) | null=YES
+  has_lateral_movement | tinyint(1) | null=YES
+  progression_type | varchar(191) | null=YES
+  jobrole_category | varchar(50) | null=YES
+  performance_expectation | text | null=YES
+  status | enum('Active','Inactive') | null=YES
+  related_jobrole | mediumtext | null=YES
+  required_skill_experience | mediumtext | null=YES
+  location | mediumtext | null=YES
+  salary_range | mediumtext | null=YES
+  company_information | mediumtext | null=YES
+  responsibilities | mediumtext | null=YES
+  benefits | mediumtext | null=YES
+  keyword_tags | mediumtext | null=YES
+  job_posting_date | date | null=YES
+  application_deadline | date | null=YES
+  contact_information | mediumtext | null=YES
+  internal_tracking | mediumtext | null=YES
+  education | varchar(191) | null=YES
+  experience | varchar(191) | null=YES
+  training | varchar(191) | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  catalogue_jobrole_id | bigint(20) unsigned | null=YES
+--- DRY RUN (--pretend): exit 0
+   INFO  Running migrations.  
+  2027_01_29_130100_add_is_critical_to_s_user_jobrole ................................................................  
+  â‡‚ SHOW COLUMNS FROM `s_user_jobrole` LIKE 'is_critical'  
+  â‡‚ alter table `s_user_jobrole` add `is_critical` tinyint unsigned null default '0'  
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_130100_add_is_critical_to_s_user_jobrole .................................................. 473.30ms DONE
+--- AFTER: s_user_jobrole
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  industries | varchar(191) | null=YES
+  department | varchar(191) | null=YES
+  sub_department | varchar(191) | null=YES
+  department_id | bigint(20) unsigned | null=YES
+  jobrole | varchar(191) | null=YES
+  description | text | null=YES
+  job_level | varchar(191) | null=YES
+  sequence_order | int(11) | null=YES
+  has_vertical_progression | tinyint(1) | null=YES
+  has_lateral_movement | tinyint(1) | null=YES
+  progression_type | varchar(191) | null=YES
+  jobrole_category | varchar(50) | null=YES
+  performance_expectation | text | null=YES
+  status | enum('Active','Inactive') | null=YES
+  related_jobrole | mediumtext | null=YES
+  required_skill_experience | mediumtext | null=YES
+  location | mediumtext | null=YES
+  salary_range | mediumtext | null=YES
+  company_information | mediumtext | null=YES
+  responsibilities | mediumtext | null=YES
+  benefits | mediumtext | null=YES
+  keyword_tags | mediumtext | null=YES
+  job_posting_date | date | null=YES
+  application_deadline | date | null=YES
+  contact_information | mediumtext | null=YES
+  internal_tracking | mediumtext | null=YES
+  education | varchar(191) | null=YES
+  experience | varchar(191) | null=YES
+  training | varchar(191) | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  catalogue_jobrole_id | bigint(20) unsigned | null=YES
+  is_critical | tinyint(3) unsigned | null=YES

@@ -1,0 +1,6 @@
+# command: node --import tsx --test lib/task/project-design-rules.test.ts lib/crm/organization-tickets-tab.test.tsx   (AFTER my edits, at the safe stop; baseline was 13/13 and 10/10)
+# date: 2026-12-25T18:40:55+05:30
+# tests 23
+# suites 5
+# pass 23
+# fail 0

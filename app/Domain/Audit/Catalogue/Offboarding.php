@@ -23,7 +23,11 @@ $caseFields = [
 return [
     'offboarding.case_created' => $case + ['label' => 'Exit case opened', 'summary' => '{actor} opened the exit case of {subject}', 'fields' => $caseFields],
     'offboarding.case_updated' => $case + ['label' => 'Exit case changed', 'summary' => '{actor} changed the exit case of {subject}', 'fields' => $caseFields],
+    // `case_deleted` stays: the lines already in the log (HR's "Withdraw resignation" used to delete the case) keep their words, and a real deletion, if one ever returns, has its type.
     'offboarding.case_deleted' => $case + ['label' => 'Exit case deleted', 'changes' => false, 'summary' => '{actor} deleted the exit case of {subject}'],
+    // Finish run, 24 Dec 2026 (D3): HR's "Withdraw resignation" (`DELETE api/offboarding/cases/{id}`) no longer deletes: the case becomes `Withdrawn` and stays in HR's lists. The change recorded is the
+    // stage (for example Notice Period to Withdrawn). The optional note HR may type is NOT a field here and the floor reads nothing of the request, so it never reaches the log.
+    'offboarding.case_withdrawn' => $case + ['label' => 'Exit case withdrawn', 'summary' => '{actor} withdrew the resignation of {subject}', 'fields' => ['status' => $caseFields['status']]],
     'offboarding.case_stage_changed' => $case + ['label' => 'Exit case moved to another stage', 'summary' => '{actor} moved the exit case of {subject} to another stage', 'fields' => ['status' => $caseFields['status']]],
     'offboarding.clearance_updated' => $case + ['label' => 'Clearance checklist updated', 'changes' => false, 'summary' => '{actor} updated the clearance checklist of {subject}'],
     'offboarding.closure_decided' => $case + ['label' => 'Exit closure approved or rejected', 'summary' => '{actor} decided the closure of the exit case of {subject}', 'fields' => ['status' => $caseFields['status']]],

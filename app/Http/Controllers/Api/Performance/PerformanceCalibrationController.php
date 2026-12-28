@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceCalibrationSession;
 use App\Models\Performance\PerformanceReview;
+use App\Services\Performance\CycleLock;
 use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,11 @@ class PerformanceCalibrationController extends Controller
             return $this->performanceError('Cycle not found', 422);
         }
 
+        // A calibration session is not made in a CLOSED cycle (25 Dec 2026): it would claim the cycle's reviews.
+        if ($closed = CycleLock::refusal($tenant, (int) $validated['cycle_id'])) {
+            return $this->performanceError($closed, 422);
+        }
+
         $attach = (bool) ($validated['attach_reviews'] ?? true);
         unset($validated['attach_reviews']);
 
@@ -199,6 +205,11 @@ class PerformanceCalibrationController extends Controller
 
         if (!$session) {
             return $this->performanceError('Calibration session not found', 404);
+        }
+
+        // A session of a CLOSED cycle is not changed (25 Dec 2026), even with `force`; the way back is the cycle's reopen.
+        if ($closed = CycleLock::refusal($tenant, $session->cycle_id)) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($session->status === 'locked' && !$request->boolean('force')) {
@@ -418,6 +429,12 @@ class PerformanceCalibrationController extends Controller
             ->get()
             ->keyBy('id');
 
+        // Ratings are not written into a CLOSED cycle (25 Dec 2026): the session's cycle, and the cycle of every review a rating is for, are all asked in one query, and one closed cycle
+        // refuses the whole grid (all or none, as the write below).
+        if ($closed = CycleLock::refusalAny($tenant, array_merge([$session->cycle_id], $reviews->pluck('cycle_id')->all()))) {
+            return $this->performanceError($closed, 422);
+        }
+
         // A rating is from 0 up to the scale of the cycle its review belongs to. The validation above only keeps it within the widest scale (10 points); here it is held to the
         // cycle's own, and one rating outside it refuses the whole grid (all or none, as the write below), naming every wrong one.
         $scales = $this->ratingScalesOf($reviews->pluck('cycle_id'));
@@ -542,6 +559,11 @@ class PerformanceCalibrationController extends Controller
             return $this->performanceError('Calibration session not found', 404);
         }
 
+        // A session of a CLOSED cycle is not locked (25 Dec 2026): locking moves its reviews on to the final review.
+        if ($closed = CycleLock::refusal($tenant, $session->cycle_id)) {
+            return $this->performanceError($closed, 422);
+        }
+
         if ($session->status === 'locked') {
             return $this->performanceError('This session is already locked', 422);
         }
@@ -630,6 +652,11 @@ class PerformanceCalibrationController extends Controller
 
         if (!$session) {
             return $this->performanceError('Calibration session not found', 404);
+        }
+
+        // A session of a CLOSED cycle is not removed (25 Dec 2026): removing it would release its reviews.
+        if ($closed = CycleLock::refusal($tenant, $session->cycle_id)) {
+            return $this->performanceError($closed, 422);
         }
 
         if ($session->status === 'locked') {

@@ -38,6 +38,9 @@ class SendSiteBaselineScanTest extends TestCase
         // the Communication system's own e-mail driver: the one place Communicator sends mail from (the SMS and WhatsApp drivers go through the existing gateway services)
         'app/Domain/Communication/Driver/GoogleSendDriver.php',
         'app/Domain/Communication/Driver/SmtpDriver.php',
+        // Customer Portal (25 Dec 2026): the invitation and password-reset e-mails, through the organisation's own mail account and behind MailGate. Deliberately NOT behind
+        // Communicator: it keeps what it sends in a message ledger, and a link that sets a customer's password must not be stored there (the employee invitation does the same).
+        'app/Domain/CustomerPortal/PortalMail.php',
         'app/Domain/Gtm/OutreachMailer.php',
         'app/Domain/Reports/ReportAdHocMailer.php',
         'app/Domain/Reports/ScheduledReportMailer.php',

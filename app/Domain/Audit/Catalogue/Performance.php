@@ -117,6 +117,11 @@ return [
         'status' => $cycleStatus,
         'closed_at' => ['label' => 'Closed at', 'type' => 'datetime'],
     ]],
+    // The way back from `performance.cycle_closed` (25 Dec 2026): the status goes from Closed back to Active and the closing time is cleared.
+    'performance.cycle_reopened' => $cycle + ['label' => 'Review cycle reopened', 'summary' => '{actor} reopened the review cycle {subject}', 'fields' => [
+        'status' => $cycleStatus,
+        'closed_at' => ['label' => 'Closed at', 'type' => 'datetime'],
+    ]],
     'performance.cycle_deleted' => $cycle + ['label' => 'Review cycle deleted', 'changes' => false, 'summary' => '{actor} deleted the review cycle {subject}'],
 
     // ---- reviews: one per employee per cycle -------------------------------------------------------------------------------------------------------------------------

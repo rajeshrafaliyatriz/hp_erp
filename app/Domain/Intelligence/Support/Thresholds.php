@@ -80,10 +80,6 @@ final class Thresholds
         'deals_stuck_days' => 30,                  // P-9
         'crm_inactive_days' => 14,                 // P-9
 
-        // Commercial - customers/renewals (P-9, P-11)
-        'renewal_alert_days' => 60,                // P-9
-        'customers_min_snapshots' => 7,            // P-11
-
         // Commercial - invoices (P-12)
         'invoices_min' => 10,
         'invoice_overdue_days' => 30,
@@ -115,7 +111,6 @@ final class Thresholds
 
         // Cross-functional (PROVISIONAL; a relationship is reported only above these minimums of verified-linked, eligible records)
         'cross_learning_min_eligible' => 5,        // overdue, competency-tagged learning assignments in scope before they are compared with open capability-gap requests (self scope reports whatever exists)
-        'cross_renewal_min_linked' => 5,           // accounts needing renewal attention AND linked to a CRM organisation before they are compared with overdue invoices
         'cross_attention_pct' => 25,               // share of eligible records that are linked at which severity rises from 'info' to 'attention'
     ];
 

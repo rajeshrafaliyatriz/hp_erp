@@ -200,14 +200,6 @@ try {
     $agentStep = DB::table('gtm_workflow_run_steps')->where('run_id', $r->id)->where('step', 2)->first();
     $ok('the agent step recorded the real agent run and analysis it produced', $agentStep->status === 'succeeded' && DB::table('agentic_agent_runs')->where('id', json_decode($agentStep->result, true)['agent_run_id'])->value('status') === 'success' && DB::table('gtm_analyses')->where('id', json_decode($agentStep->result, true)['analysis_id'])->where('kind', 'deal_coach')->exists(), $agentStep);
 
-    // no-data is a skipped step, not a failure
-    [$c, $j, $wCs] = $mkWf(['name' => 'Verify WF CS', 'trigger_event' => 'gtm.account.created', 'conditions' => [['field' => 'account.industry', 'op' => 'eq', 'value' => 'Verify-WF-CS']], 'actions' => [['type' => 'run_agent', 'params' => ['agent' => 'gtm-customer-success', 'input' => ['mode' => 'renewal_risk']]], ['type' => 'log_activity', 'params' => ['subject' => 'CS review attempted for {{account.name}}']]]]);
-    sleep(1); $activate($wCs);
-    $hadCustomers = DB::table('gtm_accounts')->where('sub_institute_id', 6)->where('stage', 'customer')->exists();
-    [$c, $j] = $req('POST', '/gtm/accounts', ['name' => 'Verify WF CS Acct', 'industry' => 'Verify-WF-CS']); $deliver('gtm.account.created', $j['data']['account']['id']);
-    $cr = $runsOf($wCs)->first(); $cs = DB::table('gtm_workflow_run_steps')->where('run_id', $cr->id)->orderBy('step')->get();
-    if (! $hadCustomers) { $ok('an agent with nothing to analyse is a SKIPPED step; the run carries on and succeeds', $cr->status === 'succeeded' && $cs[0]->status === 'skipped' && $cs[1]->status === 'succeeded' && str_contains($cs[0]->result, 'customer'), [$cr->status, $cs->pluck('status')->all()]); } else { echo "SKIP no-data agent case (tenant already has customers)\n"; }
-
     // outreach agent + save_drafts: DRAFTS only, nothing is sent
     $sigAcct = 3;
     [$c, $j, $wOut] = $mkWf(['name' => 'Verify WF Outreach', 'trigger_event' => 'gtm.contact.created', 'conditions' => [['field' => 'contact.role_in_deal', 'op' => 'eq', 'value' => 'decision_maker'], ['field' => 'account.id', 'op' => 'eq', 'value' => $sigAcct]],

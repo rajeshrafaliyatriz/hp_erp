@@ -1,0 +1,10 @@
+# tests 5654
+# suites 1260
+# pass 5650
+# fail 4
+not ok N - Company Opportunities: what stays as it was for one product
+not ok N - Ingestion Engine: the place filter on the items read
+not ok N - choosing a state asks the server again with exactly that place and narrows the items; All states brings every item back
+not ok N - draws Region, State and City above the items, asks for the options with the list, and shows each item's place beside its name
+not ok N - draws no bar when the server cannot filter by place, and none against a server that sends no place options
+not ok N - the source tabs (All Sources, Web Search, LLM Models, Connectors, Website / Documents, Manually Added) narrow the list, and go back to page one

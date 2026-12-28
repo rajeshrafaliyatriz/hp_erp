@@ -1,0 +1,77 @@
+=== 2027_01_29_130000_add_designation_and_grade_to_talent_job_postings.php on live, 2026-12-24 16:55 IST
+--- BEFORE: talent_job_postings
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  title | varchar(255) | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  jobrole_id | bigint(20) unsigned | null=YES
+  hiring_manager_id | bigint(20) unsigned | null=YES
+  location | varchar(255) | null=YES
+  employment_type | enum('Full-Time','Part-Time','Internship','Contract') | null=YES
+  work_mode | varchar(20) | null=YES
+  experience | varchar(100) | null=YES
+  education | varchar(255) | null=YES
+  priority_level | enum('High','Medium','Low') | null=YES
+  positions | int(11) | null=YES
+  start_date | date | null=YES
+  min_salary | decimal(10,2) | null=YES
+  max_salary | decimal(10,2) | null=YES
+  deadline | date | null=YES
+  skills | text | null=YES
+  certifications | text | null=YES
+  benefits | text | null=YES
+  description | longtext | null=YES
+  status | enum('Active','Draft','Closed','Inactive','Requested') | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  requested_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES
+--- DRY RUN (--pretend): exit 0
+   INFO  Running migrations.  
+  2027_01_29_130000_add_designation_and_grade_to_talent_job_postings .................................................  
+  â‡‚ SHOW COLUMNS FROM `talent_job_postings` LIKE 'designation_id'  
+  â‡‚ SHOW COLUMNS FROM `talent_job_postings` LIKE 'grade_id'  
+  â‡‚ alter table `talent_job_postings` add `designation_id` varchar(30) null  
+  â‡‚ alter table `talent_job_postings` add `grade_id` varchar(30) null  
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_130000_add_designation_and_grade_to_talent_job_postings ................................... 542.18ms DONE
+--- AFTER: talent_job_postings
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  title | varchar(255) | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  jobrole_id | bigint(20) unsigned | null=YES
+  hiring_manager_id | bigint(20) unsigned | null=YES
+  location | varchar(255) | null=YES
+  employment_type | enum('Full-Time','Part-Time','Internship','Contract') | null=YES
+  work_mode | varchar(20) | null=YES
+  experience | varchar(100) | null=YES
+  education | varchar(255) | null=YES
+  priority_level | enum('High','Medium','Low') | null=YES
+  positions | int(11) | null=YES
+  start_date | date | null=YES
+  min_salary | decimal(10,2) | null=YES
+  max_salary | decimal(10,2) | null=YES
+  deadline | date | null=YES
+  skills | text | null=YES
+  certifications | text | null=YES
+  benefits | text | null=YES
+  description | longtext | null=YES
+  status | enum('Active','Draft','Closed','Inactive','Requested') | null=YES
+  sub_institute_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  requested_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=NO
+  updated_at | timestamp | null=NO
+  deleted_at | timestamp | null=YES
+  designation_id | varchar(30) | null=YES
+  grade_id | varchar(30) | null=YES

@@ -1,0 +1,55 @@
+# D3 live helper, mode before, 2026-12-26 10:53:04 (Europe/Berlin) host=128.199.17.97 db=hp_erp
+TARGET gtm_renewals exists=true rows=0
+SHOW CREATE TABLE gtm_renewals:
+CREATE TABLE `gtm_renewals` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned NOT NULL,
+  `deal_id` bigint(20) unsigned DEFAULT NULL,
+  `name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `amount` decimal(14,2) DEFAULT NULL,
+  `currency` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `renewal_date` date NOT NULL,
+  `status` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'upcoming',
+  `owner_user_id` bigint(20) unsigned DEFAULT NULL,
+  `closed_at` timestamp NULL DEFAULT NULL,
+  `outcome_note` text COLLATE utf8mb4_unicode_ci,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `gtm_renewals_tenant_status_date_idx` (`sub_institute_id`,`status`,`renewal_date`),
+  KEY `gtm_renewals_tenant_account_idx` (`sub_institute_id`,`account_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+TARGET gtm_health_snapshots exists=true rows=0
+SHOW CREATE TABLE gtm_health_snapshots:
+CREATE TABLE `gtm_health_snapshots` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned NOT NULL,
+  `snapshot_date` date NOT NULL,
+  `score` tinyint(3) unsigned DEFAULT NULL,
+  `band` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `components` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `gtm_health_snapshots_unique` (`sub_institute_id`,`account_id`,`snapshot_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+TABLES-TOTAL 682
+SENTINEL gtm_accounts 126
+SENTINEL gtm_deals 4
+SENTINEL gtm_activities 15
+SENTINEL gtm_contacts 171
+SENTINEL task_links 15
+SENTINEL tblmenumaster_g2g 294
+SENTINEL tblgroupwise_rights_g2g 7704
+SENTINEL agentic_agents 33
+SENTINEL agentic_agent_runs 215
+SENTINEL crm_sales_orders 5
+SENTINEL crm_quotes 9
+SENTINEL crm_opportunities 20
+SENTINEL task 4603
+SENTINEL migrations 781
+PROBE-LEFTOVERS []
+MIGRATION-RECORDED 0

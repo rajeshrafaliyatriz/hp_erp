@@ -1,0 +1,34 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_01_29_140100_create_hrms_employee_ctc_table.php
+real table (read only): hrms_employee_ctc
+
+--- BEFORE
+(no table yet)
+
+--- AFTER up()
+CREATE TABLE `zz_probe_hrms_employee_ctc` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `employee_id` bigint(20) unsigned DEFAULT NULL,
+  `ctc` decimal(14,2) DEFAULT NULL,
+  `ctc_text` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency` varchar(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `period` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `effective_from` date DEFAULT NULL,
+  `source_offer_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `hrmsctc_offer_unique` (`source_offer_id`),
+  KEY `hrmsctc_emp_idx` (`sub_institute_id`,`employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down(): the table is dropped
+
+scratch table dropped: YES
+REHEARSAL OK

@@ -13,7 +13,9 @@ use App\Domain\Gtm\DealAnalyzer;
 use App\Domain\Gtm\DealHealth;
 use App\Domain\Gtm\GtmAccount;
 use App\Domain\Gtm\GtmActivity;
+use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Gtm\GtmAudit;
+use App\Domain\Gtm\OutreachMailer;
 use App\Domain\Gtm\GtmDeal;
 use App\Domain\Gtm\GtmPlaybook;
 use App\Domain\Geo\GeoWriter;
@@ -284,7 +286,7 @@ class DealController extends Controller
             DB::table('gtm_deal_stage_history')->insert(['sub_institute_id' => $t, 'deal_id' => $deal->id, 'from_stage' => $from, 'to_stage' => $to, 'note' => $request->input('note') ?: $request->input('close_reason'), 'changed_by' => $identity['user_id'], 'changed_at' => now()]);
             GtmActivity::create(['sub_institute_id' => $t, 'account_id' => $deal->account_id, 'deal_id' => $deal->id, 'type' => 'system', 'subject' => "Deal stage: {$from} → {$to}", 'occurred_at' => now(), 'user_id' => $identity['user_id']]);
 
-            // A won deal makes its account a customer - that is what Customer Success reviews.
+            // A won deal makes its account a customer (the GTM segments, reports and Account 360 read that stage).
             if ($to === 'won') {
                 $account = GtmAccount::where('sub_institute_id', $t)->find($deal->account_id);
                 if ($account && $account->stage !== 'customer') {
@@ -341,7 +343,7 @@ class DealController extends Controller
         // Idempotency is per-deal, not per-account: the account's crm_organization_id can
         // already be set by an earlier deal on the same account, and that must not block
         // THIS deal from getting its own Opportunity (a customer account can have more than
-        // one deal over its lifecycle - see Customers/Renewals).
+        // one deal over its lifecycle).
         $existing = DB::table('crm_opportunities')->where('sub_institute_id', $t)->where('converted_from_gtm_deal_id', $deal->id)->first('id');
         if ($existing) {
             return response()->json(['status' => 1, 'data' => [
@@ -422,6 +424,8 @@ class DealController extends Controller
                 'created_at' => now(),
             ]);
 
+            $this->copyContactsToCrm($deal, $t, (int) $organizationId, (int) $opportunityId, $assignedTo, (int) $identity['user_id']);
+
             return [$organizationId, $opportunityId];
         });
 
@@ -435,6 +439,35 @@ class DealController extends Controller
             'crm_opportunity_id' => (string) $opportunityId,
             'created' => true,
         ]], 201);
+    }
+
+    /**
+     * The account's people become CRM contacts of the organisation and are linked to the opportunity, oldest first (a Quote takes the first). A person the
+     * organisation already has (same e-mail, or same name when there is none) is linked, not made again. Someone who must not be contacted stays opted out.
+     */
+    private function copyContactsToCrm(GtmDeal $deal, int $t, int $organizationId, int $opportunityId, int $assignedTo, int $actorId): void
+    {
+        $people = DB::table('gtm_contacts')->where('sub_institute_id', $t)->where('account_id', $deal->account_id)->whereNull('deleted_at')->orderBy('id')->get();
+        foreach ($people as $p) {
+            $name = trim((string) $p->full_name);
+            if ($name === '') {
+                continue;
+            }
+            $parts = preg_split('/\s+/u', $name) ?: [$name];
+            $first = count($parts) > 1 ? mb_substr((string) array_shift($parts), 0, 191) : null;
+            $last = mb_substr(implode(' ', $parts), 0, 191);
+
+            $match = DB::table('crm_contacts')->where('sub_institute_id', $t)->where('organization_id', $organizationId)->whereNull('deleted_at');
+            $p->email ? $match->where('email', $p->email) : $match->where('first_name', $first)->where('last_name', $last);
+            $contactId = $match->value('id') ?: ConversionRecords::contact($t, $actorId, $assignedTo, $organizationId, [
+                'first_name' => $first, 'last_name' => $last, 'title' => $p->title, 'email' => $p->email, 'phone' => $p->phone ? mb_substr((string) $p->phone, 0, 30) : null,
+                'email_opt_out' => in_array($p->status, OutreachMailer::BLOCKED_CONTACT, true) ? 1 : 0, 'lead_source' => 'GTM',
+            ]);
+
+            if (! DB::table('crm_opportunity_contacts')->where('opportunity_id', $opportunityId)->where('contact_id', $contactId)->exists()) {
+                DB::table('crm_opportunity_contacts')->insert(['opportunity_id' => $opportunityId, 'contact_id' => $contactId, 'created_at' => now()]);
+            }
+        }
     }
 
     public function destroy(Request $request, int $id): JsonResponse

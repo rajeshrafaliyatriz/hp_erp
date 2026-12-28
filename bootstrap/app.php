@@ -66,6 +66,13 @@ return Application::configure(basePath: dirname(__DIR__))
             // Organisation 360 (agentic CRM slice 3). Same reasoning: own prefix and middleware, registered bare.
             Route::group([], base_path('routes/org_accounts.php'));
 
+            // Customer products and implementation, staff side (docs/customer-portal/CONTRACT.md). Own prefix and middleware, registered bare.
+            Route::group([], base_path('routes/customer_products.php'));
+
+            // The Customer Portal: the API customers sign in to (their own accounts, never an employee token) and the staff screens that
+            // grant it. Own prefixes and middleware, registered bare.
+            Route::group([], base_path('routes/portal.php'));
+
             // Agent gateway (agentic CRM slice 7, thin: the Organisation agent). Same reasoning: own prefix and middleware, registered bare.
             Route::group([], base_path('routes/agent_gateway.php'));
 
@@ -155,6 +162,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Requires a valid Sanctum token. Attached in routes/api.php to the
             // routes whose controllers do not authenticate themselves.
             'api.token' => \App\Http\Middleware\RequireApiToken::class,
+            // A Customer Portal session (crm_portal_tokens). Deliberately not Sanctum: many places accept any Sanctum token.
+            'portal.auth' => \App\Http\Middleware\PortalAuth::class,
             // Restricts a route to named user profiles, e.g. 'profile:admin,hr'.
             // Server-side role enforcement outside Task Management.
             'profile' => \App\Http\Middleware\RequireProfile::class,

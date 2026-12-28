@@ -1,6 +1,6 @@
 # Evaluation Baseline — G2G
 
-**Generated, not hand-typed** — by `php artisan graphrag:evaluate 301` on 2026-12-16T06:32:58+00:00.
+**Generated, not hand-typed** — by `php artisan graphrag:evaluate 900001` on 2026-12-25T04:43:37+00:00.
 
 Dataset version: `1.0.0` (`App\Domain\GraphRag\Evaluation\GraphRagEvaluationDataset::DATASET_VERSION`).
 

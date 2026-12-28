@@ -204,6 +204,7 @@ class feedbackController extends Controller
         talent_interviewschedules::where('applicant_id', $request->candidate_id)
             ->where('job_id', $request->job_id)
             ->where('sub_institute_id', $subInstituteId)
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'Cancelled'))   // a cancelled interview stays cancelled (finish run of 24 Dec 2026, D2)
             ->update(['status' => 'Completed']);
 
         // 📤 Response

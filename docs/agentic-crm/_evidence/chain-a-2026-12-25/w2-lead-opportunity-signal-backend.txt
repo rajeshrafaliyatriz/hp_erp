@@ -1,0 +1,69 @@
+CHAIN A, W2 backend  Lead -> Opportunity -> Signal link      25 Dec 2026
+Tags: [verified] = a command ran and its output is below; [read in source] = read, not run; [unverified] = not run.
+
+Files (hp_erp)
+  changed  app/Domain/Crm/Leads/LeadConverter.php                       Convert Lead carries the lead's signal onto the opportunity it makes (signalToCarry): signal row locked first, carried only while no live opportunity of the organisation carries it
+  changed  app/Domain/Signals/SignalOpportunityConverter.php            a signal whose live lead was converted answers THAT opportunity (created:false) instead of making a second (file is CRLF; kept CRLF)
+  changed  app/Http/Controllers/Api/Signals/OpportunityController.php   convertedOpportunities(): also reads the leads' converted opportunities (the signal's own link wins), inside a try/catch so the list always draws
+  changed  app/Http/Controllers/Api/Crm/CrmOpportunityController.php    resource(): sourceSignalId on every answer; show() only: sourceSignalTitle, sourceLead {id, leadNo} (reverse lookup on crm_leads.converted_opportunity_id; no migration, no index)
+  NOT changed, on purpose
+    app/Domain/Signals/Outreach/OutreachLeadConverter.php   it only CREATES the lead (with the signal id on it); the conversion of that lead goes through LeadConverter, which is what now carries the signal. The three doors
+                                                            (Convert button -> CrmLeadController::convert:731, the workflow action WorkflowActions.php:369, the Outreach lead) all end in LeadConverter::convert  [read in source]
+    CrmLeadController.php:664 (the unlocked `converted` pre-check): left alone, as the plan says
+  tests    tests/Feature/LeadSignalLinkTest.php (new), tests/Feature/OpportunityWonTest.php (+1 test), tests/Feature/PipelineLinksApiTest.php (shape pin updated on purpose)
+
+Design as built  [verified by the tests below]
+  - No new column, no migration, nothing to backfill on live (live backfill = 0 rows, as planned): the signal id goes on NEW conversions only; an older conversion is found by a reverse lookup
+    through its lead, for reads (the signal's own "Convert to opportunity", the signal list, the deal's own page). Nothing is written onto an old deal.
+  - A conversion of a lead whose signal already has a live opportunity still makes its own opportunity; it just does not carry the signal a second time (one opportunity per signal).
+  - Effect on a won deal (OpportunityWon::source): a deal that now carries a signal names its customer by the signal's company when the lead has no company (OpportunityWonTest, the new test).
+  - NO new call of OpportunityWon::afterChange( (OpportunityWonTest's call-site pin passes).
+
+Test results  [verified]   (one file per call through bash D:/g2g-wpa1-work/phpunit-lock.sh)
+  file                                  before (tests/assertions)   after
+  LeadSignalLinkTest (new)              -                           17 / 94
+  OpportunityWonTest                    18 / 117                    19 / 123   (+1: a won deal is named by its signal's company)
+  PipelineLinksApiTest                  23 tests / (assertions not recorded; the HEAD file cannot run against the changed code without a checkout)   23 / 245   (its pin "exactly these new keys after the old ones" now lists sourceSignalId for show, list and create, and
+                                                                               sourceSignalTitle + sourceLead for show only; the list and the create answer have no more than that)
+  LeadConversionTest                    16 / 103                    16 / 103
+  LeadConversionPopupTest               18 / 166                    18 / 166   (it has a statement-count test: still green)
+  SignalOpportunityConversionTest       15 / 130                    15 / 130
+  LeadPromotionLinksTest                17 / 109                    17 / 109
+  LeadCreationPathsTest                 16 / 179                    16 / 179
+  OpportunityLinkBackfillTest           12 / 88                     12 / 88
+  SignalFeedFiltersTest                 14 / 175                    14 / 175
+  php -l on the four changed PHP files and the three test files: No syntax errors detected.
+
+Mutation proofs (scratch runner; baseline proved green first; each target restored from a copy and compared byte for byte, `cmp` against a copy taken before: identical for all four)
+  LeadConverter.php (LeadSignalLinkTest + OpportunityWonTest)
+    A1 signal no longer carried                     KILLED
+    A2 carried although a live deal already has it   KILLED
+    A3 a deleted deal still holds the signal        KILLED
+    A4 another organisation's deal holds it         KILLED
+    A5 signal row no longer locked                  KILLED   (source-order test: the lock comes before the check)
+  SignalOpportunityConverter.php (LeadSignalLinkTest + SignalOpportunityConversionTest)
+    B1 lead fallback dropped                        KILLED
+    B2 a deleted lead is answered                   KILLED
+    B3 another organisation's lead is answered      SURVIVED the first run; a test row (a stray lead of another organisation whose deal is this organisation's) was added; then KILLED
+    B4 a deleted deal is answered                   KILLED
+    B5 the lead of ANY signal is answered           KILLED
+    B6 another organisation's deal is answered      SURVIVED the first run; a test row (this organisation's lead whose deal belongs to another) was added; then KILLED
+  Signals/OpportunityController.php (LeadSignalLinkTest + SignalFeedFiltersTest)
+    C1 lead's deal no longer read                   KILLED
+    C2 lead's deal wins over the signal's own       KILLED
+    C3 a deleted lead counts                        KILLED
+    C4 another organisation's lead counts           SURVIVED the first run; a stray-lead row was added to the list test; then KILLED
+    C5 a failing lookup stops the list              KILLED   (a test that drops crm_leads and still gets the list)
+  CrmOpportunityController.php (LeadSignalLinkTest + PipelineLinksApiTest)
+    D1 resource without sourceSignalId              KILLED
+    D2 show() without the source lines              KILLED
+    D3 another organisation's lead is the deal's    KILLED
+    D4 a deleted lead is the deal's                 KILLED
+    D5 another organisation's signal title read     KILLED
+    D6 the lead's signal wins over the deal's own   KILLED
+    D7 a failing lookup stops the deal's page       KILLED   (a test that drops crm_leads and still gets the deal)
+  23 mutations, 23 killed (B3, B6 and C4 only after their tests were strengthened; the three re-runs are recorded in the scratch result files).
+
+Not verified  [unverified]
+  - The row lock on the signal (sqlite ignores it): pinned as code order only. No two-process check was made; the caller's dev check can take two Convert presses on one signal.
+  - Nothing ran against dev or live. No migration, no seed.

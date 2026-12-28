@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api\Onboarding;
 
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Http\Controllers\Controller;
+use App\Support\ColumnExists;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -78,8 +81,18 @@ class OnboardingWorkstreamController extends Controller
         'pan_no', 'aadhar_no', 'pf_no', 'esic_no', 'uan_no',
     ];
 
-    /** Boolean deduction flags, kept separate because they cast differently. */
+    /**
+     * The three deduction flags, kept separate because they are not free text.
+     *
+     * HRIT's own words are 'Y' and 'N' (Payroll reads `pf_deduction == 'Y'` and `pt_deduction == 'N'`, PayrollController), so that is what this endpoint writes. It used to write 1 and 0,
+     * which payroll's test for 'Y' never matched (25 Dec 2026: the three columns held null 378, '' 200, 1 9, 'N' 5, 'Y' 0). Reading is forgiving, writing is exact: see flagOf().
+     */
     public const PAYROLL_FLAGS = ['pf_deduction', 'tds_deduction', 'pt_deduction'];
+
+    /** What a flag is stored as, in HRIT's own words. */
+    public const FLAG_YES = 'Y';
+
+    public const FLAG_NO = 'N';
 
     /**
      * GET /api/onboarding/journeys/{journeyId}/workstream-data
@@ -133,7 +146,7 @@ class OnboardingWorkstreamController extends Controller
 
         $tenant = $context['sub_institute_id'];
         $journey = $this->journeyOr404($tenant, $journeyId);
-        if (!is_object($journey)) {
+        if ($journey instanceof JsonResponse) {
             return $journey;
         }
 
@@ -240,7 +253,7 @@ class OnboardingWorkstreamController extends Controller
 
         $tenant = $context['sub_institute_id'];
         $journey = $this->journeyOr404($tenant, $journeyId);
-        if (!is_object($journey)) {
+        if ($journey instanceof JsonResponse) {
             return $journey;
         }
 
@@ -309,7 +322,7 @@ class OnboardingWorkstreamController extends Controller
 
         $tenant = $context['sub_institute_id'];
         $journey = $this->journeyOr404($tenant, $journeyId);
-        if (!is_object($journey)) {
+        if ($journey instanceof JsonResponse) {
             return $journey;
         }
 
@@ -386,7 +399,7 @@ class OnboardingWorkstreamController extends Controller
 
         $tenant = $context['sub_institute_id'];
         $journey = $this->journeyOr404($tenant, $journeyId);
-        if (!is_object($journey)) {
+        if ($journey instanceof JsonResponse) {
             return $journey;
         }
 
@@ -438,7 +451,8 @@ class OnboardingWorkstreamController extends Controller
 
         foreach (self::PAYROLL_FLAGS as $flag) {
             if ($request->has($flag)) {
-                $changes[$flag] = $request->boolean($flag) ? 1 : 0;
+                // 'Y' / 'N', never 1 / 0: Payroll tests for 'Y' (and for 'N'), and a 1 is neither.
+                $changes[$flag] = $request->boolean($flag) ? self::FLAG_YES : self::FLAG_NO;
             }
         }
 
@@ -516,11 +530,38 @@ class OnboardingWorkstreamController extends Controller
             ->all();
     }
 
+    /**
+     * What a deduction column holds, read as HRIT reads it: 'Y', 'N', or null when it holds nothing that says either.
+     *
+     * Older rows hold what Onboarding used to write (1 and 0), and Payroll's own screens hold 'Y' and 'N'; text of any case ('yes', 'No', 'y', 'TRUE') and a real boolean are read the
+     * same way. A blank, a null and anything else is null: the screen then shows the box unticked and says nothing about the person that the column does not.
+     */
+    public static function flagOf(mixed $raw): ?string
+    {
+        if (is_bool($raw)) {
+            return $raw ? self::FLAG_YES : self::FLAG_NO;
+        }
+        if ($raw === null) {
+            return null;
+        }
+
+        $text = strtolower(trim((string) $raw));
+
+        if (in_array($text, ['1', 'true', 'yes', 'y'], true)) {
+            return self::FLAG_YES;
+        }
+        if (in_array($text, ['0', 'false', 'no', 'n'], true)) {
+            return self::FLAG_NO;
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
     private function payrollFor(int $tenant, ?int $employeeId): array
     {
         if (!$employeeId) {
-            return ['employee_id' => null, 'complete' => false, 'fields' => []];
+            return ['employee_id' => null, 'complete' => false, 'fields' => [], 'salary_structure' => null];
         }
 
         $row = DB::table('tbluser')
@@ -528,6 +569,13 @@ class OnboardingWorkstreamController extends Controller
             ->first(array_merge(self::PAYROLL_FIELDS, self::PAYROLL_FLAGS));
 
         $fields = $row ? (array) $row : [];
+
+        // The three flags are answered in one encoding whatever the column holds (see flagOf), so the screen has one thing to understand.
+        foreach (self::PAYROLL_FLAGS as $flag) {
+            if (array_key_exists($flag, $fields)) {
+                $fields[$flag] = self::flagOf($fields[$flag]);
+            }
+        }
 
         /*
          * "Complete" means payroll can actually run: an account with no IFSC
@@ -542,7 +590,29 @@ class OnboardingWorkstreamController extends Controller
             'fields'      => $fields,
             'complete'    => $missing === [],
             'missing'     => $missing,
+            // Whether Payroll > Salary Structure holds a structure for this person (the same question the hire-terms panel of the Employee Directory answers): what HR still has to do in HRIT.
+            'salary_structure' => $this->salaryStructureOf($tenant, $employeeId),
         ];
+    }
+
+    /**
+     * The query of EmployeeHireTermsController::structureOf (that method is private to its controller): does payroll hold a salary structure for this person, in any year?
+     *
+     * @return array{exists: bool, latest_year: ?int}
+     */
+    private function salaryStructureOf(int $tenant, int $employeeId): array
+    {
+        if (!$this->tableExists('employee_salary_structures')) {
+            return ['exists' => false, 'latest_year' => null];
+        }
+
+        $year = DB::table('employee_salary_structures')
+            ->where('sub_institute_id', $tenant)
+            ->where('employee_id', $employeeId)
+            ->whereNull('deleted_at')
+            ->max('year');
+
+        return ['exists' => $year !== null, 'latest_year' => $year === null ? null : (int) $year];
     }
 
     /**
@@ -591,12 +661,22 @@ class OnboardingWorkstreamController extends Controller
         return $journey ?: $this->onboardingError('Onboarding journey not found', 404);
     }
 
+    /** The portable column check of this codebase (it also runs on the sqlite of the tests; the live MariaDB 10.1 answers it through SHOW COLUMNS). */
     private function columnExists(string $table, string $column): bool
     {
-        return !empty(DB::select(
-            'SELECT 1 FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1',
-            [$table, $column]
-        ));
+        return ColumnExists::has($table, $column);
+    }
+
+    /** Schema::hasTable() is doubted on the live MariaDB 10.1 in this codebase; the catalogue is read directly there (the same guard as EmployeeHireTermsController). */
+    private function tableExists(string $table): bool
+    {
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return (int) (DB::selectOne(
+                'SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                [$table]
+            )->c ?? 0) > 0;
+        }
+
+        return Schema::hasTable($table);
     }
 }

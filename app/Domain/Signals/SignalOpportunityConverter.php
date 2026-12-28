@@ -7,6 +7,7 @@ use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Crm\Leads\LeadConversionOptions;
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Sales\OpportunityEvents;
+use App\Domain\Signals\Outreach\OutreachReach;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Review\SignalReviewService;
 use App\Support\ColumnExists;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  * It writes the records through Crm\Leads\ConversionRecords, the class Convert Lead (LeadConverter) writes them through, so the two never drift. The opportunity is
  * linked back to the signal (`crm_opportunities.source_company_opportunity_id`), which is what makes it idempotent (ONE opportunity per signal, under the signal's row lock)
  * and what lets the signal say "Opportunity: <name>". In the same transaction the signal's history says "Converted to opportunity". No GTM account is made or moved.
+ * A signal whose LEAD was already converted has its opportunity too (Convert Lead carries the signal onto the deal it makes, and an older conversion is found through the lead): that one is
+ * answered, `created: false`, never a second.
  */
 final class SignalOpportunityConverter
 {
@@ -70,6 +73,11 @@ final class SignalOpportunityConverter
             return self::refuse(422, 'A new person needs a last name.');
         }
 
+        // A new person picked from those found at the company keeps what they said about being contacted: an opt-out must not be lost.
+        if ($person !== null && ! empty($input['signalContactId'])) {
+            $person += self::consentOf($tenant, (int) ($signal->company_id ?? 0), (int) $input['signalContactId']);
+        }
+
         // No organization (the new lifecycle): nothing is named or made, and a chosen existing one still wins.
         $withOrganization = self::wantsOrganization($input) || $options['existing_organization_id'] !== null;
         $organizationName = $options['organization_name'] ?? ($companyName !== '' ? $companyName : null);
@@ -90,6 +98,11 @@ final class SignalOpportunityConverter
                 return self::refuse(404, 'Opportunity not found');
             }
             $existing = DB::table('crm_opportunities')->where('sub_institute_id', $tenant)->where('source_company_opportunity_id', $signal->id)->whereNull('deleted_at')->orderBy('id')->first(['id', 'name', 'organization_id']);
+            // A live lead made from this signal that was already converted has its opportunity, and that IS the signal's opportunity (a conversion made before leads carried the signal on their
+            // opportunity has no signal id on it): answer that one instead of making a second.
+            $existing ??= DB::table('crm_leads as l')->join('crm_opportunities as o', 'o.id', '=', 'l.converted_opportunity_id')
+                ->where('l.sub_institute_id', $tenant)->where('l.source_company_opportunity_id', $signal->id)->whereNull('l.deleted_at')
+                ->where('o.sub_institute_id', $tenant)->whereNull('o.deleted_at')->orderBy('o.id')->first(['o.id', 'o.name', 'o.organization_id']);
             if ($existing) {
                 return ['http' => 200, 'body' => ['status' => 1, 'data' => ['opportunity_id' => (int) $existing->id, 'opportunity_name' => $existing->name, 'organization_id' => $existing->organization_id ? (int) $existing->organization_id : null, 'created' => false]]];
             }
@@ -155,6 +168,22 @@ final class SignalOpportunityConverter
         $row = ['first_name' => $clean('firstName'), 'last_name' => $clean('lastName'), 'email' => $clean('email'), 'phone' => $clean('phone'), 'title' => $clean('title')];
 
         return count(array_filter($row, fn ($v) => $v !== null)) === 0 ? null : ['first_name' => $row['first_name'], 'last_name' => $row['last_name'] ?? '', 'email' => $row['email'], 'phone' => $row['phone'], 'title' => $row['title']];
+    }
+
+    /** @return array<string, mixed> the crm_contacts consent columns of a person found at this company; only columns this host has */
+    private static function consentOf(int $tenant, int $companyId, int $signalContactId): array
+    {
+        $p = DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenant)->where('company_id', $companyId)->where('id', $signalContactId)->first();
+        if (! $p) {
+            return [];
+        }
+        $blocked = ! empty($p->email_opt_out) || in_array((string) ($p->consent_status ?? ''), OutreachReach::CONSENT_BLOCKING, true);
+        $columns = [
+            'email_opt_out' => $blocked ? 1 : 0, 'consent_status' => ($p->consent_status ?? null) ?: 'unknown',
+            'suppressed_at' => $p->suppressed_at ?? null, 'suppressed_reason' => $p->suppressed_reason ?? null,
+        ];
+
+        return array_intersect_key($columns, array_flip(ColumnExists::all('crm_contacts')));
     }
 
     /** @return array{http: int, body: array<string, mixed>} */

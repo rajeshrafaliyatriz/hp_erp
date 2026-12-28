@@ -7,12 +7,17 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Support\SubjectAuthority;
 use App\Support\TaskManagement\ApiTime;
 
 /**
  * Reusable task templates: a saved set of task fields the create form can
  * pre-fill from. The payload is stored as submitted - the create screen owns
  * which fields it uses.
+ *
+ * The library is shared by the whole organisation, so who may change it is a rule of its own (Chain C2 / W9, 25 Dec 2026): anybody who may create a task saves a template,
+ * and only a TASK_PRIVILEGED person (the abilities the task middleware calls privileged: a manager, an administrator) deletes one. The route used to ask for the create
+ * ability on the delete too, so any member could delete every template of the organisation. The list says whether the viewer may delete, so the screen shows the control to them only.
  */
 class TaskTemplateController extends Controller
 {
@@ -40,7 +45,10 @@ class TaskTemplateController extends Controller
                 'created_at' => ApiTime::iso($row->created_at),
             ]);
 
-        return $this->ok('Templates retrieved successfully.', ['templates' => $rows->all()]);
+        return $this->ok('Templates retrieved successfully.', [
+            'templates' => $rows->all(),
+            'can_delete' => SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED),
+        ]);
     }
 
     public function store(Request $request)
@@ -76,6 +84,10 @@ class TaskTemplateController extends Controller
         $context = $this->taskContext($request);
         if (!is_array($context)) {
             return $context;
+        }
+
+        if (!SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED)) {
+            return $this->fail('Only managers and administrators can delete a template.', 403);
         }
 
         $deleted = DB::table('task_management_templates')

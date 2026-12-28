@@ -29,6 +29,7 @@ trait BuildsContactWorld
         '2026_11_24_080700_create_crm_quotes_table', '2026_11_24_080900_create_crm_sms_log_table',
         '2026_11_24_082400_create_crm_sales_orders_table', '2026_11_24_082800_create_crm_invoices_table',
         '2026_11_24_083200_create_crm_service_contracts_table', '2026_11_24_083300_create_crm_assets_table', '2026_11_24_083400_create_crm_tickets_table',
+        '2026_11_24_083500_create_crm_ticket_comments_table',
         '2026_11_24_084000_create_crm_entity_comments_tables',
         'document_library:by hand', '2026_11_24_084100_create_document_library_links_table',
         '2026_11_24_084200_create_crm_email_templates_table', '2026_11_24_084300_create_crm_emails_table', '2026_11_30_120000_add_campaign_id_to_crm_emails_table', '2026_11_24_084400_create_crm_email_links_table',
@@ -36,6 +37,8 @@ trait BuildsContactWorld
         '2026_12_03_080400_create_crm_outreach_approvals_table', '2026_12_03_110000_create_crm_entity_relationships_table', '2026_12_03_110100_create_crm_knowledge_sources_table',
         '2026_09_26_110000_create_g2g_custom_field_values_table',
         '2026_12_26_100000_add_primary_and_role_to_crm_contacts',
+        // Customer Portal: the ticket conversation can name the contact who wrote a reply or sent a file.
+        '2027_02_01_090500_add_portal_columns_to_crm_tickets',
     ];
 
     protected function buildContactWorld(): void

@@ -29,6 +29,12 @@ class EnrichSignalContactsJob implements ShouldQueue
     public int $tries = 2;
     public int $timeout = 180;
 
+    /** Set when the lookup is for a company itself (one with no signal, e.g. from an imported list). Declared here so jobs already queued without it still load. */
+    public int $companyId = 0;
+
+    /** True = only the company's own website is read: no web search, no credit spent. */
+    public bool $websiteOnly = false;
+
     public function __construct(public int $tenantId, public int $opportunityId, public bool $force = false)
     {
         $this->onQueue((string) config('signals.queue', 'signals'));
@@ -50,6 +56,21 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
     }
 
+    /** A company's own website can be read for contacts. This needs no search provider and costs nothing. */
+    public static function canReadWebsites(): bool
+    {
+        return (bool) config('signals_connectors.contact_research.enabled', true) && OwnPageReader::make() !== null;
+    }
+
+    /** Read one company's own website NOW, in this request, so one person asking sees the result at once and needs no queue worker. Never throws. */
+    public static function readWebsiteNow(int $tenantId, int $companyId): void
+    {
+        $job = new static($tenantId, 0, false);
+        $job->companyId = $companyId;
+        $job->websiteOnly = true;
+        $job->handle();
+    }
+
     /** Queue the lookup if contact research is on and a search provider is configured. Never throws: a signal is already saved when this runs. */
     public static function dispatchFor(int $tenantId, int $opportunityId, bool $force = false): bool
     {
@@ -68,12 +89,33 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
     }
 
+    /** The same lookup for a company with no signal. `$webSearch` false reads only its own website (no credit). Never throws. */
+    public static function dispatchForCompany(int $tenantId, int $companyId, bool $webSearch): bool
+    {
+        try {
+            if ($webSearch ? ! static::isAvailable() : ! static::canReadWebsites()) {
+                return false;
+            }
+            $job = new static($tenantId, 0, $webSearch);
+            $job->companyId = $companyId;
+            $job->websiteOnly = ! $webSearch;
+            dispatch($job)->afterCommit();
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('signals.contact_research_dispatch_failed', ['company' => $companyId, 'error' => class_basename($e)]);
+
+            return false;
+        }
+    }
+
     public function handle(): void
     {
         try {
             $opp = CompanyOpportunity::where('sub_institute_id', $this->tenantId)->whereKey($this->opportunityId)->first();
-            $company = $opp?->company_id ? Company::where('sub_institute_id', $this->tenantId)->whereKey($opp->company_id)->first() : null;
-            if (! $opp || ! $company) {
+            $companyId = $this->companyId ?: (int) ($opp?->company_id ?? 0);
+            $company = $companyId > 0 ? Company::where('sub_institute_id', $this->tenantId)->whereKey($companyId)->first() : null;
+            if ((! $opp && $this->companyId === 0) || ! $company || $company->getAttribute('deleted_at') !== null) {
                 return;
             }
             // One lookup per organisation at a time: several signals of the same organisation queue several jobs, and two running together would both
@@ -139,7 +181,7 @@ class EnrichSignalContactsJob implements ShouldQueue
     private function recordFailure(): void
     {
         try {
-            $companyId = (int) CompanyOpportunity::where('sub_institute_id', $this->tenantId)->whereKey($this->opportunityId)->value('company_id');
+            $companyId = $this->companyId ?: (int) CompanyOpportunity::where('sub_institute_id', $this->tenantId)->whereKey($this->opportunityId)->value('company_id');
             if ($companyId > 0) {
                 SignalContactStore::recordAttempt($this->tenantId, $companyId, ['outcome' => 'failed', 'searches' => 0, 'failed' => 0, 'found' => 0,
                     'note' => 'The contact lookup did not finish. The signal is unaffected; try Find contacts again.']);
@@ -148,14 +190,18 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
     }
 
-    private function lookup(CompanyOpportunity $opp, Company $company): void
+    private function lookup(?CompanyOpportunity $opp, Company $company): void
     {
         $last = SignalContactStore::lastSearch($this->tenantId, (int) $company->id);
         if (! $this->force && $last !== null) {
             return;   // this organisation was searched recently
         }
         $provider = SearchProviderFactory::make();
-        if ($provider === null || ! $provider->isConfigured()) {
+        if ($provider !== null && ! $provider->isConfigured()) {
+            $provider = null;
+        }
+        // With no search provider a company's own website can still be read; a signal's lookup stays as it was.
+        if ($provider === null && ($opp !== null || OwnPageReader::make() === null)) {
             return;
         }
 
@@ -165,7 +211,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         // Both limits are about SEARCHES only: reading the organisation's own pages costs no credit, so when searches are not allowed the lookup still reads them.
         // QUOTA: an AUTOMATIC run (not forced) is free-only unless signals_connectors.contact_research.auto_paid_searches is on: it reuses known contacts and reads the
         // organisation's own pages (no credit) and makes NO search, so no gate/budget applies to it. A person's Find contacts (force) keeps the full, budgeted behaviour.
-        $freeOnly = ! $this->force && ! (bool) config('signals_connectors.contact_research.auto_paid_searches', false);
+        $freeOnly = $provider === null || $this->websiteOnly || (! $this->force && ! (bool) config('signals_connectors.contact_research.auto_paid_searches', false));
         $gate = null;
         if (! $freeOnly && $provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider && $provider->allKeysResting()) {
             $gate = 'quota';
@@ -197,7 +243,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
         if ($gate !== null && $reader === null) {
             SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => $gate, 'searches' => 0, 'failed' => 0, 'found' => 0]);
-            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => $gate === 'quota' ? 'provider_quota' : 'daily_budget']);
+            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp?->id, 'company' => $company->id, 'why' => $gate === 'quota' ? 'provider_quota' : 'daily_budget']);
 
             return;
         }
@@ -208,7 +254,7 @@ class EnrichSignalContactsJob implements ShouldQueue
             'trigger_type' => $opp->trigger_type ?? null, 'category' => $opp->category ?? null,
             'text' => mb_substr(implode(' ', array_filter([$opp->title ?? null, $opp->what_we_could_sell ?? null, $opp->product_fit ?? null, $opp->observed_event ?? null, $opp->likely_problem ?? null], fn ($v) => is_string($v) && $v !== '')), 0, 3000),
         ];
-        $roles = ContactRoles::forSignal($company->type ?? null, (string) $company->name, $opp->likely_stakeholder ?: null, $signal, (array) config('signals_connectors.contact_research.roles', []),
+        $roles = ContactRoles::forSignal($company->type ?? null, (string) $company->name, $opp?->likely_stakeholder ?: null, $signal, (array) config('signals_connectors.contact_research.roles', []),
             (int) config('signals_connectors.contact_research.max_roles', 6));
         $domain = ContactResearcher::domainOf($company->website);
         $known = ['contacts' => [], 'counts' => []];
@@ -221,7 +267,9 @@ class EnrichSignalContactsJob implements ShouldQueue
         $researcher = new ContactResearcher($provider, $maxSearches, $reader);
         try {
             $contacts = $researcher->research([
-                'company_name' => (string) $company->name, 'website' => $company->website, 'location' => $company->location, 'roles' => $roles,
+                'company_name' => (string) $company->name, 'website' => $company->website,
+                // With no signal to place it, the state tells apart schools of one name in different places.
+                'location' => $opp ? $company->location : implode(', ', array_filter([$company->location, $company->state])), 'roles' => $roles,
                 'known' => $known['contacts'], 'enough_contacts' => (int) config('signals_connectors.contact_research.enough_contacts', 3),
                 'min_decision_makers' => (int) config('signals_connectors.contact_research.min_decision_makers', 2),
                 'free_only' => $freeOnly,
@@ -232,7 +280,7 @@ class EnrichSignalContactsJob implements ShouldQueue
                 SignalContactStore::settleSearches($this->tenantId, $reservation, max(0, $researcher->searchesUsed() - $researcher->failures));
             }
         }
-        $saved = SignalContactStore::save($this->tenantId, (int) $company->id, (int) $opp->id, $contacts);
+        $saved = SignalContactStore::save($this->tenantId, (int) $company->id, $opp ? (int) $opp->id : null, $contacts);
         // One primary contact per organisation, only when it has none (a person's own choice is never replaced). A failure here never matters to the lookup.
         try {
             SignalContactStore::assignPrimary($this->tenantId, (int) $company->id, $roles, $domain);
@@ -264,7 +312,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         if ($gate === null && ! $couldNotSearch && ! $freeOnly) {
             SignalContactStore::markSearched($this->tenantId, (int) $company->id, $saved > 0 || ($haveBefore > 0 && ! empty($r['searches_skipped'])) ? 'found' : 'none');
         }
-        Log::info('signals.contact_research', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts), 'saved' => $saved,
+        Log::info('signals.contact_research', ['tenant' => $this->tenantId, 'opportunity' => $opp?->id, 'company' => $company->id, 'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts), 'saved' => $saved,
             'pages_read' => $summary['pages_read'], 'reused' => $summary['reused'], 'gate' => $gate, 'free_only' => $freeOnly]);
     }
 

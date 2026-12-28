@@ -159,8 +159,13 @@ final class AgentPresenter
         $orgNames = $this->orgNames([(int) $run->subject_id]);
         $counts = $proposals->groupBy('status')->map->count()->all();
         $evidence = json_decode((string) ($run->brief_evidence ?? ''), true);
+        // The organisation the run is about, with the address of its page, so a step that wrote something can link to it. `subject.id` is the IDENTITY id, not the CRM organisation's, so the
+        // address cannot be made from it. Only a run about an organisation has one (an Ask run's subject is a conversation, whose id is a number from another table: reading it as an
+        // identity would hang an unrelated organisation on the run), and `null` is "not known": an identity that is not this tenant's is not in the answer of organisations().
+        $organisation = $run->subject_type === 'org_account' ? ($this->organisations([(int) $run->subject_id])[(int) $run->subject_id] ?? null) : null;
 
         return $this->runSummary($run, $names, $orgNames, array_map('intval', $counts)) + [
+            'organisation' => $organisation,
             'brief' => $run->brief,
             'brief_evidence' => is_array($evidence) ? $evidence : [],
             'proposals' => $proposals->map(fn ($p) => $this->proposal($p, $names))->values()->all(),

@@ -11,9 +11,10 @@ use App\Domain\Reports\ReportModuleDefinition;
  * here and nowhere else - ReportModuleRegistry only merges this array in, same
  * convention as CrmReportModules/TaskManagementReportModules.
  *
- * Covers the four GTM tables the federation plan (Docs/sales-marketing-merge/
+ * Covers the three GTM tables the federation plan (Docs/sales-marketing-merge/
  * DECISIONS.md) keeps genuinely separate from CRM's own tables: Accounts,
- * Deals, Campaigns, Renewals. Every one carries its own `sub_institute_id`
+ * Deals, Campaigns (Renewals went with Customer Success on 25 Dec 2026).
+ * Every one carries its own `sub_institute_id`
  * (confirmed directly against the live schema, not assumed) - the hard
  * requirement CrmReportModules' own docblock states for anything registered
  * as a standalone PRIMARY module here.
@@ -42,7 +43,6 @@ final class GtmReportModules
             self::accounts(),
             self::deals(),
             self::campaigns(),
-            self::renewals(),
         ];
     }
 
@@ -125,33 +125,6 @@ final class GtmReportModules
                 ReportFieldDefinition::date('starts_on', 'Starts On', 'gcam.starts_on'),
                 ReportFieldDefinition::date('ends_on', 'Ends On', 'gcam.ends_on'),
                 self::ownerField(),
-            ],
-            alwaysJoins: [self::ownerJoin()],
-        );
-    }
-
-    private static function renewals(): ReportModuleDefinition
-    {
-        return new ReportModuleDefinition(
-            key: 'gtm.renewals',
-            label: 'GTM Renewals',
-            table: 'gtm_renewals',
-            alias: 'gren',
-            tenantColumn: 'sub_institute_id',
-            softDeleteColumn: 'deleted_at',
-            primaryKey: 'id',
-            fields: [
-                ReportFieldDefinition::varchar('name', 'Renewal', 'gren.name', defaultColumn: true),
-                ReportFieldDefinition::varchar('status', 'Status', 'gren.status', defaultColumn: true),
-                ReportFieldDefinition::numeric('amount', 'Amount', 'gren.amount', defaultColumn: true),
-                ReportFieldDefinition::varchar('currency', 'Currency', 'gren.currency', groupable: false),
-                ReportFieldDefinition::date('renewal_date', 'Renewal Date', 'gren.renewal_date'),
-                ReportFieldDefinition::date('closed_at', 'Closed On', 'gren.closed_at'),
-                self::ownerField(),
-            ],
-            joins: [
-                'gtm.accounts' => ReportJoinDefinition::direct('gtm.accounts', 'account_id', 'id'),
-                'gtm.deals' => ReportJoinDefinition::direct('gtm.deals', 'deal_id', 'id'),
             ],
             alwaysJoins: [self::ownerJoin()],
         );

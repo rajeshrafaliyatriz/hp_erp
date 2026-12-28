@@ -152,6 +152,10 @@ class OfferAcceptanceService
 
                 // Shift / Attendance / Schedule merge: the new person's first week. Never blocks the hire.
                 $this->firstWeek((int) $employeeId, $tenantId, $offer, $departmentId ? (int) $departmentId : null, $actorId);
+
+                // D6: what the requisition and the offer said (employment type, designation, grade, CTC) stays with the new person. Only for a person THIS call created: an adopted employee keeps
+                // what they have. Never blocks the hire.
+                $this->hireTerms((int) $employeeId, $tenantId, $offer, $posting, $actorId);
             }
         } catch (\Illuminate\Database\QueryException $e) {
             // tbluser_email_unique is global rather than per tenant.
@@ -204,6 +208,22 @@ class OfferAcceptanceService
             );
         } catch (\Throwable $caught) {
             \Illuminate\Support\Facades\Log::warning('Could not give a new hire a first week', ['employee_id' => $employeeId, 'offer_id' => $offer->id ?? null, 'error' => $caught->getMessage()]);
+        }
+    }
+
+    /**
+     * The terms of the hire onto the new employee: employment type, designation, grade (the Employee Directory's own places for them) and the CTC (`hrms_employee_ctc`, HR only).
+     *
+     * AFTER the employee exists and wrapped so that nothing here can fail or slow a hire: the offer is accepted and the person created whatever this does (HireTerms never throws; the catch is a second
+     * lock for a failure that is not its own, a container that cannot build it, say). The reason is logged WITHOUT the amount: no message of an exception is logged (a database error's message
+     * carries the SQL with its values), and nothing about the terms goes into the hire's event payload, the answer or an audit line.
+     */
+    private function hireTerms(int $employeeId, int $tenantId, object $offer, ?object $posting, ?int $actorId): void
+    {
+        try {
+            app(HireTerms::class)->record($tenantId, $employeeId, $offer, $posting, $actorId);
+        } catch (\Throwable $caught) {
+            \Illuminate\Support\Facades\Log::warning('Could not carry the terms of a hire onto the new employee', ['employee_id' => $employeeId, 'offer_id' => $offer->id ?? null, 'reason' => HireTerms::reasonOf($caught)]);
         }
     }
 
@@ -377,6 +397,14 @@ class OfferAcceptanceService
                     ->where('id', $application->id)
                     ->where('sub_institute_id', $tenantId)
                     ->update(['status' => 'Hired', 'updated_at' => now()]);
+            }
+
+            // Workflows (finish run D11): the answer was recorded, once per answer, in the same transaction (the early returns of accept() and decline() never get here). Ids and the
+            // words "candidate" or "hr" only: never the note, the address or the pay. The recorder never fails the answer.
+            if ($decision === 'accepted') {
+                RecruitmentEvents::offerAccepted($offer, $tenantId, $actorId, $decidedVia);
+            } else {
+                RecruitmentEvents::offerDeclined($offer, $tenantId, $actorId, $decidedVia);
             }
         };
 

@@ -10,6 +10,8 @@ $application = ['table' => 'talent_job_applications', 'tenant' => 'sub_institute
 $interview = ['table' => 'talent_interview_schedules', 'tenant' => 'sub_institute_id', 'label' => []];
 $offer = ['table' => 'talent_offers', 'tenant' => 'sub_institute_id', 'label' => ['position']];
 $team = ['table' => 'talent_team_members', 'tenant' => 'sub_institute_id', 'label' => ['role']];
+// The hiring roles a team member is given a role from (Administration > Hiring team > Manage roles, 25 Dec 2026). The organisation column keeps another organisation's role out of this one's log.
+$teamRole = ['table' => 'talent_team_roles', 'tenant' => 'sub_institute_id', 'label' => ['name']];
 $blueprint = ['table' => 'talent_assessment_blueprints', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 $feedback = ['table' => 'talent_evaluation_form', 'tenant' => 'sub_institute_id', 'label' => []];
 
@@ -37,6 +39,9 @@ return [
     'PUT api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_updated'],
     'DELETE api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_deleted'],
     'POST api/interviews/{id}/decision' => $interview + ['type' => 'recruitment.interview_decided'],
+    // Finish run, 24 Dec 2026 (D2): the cancel of an interview that has not started. The floor reads the record's status before and after (Scheduled to Cancelled) inside the caller's own
+    // organisation and nothing of the request: the reason HR typed, and the candidate, never reach the log. A refused cancel (422), another organisation's interview (404) writes nothing.
+    'POST api/interview-schedules/{id}/cancel' => $interview + ['type' => 'recruitment.interview_cancelled'],
 
     'POST api/talent-offers' => $offer + ['type' => 'recruitment.offer_created', 'create' => true],
     'POST api/talent-offers/{id}/decision' => $offer + ['type' => 'recruitment.offer_decided'],
@@ -46,6 +51,9 @@ return [
     'POST api/talent/hiring-team' => $team + ['type' => 'recruitment.hiring_team_added', 'create' => true],
     'PUT api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_changed'],
     'DELETE api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_removed'],
+    // A role is switched off, never deleted, so there is no DELETE. A rename and a change of flags or of the linked system role are the same PUT.
+    'POST api/talent/hiring-roles' => $teamRole + ['type' => 'recruitment.hiring_role_created', 'create' => true],
+    'PUT api/talent/hiring-roles/{id}' => $teamRole + ['type' => 'recruitment.hiring_role_updated'],
 
     'POST api/evaluation' => $feedback + ['type' => 'recruitment.feedback_changed', 'create' => true],
     'PUT api/feedback/{id}' => $feedback + ['type' => 'recruitment.feedback_changed'],

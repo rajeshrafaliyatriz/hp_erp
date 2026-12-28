@@ -1,0 +1,106 @@
+BASELINE GREEN (# pass 15) sha256 8a3f1d20464f components/domain/task/create-event-modal.tsx
+W5-F1  KILLED    the default mode is task: the Task Calendar's New Event would change
+      caught by: is the event form with every field it had, and posts what it always posted
+      caught by: the event form is what it was (the Task Calendar's "New Event")
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F2  KILLED    task mode posts the event's own start and end instead of the task's date and time
+      caught by: posts one event for a task with no time: all day on the due date, with the notes, linked to the record, and nothing else
+      caught by: posts a 30-minute event from the time when "Set a time" is on, and keeps Private private
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F3  KILLED    a task with a late time may end on the next day (the end is not held to the day)
+      caught by: is a 30-minute event from the time, never running past the end of that day
+      caught by: taskEventTimes: the event a task is stored as
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F4  KILLED    a task with no time is not an all-day event
+      caught by: is an all-day event on the date when there is no time, so the task has a date and no clock
+      caught by: taskEventTimes: the event a task is stored as
+      caught by: posts one event for a task with no time: all day on the due date, with the notes, linked to the record, and nothing else
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F5  KILLED    task mode is ignored: the form is the event form
+      caught by: asks for a title, notes, a due date, an optional time and whether it is private, and for nothing an event has beyond that
+      caught by: says the rules in words: created for you, when it shows in My Tasks, what is changed where, and what completing it does
+      caught by: posts one event for a task with no time: all day on the due date, with the notes, linked to the record, and nothing else
+      caught by: posts a 30-minute event from the time when "Set a time" is on, and keeps Private private
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F6  KILLED    a task is reported with the event's sentence
+      caught by: posts one event for a task with no time: all day on the due date, with the notes, linked to the record, and nothing else
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F7  KILLED    a task can be added with no due date (the button is not held)
+      caught by: cannot be added without a title or without a due date, and says what the server refused in the words of a task
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F8  KILLED    the employees to invite are read for a task too
+      caught by: asks for a title, notes, a due date, an optional time and whether it is private, and for nothing an event has beyond that
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F9  KILLED    the helper text drops the rule about where the title, date and time are changed
+      caught by: says the rules in words: created for you, when it shows in My Tasks, what is changed where, and what completing it does
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F10  KILLED    the helper text drops the 7-day rule
+      caught by: says the rules in words: created for you, when it shows in My Tasks, what is changed where, and what completing it does
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F11  KILLED    completing a task is not said to mark the event Held
+      caught by: says the rules in words: created for you, when it shows in My Tasks, what is changed where, and what completing it does
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+W5-F12  KILLED    a task in a form whose time switch is off still posts a time (the switch is ignored)
+      caught by: posts one event for a task with no time: all day on the due date, with the notes, linked to the record, and nothing else
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 8a3f1d20464f -> 8a3f1d20464f
+DONE 12 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 15) sha256 54876a32b62b components/domain/crm/crm-schedule-tab.tsx
+W5-S1  KILLED    the task of somebody else's event is offered as a link
+      caught by: lib\\crm\\crm-add-task.test.tsx
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+W5-S2  KILLED    an event that has a task says nothing about it
+      caught by: says "Task in My Tasks" on an event that already has its task, and links it, for the person it is in the list of
+      caught by: says it without a link when the person has no My Tasks screen, and still lets the row open the event
+      caught by: the Schedule tab of a record
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+W5-S3  KILLED    Add task opens the event form
+      caught by: has two buttons, "Add task" and "Schedule meeting/call", and each opens its own form
+      caught by: reads the list again after a task was added, and the new event is a row like any other
+      caught by: the Schedule tab of a record
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+W5-S4  KILLED    the form is always opened in event mode
+      caught by: has two buttons, "Add task" and "Schedule meeting/call", and each opens its own form
+      caught by: reads the list again after a task was added, and the new event is a row like any other
+      caught by: the Schedule tab of a record
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+W5-S5  KILLED    the list is not read again after something was added
+      caught by: reads the list again after a task was added, and the new event is a row like any other
+      caught by: the Schedule tab of a record
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+W5-S6  KILLED    a person with no My Tasks screen is still given a link (the dashboard)
+      caught by: lib\\crm\\crm-add-task.test.tsx
+      restored: cmp identical sha256 54876a32b62b -> 54876a32b62b
+DONE 6 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 15) sha256 660fbe7091c3 components/domain/crm/crm-activity-timeline.tsx
+W5-T1  KILLED    the task of somebody else's event is offered as a link
+      caught by: has the two buttons and says "Task in My Tasks" on an event that has its task
+      caught by: the Activity timeline of a lead
+      restored: cmp identical sha256 660fbe7091c3 -> 660fbe7091c3
+W5-T2  KILLED    the form is always opened in event mode
+      caught by: has the two buttons and says "Task in My Tasks" on an event that has its task
+      caught by: the Activity timeline of a lead
+      restored: cmp identical sha256 660fbe7091c3 -> 660fbe7091c3
+W5-T3  KILLED    an event that has a task says nothing about it
+      caught by: has the two buttons and says "Task in My Tasks" on an event that has its task
+      caught by: the Activity timeline of a lead
+      restored: cmp identical sha256 660fbe7091c3 -> 660fbe7091c3
+W5-T4  KILLED    Add task opens the event form
+      caught by: has the two buttons and says "Task in My Tasks" on an event that has its task
+      caught by: the Activity timeline of a lead
+      restored: cmp identical sha256 660fbe7091c3 -> 660fbe7091c3
+DONE 4 mutations, 0 survived or were not applied
+BASELINE GREEN (# pass 16) sha256 1c5ec799f214 components/domain/task/create-event-modal.tsx
+W5-F13  KILLED    a task's due date starts on the UTC date (yesterday for the first hours of an Indian morning)
+      caught by: starts the due date on the local today, not the UTC date (which is yesterday in the first hours of an Indian morning)
+      caught by: task mode: "Add task"
+      restored: cmp identical sha256 1c5ec799f214 -> 1c5ec799f214
+DONE 1 mutations, 0 survived or were not applied

@@ -119,7 +119,6 @@ class CrmAssignmentMirrorLeanTest extends TestCase
             'signal_contact' => $this->record('g2g_signal_contacts', ['full_name' => 'Priya N', 'designation' => 'Principal'] + $leak),
             'signal_company' => $this->record('g2g_companies', ['name' => 'Northwind', 'type' => 'school', 'website' => 'https://leak-website.test', 'description' => 'LEAKDESC-3']),
             'gtm_deal' => $this->record('gtm_deals', ['name' => 'D1', 'stage' => 'proposal', 'amount' => 98765.43, 'currency' => 'LEAKCUR'], 'sub_institute_id', 'owner_user_id'),
-            'gtm_renewal' => $this->record('gtm_renewals', ['name' => 'R1', 'status' => 'upcoming', 'amount' => 98765.43, 'currency' => 'LEAKCUR', 'renewal_date' => '2027-01-01'], 'sub_institute_id', 'owner_user_id'),
             'gtm_campaign' => $this->record('gtm_campaigns', ['name' => 'G1', 'status' => 'active'], 'sub_institute_id', 'owner_user_id'),
         ];
         unset($money);
@@ -135,7 +134,7 @@ class CrmAssignmentMirrorLeanTest extends TestCase
             }
             $seen++;
         }
-        $this->assertSame(18, $seen);
+        $this->assertSame(17, $seen);
         $organization = $this->taskFor('organization', $org);
         $this->assertDoesNotMatchRegularExpression('/LEAK|leak|@/i', (string) $organization->task_title . (string) $organization->task_description, 'the customer responsibility too');
         $this->assertStringContainsString('Lifecycle: customer', $organization->task_description);
