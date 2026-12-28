@@ -329,12 +329,7 @@ final class G2gEngine
     {
         // A module is tested alone only when the person is on it or names it; otherwise the whole application, batch by batch.
         if ($module === '') {
-            foreach (array_keys(array_flip(array_map(static fn ($u) => explode('/', $u)[1] ?? '', $this->qa->routes()))) as $m) {
-                if (strlen($m) >= 3 && ! in_array($m, ['app', 'test', 'bug', 'user'], true) && preg_match('/\b' . preg_quote((string) $m, '/') . '\b/i', $requirement) === 1) {
-                    $module = (string) $m;
-                    break;
-                }
-            }
+            $module = G2gQaTester::namedModule($requirement, $this->qa->routes());
         }
         $r = $this->qa->run($module === '' ? null : $module, $scope, request());
         $bugs = count($r['bugs']);

@@ -44,6 +44,24 @@ final class G2gQaTester
         return preg_match('/\b(find|report|detect|catch|check for)\b.{0,40}\b(bugs?|defects?)\b|\b(qa|tester|testing)\b.{0,20}\bagent\b|\btest(ing)?\b.{0,40}\b(app|application|system|software|portal|website|screens?|pages?|apis?)\b/i', $text) === 1;
     }
 
+    /**
+     * The one module the person asked to have tested, or '' for the whole application. A module counts only when it is named as
+     * one ("the leave module", "payroll screens", "module crm"): a word that merely occurs ("act as an employee") does not.
+     *
+     * @param array<int,string> $routes
+     */
+    public static function namedModule(string $requirement, array $routes): string
+    {
+        foreach (array_unique(array_map(static fn ($u) => explode('/', $u)[1] ?? '', $routes)) as $m) {
+            $name = preg_quote((string) $m, '/');
+            if (strlen($m) >= 3 && preg_match('/\b' . $name . '\s+(module|screens?|pages?|apis?)\b|\bmodule\s+' . $name . '\b/i', $requirement) === 1) {
+                return (string) $m;
+            }
+        }
+
+        return '';
+    }
+
     /** @return array<int,string> every read route that is safe to open, optionally of one module only */
     public function routes(?string $module = null): array
     {
