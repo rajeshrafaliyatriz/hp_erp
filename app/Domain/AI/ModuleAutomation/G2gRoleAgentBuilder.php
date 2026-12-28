@@ -99,14 +99,14 @@ final class G2gRoleAgentBuilder
     /** The agents made from job roles in this organisation, newest first, so the person can see everything that was stored. @return list<array<string,mixed>> */
     public function agents(AiRequestScope $scope): array
     {
-        $rows = DB::table('agentic_agents')->where('sub_institute_id', $scope->selectedInstituteId)->where('role', 'job_role')->whereNull('deleted_at')->orderByDesc('id')->limit(100)
-            ->get(['id', 'name', 'description', 'module', 'tools', 'status', 'created_at', 'config_schema']);
+        $rows = DB::table('agentic_agents')->where('sub_institute_id', $scope->selectedInstituteId)->whereIn('role', ['job_role', G2gRequirementAgent::ROLE])->whereNull('deleted_at')->orderByDesc('id')->limit(100)
+            ->get(['id', 'name', 'description', 'module', 'tools', 'status', 'created_at', 'config_schema', 'role']);
         $inst = $scope->selectedInstituteId;
         $out = [];
         foreach ($rows as $r) {
             $tools = json_decode((string) $r->tools, true);
             $cfg = json_decode((string) $r->config_schema, true);
-            $out[] = ['id' => (int) $r->id, 'key' => 'agentic:' . $r->id, 'job_role_id' => $this->roleIdOf($inst, (string) $r->name, $cfg), 'name' => (string) $r->name, 'description' => (string) $r->description, 'department' => (string) $r->module,
+            $out[] = ['id' => (int) $r->id, 'key' => 'agentic:' . $r->id, 'job_role_id' => $r->role === 'job_role' ? $this->roleIdOf($inst, (string) $r->name, $cfg) : 0, 'kind' => $r->role === 'job_role' ? 'job_role' : 'requirement', 'name' => (string) $r->name, 'description' => (string) $r->description, 'department' => (string) $r->module,
                 'tools' => is_array($tools) ? array_values(array_map('strval', $tools)) : [], 'status' => (string) $r->status, 'created_at' => $r->created_at !== null ? (string) $r->created_at : null];
         }
 
@@ -188,10 +188,10 @@ final class G2gRoleAgentBuilder
         return $this->view($id, $name, (string) $role->jobrole, $dept, 'draft', $tools, $tasks->count(), $skills->count(), false);
     }
 
-    /** The person's yes: switch the agent on (deployed) or pause it. Only agents made from a job role in this organisation can be changed here. @return array<string,mixed> */
+    /** The person's yes: switch the agent on (deployed) or pause it. Only agents made by the engine (from a job role or a requirement) in this organisation can be changed here. @return array<string,mixed> */
     public function setActive(AiRequestScope $scope, int $agentId, bool $active): array
     {
-        $row = DB::table('agentic_agents')->where('id', $agentId)->where('sub_institute_id', $scope->selectedInstituteId)->where('role', 'job_role')->whereNull('deleted_at')->first(['id', 'name']);
+        $row = DB::table('agentic_agents')->where('id', $agentId)->where('sub_institute_id', $scope->selectedInstituteId)->whereIn('role', ['job_role', G2gRequirementAgent::ROLE])->whereNull('deleted_at')->first(['id', 'name']);
         if ($row === null) {
             throw new InvalidArgumentException('That agent is not in this organisation.');
         }
@@ -201,16 +201,19 @@ final class G2gRoleAgentBuilder
         return ['id' => (int) $row->id, 'key' => 'agentic:' . $row->id, 'name' => (string) $row->name, 'status' => $status];
     }
 
-    /** The stored agent of this organisation made from a job role: its role id and the short brief it works from. @return array{job_role_id:int,brief:string}|null */
+    /** The stored agent of this organisation made by the engine (from a job role or a requirement): its role id (0 for a requirement), whether it is switched on, and the short brief it works from. @return array{job_role_id:int,active:bool,name:string,brief:string}|null */
     public function find(AiRequestScope $scope, int $agentId): ?array
     {
-        $r = DB::table('agentic_agents')->where('id', $agentId)->where('sub_institute_id', $scope->selectedInstituteId)->where('role', 'job_role')->whereNull('deleted_at')->first(['name', 'description', 'config_schema']);
-        $roleId = $r === null ? 0 : $this->roleIdOf($scope->selectedInstituteId, (string) $r->name, json_decode((string) $r->config_schema, true));
-        if ($r === null || $roleId < 1) {
+        $r = DB::table('agentic_agents')->where('id', $agentId)->where('sub_institute_id', $scope->selectedInstituteId)->whereIn('role', ['job_role', G2gRequirementAgent::ROLE])->whereNull('deleted_at')->first(['name', 'description', 'config_schema', 'role', 'status']);
+        if ($r === null) {
+            return null;
+        }
+        $roleId = $r->role === 'job_role' ? $this->roleIdOf($scope->selectedInstituteId, (string) $r->name, json_decode((string) $r->config_schema, true)) : 0;
+        if ($r->role === 'job_role' && $roleId < 1) {
             return null;
         }
 
-        return ['job_role_id' => $roleId, 'brief' => 'You are "' . $r->name . '". ' . mb_substr((string) $r->description, 0, 420)
+        return ['job_role_id' => $roleId, 'active' => $r->status === 'deployed', 'name' => (string) $r->name, 'brief' => 'You are "' . $r->name . '". ' . mb_substr((string) $r->description, 0, 420)
             . ' Use only this application\'s real data; never invent; ask before you add or change anything; end with what was done and what was not, with the reason.'];
     }
 
