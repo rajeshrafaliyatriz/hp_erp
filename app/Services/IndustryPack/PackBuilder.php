@@ -376,8 +376,7 @@ final class PackBuilder
         // ── 4. ROLE-SKILL LINKS, then the SKILL LIBRARY they use (matched by TITLE: the codes are per level) ─
         $roleSkills = [];
         $roleSkillSource = 0;
-        $seenLink = [];
-        $textLevels = 0;
+        $seenLink = [];   // role ref | skill title => index in $roleSkills
 
         foreach ($db->table('s_jobrole_skills')->whereIn('sector', $skillSectors)->orderBy('id')->get() as $row) {
             $roleSkillSource++;
@@ -399,20 +398,7 @@ final class PackBuilder
             }
 
             $level = self::nullable($row->proficiency_level);
-            $dedupe = $roles[$nameKey]['ref'] . '|' . self::norm($skill) . '|' . self::norm((string) $level);
-
-            if (isset($seenLink[$dedupe])) {
-                self::exclude($exclusions, 'role_skills', 'same skill and level already linked to the role', $label);
-
-                continue;
-            }
-
-            if ($level !== null && ! ctype_digit($level)) {
-                $textLevels++;
-            }
-
-            $seenLink[$dedupe] = true;
-            $roleSkills[] = [
+            $link = [
                 'role_ref' => $roles[$nameKey]['ref'],
                 'skill_ref' => null,
                 'skill' => $skill,
@@ -422,7 +408,28 @@ final class PackBuilder
                 'sector' => self::nullable($row->sector),
                 'track' => self::nullable($row->track),
             ];
+            $dedupe = $link['role_ref'] . '|' . self::norm($skill);
+
+            // ONE link per role and skill. The catalogue lists a skill again for the same role at another level (a role that stands for several roles of the same title, a second code
+            // of the same title): the copy would show the skill twice. The highest number wins, the way the product's own reference table keeps it (uq_rsr, level 6 counts as 5); a
+            // number beats a word or nothing, and between two equal ones the first stays.
+            if (isset($seenLink[$dedupe])) {
+                $at = $seenLink[$dedupe];
+
+                if (self::levelRank($level) > self::levelRank($roleSkills[$at]['proficiency_level'])) {
+                    $roleSkills[$at] = $link;
+                }
+
+                self::exclude($exclusions, 'role_skills', 'same skill already linked to the role (one link per role and skill, at its highest level)', $label);
+
+                continue;
+            }
+
+            $seenLink[$dedupe] = count($roleSkills);
+            $roleSkills[] = $link;
         }
+
+        $textLevels = count(array_filter($roleSkills, static fn (array $l) => $l['proficiency_level'] !== null && ! ctype_digit((string) $l['proficiency_level'])));
 
         $titles = [];
 
@@ -992,6 +999,12 @@ final class PackBuilder
         $value = self::clean($value);
 
         return self::isPlaceholder($value) ? null : $value;
+    }
+
+    /** What a proficiency level is worth when two links of one role and skill compete: its number, and 0 for a word ("Advanced") or nothing. */
+    private static function levelRank(?string $level): int
+    {
+        return $level !== null && ctype_digit($level) ? (int) $level : 0;
     }
 
     /** Descriptions keep their line breaks; only the ends are trimmed. */
