@@ -1,6 +1,6 @@
 # Resume prompt for 27 Dec 2026: the interviewer programme, WAVE 4 (copy everything below the line into a fresh Claude Code session started in the hp_erp folder)
 
-Saved on 26 Dec 2026 at the owner's safe stop (about 19:00 IST). The state of the work is in `docs/talent-management/HANDOVER-INTERVIEWER-PORTAL-2026-12-26.md` (its first section, "SAFE STOP", wins if the two differ). The same text is in the Claude memory of laptop 1 (`g2g-interviewer-resume-prompt-2026-12-27`).
+**USED on 28 Dec 2026: its steps 1 to 7 are done (wave 4 is finished, reviewed, gated and seen in a browser); the next session starts from `RESUME-PROMPT-INTERVIEWER-2026-12-28.md`.** Saved on 26 Dec 2026 at the owner's safe stop (about 19:00 IST). The state of the work is in `docs/talent-management/HANDOVER-INTERVIEWER-PORTAL-2026-12-26.md` (its first section, "SAFE STOP", wins if the two differ). The same text is in the Claude memory of laptop 1 (`g2g-interviewer-resume-prompt-2026-12-27`).
 
 ---
 

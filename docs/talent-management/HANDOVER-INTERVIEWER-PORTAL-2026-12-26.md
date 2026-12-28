@@ -2,11 +2,38 @@
 
 Written by the lead Claude session. A fresh session must be able to continue from this file alone. Owner: Milan Baldaniya (Gujarati, Latin letters; answer in simple Gujarati; end every message with ONE line: status + rough percent). Tags: **[verified]** seen in a run, **[source]** read in the code, **[inferred]** a conclusion.
 
-Nothing of this programme is pushed, no pull request is open for it, and no migration of it is applied on any database except the local copy used for the smoke run. (Safe stop of 26 Dec 2026 ~19:00: that is still true.)
+Nothing of this programme is pushed, no pull request is open for it, and no migration of it is applied on any database except the local copy used for the smoke run. (Still true on 28 Dec 2026: the section below is the newest state.)
 
 ---
 
-## SAFE STOP, 26 Dec 2026 about 19:00 IST: WAVE 4 IS IN PROGRESS (read this section first; it wins over everything below where they differ)
+## 28 DEC 2026: WAVE 4 IS FINISHED, REVIEWED, GATED AND SEEN IN A BROWSER; WHAT IS LEFT NEEDS THE OWNER (read this section first; it wins over everything below where they differ)
+
+**What the owner said:** "wave 4 complete kr apde sathe j pr create krsu" (finish wave 4; the pull request is made TOGETHER with him), and, at the start of the 28 Dec session, "haaa" to "start step 2". Nothing is pushed, no pull request is open for the programme, nothing of it is on live.
+
+**Where the work is (git, verified 28 Dec):**
+| | Back end (`hp_erp`) | Front end (`g2gv0`) |
+|---|---|---|
+| Work area | `D:\dev\w1-scratch\hp_erp`, detached, REBASED onto `origin/main` `91cf19eca` (PR #711 had landed): 14 programme commits (waves 1 to 4) + the docs commits | `D:\dev\w1-scratch\g2gv0`, detached, REBASED onto `origin/main` `d1a5425e` (PR #504 had landed): 10 commits (the last one `70829482`) |
+| Why no conflict | none of the 266 files of the back end or the 78 of the front end is a file main changed since the old base (checked by file list; the rebase ran clean) | same |
+| Safety (the state BEFORE the rebase) | local ref `refs/wip/interviewer-w4-be-reviewed` = `4147090a2` in the main repo, and the bundle `D:\dev\backup-interviewer-w1\wave4-wip\be-wave4-reviewed-2026-12-28.bundle` | local ref `refs/wip/interviewer-w4-fe` = `03787c85` in the main front-end repo, and `D:\dev\backup-interviewer-w1\wave4-wip\fe-wave4-reviewed-2026-12-28.bundle` |
+Never push a `refs/wip/...` ref. The main trees are not the work area.
+
+**What wave 4 is (all done):** S7a Ranking view + Compare + CSV (+ the HR-only composite in the pack); S7b the server's clock (Start screen, countdown, announcements, automatic hand-in, the two hints, "Give more time" with a REQUIRED reason, the sweeper `talent:assessment-sweep`, migration `130000`); S8a Master Setup > Interview rules (ten settings per organisation, `InterviewPolicy` per organisation, no migration); S8b unique resume names, HR's signed resume link, the three hand-run commands, migration `150000`; polish P1 (no "Send the next test" after the last test), P2, P3. The briefs, the contract and the addendum (`ADDENDUM_W4_2026-12-28.md`: the reason of "give more time" is required) are in `_evidence/2026-12-26-interviewer/contracts-and-briefs/`.
+
+**How it was verified (28 Dec):**
+- The lead read every builder's back-end change against the source and re-ran all test files (`w4-review/REVIEW-BE-2026-12-28.md`): ONE real defect found and fixed (the erasure set two NOT NULL columns to NULL after deleting the file; `CandidateEraser::blankOf` now asks the host). The front end of S7b, S8a and S8b was read and its tests run; the four small defects the ranking tests found were fixed, one more small defect found by the browser run (`w4-review/BROWSER-RUN-2026-12-28.md`).
+- Clean-tree gates on the rebased trees (`run_be_gate_w1.sh`, `run_fe_gate_w1.sh`; the outputs are `w4-review/gate-be-final.txt` and `gate-fe-final.txt`): front end 3,581 tests in the gate (1331 Master Setup + 1936 `lib/talent` + the pinned folders), all green except the 2 known red tests of `lib/platform/registry-onboarding`, and the whole-project `tsc` shows exactly the 13 known errors of other files; back end 140 targets (every Talent test file one at a time, then the audit, Master Setup, employee-record and the other pinned suites), 139 green with 5,459 tests, the 140th is `SchedulerHardeningTest` with its 3 known red tests (the other session's `kg:` jobs).
+- A real MariaDB (the local clone): both new migrations applied twice, the erase and retention commands run (dry and applied) on synthetic people, the sweeper's dry run, the make-private dry run; a real browser: the whole candidate page, Give more time, Ranking / Compare / CSV, the report's time and hint lines, the resume buttons, and the Interview rules form saved through the real route and obeyed by the programme for that organisation only.
+
+**What is LEFT, and who decides:**
+1. **The push and the pull requests: the owner's word, together.** The front end can go to `milan1` now (fast-forward; no pull request of anybody else is open on it). The back end CANNOT be fast-forwarded to `Milan-2` yet: the OTHER session pushed `c3ac500e8` ("Industry packs: the mappings are checked, and a role holds a skill once") to `Milan-2` and opened hp_erp PR #712 on that branch (28 Dec 06:27 UTC). A push of the programme to `Milan-2` would ride in #712. Recommended: the owner merges #712 first; then `git fetch`, rebase the 14 commits onto the new `origin/main`, push `HEAD:Milan-2` (fast-forward) and open the programme's own pull request. Never merge; never force; `gh pr view` before touching a PR.
+2. **The live apply, one set at a time, each on the owner's separate word**, per `_evidence/2026-12-26-interviewer/DEPLOY-AND-APPLY.md` (EIGHT migrations; the menu row last; the front end first; `git fetch && git merge --ff-only origin/main` on the server, never `git pull`). Before it: read-only `SHOW COLUMNS` of `talent_job_applications` and `talent_candidates` on live, and the `zz_probe_` rehearsal of each set on live's own server (10.1.48: the clone is 10.4).
+3. **Decisions of the owner (each with the lead's recommendation):** (a) the Start screen hides the questions on screen only: the JSON of `GET candidate-assessment/{token}` still carries them before Start (recommend: hide them server-side, a small follow-up); (b) when to turn on `TALENT_RESUMES_PRIVATE` and run `talent:resumes-private` (recommend: only after the new front end is live and a person opened a resume from each of the three screens; `DEPLOY-AND-APPLY.md` 2b has the order); (c) the retention rule (12 months after the posting closed, a candidate who agreed to be kept is never listed) and what the erasure removes and keeps (`CandidateEraser`'s header: it does NOT touch the audit ledger, e-mail logs, the interview schedule rows or tags: the owner decides if that is enough; this is a tool, not legal advice); (d) the older questions of section 7 below.
+4. **The first look on the real server** (`smoke/SMOKE-RESULTS.md` section 7 and `w4-review/BROWSER-RUN-2026-12-28.md` section 6): a production build, a presigned resume address on the real bucket, the guest's invitation mail, a competency test, mobile widths, a keyboard-only pass.
+
+---
+
+## SAFE STOP, 26 Dec 2026 about 19:00 IST: WAVE 4 WAS IN PROGRESS (history: superseded by the section above; the tables below describe the state of that evening)
 
 **What the owner said (verbatim in `_evidence/2026-12-26-interviewer/_original/OWNER-MESSAGES-2026-12-26.md`):** "wave 4 complete kr apde sathe j pr create krsu" (finish wave 4; the pull request is made TOGETHER with him afterwards), then "have kaam aya safe stop kr kale fari thi chalu krsu" (safe stop now, he resumes tomorrow). **So: no push and no pull request until wave 4 is finished and he is there; nothing goes to live without his separate word.**
 
