@@ -185,10 +185,9 @@ class CareersController extends Controller
 
         $resumeUrl = null;
         try {
-            $file = $request->file('resume');
-            $name = 'resume_' . $org->sub_institute_id . '_' . $posting->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            Storage::disk('digitalocean')->putFileAs('public/hp_resume/', $file, $name, 'public');
-            $resumeUrl = Storage::disk('digitalocean')->url('public/hp_resume/' . $name);
+            // Wave 4 (slice S8b): ResumeStore names the file (the same readable prefix as before, organisation + posting + the moment, and a random end so two candidates who apply in the
+            // same second can never overwrite each other) and stores it with the visibility the setting says; the address it answers is the one stored here until now.
+            $resumeUrl = app(\App\Services\Talent\ResumeStore::class)->put($request->file('resume'), $org->sub_institute_id, [$posting->id, time()]);
         } catch (\Throwable $e) {
             // The CV is required, so a failed upload has to fail the application -
             // silently storing a candidate with no CV would look like success and

@@ -601,6 +601,17 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together; each reminder is judged on its own organisation\'s clock.',
         ],
+        'talent.assessment_sweep' => [
+            'label' => 'Close timed tests nobody handed in',
+            'description' => 'Every 15 minutes: a timed candidate test that was started, ran out of time more than 5 minutes ago and was never handed in is handed in and decided exactly as the candidate\'s own Submit would be '
+                . '(the answers saved before the time ran out count; an answer that needs a person still waits for one; nobody is rejected). It never touches a test that was only sent, a test with no time limit, or a test that was already running before the server timer existed. '
+                . 'It sends no e-mail and no notice.',
+            'command' => 'talent:assessment-sweep',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each test is closed inside its own organisation.',
+        ],
 
         'documents.purge_trash' => [
             'label' => 'Purge document trash',

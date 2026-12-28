@@ -231,17 +231,9 @@ class talent_jobapplicationcontroller extends Controller
             $resumeFileName = $resumeFullUrl = null;
 
             if ($request->hasFile('resume_path')) {
-                $file = $request->file('resume_path');
-                $extension = $file->getClientOriginalExtension();
-                $resumeFileName = 'resume_' . $sub_institute_id .'_'.$request->first_name . '_' . $request->middle_name . '_' . $request->last_name . '.' . $extension;
-
-                // Upload file to DigitalOcean Spaces (or S3)
-                $filePath = 'public/hp_resume/' . $resumeFileName;
-
-                Storage::disk('digitalocean')->putFileAs('public/hp_resume/', $file, $resumeFileName, 'public');
-
-                // ✅ Generate full public URL
-                $resumeFullUrl = Storage::disk('digitalocean')->url($filePath);
+                // Wave 4 (slice S8b): ResumeStore names the file (organisation, the candidate's names, and a random end, so two candidates with the same name can never overwrite each other's
+                // file) and stores it with the visibility the setting says (public until the owner decides). The address it answers is the one stored here until now.
+                $resumeFullUrl = app(\App\Services\Talent\ResumeStore::class)->put($request->file('resume_path'), $sub_institute_id, [$request->first_name, $request->middle_name, $request->last_name]);
             }
 
             // Create new job application entry
@@ -488,24 +480,10 @@ class talent_jobapplicationcontroller extends Controller
 
             // 📂 If new resume file uploaded, replace existing one
             if ($request->hasFile('resume_path')) {
-                $file = $request->file('resume_path');
-                $extension = $file->getClientOriginalExtension();
-
-                $resumeFileName = 'resume_' . $request->first_name . '_' . $request->middle_name . '_' . $request->last_name . '.' . $extension;
-
-                // Upload to DigitalOcean Spaces
-                $path = Storage::disk('digitalocean')->putFileAs(
-                    'public/hp_resume/',
-                    $file,
-                    $resumeFileName,
-                    'public'
-                );
-
-                // Generate full URL from Spaces
-                $resumeUrl = Storage::disk('digitalocean')->url('public/hp_resume/' . $resumeFileName);
-
-                // Update DB field with full link
-                $application->resume_path = $resumeUrl;
+                // Wave 4 (slice S8b): ResumeStore names the file. It used to be `resume_<first>_<middle>_<last>` from the REQUEST (no organisation, and `resume___` when the names were not sent, so
+                // every such edit overwrote the same file); now the organisation and the application's own names (the ones just set above) and a random end make it a new file every time. The
+                // old file is NOT deleted here (as before, nothing deletes a resume but the erasure command): it stays in the store, unreferenced.
+                $application->resume_path = app(\App\Services\Talent\ResumeStore::class)->put($request->file('resume_path'), $sub_institute_id, [$application->first_name, $application->middle_name, $application->last_name]);
             }
 
             // 🎯 Dynamic Status Validation

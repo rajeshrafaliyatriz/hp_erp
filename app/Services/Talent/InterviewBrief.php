@@ -5,7 +5,6 @@ namespace App\Services\Talent;
 use App\Domain\EmployeeRecord\RecordSchema;
 use App\Domain\MasterSetup\TenantClock;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * What an employee on an interview panel is given about an interview: "My interviews" (Talent interviewer programme, wave 1, 26 Dec 2026; plan Pillar 3, Door 1; design report section 3).
@@ -41,13 +40,13 @@ class InterviewBrief
     /** What `feedback_state` says until the scorecard exists. */
     public const NOT_AVAILABLE_YET = 'not_available_yet';
 
-    /** The disk resumes were uploaded to (public-read, see CareersController::apply) and the folder every writer of a resume uses. */
-    public const RESUME_DISK = 'digitalocean';
+    /** The disk resumes were uploaded to and the folder every writer of a resume uses: ResumeStore owns them now (wave 4, slice S8b); these stay as the names the brief always had. */
+    public const RESUME_DISK = ResumeStore::DISK;
 
-    public const RESUME_FOLDER = 'public/hp_resume/';
+    public const RESUME_FOLDER = ResumeStore::FOLDER;
 
     /** How long a resume address works. */
-    public const RESUME_MINUTES = 5;
+    public const RESUME_MINUTES = ResumeStore::LINK_MINUTES;
 
     private const APPLICATIONS = 'talent_job_applications';
 
@@ -521,64 +520,17 @@ class InterviewBrief
             return null;
         }
 
-        $none = ['url' => null, 'expires_at' => null];
-        $key = self::resumeKey($application->resume_path ?? null);
-
-        if ($key === null) {
-            return $none;
-        }
-
-        try {
-            $disk = Storage::disk(self::RESUME_DISK);
-
-            try {
-                if (! $disk->exists($key)) {
-                    return $none;
-                }
-            } catch (\Throwable) {
-                // the store could not be asked: signing is arithmetic on the key and needs no answer from it, so the link is still made
-            }
-
-            $expires = now()->addMinutes(self::RESUME_MINUTES);
-
-            return ['url' => $disk->temporaryUrl($key, $expires), 'expires_at' => $expires->toIso8601String()];
-        } catch (\Throwable $e) {
-            // a store that cannot sign (a local test disk) or is not configured: the person is told the resume cannot be opened, not shown an error page
-            report($e);
-
-            return $none;
-        }
+        // WAVE 4 (slice S8b): the key, the check that the file is there and the signing are ResumeStore's, the one place HR's link asks as well. Nothing is signed that it did not make a key of.
+        return app(ResumeStore::class)->signedUrl($application->resume_path ?? null) ?? ['url' => null, 'expires_at' => null];
     }
 
     /**
-     * The storage key of a resume, from the address the application row holds (a full public address: CareersController and the HR form store `Storage::url()`), or null when it is not one
-     * this server wrote: only `public/hp_resume/<one file name>` is ever a key. The host and anything before the folder are ignored, so a stored address cannot point the signer elsewhere.
+     * The storage key of a resume, from the address the application row holds, or null when it is not a file this server wrote: ResumeStore::keyOf() (wave 4, slice S8b), where the rule moved
+     * so HR's link and the hand-run commands use the same one. It stays here under the name the brief's tests and callers know.
      */
     public static function resumeKey(mixed $stored): ?string
     {
-        $stored = trim((string) $stored);
-
-        if ($stored === '') {
-            return null;
-        }
-
-        $path = parse_url($stored, PHP_URL_PATH);
-
-        if (! is_string($path) || $path === '') {
-            return null;
-        }
-
-        if (preg_match('#(?:^|/)public/hp_resume/([^/\\\\]+)$#', rawurldecode($path), $match) !== 1) {
-            return null;
-        }
-
-        $name = $match[1];
-
-        if ($name === '.' || $name === '..' || preg_match('/[\x00-\x1F]/', $name) === 1) {
-            return null;
-        }
-
-        return self::RESUME_FOLDER . $name;
+        return ResumeStore::keyOf($stored);
     }
 
     // ---- the parts --------------------------------------------------------------------------------------------------------------------------------------------------

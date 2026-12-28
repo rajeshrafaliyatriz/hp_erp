@@ -700,3 +700,22 @@ TaskRunLedger::track(
         ->runInBackground(),
     'talent.interview_sweep'
 );
+
+/*
+ * TIMED TESTS NOBODY HANDED IN (Talent interviewer programme, wave 4, 26 Dec 2026, slice S7b).
+ *
+ * Every 15 minutes: a test a candidate STARTED, whose deadline passed more than 5 minutes ago and that was not handed in (the browser died, the candidate walked away) is handed in and decided exactly as
+ * the candidate's own Submit would (App\Services\Talent\AssessmentHandIn): the answers saved before the deadline count, an answer that needs a person still waits for one, what follows a clear pass runs as
+ * for any hand-in, and nobody is rejected. It writes nothing else (no flag, no notice, no e-mail). A test that was only INVITED (never started), an untimed test and one that was running before the
+ * server timer existed (it has no deadline) are never touched. It is idempotent, one organisation's tests never reach another's, and a failure on one test does not stop the others. A host that has not
+ * run the rounds migration has no deadline column, and the command says it has nothing to do and ends, so there is no table guard here. `--dry-run` writes nothing.
+ * The overlap lock expires after 30 minutes, the house rule for a fifteen-minute job (a lock left behind by a killed run must not block the runs of the next half hour).
+ */
+TaskRunLedger::track(
+    Schedule::command('talent:assessment-sweep')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'talent.assessment_sweep'
+);

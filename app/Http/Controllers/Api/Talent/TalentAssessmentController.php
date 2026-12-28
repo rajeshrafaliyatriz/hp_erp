@@ -7,6 +7,8 @@ use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\TenantJobRoles;
+use App\Services\Talent\AssessmentClock;
+use App\Services\Talent\AssessmentIntegrity;
 use App\Services\Talent\CandidateAssessmentService;
 use App\Services\Talent\CandidateInvitations;
 use App\Services\Talent\CandidatePack;
@@ -879,7 +881,9 @@ class TalentAssessmentController extends Controller
             'u.first_name as invited_by_first', 'u.last_name as invited_by_last',
         ], $hasFit ? ['a.fit_percent'] : [], $hasStrategy ? ['a.strategy'] : [], $rounds
             ? ['a.round_no', 'a.attempt_no', 'a.superseded_at', 'a.pass_percent as frozen_pass_percent', 'a.weight as frozen_weight', 'a.blueprint_id', 'b.kind', 'jp.jobrole_id']
-            : [], $decided ? ['ap.shortlist_verdict'] : [], $queue ? [DB::raw('(CASE WHEN ' . NeedsDecision::sql('ap', 'jp', $sid) . ' THEN 1 ELSE 0 END) as needs_decision')] : []);
+            : [], $decided ? ['ap.shortlist_verdict'] : [], $queue ? [DB::raw('(CASE WHEN ' . NeedsDecision::sql('ap', 'jp', $sid) . ' THEN 1 ELSE 0 END) as needs_decision')] : [],
+            // the server's clock (the deadline, the limit frozen on the sitting) and the two integrity hints: each only on a host that has the columns (wave 4, slice S7b)
+            $rounds ? ['a.deadline_at', 'a.time_limit_minutes'] : [], RoundSchema::integrity() ? ['a.focus_losses', 'a.pastes'] : []);
 
         $rows = (clone $base)
             ->orderByDesc('a.invited_at')->orderByDesc('a.id')
@@ -932,7 +936,13 @@ class TalentAssessmentController extends Controller
                 'actions'        => $actions[(int) $r->id] ?? ['resend' => false, 'retake' => false, 'next' => null],
             ] : []) + ($decided ? [
                 'decision' => ['value' => in_array($r->shortlist_verdict, ShortlistVerdict::DECISIONS, true) ? $r->shortlist_verdict : null, 'label' => ShortlistVerdict::label($r->shortlist_verdict)],
-            ] : []) + ($queue ? ['needs_decision' => (bool) $r->needs_decision] : [])),
+            ] : []) + ($queue ? ['needs_decision' => (bool) $r->needs_decision] : []) + [
+                // THE SERVER'S CLOCK AND THE INTEGRITY HINTS (wave 4, slice S7b): always present, with their empty values on a host that has not the columns. `can_extend` = HR may give this test more time
+                // (it is running and timed). The two hints are for a person to read; nothing is decided from them.
+                'integrity'   => AssessmentIntegrity::figures($r),
+                'deadline_at' => AssessmentClock::iso(AssessmentClock::at($r->deadline_at ?? null)),
+                'can_extend'  => $this->canExtend($r),
+            ]),
             'summary' => [
                 'total'       => $total,
                 'invited'     => (int) ($tally->invited ?? 0),
@@ -965,6 +975,19 @@ class TalentAssessmentController extends Controller
             'queue_ready' => $queue,
             'decisions' => array_map(fn (string $value) => ['value' => $value, 'label' => ShortlistVerdict::label($value)], ShortlistVerdict::DECISIONS),
         ] : []), 200);
+    }
+
+    /**
+     * Can HR give this sitting more time? It is running (started, not handed in, not replaced by a retake) and TIMED: it carries a deadline, or the limit frozen on it. The same question
+     * TalentAssessmentPlanController::extend answers, so the menu item is offered exactly where the route would accept it (a refusal there still wins).
+     */
+    private function canExtend(object $row): bool
+    {
+        if (! RoundSchema::sittings() || ($row->status ?? null) !== CandidateAssessmentService::STATUS_STARTED || ! empty($row->superseded_at ?? null)) {
+            return false;
+        }
+
+        return AssessmentClock::at($row->deadline_at ?? null) !== null || AssessmentClock::limitMinutes($row) !== null;
     }
 
     /** The pass mark a sitting was held to, in percent: the one frozen on it, else (a sitting made before tests were numbered) its template's marks over its own maximum. */

@@ -254,6 +254,24 @@ return [
     'talent.interview_feedback_due' => ['tier' => 'activity'] + $interview + ['label' => 'Interviewer reminded that a scorecard is waiting', 'changes' => false, 'summary' => 'An interviewer was reminded that their scorecard is waiting ({with:ended_label|a while ago})'],
     // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
 
+    // ---- BEGIN interviewer programme, wave 4, slice S8B (26 Dec 2026): resumes, erasure and retention -------------------------------------------------------------------------------------
+    // `candidate_resume_opened` is HR's signed link to a resume (App\Http\Controllers\Api\Talent\ApplicationResumeLinkController writes it, once for every address handed out): the sentence says THAT a
+    // resume was opened and by whom, never whose (the application's number is the line's record). `candidate_erased` is `php artisan talent:candidate-erase` (and `talent:candidate-retention`, which
+    // erases through it): one line for each application erased, written by App\Services\Talent\CandidateEraser inside the transaction of the change, carrying the application's number, the
+    // reason given and the COUNTS of what was removed; never a name, an address, a number or a word the candidate wrote. `resumes_made_private` is `php artisan talent:resumes-private --apply`: one line
+    // for each run that changed something, with counts only. The audit ledger itself is append-only and is not touched by an erasure.
+    'recruitment.candidate_resume_opened' => $application + ['label' => 'Candidate resume opened', 'changes' => false, 'summary' => '{actor} opened the resume of a candidate'],
+    'recruitment.candidate_erased' => $application + ['label' => 'Candidate personal data erased', 'changes' => false, 'summary' => '{actor} erased the personal data of a candidate {with:detail}'],
+    'recruitment.resumes_made_private' => $application + ['label' => 'Resume files made private', 'changes' => false, 'summary' => '{actor} made resume files private {with:detail}'],
+    // ---- END interviewer programme, wave 4, slice S8B --------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S7B-BE (26 Dec 2026): more time for a candidate -------------------------------------------------------------------------------------
+    // `assessment_time_extended` is HR's "Give more time" on a test a candidate is sitting (`POST api/talent/assessment/sittings/{id}/extend`). The sitting has no name of its own and the line must not
+    // carry the candidate's, so the sentence says WHO gave HOW MANY minutes on WHICH test and WHY (the reason HR typed, up to 200 characters); the line's record is the sitting's number. Written by
+    // App\Http\Controllers\Api\Talent\TalentAssessmentPlanController::extend inside the request, only for an extension that was made (a refusal writes nothing). Filed with the assessments of Recruitment.
+    'recruitment.assessment_time_extended' => ['module' => 'recruitment', 'sub_module' => 'Assessments', 'tier' => 'business', 'subject' => 'candidate_assessment'] + ['label' => 'Test time extended', 'changes' => false, 'summary' => '{actor} gave a candidate {with:minutes|some} more minutes on {with:test|a test}: {with:reason|no reason given}'],
+    // ---- END interviewer programme, wave 4, slice S7B-BE ----------------------------------------------------------------------------------------------------------------------------------------
+
     // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
     // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is
     // already archived, changes nothing the floor tracks and so writes nothing. The order in the list is tracked so that a change of ONLY the order is not lost.

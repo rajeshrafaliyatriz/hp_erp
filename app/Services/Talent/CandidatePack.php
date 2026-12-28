@@ -170,6 +170,11 @@ class CandidatePack
 
         $assessment = $this->assessmentBlock($rounds, $posting, $tenantId);
 
+        // THE COMPOSITE (slice S7a, wave 4): HR only. It is not even built for an interviewer, and INTERVIEWER_ALLOW does not name it, so it could not reach one anyway.
+        if ($hr) {
+            $assessment['composite'] = CandidateComposite::of($rounds, CandidateComposite::planOf(! empty($posting->jobrole_id) ? (int) $posting->jobrole_id : null, $tenantId));
+        }
+
         $pack = [
             'pack_version' => self::VERSION,
             'audience' => $audience,
@@ -591,6 +596,18 @@ class CandidatePack
         $overtime = ($taken !== null && is_numeric($limitMinutes) && (int) $limitMinutes > 0) ? max(0, $taken - (int) $limitMinutes * 60) : null;
         $expired = in_array($state, ['invited', 'started'], true) && ($sitting->token_used_at ?? null) === null && ! empty($sitting->token_expires_at) && strtotime((string) $sitting->token_expires_at) < now()->getTimestamp();
 
+        // THE SERVER'S CLOCK AND THE INTEGRITY HINTS (wave 4, slice S7b), for HR only. The start above is the REAL one (the attempt's: Start was pressed, or the first answer was saved). A sitting that carries a
+        // deadline measures its overtime against it, so a time HR extended does not read as overtime; one that does not keeps the old rule. `timed_out` = handed in after the deadline plus the grace (a test
+        // the sweeper closed is always that); `time_extended` = the deadline is later than the real start plus the limit. A HINT, never a verdict: nothing here decides, holds back or lowers anything.
+        $deadline = AssessmentClock::at($sitting->deadline_at ?? null);
+        $handedInAt = AssessmentClock::at($attempt->submitted_at ?? ($sitting->submitted_at ?? null));
+        $timedOut = $handedInAt !== null && AssessmentClock::isPastGrace($deadline, $handedInAt);
+        $extended = AssessmentClock::isExtended($deadline, AssessmentClock::at($attempt->started_at ?? null), AssessmentClock::limitMinutes($sitting, $paper));
+        $integrity = AssessmentIntegrity::figures($sitting);
+        if ($deadline !== null && $handedInAt !== null) {
+            $overtime = max(0, $handedInAt->getTimestamp() - $deadline->getTimestamp());
+        }
+
         $flags = [];
         if ($responses['awaiting'] > 0) {
             $flags[] = 'awaiting_marks';
@@ -600,6 +617,18 @@ class CandidatePack
         }
         if ($expired) {
             $flags[] = 'link_expired';
+        }
+        if ($timedOut) {
+            $flags[] = 'timed_out';
+        }
+        if ($extended) {
+            $flags[] = 'time_extended';
+        }
+        if ($integrity['left_page'] > 0) {
+            $flags[] = 'left_page';
+        }
+        if ($integrity['pasted'] > 0) {
+            $flags[] = 'pasted';
         }
 
         return $round + [
@@ -634,6 +663,8 @@ class CandidatePack
             'marked_by' => $responses['marked_by'],
             'awaiting' => $responses['awaiting'],
             'flags' => $flags,
+            // how many times the candidate's page lost focus and how many times something was pasted (hints for a person to read: zeros when nothing was recorded or the host has not the columns)
+            'integrity' => $integrity,
             '_attempt_id' => ! empty($sitting->attempt_id) ? (int) $sitting->attempt_id : null,
             '_test_id' => ! empty($sitting->test_id) ? (int) $sitting->test_id : null,
             '_engine_user' => $engineUser,

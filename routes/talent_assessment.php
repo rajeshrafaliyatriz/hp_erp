@@ -58,4 +58,39 @@ Route::prefix('api')
         Route::post('talent/assessment/sittings/{id}/re-evaluate', [TalentAssessmentPlanController::class, 'reevaluate'])
             ->whereNumber('id')
             ->middleware('profile:admin,hr,recruiter');
+
+        // ---- BEGIN Talent interviewer programme, wave 4, slice S7A: the ranking and the comparison (26 Dec 2026) ----
+        //   GET  api/talent/assessment/ranking?job_id=<posting>   profile:admin,hr,recruiter   the candidates of ONE posting ranked by the composite of their tests
+        //   GET  api/talent/assessment/compare?ids=1,2,3          profile:admin,hr,recruiter   two to five candidates of ONE posting side by side
+        // Both only READ (nothing to audit, no menu right to judge); an interviewer is never given either (the interviewer's pack carries no composite and no rank).
+        Route::get('talent/assessment/ranking', [\App\Http\Controllers\Api\Talent\CandidateRankingController::class, 'ranking'])
+            ->middleware('profile:admin,hr,recruiter');
+        Route::get('talent/assessment/compare', [\App\Http\Controllers\Api\Talent\CandidateRankingController::class, 'compare'])
+            ->middleware('profile:admin,hr,recruiter');
+        // ---- END Talent interviewer programme, wave 4, slice S7A ----
+
+        // ---- BEGIN Talent interviewer programme, wave 4, slice S8B: HR's signed link to a resume (26 Dec 2026) ----
+        //   GET  api/talent/applications/{id}/resume-link   profile:admin,hr,recruiter   `{url, expires_at, file_name}`: an address that works for 5 minutes, made on the server (audited)
+        // It READS, so no menu right is judged here (config/menu_rights_enforcement.php lists writes); the gate is the role, the organisation is the token's.
+        Route::get('talent/applications/{id}/resume-link', [\App\Http\Controllers\Api\Talent\ApplicationResumeLinkController::class, 'show'])
+            ->whereNumber('id')
+            ->middleware('profile:admin,hr,recruiter');
+        // ---- END Talent interviewer programme, wave 4, slice S8B ----
+
+        // ---- BEGIN Talent interviewer programme, wave 4, slice S7B-BE: the timer, the integrity hints and "give more time" (26 Dec 2026) ----
+        //   POST api/candidate-assessment/{token}/start            public   the Start button: opens the attempt and writes the deadline ONCE (the real start plus the limit)
+        //   POST api/candidate-assessment/{token}/signal           public   the page lost focus / something was pasted: a hint for HR, never a verdict
+        //   POST api/talent/assessment/sittings/{id}/extend        profile:admin,hr,recruiter   give a candidate more time (audited, typed); the menu-rights rule of `sittings/*` judges it as an Edit
+        // The two candidate routes are public like the three in routes/api.php beside them: the 64-character link IS the authorisation, so there is NO `api.token`; each has its OWN named throttle (the third
+        // parameter), so no two of the five share a bucket (the page load, the autosave and the submit used to, and a candidate was refused at Submit).
+        Route::post('candidate-assessment/{token}/start', [\App\Http\Controllers\talent\CandidateAssessmentResponseController::class, 'start'])
+            ->where('token', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:20,1,candidate-assessment-start');
+        Route::post('candidate-assessment/{token}/signal', [\App\Http\Controllers\talent\CandidateAssessmentResponseController::class, 'signal'])
+            ->where('token', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:60,1,candidate-assessment-signal');
+        Route::post('talent/assessment/sittings/{id}/extend', [TalentAssessmentPlanController::class, 'extend'])
+            ->whereNumber('id')
+            ->middleware('profile:admin,hr,recruiter');
+        // ---- END Talent interviewer programme, wave 4, slice S7B-BE ----
     });

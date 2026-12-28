@@ -37,6 +37,9 @@ final class RoundSchema
     /** Every column the migration adds to the sittings, in the order it adds them. */
     public const SITTING_COLUMNS = ['round_no', 'attempt_no', 'superseded_at', 'pass_percent', 'weight', 'time_limit_minutes', 'deadline_at', 'question_order'];
 
+    /** Every column `2027_02_04_130000_add_assessment_integrity` adds to the sittings, in the order it adds them (wave 4, slice S7b). */
+    public const INTEGRITY_COLUMNS = ['focus_losses', 'pastes'];
+
     /** The most tests one job role can have (a plan, not a battery: the screen says so). */
     public const MAX_ROUNDS = 8;
 
@@ -56,5 +59,14 @@ final class RoundSchema
     public static function sittings(): bool
     {
         return RecordSchema::hasColumn(self::SITTINGS, 'round_no') && RecordSchema::hasColumn(self::SITTINGS, 'question_order');
+    }
+
+    /**
+     * Do the sittings have the two integrity counters (`focus_losses`, `pastes`; first and last one are asked)? They come from their own file, `2027_02_04_130000_add_assessment_integrity` (wave 4), so
+     * a host can have the rounds and not these: until it runs, nothing is counted, nothing is shown, and the candidate's page still works.
+     */
+    public static function integrity(): bool
+    {
+        return RecordSchema::hasColumn(self::SITTINGS, self::INTEGRITY_COLUMNS[0]) && RecordSchema::hasColumn(self::SITTINGS, self::INTEGRITY_COLUMNS[count(self::INTEGRITY_COLUMNS) - 1]);
     }
 }

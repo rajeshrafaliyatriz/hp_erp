@@ -120,6 +120,21 @@ return [
     'POST api/interview-schedules/{id}/participants/{pid}/remind' => $interview + ['type' => 'recruitment.interviewer_reminded'],
     // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
 
+    // ---- BEGIN interviewer programme, wave 4, slice S8B (26 Dec 2026): HR's link to a resume --------------------------------------------------------------------------------------------------
+    // HR's signed link is a READ (a GET): the coverage floor records change methods only, so it never sees this request, and the controller writes the typed line ITSELF
+    // (App\Http\Controllers\Api\Talent\ApplicationResumeLinkController: who, which application's number, never a name or an address), and only when an address was really handed out. The declaration
+    // names the route with its type so the two audit files and the route table agree (a test reads it). The three hand-run commands (`talent:candidate-erase`, `talent:candidate-retention`,
+    // `talent:resumes-private`) are not routes: each writes its own typed line (`recruitment.candidate_erased`, `recruitment.resumes_made_private`) and has no declaration.
+    'GET api/talent/applications/{id}/resume-link' => ['type' => 'recruitment.candidate_resume_opened'],
+    // ---- END interviewer programme, wave 4, slice S8B --------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S7B-BE (26 Dec 2026): more time for a candidate -----------------------------------------------------------------------------------------
+    // `POST api/talent/assessment/sittings/{id}/extend`: the id in the path is a SITTING, which has no name of its own and must not lend the line the candidate's, so no record is read: the controller
+    // writes the typed line itself (App\Http\Controllers\Api\Talent\TalentAssessmentPlanController::extend: who, which sitting's number, the minutes, the reason HR typed) and the floor stays silent for a
+    // request that wrote its own. A refused request (404, 409, 422) writes nothing at all.
+    'POST api/talent/assessment/sittings/{id}/extend' => ['type' => 'recruitment.assessment_time_extended'],
+    // ---- END interviewer programme, wave 4, slice S7B-BE ----------------------------------------------------------------------------------------------------------------------------------------
+
     // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
     'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],
     'PUT api/talent/admin/offer-templates/{id}' => $template + ['type' => 'recruitment.offer_template_updated'],

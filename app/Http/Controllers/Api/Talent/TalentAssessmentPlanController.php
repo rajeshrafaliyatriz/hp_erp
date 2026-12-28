@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\Talent;
 use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use App\Http\Controllers\Controller;
+use App\Services\Talent\AssessmentClock;
 use App\Services\Talent\CandidateAssessmentService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
 use App\Services\Talent\RoundPapers;
 use App\Services\Talent\RoundSchema;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\Validator;
  *   POST api/talent/assessment/blueprints/{id}/pause            pause a test (nobody new is sent it) or resume it
  *   POST api/talent/assessment/blueprints/reorder               put a role's tests in a new order (only while nobody has been sent any of them)
  *   POST api/talent/assessment/sittings/{id}/re-evaluate        decide a sitting again, with the rule frozen on it
+ *   POST api/talent/assessment/sittings/{id}/extend             give a candidate more time on a test that is running (wave 4, slice S7b; declared in app/Domain/Audit/Routes/Recruitment.php)
  *
  * All behind `profile:admin,hr,recruiter` like the blueprint routes next to them (routes/talent_assessment.php), tenant from the token, another organisation's row answers 404. Every one needs the
  * rounds migration (RoundSchema) and answers 409 "This needs a database update that has not been applied yet." until it has run: a plan with several tests and a paper per test cannot exist before.
@@ -337,6 +340,118 @@ class TalentAssessmentPlanController extends Controller
             ],
         ], 200);
     }
+
+    // ---- BEGIN Talent interviewer programme, wave 4, slice S7B-BE: "give more time" (26 Dec 2026) ------------------------------------------------------------------------------------------------
+
+    /**
+     * POST /api/talent/assessment/sittings/{id}/extend   body: minutes (5 to 240), reason (up to 200 characters), both required
+     *
+     * GIVE A CANDIDATE MORE TIME. HR moves the deadline of a test that is running (or ran out and was not handed in) LATER: from the later of now and the old deadline, by the minutes given. When that would
+     * end after the candidate's link does, the link is lengthened to the new deadline plus the 30 seconds of grace (a candidate who is given until 12:45 can still press Submit at 12:45 and a moment).
+     * One audited line says who gave how many minutes, to which sitting, and why (no name of the candidate).
+     *
+     * Refused with 409 for a sitting that was handed in or graded (`already_submitted`), was replaced by a retake (`replaced`), has no time limit (`no_time_limit`) or has not started (`not_started`: the
+     * clock only begins at Start, and a link that ran out is sent again, not lengthened). Another organisation's sitting is a 404. It never touches an answer, a mark or a decision.
+     */
+    public function extend(Request $request, int $id)
+    {
+        $context = $this->talentContext($request);
+        if (! is_array($context)) {
+            return $context;
+        }
+
+        if (! RoundSchema::sittings()) {
+            return response()->json(['status' => 0, 'message' => self::NOT_READY, 'reason' => 'not_ready'], 409);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'minutes' => 'required|integer|min:' . AssessmentClock::EXTEND_MIN_MINUTES . '|max:' . AssessmentClock::EXTEND_MAX_MINUTES,
+            'reason' => 'required|string|max:200',
+        ], [
+            'minutes.required' => 'Say how many minutes to give.',
+            'minutes.integer' => 'Give a whole number of minutes, from ' . AssessmentClock::EXTEND_MIN_MINUTES . ' to ' . AssessmentClock::EXTEND_MAX_MINUTES . '.',
+            'minutes.min' => 'Give at least ' . AssessmentClock::EXTEND_MIN_MINUTES . ' minutes.',
+            'minutes.max' => 'Give at most ' . AssessmentClock::EXTEND_MAX_MINUTES . ' minutes at a time.',
+            'reason.required' => 'Say why more time is being given.',
+            'reason.max' => 'Keep the reason to 200 characters.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $sid = (int) $context['sub_institute_id'];
+        $minutes = $request->integer('minutes');
+        $reason = trim((string) $request->input('reason'));
+        $sitting = DB::table('talent_candidate_assessments')->where('id', $id)->where('sub_institute_id', $sid)->whereNull('deleted_at')->first();
+
+        if ($sitting === null) {
+            return response()->json(['status' => 0, 'message' => 'That test result was not found.'], 404);
+        }
+
+        if (! empty($sitting->superseded_at)) {
+            return response()->json(['status' => 0, 'message' => 'This attempt was replaced by a retake, so it cannot be given more time.', 'reason' => 'replaced'], 409);
+        }
+
+        if (in_array($sitting->status, [CandidateAssessmentService::STATUS_SUBMITTED, CandidateAssessmentService::STATUS_GRADED], true) || ! empty($sitting->submitted_at) || ! empty($sitting->token_used_at)) {
+            return response()->json(['status' => 0, 'message' => 'The candidate has already handed this test in, so there is no time to give.', 'reason' => 'already_submitted'], 409);
+        }
+
+        $deadline = AssessmentClock::at($sitting->deadline_at ?? null);
+
+        // a test with no limit has nothing to extend (one that started before the server timer existed was never timed either: it has no deadline and no frozen limit)
+        if ($deadline === null && AssessmentClock::limitMinutes($sitting) === null) {
+            return response()->json(['status' => 0, 'message' => 'This test has no time limit, so there is nothing to extend.', 'reason' => 'no_time_limit'], 409);
+        }
+
+        if ($sitting->status !== CandidateAssessmentService::STATUS_STARTED) {
+            return response()->json(['status' => 0, 'message' => 'The candidate has not started this test yet, so the time has not begun to run. If their link has run out, send a new one.', 'reason' => 'not_started'], 409);
+        }
+
+        $now = Carbon::now();
+        $new = ($deadline !== null && $deadline->greaterThan($now) ? $deadline->copy() : $now->copy())->addMinutes($minutes);
+
+        // the link must outlive the test, with the grace: otherwise the candidate who is given more time meets "this link has expired" before the end of it
+        $linkEnd = AssessmentClock::at($sitting->token_expires_at ?? null);
+        $linkNeeded = $new->copy()->addSeconds(AssessmentClock::GRACE_SECONDS);
+        $newLink = ($linkEnd !== null && $linkEnd->lessThan($linkNeeded)) ? $linkNeeded : $linkEnd;
+
+        // guarded: a candidate who hands the test in this very second is not given time on a test that is over
+        $moved = DB::table('talent_candidate_assessments')
+            ->where('id', $sitting->id)->where('sub_institute_id', $sid)
+            ->where('status', CandidateAssessmentService::STATUS_STARTED)
+            ->whereNull('submitted_at')->whereNull('token_used_at')->whereNull('superseded_at')
+            ->update(['deadline_at' => $new, 'token_expires_at' => $newLink, 'updated_by' => $context['user_id'], 'updated_at' => now()]);
+
+        if ($moved === 0) {
+            return response()->json(['status' => 0, 'message' => 'The candidate has just handed this test in, so there is no time to give.', 'reason' => 'already_submitted'], 409);
+        }
+
+        try {
+            // who, which sitting, how many minutes, and why: no name of the candidate (the sitting is the subject, and it has no name of its own)
+            Audit::event('recruitment.assessment_time_extended')->tenant($sid)->actor($context['user_id'])
+                ->subject('candidate_assessment', (int) $sitting->id, null)
+                ->with(array_filter([
+                    'sitting_id' => (int) $sitting->id,
+                    'test' => ! empty($sitting->round_no) ? 'Test ' . (int) $sitting->round_no : null,
+                    'minutes' => $minutes,
+                    'reason' => $reason,
+                ], static fn ($fact): bool => $fact !== null))->write();
+        } catch (\Throwable) {
+            // a log line never fails the extension
+        }
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'The candidate now has ' . $minutes . ' more minutes.',
+            'data' => [
+                'deadline_at' => AssessmentClock::iso($new),
+                'token_expires_at' => AssessmentClock::iso($newLink),
+            ],
+        ], 200);
+    }
+
+    // ---- END Talent interviewer programme, wave 4, slice S7B-BE ----------------------------------------------------------------------------------------------------------------------------------
 
     // ── small helpers ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

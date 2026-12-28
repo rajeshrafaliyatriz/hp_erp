@@ -586,6 +586,9 @@ class CandidatePackTest extends TestCase
 
         $bare = $this->packApplication(['job_id' => $this->hsPosting('Clerk')], 'Assessment');   // a posting with no job role: no plan
         $nothing = $this->pack($bare)['assessment'];
+        // the HR pack carries the composite too (slice S7a, wave 4: CandidateCompositeTest has its own tests); with nothing sat it has no figure
+        $this->assertNull($nothing['composite']['percent']);
+        unset($nothing['composite']);
         $this->assertSame(['rounds_total' => 0, 'complete' => false, 'rounds' => []], $nothing);
     }
 
@@ -785,7 +788,7 @@ class CandidatePackTest extends TestCase
         $this->assertSame(['id' => self::M_OFFER_ID, 'status' => 'sent'], $pack['offer']);
         $this->assertSame(['available' => true, 'count' => 1, 'old' => 0], $pack['scorecards']);
         $this->assertSame('Zzdecider Person', $pack['verdict']['by']);
-        $this->assertArrayNotHasKey('composite', $pack['assessment'], 'the composite is slice S7');
+        $this->assertSame(['percent', 'complete', 'parts', 'missing', 'formula'], array_keys($pack['assessment']['composite']), 'the composite arrived with slice S7a (wave 4): it is HR\'s alone');
         $this->assertArrayNotHasKey('reference', $pack['application'], 'there is no such column to read: the key is not invented');
         $this->assertSame('hr', $pack['audience']);
         $this->assertSame(1, $pack['pack_version']);
