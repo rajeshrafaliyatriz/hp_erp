@@ -1,6 +1,6 @@
 # Wave 4 in a real browser, on a real MariaDB (28 Dec 2026)
 
-Written for: the owner and the next session of the lead. What was run on THIS computer, what it showed, what it found. A local copy of the dev data (the clone, MariaDB 10.4.32, strict mode), the clean code, a throwaway application key; nothing remote was written (live, dev and the company's file bucket were never touched), no real e-mail or message was sent (the mail gate stays closed).
+What was run on THIS computer, what it showed, what it found. A local copy of the dev data (the clone, MariaDB 10.4.32, strict mode), the clean code, a throwaway application key; nothing remote was written (live, dev and the company's file bucket were never touched), no real e-mail or message was sent (the mail gate stays closed).
 
 Labels: **verified** = seen in this run; **read in source** = from the code, not run; **inferred** = a conclusion, not observed.
 
