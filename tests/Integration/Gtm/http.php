@@ -45,7 +45,6 @@ function gtm_verify_cleanup(string $startedAt, ?string $acct3Stage = null): void
         DB::table('gtm_campaigns')->whereIn('id', $camps)->delete();
         DB::table('gtm_segments')->where('name', 'like', 'Verify %')->delete();
     }
-    if ($has('gtm_renewals')) { DB::table('gtm_renewals')->where(fn ($w) => $w->where('name', 'like', 'Verify %')->orWhereIn('account_id', $accts))->delete(); DB::table('gtm_health_snapshots')->whereIn('account_id', $accts)->delete(); }
     if ($has('gtm_workflows')) {
         $wf = DB::table('gtm_workflows')->where('name', 'like', 'Verify %')->pluck('id');
         $runs = DB::table('gtm_workflow_runs')->whereIn('workflow_id', $wf)->pluck('id');

@@ -1,0 +1,73 @@
+=== 2027_02_01_090600_add_portal_columns_to_crm_faqs on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:36 (this laptop's clock)
+--- BEFORE: crm_faqs
+CREATE TABLE `crm_faqs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `legacy_id` bigint(20) unsigned DEFAULT NULL,
+  `faq_no` varchar(100) NOT NULL,
+  `question` varchar(500) NOT NULL,
+  `answer` text DEFAULT NULL,
+  `category` varchar(50) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'Draft',
+  `product_id` bigint(20) unsigned DEFAULT NULL,
+  `assigned_to` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_faqs_faq_no_unique` (`faq_no`),
+  KEY `crm_faqs_legacy_id_index` (`legacy_id`),
+  KEY `crm_faqs_product_id_index` (`product_id`),
+  KEY `crm_faqs_assigned_to_index` (`assigned_to`),
+  KEY `crm_faqs_sub_institute_id_index` (`sub_institute_id`),
+  CONSTRAINT `crm_faqs_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `crm_products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090600_add_portal_columns_to_crm_faqs ...................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_faqs' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+
+
+--- APPLY: exit 0 in 0.6 s
+INFO  Running migrations.  
+
+  2027_02_01_090600_add_portal_columns_to_crm_faqs ..................................................... 506.19ms DONE
+--- AFTER: crm_faqs
+CREATE TABLE `crm_faqs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `legacy_id` bigint(20) unsigned DEFAULT NULL,
+  `faq_no` varchar(100) NOT NULL,
+  `question` varchar(500) NOT NULL,
+  `answer` text DEFAULT NULL,
+  `category` varchar(50) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'Draft',
+  `product_id` bigint(20) unsigned DEFAULT NULL,
+  `assigned_to` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `product_master_id` bigint(20) unsigned DEFAULT NULL,
+  `portal_visible` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_faqs_faq_no_unique` (`faq_no`),
+  KEY `crm_faqs_legacy_id_index` (`legacy_id`),
+  KEY `crm_faqs_product_id_index` (`product_id`),
+  KEY `crm_faqs_assigned_to_index` (`assigned_to`),
+  KEY `crm_faqs_sub_institute_id_index` (`sub_institute_id`),
+  KEY `crm_faqs_portal_idx` (`sub_institute_id`,`portal_visible`),
+  CONSTRAINT `crm_faqs_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `crm_products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 855, batch 620
+

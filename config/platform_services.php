@@ -591,6 +591,27 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation that switched it on; each course is created inside its own organisation.',
         ],
+        'talent.interview_sweep' => [
+            'label' => 'Interview scorecard reminders',
+            'description' => 'Every 15 minutes: reminds the interviewers who still owe a scorecard (the first reminder 60 minutes after the interview ended, then every 24 hours, at most 7, only between 08:00 and 20:00 on the organisation\'s own clock) '
+                . 'and clears an outside interviewer\'s old access 30 days after it ended. A person with an account gets an in-app notice (delivered by events:react); a guest gets an e-mail, only while e-mail is on for the organisation. It never settles an interview.',
+            'command' => 'talent:interview-sweep',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each reminder is judged on its own organisation\'s clock.',
+        ],
+        'talent.assessment_sweep' => [
+            'label' => 'Close timed tests nobody handed in',
+            'description' => 'Every 15 minutes: a timed candidate test that was started, ran out of time more than 5 minutes ago and was never handed in is handed in and decided exactly as the candidate\'s own Submit would be '
+                . '(the answers saved before the time ran out count; an answer that needs a person still waits for one; nobody is rejected). It never touches a test that was only sent, a test with no time limit, or a test that was already running before the server timer existed. '
+                . 'It sends no e-mail and no notice.',
+            'command' => 'talent:assessment-sweep',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each test is closed inside its own organisation.',
+        ],
 
         'documents.purge_trash' => [
             'label' => 'Purge document trash',
@@ -678,7 +699,6 @@ return [
         'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
         'gtm_segments' => ['label' => 'Segment', 'module' => 'crm'],
         'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
-        'gtm_renewals' => ['label' => 'Renewal', 'module' => 'crm'],
         's_competency_frameworks' => ['label' => 'Competency framework', 'module' => 'competency'],
         's_competency_assessment_cycles' => ['label' => 'Review cycle', 'module' => 'competency'],
         's_performance_goals' => ['label' => 'Performance goal', 'module' => 'talent'],

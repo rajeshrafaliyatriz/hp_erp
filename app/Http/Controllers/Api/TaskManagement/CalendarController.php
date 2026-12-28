@@ -8,8 +8,10 @@ use App\Services\TaskManagement\CalendarEventWriter;
 use App\Services\TaskManagement\CalendarFeedService;
 use App\Services\TaskManagement\CalendarIcsService;
 use App\Services\TaskManagement\CalendarRecurrenceService;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -441,12 +443,54 @@ class CalendarController extends Controller
             });
         }
 
-        $rows = $query->get();
+        // A PRIVATE event belongs to its owner and to a privileged viewer: this tab must not list it to anybody else (the calendar feed already does not).
+        $rows = $this->withoutOthersPrivate($query->get(), (int) $context['user_id']);
+        // The task each event already has in its owner's My Tasks (the assignment mirror makes one for a CRM-linked event): ONE read for the whole list, whatever its length.
+        $tasks = $this->tasksOfEvents((int) $context['sub_institute_id'], $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         return $this->ok('Linked events retrieved successfully.', [
-            'entries' => $rows->map(fn ($row) => $this->resource($row)
+            'entries' => $rows->map(fn ($row) => $this->resource($row) + ['task_id' => $tasks[(int) $row->id] ?? null]
                 + ($people === null ? [] : \App\Domain\Crm\Contacts\CompanyPeople::tag($people, strtoupper((string) $row->linked_type) === 'CONTACT' ? 'CONTACT' : null, $row->linked_id)))->all(),
         ]);
+    }
+
+    /**
+     * Without the PRIVATE events of other people: a private event is invisible to everyone but its owner and a TASK_PRIVILEGED viewer, whatever else was shared
+     * (CalendarVisibilityService::canViewEntry). The viewer's role is read only when the list HAS such an event, so the usual list costs no query for it.
+     *
+     * @param  Collection<int, object>  $rows
+     * @return Collection<int, object>
+     */
+    private function withoutOthersPrivate(Collection $rows, int $viewerId): Collection
+    {
+        $hidden = fn (object $row): bool => strtoupper((string) $row->visibility) === 'PRIVATE' && (int) $row->owner_id !== $viewerId;
+
+        if (! $rows->contains($hidden) || SubjectAuthority::userSatisfies($viewerId, SubjectAuthority::TASK_PRIVILEGED)) {
+            return $rows;
+        }
+
+        return $rows->reject($hidden)->values();
+    }
+
+    /**
+     * Event id => the id of its live task, for the events that have one (a `task_links` row of this organisation whose task is not deleted), in ONE query. Empty while linked tasks are off.
+     *
+     * @param  list<int>  $eventIds
+     * @return array<int, string>
+     */
+    private function tasksOfEvents(int $tenantId, array $eventIds): array
+    {
+        if ($eventIds === [] || ! LinkedTaskService::enabled()) {
+            return [];
+        }
+
+        return DB::table('task_links as l')
+            ->join('task as t', fn ($join) => $join->on('t.id', '=', 'l.task_id')->on('t.sub_institute_id', '=', 'l.sub_institute_id'))
+            ->where('l.sub_institute_id', $tenantId)->where('l.source_type', LinkedTaskService::EVENT)->whereIn('l.source_id', $eventIds)
+            ->whereNull('t.deleted_at')
+            ->pluck('l.task_id', 'l.source_id')
+            ->map(fn ($taskId) => (string) $taskId)
+            ->all();
     }
 
     public function listAttendees(Request $request, int $id)

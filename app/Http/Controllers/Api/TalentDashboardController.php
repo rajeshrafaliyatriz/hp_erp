@@ -506,18 +506,22 @@ class TalentDashboardController extends Controller
          * feedback table - job_id + candidate_id + recommendation - so its
          * absence is the pending signal, not the schedule's own status.
          */
-        $interviewFeedback = DB::table('talent_interview_schedules as i')
-            ->where('i.sub_institute_id', $sid)
-            ->whereNull('i.deleted_at')
-            ->whereDate('i.interview_date', '<=', $today)
-            ->whereNotIn('i.status', ['Rejected', 'Cancelled'])
-            ->whereNotExists(function ($query) {
-                $query->select(DB::raw(1))
-                    ->from('talent_evaluation_form as f')
-                    ->whereColumn('f.candidate_id', 'i.applicant_id')
-                    ->whereColumn('f.job_id', 'i.job_id');
-            })
-            ->count();
+        // THE ONE DEFINITION (wave 2, slice S4): an interview counts when somebody on it still owes a scorecard (App\Services\Talent\InterviewFeedbackState: their row is active, the interview has
+        // ended in the organisation's own clock, no scorecard of theirs is submitted). A host that has not run the two migrations cannot say who owes what, so it keeps the count it always
+        // had (the fallback below): an interview whose day has passed, with no feedback row at all for the candidate and the job. TalentDashboardCenterTest pins that fallback.
+        $interviewFeedback = \App\Services\Talent\InterviewFeedbackState::pendingInterviewCount($sid)
+            ?? DB::table('talent_interview_schedules as i')
+                ->where('i.sub_institute_id', $sid)
+                ->whereNull('i.deleted_at')
+                ->whereDate('i.interview_date', '<=', $today)
+                ->whereNotIn('i.status', ['Rejected', 'Cancelled'])
+                ->whereNotExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('talent_evaluation_form as f')
+                        ->whereColumn('f.candidate_id', 'i.applicant_id')
+                        ->whereColumn('f.job_id', 'i.job_id');
+                })
+                ->count();
 
         // Extended and not yet ANSWERED: 'sent', and no accepted/declined row in talent_offer_acceptances (accepting never changes talent_offers.status, so
         // counting every 'sent' offer kept accepted ones in this number forever).

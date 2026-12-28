@@ -5,7 +5,7 @@ namespace Tests\Unit\Intelligence\Adversarial;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * 1. TENANT ISOLATION MATRIX over all 23 detectors, every role, both directions.
+ * 1. TENANT ISOLATION MATRIX over all 21 detectors, every role, both directions.
  *
  * The property tested is NON-INTERFERENCE: what a caller of tenant A is told must be byte-for-byte the same whether or not tenant B's data exists in the same
  * database, even when B's rows are built to collide with A's (same department number, same account numbers, B's people reporting to A's manager id, B's
@@ -54,12 +54,11 @@ class TenantIsolationMatrixTest extends AdversarialTestCase
         $this->seedWorld($other, $otherBase, ['manager' => $base + 10, 'sentinel' => true]);
         $this->seedCrossReferences($other, $world, $tenant);
 
-        // type => [table, whether the table carries the tenant column]. `gtm_account` ids have no table in the fixtures (accounts are identified by number
-        // only); they are checked against the tenant's own renewals / health snapshots instead.
+        // type => table. Every entity type a detector emits must be in this list and belong to the caller's tenant.
         $tables = [
             'certification' => 's_competency_certifications', 'lms_certificate' => 'lms_certificates', 'leave_request' => 'hrms_emp_leaves',
             'onboarding_journey' => 'talent_onboarding_journeys', 'job_application' => 'talent_job_applications', 'job_offer' => 'talent_offers',
-            'gtm_deal' => 'gtm_deals', 'gtm_renewal' => 'gtm_renewals', 'crm_opportunity' => 'crm_opportunities', 'crm_invoice' => 'crm_invoices',
+            'gtm_deal' => 'gtm_deals', 'crm_opportunity' => 'crm_opportunities', 'crm_invoice' => 'crm_invoices',
             // the four central detectors (organisation structure, tasks, learning, capability)
             'employee' => 'tbluser', 'department' => 'hrms_departments', 'task' => 'task', 'learning_assignment' => 'lms_assignments', 'course_enrolment' => 'lms_course_enroll',
             'development_plan' => 's_competency_development_plans', 'competency_assessment' => 's_competency_assessments',
@@ -75,13 +74,6 @@ class TenantIsolationMatrixTest extends AdversarialTestCase
             $this->assertNotEmpty($entities, "$role should receive record references, otherwise the tenant check below proves nothing");
         }
         foreach ($entities as [$type, $id]) {
-            if ($type === 'gtm_account') {
-                $known = $this->db()->table('gtm_health_snapshots')->where('sub_institute_id', $tenant)->where('account_id', $id)->exists()
-                    || $this->db()->table('gtm_renewals')->where('sub_institute_id', $tenant)->where('account_id', $id)->exists();
-                $this->assertTrue($known, "$role: account $id referenced but unknown to tenant $tenant");
-
-                continue;
-            }
             $this->assertArrayHasKey($type, $tables, "unexpected entity type $type");
             $row = $this->db()->table($tables[$type])->where('id', $id)->first();
             $this->assertNotNull($row, "$role: $type $id does not exist");
@@ -99,7 +91,7 @@ class TenantIsolationMatrixTest extends AdversarialTestCase
 
         $this->assertSame(2, $db->table('tbluser')->where('reporting_manager_id', self::B1 + 10)->distinct()->count('sub_institute_id'), 'one manager id is referenced from both tenants');
         $this->assertGreaterThan(0, $db->table('gtm_activities')->where('sub_institute_id', self::T2)->whereIn('deal_id', $world['deals'])->count(), "the other tenant logs activity on this tenant's deals");
-        $this->assertTrue($db->table('gtm_renewals')->where('sub_institute_id', self::T1)->whereIn('account_id', [1, 2, 3])->exists() && $db->table('gtm_renewals')->where('sub_institute_id', self::T2)->whereIn('account_id', [1, 2, 3])->exists(), 'the same account numbers exist in both tenants');
+        $this->assertTrue($db->table('gtm_deals')->where('sub_institute_id', self::T1)->whereIn('account_id', [1, 2, 3])->exists() && $db->table('gtm_deals')->where('sub_institute_id', self::T2)->whereIn('account_id', [1, 2, 3])->exists(), 'the same account numbers exist in both tenants');
         $this->assertGreaterThan(0, $db->table('s_competency_certifications')->where('sub_institute_id', self::T2)->whereIn('user_id', $world['people'])->count(), "the other tenant holds certificates for this tenant's people");
         $this->assertGreaterThan(0, $db->table('hrms_leave_approval_steps')->where('sub_institute_id', self::T2)->whereIn('leave_id', $world['leaves'])->count(), "the other tenant has approval steps on this tenant's leaves");
         $this->assertSame(2, $db->table('tbluser')->where('department_id', 3)->distinct()->count('sub_institute_id'), 'the same department number is used by both tenants');
@@ -117,7 +109,7 @@ class TenantIsolationMatrixTest extends AdversarialTestCase
                 }
             }
         }
-        $this->assertCount(23, $this->detectors());
-        $this->assertSame(23, count($ids), 'across the ten roles every one of the 23 detectors must have been authorised and run at least once: ' . implode(',', array_keys($ids)));
+        $this->assertCount(21, $this->detectors());
+        $this->assertSame(21, count($ids), 'across the ten roles every one of the 21 detectors must have been authorised and run at least once: ' . implode(',', array_keys($ids)));
     }
 }

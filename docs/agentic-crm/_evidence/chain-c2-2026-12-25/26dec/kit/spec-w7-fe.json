@@ -1,0 +1,285 @@
+{
+ "repo": "D:/dev/chain-merge/g2gv0",
+ "test": "lib/task/create-task-repeat.test.tsx",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "D:/dev/chain-merge/c2-scratch/mut-fe",
+ "mutations": [
+  {
+   "name": "w7-repeat-on-by-interval",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const repeatOn = !isEdit && !datesLocked && repeatMode && repeatBlock === ''",
+   "replace": "const repeatOn = !isEdit && !datesLocked && repeatDays !== '1' && repeatBlock === ''",
+   "expect": [
+    "does not let the autofill switch Repeat on",
+    "keeps whether it repeats apart"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-autofill-switches-repeat-on",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "      setDueDate(generated.repeat_until_date ?? dueDate)",
+   "replace": "      setRepeatMode(true); setDueDate(generated.repeat_until_date ?? dueDate)",
+   "expect": [
+    "does not let the autofill switch Repeat on",
+    "keeps whether it repeats apart"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-create-sends-due-date-when-repeating",
+   "file": "lib/task/create-repeat.ts",
+   "find": "? { repeatDays: String(intervalOf(opts.repeatDays)), dueDate: opts.startDate }",
+   "replace": "? { repeatDays: String(intervalOf(opts.repeatDays)), dueDate: opts.dueDate }",
+   "expect": [
+    "makes each task on its START date",
+    "sends the interval and the START date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-create-sends-interval-when-not-repeating",
+   "file": "lib/task/create-repeat.ts",
+   "find": ": { repeatDays: '1', dueDate: opts.dueDate }",
+   "replace": ": { repeatDays: opts.repeatDays, dueDate: opts.dueDate }",
+   "expect": [
+    "does not let the autofill switch Repeat on",
+    "sends one day and the due date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-rule-until-wrong",
+   "file": "lib/task/create-repeat.ts",
+   "find": "return { frequency: 'daily', interval: intervalOf(opts.repeatDays), until: opts.until }",
+   "replace": "return { frequency: 'daily', interval: intervalOf(opts.repeatDays), until: '' }",
+   "expect": [
+    "makes each task on its START date",
+    "sends the interval and the START date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-rule-interval-ignored",
+   "file": "lib/task/create-repeat.ts",
+   "find": "return { frequency: 'daily', interval: intervalOf(opts.repeatDays), until: opts.until }",
+   "replace": "return { frequency: 'daily', interval: 1, until: opts.until }",
+   "expect": [
+    "makes each task on its START date",
+    "sends the interval and the START date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-series-never-made",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const series = repeatOn && createdIds.length ? await makeSeries(createdIds, rule) : null",
+   "replace": "const series = null",
+   "expect": [
+    "makes each task on its START date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-retry-recreates-the-tasks",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    if (pendingRepeat.current) { await retryRepeat(); return }\n",
+   "replace": "",
+   "expect": [
+    "keeps the window open when a repeat is refused"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-retry-tries-all-ids",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "pendingRepeat.current = { ids: series.failed, rule, message, failure, created: series.created, total: ids.length }",
+   "replace": "pendingRepeat.current = { ids, rule, message, failure, created: series.created, total: ids.length }",
+   "expect": [
+    "keeps the window open when a repeat is refused"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-refusal-treated-as-success",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    if (series.failed.length) {\n      const failure = repeatFailureSentence(",
+   "replace": "    if (false) {\n      const failure = repeatFailureSentence(",
+   "expect": [
+    "keeps the window open when a repeat is refused",
+    "tells the screen behind"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-close-does-not-report-a-refused-repeat",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    if (unresolvedRepeat) onCreated?.(`${unresolvedRepeat.message} ${unresolvedRepeat.failure}`, { linkFailed: true })\n",
+   "replace": "",
+   "expect": [
+    "tells the screen behind"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-blocker-ignored",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const repeatOn = !isEdit && !datesLocked && repeatMode && repeatBlock === ''",
+   "replace": "const repeatOn = !isEdit && !datesLocked && repeatMode",
+   "expect": [
+    "does not offer Repeat with a project",
+    "keeps whether it repeats apart"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-select-stays-enabled-when-blocked",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "            disabled={repeatBlock !== ''}",
+   "replace": "            disabled={false}",
+   "expect": [
+    "does not offer Repeat with a project"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-label-always-repeat-until",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "label={isEdit || !repeatOn ? 'Due date *' : 'Repeat until *'}",
+   "replace": "label={isEdit ? 'Due date *' : 'Repeat until *'}",
+   "expect": [
+    "makes one task and calls no recurrence",
+    "says \"Repeat until\" while it repeats",
+    "does not let the autofill switch Repeat on"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-too-short-gate-off",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "|| !observerId || repeatTooShort) {",
+   "replace": "|| !observerId) {",
+   "expect": [
+    "asks for a later date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-too-short-sentence-off",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    else if (v.repeatTooShort) missing.dueDate = REPEAT_TOO_SHORT\n",
+   "replace": "",
+   "expect": [
+    "asks for a later date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-horizon-sentence-off",
+   "file": "lib/task/create-repeat.ts",
+   "find": "return opts.beyondHorizon && created > 0 ? `${made} The rest are made automatically as their dates come within ${HORIZON_DAYS} days.` : made",
+   "replace": "return made",
+   "expect": [
+    "says how many upcoming tasks were made",
+    "says that the rest of a long series follows"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-repeat-offered-when-editing",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "      {!isEdit && (\n        <Field label=\"Repeat\" span={4}>",
+   "replace": "      {true && (\n        <Field label=\"Repeat\" span={4}>",
+   "expect": [
+    "has no Repeat when a task is edited"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-reset-keeps-repeat",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    pendingRepeat.current = null; setRepeatMode(false)",
+   "replace": "    pendingRepeat.current = null",
+   "expect": [
+    "turns repeating off with the form"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-replay-note-off",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const missed = assignees.length > ids.length ? ` ${repeatMissedSome(assignees.length, ids.length)}` : ''",
+   "replace": "const missed = ''",
+   "expect": [
+    "says it when a replayed create names only one"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-no-id-silent",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "if (series === null) { onCreated?.(`${message} ${REPEAT_NO_ID}`, { linkFailed: true }); close(); return }",
+   "replace": "if (series === null) { onCreated?.(message); close(); return }",
+   "expect": [
+    "says so when the server does not name the task"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-refusal-stops-the-rest",
+   "file": "lib/task/create-repeat.ts",
+   "find": "      failed.push(id)\n",
+   "replace": "      failed.push(id)\n      break\n",
+   "expect": [
+    "does not stop at a refusal"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-created-not-added-up",
+   "file": "lib/task/create-repeat.ts",
+   "find": "created += (await setRule(id, rule)).created",
+   "replace": "created += 0",
+   "expect": [
+    "gives every task the rule",
+    "makes each task on its START date"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-interval-not-clamped",
+   "file": "lib/task/create-repeat.ts",
+   "find": "Math.min(number, MAX_INTERVAL)",
+   "replace": "number",
+   "expect": [
+    "reads the interval as a whole number"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-success-text-counts-tasks",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "upcomingText(series.created, {",
+   "replace": "upcomingText(ids.length, {",
+   "expect": [
+    "makes each task on its START date",
+    "says that the rest of a long series follows"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w7-create-ignores-the-fields-rule",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "const send = createFields({ repeatOn, repeatDays, startDate, dueDate })",
+   "replace": "const send = { repeatDays, dueDate }",
+   "expect": [
+    "makes one task and calls no recurrence",
+    "does not let the autofill switch Repeat on",
+    "makes each task on its START date"
+   ],
+   "count": 1
+  }
+ ]
+}

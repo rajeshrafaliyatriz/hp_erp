@@ -1,0 +1,75 @@
+W8 frontend: Time tab mutation proofs (g2gv0, 2026-12-25)
+command: python mutate_fe.py spec-w8-fe.json (scratchpad/c2; TZ=Asia/Kolkata; baseline first; backup, mutate, run 'node --import tsx --test lib/task/time-tracking.test.tsx', restore, cmp)
+(first run found that a failing assertion on a DOM node ran the process out of memory: the tests now compare with === null, see memory 'assert.equal on DOM nodes OOMs')
+
+BASELINE lib/task/time-tracking.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 17 pass 17 fail 0
+MUTATION w8fe-start-ignores-completed: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: does not offer Start on a completed task, and says why; the Time tab; does not offer Start on a completed task; the task panel and its Time tab
+    expected one of ['does not offer Start on a completed task']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-start-ignores-running: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: starts a timer and then stops it, reading the list again after each press; the Time tab
+    expected one of ['starts a timer and then stops it']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-start-ignores-can-track: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: shows the total and who worked when, and no button to a person who cannot track; the Time tab; offers Start when the server says the viewer may update the status, and not otherwise; the task panel and its Time tab
+    expected one of ['no button to a person who cannot track']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-stop-needs-can-track: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: offers Stop to a person who has a timer of their own running, even when the task is not theirs any more; the Time tab
+    expected one of ['offers Stop to a person who has a timer of their own running']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-refusal-not-shown: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: shows the server's own sentence when a press is refused, and leaves the tab as it was; says it when the entries cannot be read; the Time tab
+    expected one of ["shows the server's own sentence when a press is refused", 'says it when the entries cannot be read']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-not-told-after-a-press: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: starts a timer and then stops it, reading the list again after each press; the Time tab; re-reads the task after a press, so the hours the stop rolled into it show; the task panel and its Time tab
+    expected one of ['starts a timer and then stops it']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-hint-removed: KILLED | exit 1 | tests 17 pass 13 fail 4
+    failing tests: shows the total and who worked when, and no button to a person who cannot track; does not offer Start on a completed task, and says why; the Time tab; offers Start when the server says the viewer may update the status, and not otherwise; does not offer Start on a completed task; the task panel and its Time tab
+    expected one of ['no button to a person who cannot track', 'does not offer Start on a completed task']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-start-for-everyone: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: offers Start when the server says the viewer may update the status, and not otherwise; keeps the tab out of the properties list, which the panel mounts twice; the task panel and its Time tab
+    expected one of ['offers Start when the server says the viewer may update the status', 'keeps the tab out of the properties list']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-ignores-completed: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: does not offer Start on a completed task; the task panel and its Time tab
+    expected one of ['does not offer Start on a completed task']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-does-not-re-read-the-task: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: re-reads the task after a press, so the hours the stop rolled into it show; the task panel and its Time tab
+    expected one of ['re-reads the task after a press']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-tab-always-mounted: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: has a Time tab, and reads the entries only when it is opened; the task panel and its Time tab
+    expected one of ['reads the entries only when it is opened']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-panel-no-time-tab: KILLED | exit 1 | tests 17 pass 13 fail 4
+    failing tests: has a Time tab, and reads the entries only when it is opened; offers Start when the server says the viewer may update the status, and not otherwise; does not offer Start on a completed task; re-reads the task after a press, so the hours the stop rolled into it show; the task panel and its Time tab
+    expected one of ['has a Time tab']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-minutes-not-padded: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: says minutes in whole words; how a time is said; starts a timer and then stops it, reading the list again after each press; the Time tab
+    expected one of ['says minutes in whole words']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-clock-can-read-negative: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: counts from the moment the server named, in whatever zone the browser is in; how a time is said
+    expected one of ['counts from the moment the server named']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-clock-reads-browser-zone: KILLED | exit 1 | tests 17 pass 16 fail 1
+    failing tests: counts from the moment the server named, in whatever zone the browser is in; how a time is said
+    expected one of ['counts from the moment the server named']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-hint-while-running: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: says why Start is not offered; how a time is said; offers Stop to a person who has a timer of their own running, even when the task is not theirs any more; the Time tab
+    expected one of ['says why Start is not offered', 'offers Stop to a person who has a timer']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w8fe-service-start-wrong-path: KILLED | exit 1 | tests 17 pass 15 fail 2
+    failing tests: starts a timer and then stops it, reading the list again after each press; shows the server's own sentence when a press is refused, and leaves the tab as it was; the Time tab
+    expected one of ['starts a timer and then stops it']: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/time-tracking.test.tsx: exit 0: tests 17 pass 17 fail 0
+TOTAL killed=17 survived=0 invalid=0

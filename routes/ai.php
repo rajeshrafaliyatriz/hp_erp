@@ -528,6 +528,20 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::post('/competency-autopilot/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'autopilotRun']);
                 Route::get('/course-automation/sources', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'courseSources']);
                 Route::post('/engine/course-automation', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineCourseApprove']);
+                Route::post('/engine/qa/{id}/file', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineFileBugs'])->where('id', 'qa-[a-f0-9]+');
+                Route::get('/task/agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskAgents']);
+                Route::post('/task', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskStart']);
+                foreach (['continue' => 'taskContinue', 'answer' => 'taskAnswer', 'decide' => 'taskDecide', 'resume' => 'taskResume'] as $step => $method) {
+                    Route::post('/task/{id}/' . $step, [\App\Http\Controllers\AI\ModuleAutomationController::class, $method])->where('id', 'task-[a-f0-9]+');
+                }
+                Route::post('/engine/role-tasks/{id}/continue', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleTasksContinue'])->where('id', 'roletask-[a-f0-9]+');
+                Route::get('/engine/role-tasks/{id}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleTasksShow'])->where('id', 'roletask-[a-f0-9]+');
+                Route::get('/engine/role-agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRoleAgents']);
+                Route::post('/engine/role-agent/{id}/status', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleAgentStatus'])->where('id', '[0-9]+');
+                Route::get('/engine/role-agent/{id}/runs', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleAgentRuns'])->where('id', '[0-9]+');
+                Route::post('/engine/role-agent/{id}/tasks', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleAgentTasks'])->where('id', '[0-9]+');
+                Route::post('/engine/role-agent/{id}/work', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleAgentWork'])->where('id', '[0-9]+');
+                Route::post('/engine/role-agent', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRoleAgent']);
                 Route::post('/engine/run', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineRun']);
                 Route::post('/engine/{id}/approve', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineApprove'])->where('id', '[A-Za-z0-9_\-]+');
                 Route::post('/automation/ask', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'ask']);

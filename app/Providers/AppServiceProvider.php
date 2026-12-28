@@ -25,6 +25,24 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Laravel 12 does not fill a constructor parameter that has a default: without this binding the AI engine
+        // gets null for its course, QA, change and task agents and silently falls back to counting tables.
+        $this->app->bind(\App\Domain\AI\ModuleAutomation\G2gEngine::class, static function ($app) {
+            $ns = 'App\\Domain\\AI\\ModuleAutomation\\';
+
+            return new \App\Domain\AI\ModuleAutomation\G2gEngine(
+                $app->make($ns . 'G2gModuleCatalogue'),
+                $app->make($ns . 'G2gRequirementRouter'),
+                $app->make($ns . 'G2gAutomationService'),
+                $app->make($ns . 'G2gAutomationStore'),
+                $app->make(\App\Domain\AI\Orchestration\CentralAgentRegistry::class),
+                courses: $app->make($ns . 'G2gCourseIntent'),
+                qa: $app->make($ns . 'G2gQaTester'),
+                changes: $app->make($ns . 'G2gChangeService'),
+                tasks: $app->make($ns . 'G2gTaskAgent'),
+            );
+        });
+
         // One SchemaCache per request, so its memoised table/column probes are shared
         // by every AI class that asks — see SchemaCache for why Schema::hasColumn() is
         // not used (it crashes on the live MariaDB 10.1).

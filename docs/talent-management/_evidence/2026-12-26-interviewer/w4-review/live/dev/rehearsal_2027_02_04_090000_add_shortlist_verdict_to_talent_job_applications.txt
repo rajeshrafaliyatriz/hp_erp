@@ -1,0 +1,128 @@
+label dev, connection mysql -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+migration: 2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications.php
+  TABLE: talent_job_applications (read for its structure) -> zz_probe_talent_job_applications
+
+--- BEFORE (scratch)
+[zz_probe_talent_job_applications]
+CREATE TABLE `zz_probe_talent_job_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `mobile` varchar(15) DEFAULT NULL,
+  `current_location` varchar(255) DEFAULT NULL,
+  `employment_type` varchar(100) DEFAULT NULL,
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `expected_salary` decimal(10,2) DEFAULT NULL,
+  `skills` text DEFAULT NULL,
+  `certifications` text DEFAULT NULL,
+  `resume_path` varchar(255) DEFAULT NULL,
+  `applied_date` datetime DEFAULT current_timestamp(),
+  `status` varchar(30) DEFAULT 'Pending Review',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `recruiter_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `tapp_candidate_idx` (`candidate_id`),
+  KEY `tapp_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_job_applications_recruiter_idx` (`recruiter_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+--- AFTER up()
+[zz_probe_talent_job_applications]
+CREATE TABLE `zz_probe_talent_job_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `mobile` varchar(15) DEFAULT NULL,
+  `current_location` varchar(255) DEFAULT NULL,
+  `employment_type` varchar(100) DEFAULT NULL,
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `expected_salary` decimal(10,2) DEFAULT NULL,
+  `skills` text DEFAULT NULL,
+  `certifications` text DEFAULT NULL,
+  `resume_path` varchar(255) DEFAULT NULL,
+  `applied_date` datetime DEFAULT current_timestamp(),
+  `status` varchar(30) DEFAULT 'Pending Review',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `recruiter_id` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_verdict` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_source` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_by` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_at` datetime DEFAULT NULL,
+  `shortlist_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `tapp_candidate_idx` (`candidate_id`),
+  KEY `tapp_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_job_applications_recruiter_idx` (`recruiter_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+[zz_probe_talent_job_applications]
+CREATE TABLE `zz_probe_talent_job_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `mobile` varchar(15) DEFAULT NULL,
+  `current_location` varchar(255) DEFAULT NULL,
+  `employment_type` varchar(100) DEFAULT NULL,
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `expected_salary` decimal(10,2) DEFAULT NULL,
+  `skills` text DEFAULT NULL,
+  `certifications` text DEFAULT NULL,
+  `resume_path` varchar(255) DEFAULT NULL,
+  `applied_date` datetime DEFAULT current_timestamp(),
+  `status` varchar(30) DEFAULT 'Pending Review',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `recruiter_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `tapp_candidate_idx` (`candidate_id`),
+  KEY `tapp_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_job_applications_recruiter_idx` (`recruiter_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+down() returns every scratch table to its starting state: YES
+
+scratch tables dropped: YES
+REHEARSAL OK

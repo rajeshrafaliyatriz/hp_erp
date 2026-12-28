@@ -8,8 +8,11 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\AssessmentOptionNormalizer;
 use App\Services\Competency\CapabilityScale;
+use App\Services\Competency\HandAuthoredQuestions;
+use App\Services\Competency\TenantJobRoles;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
+use App\Support\Competency\EmployeeTestScope;
 use App\Support\Competency\UsableCompetencies;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -274,74 +277,21 @@ class AiAssessmentController extends Controller
         );
 
         $byId = $items->keyBy(fn ($i) => (int) $i->id);
-        $clean = [];
-        $perItem = [];
 
-        foreach (array_values((array) $request->input('questions')) as $n => $q) {
-            $number = $n + 1;
-            $label  = 'Question ' . $number;
+        // THE QUESTION RULES live in HandAuthoredQuestions (a hiring test written by hand uses the same ones); only the rule that is about THIS test is here: the item must be one of the role's.
+        $checked = HandAuthoredQuestions::check(
+            array_values((array) $request->input('questions')),
+            fn (array $q, string $label, int $number): ?array => $byId->has((int) ($q['kasba_item_id'] ?? 0))
+                ? null
+                : ['message' => $label . ' is for an item that is not one of this job role\'s requirements' . ($scopeType === 'jobrole' ? '' : ' in the scope you chose') . '.', 'reason' => 'unknown_item'],
+        );
 
-            // A list or an object where text or a number belongs would raise "Array to string conversion" below; it is a refusal, not a crash.
-            $rawOptions = $q['options'] ?? [];
-            $plain = [$q['kasba_item_id'] ?? null, $q['question_text'] ?? null, $q['format'] ?? null, $q['correct_option'] ?? null, $q['max_score'] ?? null];
-            if (!is_array($rawOptions) || array_filter(array_merge($plain, $rawOptions), fn ($v) => $v !== null && !is_scalar($v)) !== []) {
-                return $refuse($label . ' is not in the expected shape: its text, answers and numbers must be plain values.', 'malformed_question', $number);
-            }
-
-            $itemId = (int) ($q['kasba_item_id'] ?? 0);
-            $text   = trim((string) ($q['question_text'] ?? ''));
-            $format = (string) ($q['format'] ?? 'mcq');
-
-            if ($format !== 'mcq') {
-                return $refuse($label . ': only multiple-choice questions can be written by hand, because they are marked automatically. Short answers and coding tasks need the AI marker.', 'format_not_supported', $number);
-            }
-
-            if (!$byId->has($itemId)) {
-                return $refuse($label . ' is for an item that is not one of this job role\'s requirements' . ($scopeType === 'jobrole' ? '' : ' in the scope you chose') . '.', 'unknown_item', $number);
-            }
-
-            if ($text === '') {
-                return $refuse($label . ' has no question text.', 'empty_question', $number);
-            }
-
-            if (mb_strlen($text) > 2000) {
-                return $refuse($label . ' is longer than 2000 characters.', 'question_too_long', $number);
-            }
-
-            $options = array_values(array_filter(
-                array_map(fn ($o) => trim((string) $o), is_array($q['options'] ?? null) ? $q['options'] : []),
-                fn ($o) => $o !== ''
-            ));
-
-            if (count($options) < 2 || count($options) > self::MAX_OPTIONS) {
-                return $refuse($label . ' needs between 2 and ' . self::MAX_OPTIONS . ' answer options.', 'option_count', $number);
-            }
-
-            if (count(array_unique(array_map(fn ($o) => mb_strtolower($o), $options))) !== count($options)) {
-                return $refuse($label . ' has two answer options that are the same.', 'duplicate_option', $number);
-            }
-
-            // The learner's answer is stored as the option's full text and compared exactly with the correct one, in a column of this length.
-            if (max(array_map('mb_strlen', $options)) > RecruitmentAssessmentGenerator::MAX_OPTION_CHARS) {
-                return $refuse($label . ' has an answer option longer than ' . RecruitmentAssessmentGenerator::MAX_OPTION_CHARS . ' characters, which could not be marked reliably. Shorten it.', 'option_too_long', $number);
-            }
-
-            $correct = trim((string) ($q['correct_option'] ?? ''));
-
-            if (!in_array($correct, $options, true)) {
-                return $refuse($label . ': the correct answer must be one of its answer options.', 'correct_not_an_option', $number);
-            }
-
-            $perItem[$itemId] = ($perItem[$itemId] ?? 0) + 1;
-            $clean[] = [
-                'kasba_item_id'  => $itemId,
-                'format'         => 'mcq',
-                'question_text'  => $text,
-                'options'        => $options,
-                'correct_option' => $correct,
-                'max_score'      => (int) ($q['max_score'] ?? 1),
-            ];
+        if ($checked['refusal'] !== null) {
+            return $refuse($checked['refusal']['message'], $checked['refusal']['reason'], $checked['refusal']['question']);
         }
+
+        $clean = $checked['clean'];
+        $perItem = $checked['per_item'];
 
         $minimum = app(CapabilityScale::class)->minQuestions($sid);
         foreach ($perItem as $itemId => $count) {
@@ -490,25 +440,8 @@ class AiAssessmentController extends Controller
         $sid = (int) $context['sub_institute_id'];
 
         // FO11: a role whose only requirements are archived (or, with the approval gate ON, not approved) has nothing to assess; the count and "assessable" follow the generator.
-        $hidden = UsableCompetencies::hiddenIds($sid);
-
-        $roles = DB::table('s_user_jobrole as j')
-            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid, $hidden) {
-                $join->on('m.jobrole_id', '=', 'j.id')->where('m.sub_institute_id', '=', $sid);
-                if ($hidden !== []) {
-                    $join->whereNotIn('m.competency_id', $hidden);
-                }
-            })
-            ->where('j.sub_institute_id', $sid)
-            ->whereNull('j.deleted_at')
-            ->groupBy('j.id', 'j.jobrole', 'j.department')
-            ->orderBy('j.jobrole')
-            ->get([
-                'j.id',
-                'j.jobrole as name',
-                'j.department',
-                DB::raw('COUNT(m.id) as competency_count'),
-            ]);
+        // The query is TenantJobRoles', shared with Recruitment > Candidate assessments (TalentAssessmentController::jobroles), so the two role lists cannot drift apart.
+        $roles = TenantJobRoles::withCompetencyCounts($sid);
 
         $assessable = $roles->where('competency_count', '>', 0)->count();
 
@@ -590,12 +523,14 @@ class AiAssessmentController extends Controller
         $superseded = 0;
         DB::transaction(function () use (&$superseded, $sid, $test, $wants) {
             if ($wants) {
-                $superseded = DB::table('competency_assessment_test')
-                    ->where('sub_institute_id', $sid)
-                    ->where('jobrole_id', $test->jobrole_id)
-                    ->where('id', '!=', $test->id)
-                    ->where('status', 'published')
-                    ->update(['status' => 'superseded', 'updated_at' => now()]);
+                // A hiring paper (scope 'recruitment') shares this table and the 'published' state, but it is not the employees' test of the role: it is never superseded here.
+                $superseded = EmployeeTestScope::apply(
+                    DB::table('competency_assessment_test')
+                        ->where('sub_institute_id', $sid)
+                        ->where('jobrole_id', $test->jobrole_id)
+                        ->where('id', '!=', $test->id)
+                        ->where('status', 'published')
+                )->update(['status' => 'superseded', 'updated_at' => now()]);
             }
 
             DB::table('competency_assessment_test')->where('id', $test->id)->update([
@@ -654,10 +589,12 @@ class AiAssessmentController extends Controller
             ]);
         }
 
-        $test = DB::table('competency_assessment_test')
-            ->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)
-            ->where('status', 'published')->whereNull('deleted_at')
-            ->orderByDesc('published_at')->first(['id', 'title', 'instructions', 'published_at']);
+        // Never a hiring paper: Recruitment writes one per invitation (scope 'recruitment', published), and it is not this employee's test.
+        $test = EmployeeTestScope::apply(
+            DB::table('competency_assessment_test')
+                ->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)
+                ->where('status', 'published')->whereNull('deleted_at')
+        )->orderByDesc('published_at')->first(['id', 'title', 'instructions', 'published_at']);
 
         if (!$test) {
             return response()->json([
@@ -1186,7 +1123,9 @@ class AiAssessmentController extends Controller
 
         $attempt = DB::table('competency_assessment_attempt as a')
             ->join('competency_assessment_test as t', 't.id', '=', 'a.test_id')
+            // THE EMPLOYEE'S OWN attempts only: a candidate's attempt is keyed by a sitting number, and the two sequences must never meet
             ->where('a.sub_institute_id', $sid)->where('a.user_id', $me)
+            ->when(\App\Domain\EmployeeRecord\RecordSchema::hasColumn('competency_assessment_attempt', 'subject_type'), fn ($q) => $q->where('a.subject_type', 'employee'))
             ->when($request->filled('test_id'), fn ($q) => $q->where('a.test_id', $request->integer('test_id')))
             ->orderByDesc('a.submitted_at')->orderByDesc('a.id')
             ->first(['a.*', 't.title', 't.pass_percent', 't.scope_type', 't.time_limit_minutes']);
@@ -1215,6 +1154,10 @@ class AiAssessmentController extends Controller
         $questions = DB::table('competency_assessment_question as q')
             ->leftJoin('competency_assessment_response as r', function ($j) use ($me) {
                 $j->on('r.question_id', '=', 'q.id')->where('r.user_id', '=', $me);
+
+                if (\App\Domain\EmployeeRecord\RecordSchema::hasColumn('competency_assessment_response', 'subject_type')) {
+                    $j->where('r.subject_type', '=', 'employee');
+                }
             })
             ->where('q.test_id', $attempt->test_id)->orderBy('q.sort_order')
             // correct_option and model_answer remain unselected.
@@ -1369,9 +1312,12 @@ class AiAssessmentController extends Controller
     /** Published, and either aimed at your job role, open to all, or assigned to you. */
     private function mayTake(int $testId, int $userId, int $tenantId): bool
     {
-        $test = DB::table('competency_assessment_test')
-            ->where('id', $testId)->where('sub_institute_id', $tenantId)
-            ->where('status', 'published')->whereNull('deleted_at')->first();
+        // Never a hiring paper: it is a candidate's test (scope 'recruitment'), so an employee of the same job role is not let to start it, and it is the same filter mine() and publish() use.
+        $test = EmployeeTestScope::apply(
+            DB::table('competency_assessment_test')
+                ->where('id', $testId)->where('sub_institute_id', $tenantId)
+                ->where('status', 'published')->whereNull('deleted_at')
+        )->first();
 
         if (!$test) {
             return false;

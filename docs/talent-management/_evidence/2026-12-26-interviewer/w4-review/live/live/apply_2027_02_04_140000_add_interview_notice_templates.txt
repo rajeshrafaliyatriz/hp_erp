@@ -1,0 +1,47 @@
+=== 2027_02_04_140000_add_interview_notice_templates on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-28 08:04:14 (this laptop's clock)
+--- BEFORE: g2g_notification_template
+CREATE TABLE `g2g_notification_template` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_type` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `channel` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `locale` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en',
+  `subject` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `body` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `action_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'frontend path the recipient acts on; NULL means there is nowhere to go',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_tpl_unique` (`event_type`,`channel`,`locale`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 40
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_04_140000_add_interview_notice_templates ...................................................................  
+  â‡‚ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'g2g_notification_template' LIMIT 1  
+
+
+--- APPLY: exit 0 in 0.9 s
+INFO  Running migrations.  
+
+  2027_02_04_140000_add_interview_notice_templates ..................................................... 487.77ms DONE
+--- AFTER: g2g_notification_template
+CREATE TABLE `g2g_notification_template` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_type` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `channel` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `locale` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en',
+  `subject` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `body` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `action_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'frontend path the recipient acts on; NULL means there is nowhere to go',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_tpl_unique` (`event_type`,`channel`,`locale`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 42
+--- migrations table: row id 800, batch 609

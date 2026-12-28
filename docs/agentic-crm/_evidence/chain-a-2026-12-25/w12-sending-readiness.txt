@@ -1,0 +1,81 @@
+CHAIN A, W12  Sending readiness (a new STEP 7 of `php artisan scheduler:preflight`)      25 Dec 2026
+Tags: [verified] = a command ran and its output is below; [read in source] = read, not run; [unverified] = not run.
+
+What was built  [verified]
+  app/Console/Commands/SchedulerPreflightCommand.php   one new step, title exactly:   STEP 7  Sending readiness
+  tests/Feature/SendingReadinessStepTest.php           14 tests, 276 assertions
+  New option  --dns  (opt-in): one DNS question per SMTP host name (gethostbyname, then dns_get_record). No connection, no login, nothing sent.
+  `OutreachMailer::readiness($tenant)` is asked WITHOUT its second argument (the connection test that logs in is never asked): pinned by a source scan in the test.
+  Reads config() only, never env(). Prints host names only when they are plain host names; never a password, a sender address, a gateway address or a key.
+
+Commands and results
+  1. Baseline BEFORE any edit:   bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/SchedulerPreflightTest.php
+       Tests: 6, Assertions: 16, Failures: 1   (the failure is NOT mine: `a command scheduled twice  kg:ingest-hr-activity` FAILs step 0 because routes/console.php:239 and :245 schedule the same
+       command with two different --source= values, and the check compares command names only; the test then fails its `exit 0` assertion at SchedulerPreflightTest.php:95)
+  2. After:                      same command  ->  Tests: 6, Assertions: 16, Failures: 1   (identical; the only FAIL line of the report is still that one; step 7 adds no FAIL)
+  3. tests/Feature/SendingReadinessStepTest.php  ->  OK (14 tests, 276 assertions)
+  4. tests/Unit/Communication/SendSiteBaselineScanTest.php  ->  OK (3 tests, 18 assertions)      (the command file is not a send site)
+  5. tests/Unit/OutreachGateNoSendScanTest.php               ->  OK (8 tests, 51 assertions)
+  6. php -l app/Console/Commands/SchedulerPreflightCommand.php  ->  No syntax errors detected
+
+Mutation proofs (scratch runner mutate.py: baseline proved green first; each search string occurs exactly once; file restored from a copy and compared byte for byte)
+  sha256 of the command file before and after all runs:  0cb171be49e5a16dc8e71bd5a1600b013632740d2d767adc1ff4044b5989e7a6  (identical; also `cmp` against a copy: identical)
+  M1  DNS asked even without --dns                              KILLED  test_dns_is_asked_only_when_asked_once_per_host_...  (+4 more)
+  M2  host printed as typed (no plain-host check)               KILLED  test_a_host_name_is_printed_only_when_it_is_a_plain_host_name
+  M3  a probing readiness($t, true) added (as dead code)        KILLED  test_the_report_writes_nothing_and_the_source_of_the_step_has_no_way_to_connect_log_in_or_send
+  M4  a 15-minute-old gtm:tick counts as late (> became >=)     KILLED  test_the_age_of_the_last_gtm_tick_is_read_from_the_state_table_and_the_ledger_and_late_is_a_warning
+  M5  CRM switch check inverted                                 KILLED  test_the_crm_verdict_gives_the_same_first_reason_as_the_real_mailer_in_every_state_that_refuses
+  M6  no fallback to the default SMTP profile                   KILLED  test_a_purpose_with_no_profile_of_its_own_uses_the_default_profile_... (+3 more)
+  M7  the sender address is read and printed                    KILLED  test_each_organisation_shows_..._no_secret_or_address_is_printed (+4 more)
+  M8  CRM switch line reads the GTM key                         SURVIVED the first run; test_the_switches_come_from_config_... was then strengthened (exactly one switch on at a time) and M8 is KILLED
+  M9  an unusable profile no longer blocks the CRM verdict      KILLED  test_a_profile_that_cannot_carry_a_message_turns_both_verdicts_into_a_warning_...
+  M10 no cap of 25 organisations                                KILLED  test_at_most_twenty_five_organisations_are_listed_and_the_rest_are_counted
+  M11 list takes closed gates instead of open ones              KILLED  (5 tests)
+  M12 a soft-deleted SMTP profile is still read                 KILLED  test_a_purpose_with_no_profile_of_its_own_uses_the_default_profile_...
+  M13 quiet hours in force no longer a warning                  KILLED  test_the_daily_number_and_the_quiet_hours_are_the_organisations_own_...
+  M14 a shared host asked again for each profile                KILLED  test_dns_is_asked_only_when_asked_once_per_host_...
+  M15 GTM verdict drops the mailer's own blockers               KILLED  test_the_gtm_verdict_is_the_mailers_own_readiness_...
+  M16 task links line reads the CRM key                         KILLED  test_the_switches_come_from_config_...
+  M17 GTM scheduled-send line reads the GTM sending key         KILLED  test_the_switches_come_from_config_...
+  17 mutations, 17 killed (M8 only after the test was strengthened).
+
+Agreement with the real mailer (the CRM verdict mirrors the order of CrmOutreachMailer::send; a drift test pins it)
+  test_the_crm_verdict_gives_the_same_first_reason_as_the_real_mailer_in_every_state_that_refuses calls the REAL CrmOutreachMailer::send in each refusing state and reads the report:
+  sending_disabled / mail_disabled / unsubscribe_unreachable / mailer_not_delivering / quiet_hours / daily_cap, then the all-clear state where the real mailer hands the message to the
+  in-memory `capture` transport (captured() 0 -> 1). Nothing can leave this machine in that test.
+
+Sample of the step (sentinel data: organisations 6 and 15, example.org host names; a stand-in lookup says smtp.dead.example.org does not resolve; not a real database)
+STEP 7  Sending readiness
+  INFO  what this step does                   reads settings only: it connects to no mail or SMS server, logs in nowhere and sends nothing; --dns asks DNS about each SMTP host name, one question each
+  INFO  mail driver (mail.default)            smtp: the server's own mail account, used by an organisation that has no SMTP profile of its own
+  INFO  switch: GTM outreach sending          off (GTM_OUTREACH_SENDING_ENABLED): Send now is refused for an organisation with no SMTP profile of its own (one that has a profile is not held by this switch)
+  INFO  switch: GTM scheduled send            off (GTM_OUTREACH_SCHEDULER_ENABLED): the clock does not send approved messages that have come due
+  INFO  switch: CRM e-mail sending            off (CRM_EMAIL_SENDING_ENABLED): a CRM e-mail, a campaign e-mail and a quote e-mail are saved as Queued and never leave
+  INFO  switch: task links                    off (TASK_LINKS_ENABLED): a ticket or a CRM record makes no task in My Tasks
+  PASS  switch: GTM local unsubscribe link    off (GTM_OUTREACH_ALLOW_LOCAL_UNSUBSCRIBE)
+  PASS  switch: CRM local unsubscribe link    off (CRM_EMAIL_ALLOW_LOCAL_UNSUBSCRIBE)
+  PASS  unsubscribe link reachable (APP_URL)  GTM: yes, CRM: yes
+  PASS  last gtm:tick                         4 minute(s) ago (it runs every 5 minutes)
+  INFO  organisations that could send         2 (open for e-mail, or holding an SMTP profile or an SMS gateway)
+  PASS  organisation 6 e-mail gate            open (school_setup.outbound_email_enabled is 1)
+  WARN  organisation 6 SMTP gtm_outreach      own profile, host smtp.dead.example.org: does NOT resolve, so a send through it fails before any login
+  PASS  organisation 6 SMTP crm               no profile of its own, the default profile is used, host smtp.gmail.example.org: resolves
+  PASS  organisation 6 SMTP default           own profile, host smtp.gmail.example.org: resolves
+  INFO  organisation 6 SMS gateway            none configured: a text message from this organisation fails
+  INFO  organisation 6 sending limits         at most 50 GTM and 50 CRM e-mails a day (the installation's numbers); no quiet hours
+  WARN  organisation 6 GTM outreach send      blocked: the SMTP host smtp.dead.example.org does not resolve
+  WARN  organisation 6 CRM e-mail send        blocked: CRM e-mail sending is switched off (CRM_EMAIL_SENDING_ENABLED): an e-mail is saved as Queued and never leaves
+  (organisation 15 lines follow in the same shape)
+
+Not verified  [unverified]
+  - Nothing was run against dev or live (rule: PHPUnit sqlite only). The step has never read a real `school_setup`, `smtp_details`, `g2g_integration_credentials`, `sms_api_details` or
+    `gtm_system_state` row of a real host; its SELECTs are the same ones the Monitoring screen, MailSender and TenantSmsGateway already run.
+  - `gethostbyname` / `dns_get_record` themselves were not called by any test (a stand-in answers); the first real call is the owner's `scheduler:preflight --dns` on the server.
+  - `OutreachMailer::readiness()` uses Schema::hasTable('smtp_details'). Some comments in the code base say hasTable throws on live's MariaDB 10.1; app/Database/Schema/LegacyMariaDbSchemaGrammar.php
+    says it does not (only the three column-level calls do) [read in source, not run on 10.1]. If it did throw there, the GTM verdict line would say "not known" and every other line would be
+    unaffected (each read is inside probe()).
+
+Open defect, not mine (reported, not fixed)
+  step 0 `a command scheduled twice  kg:ingest-hr-activity` FAILs, so `scheduler:preflight` exits 1 on any host that has routes/console.php:239 and :245:
+  app/Console/Commands/SchedulerPreflightCommand.php (the name-only comparison in schedule()) and tests/Feature/SchedulerHardeningTest.php:52 (same rule). Either schedule one command with both
+  sources, or compare whole command lines in both places.

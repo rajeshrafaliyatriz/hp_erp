@@ -1,0 +1,1118 @@
+{
+    "industry": "Information Technology",
+    "source_note": "Frozen on 2026-12-26 from the 28 competencies the owner kept (of 30) in organisation 6, with the categories added by Claude and the frameworks that organisation 6 holds (members that were dropped are left out). Organisation 6 is not read again: this file is the source.",
+    "competencies": [
+        {
+            "code": "AIML-01",
+            "name": "ML Pipeline Engineering",
+            "description": "Building and maintaining the pipelines that take a model from notebook to production.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Building scalable ETL and feature pipelines",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Model packaging, serving and versioning",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Reasoning about pipeline failure and recovery",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Artificial Intelligence / Machine Learning Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "AI and Machine Learning"
+        },
+        {
+            "code": "AIML-02",
+            "name": "Model Development and Evaluation",
+            "description": "Training models and judging honestly whether they are good enough to ship.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Diagnosing overfitting and data leakage",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Evaluation metrics and their failure modes",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Reporting a model that underperforms rather than reframing the metric",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Artificial Intelligence / Machine Learning Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "AI and Machine Learning"
+        },
+        {
+            "code": "APM-01",
+            "name": "Business Proposal Contribution",
+            "description": "Completing the parts of a proposal that need evidence rather than opinion.",
+            "competency_type": "technical",
+            "criticality": "medium",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Drafting proposal segments",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Marking an assumption as an assumption",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Associate Product Manager",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Management"
+        },
+        {
+            "code": "APM-02",
+            "name": "Partner Research and Compilation",
+            "description": "Gathering the partner information the team will make a decision on.",
+            "competency_type": "technical",
+            "criticality": "medium",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Compiling comparable partner information",
+                    "weight": 3
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Recording what is unknown alongside what is known",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Associate Product Manager",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Management"
+        },
+        {
+            "code": "DATA-01",
+            "name": "Requirements and Stakeholder Analysis",
+            "description": "Finding out what a decision-maker actually needs, which is rarely what they first ask for.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Requirements elicitation techniques",
+                    "weight": 2
+                },
+                {
+                    "type": "ability",
+                    "label": "Distinguishing the stated request from the real need",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Data Analyst / Associate Data Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Data and Analytics"
+        },
+        {
+            "code": "DATA-02",
+            "name": "Analytics and Reporting Delivery",
+            "description": "Building the reporting that answers the question, and only that question.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Building analyses that survive scrutiny",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Reporting what the data says, not what was hoped for",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Data Analyst / Associate Data Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Data and Analytics"
+        },
+        {
+            "code": "DESIGN-01",
+            "name": "Design Advocacy",
+            "description": "Articulating what design contributes, to functions that do not practise it.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Explaining design decisions to non-designers",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Defending the user when the user is not in the room",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Product Designer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Design"
+        },
+        {
+            "code": "DESIGN-02",
+            "name": "Stakeholder Alignment",
+            "description": "Running the conversations that get a design agreed rather than merely admired.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Facilitation and buy-in techniques",
+                    "weight": 2
+                },
+                {
+                    "type": "ability",
+                    "label": "Holding a position under disagreement without escalating",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Product Designer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Design"
+        },
+        {
+            "code": "FSD-BED",
+            "name": "Back-End Design and Development",
+            "description": "Design and build server-side systems and APIs that stay maintainable and scalable as the product grows.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Building scalable server-side systems and APIs",
+                    "weight": 3
+                },
+                {
+                    "type": "skill",
+                    "label": "Refactoring code without changing its behaviour",
+                    "weight": 2
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Server-side architecture patterns and API design",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Judging when a prototype has answered the design question",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Full Stack Developer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Software Engineering"
+        },
+        {
+            "code": "FSD-REQ",
+            "name": "Requirements and Technical Specification",
+            "description": "Turn a business need into a technical specification somebody else could build from, and say what it costs.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Writing technical requirements and specifications",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Requirements elicitation and specification practice",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Balancing security, stability and performance in a recommendation",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Asking the business question before proposing a solution",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Full Stack Developer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Software Engineering"
+        },
+        {
+            "code": "FSD-SCM",
+            "name": "Software Configuration Management",
+            "description": "Plan, execute and evidence configuration control so that every release is reproducible and every change is traceable.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Executing build, verification and implementation of software releases",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Software configuration management principles and release control",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Tracing a defect back through change history",
+                    "weight": 2
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Recording changes as they happen rather than reconstructing later",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Full Stack Developer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Software Engineering"
+        },
+        {
+            "code": "FSD-SEC",
+            "name": "Secure Software Engineering",
+            "description": "Build security into the code rather than inspecting for it afterwards: secure coding, review, and understanding what a change exposes.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Reviewing code to identify security vulnerabilities",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Common vulnerability classes and secure-coding standards",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Identifying the attack surface a change introduces",
+                    "weight": 3
+                },
+                {
+                    "type": "attitude",
+                    "label": "Treating security as part of the work, not a later gate",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Full Stack Developer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Software Engineering"
+        },
+        {
+            "code": "FSD-TST",
+            "name": "Software Testing and Quality",
+            "description": "Specify, write and run the tests that make software resilient, and report what they find honestly.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Writing unit and integration tests for delivered code",
+                    "weight": 3
+                },
+                {
+                    "type": "skill",
+                    "label": "Specifying test cases with success and failure criteria",
+                    "weight": 2
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Test design techniques and coverage criteria",
+                    "weight": 3
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Reporting defect data honestly, including your own",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Full Stack Developer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Software Engineering"
+        },
+        {
+            "code": "INFRA-01",
+            "name": "Capacity Planning and Statistics",
+            "description": "Gathering usage data and turning it into a defensible capacity forecast.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Collecting and interpreting usage statistics",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Capacity modelling and headroom planning",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Infrastructure Support Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Infrastructure and Operations"
+        },
+        {
+            "code": "INFRA-02",
+            "name": "Infrastructure Testing and Implementation",
+            "description": "Changing infrastructure without breaking what already runs on it.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Change and rollback procedures",
+                    "weight": 3
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Testing the rollback, not only the change",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Infrastructure Support Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Infrastructure and Operations"
+        },
+        {
+            "code": "ITOPS-01",
+            "name": "Systems and Network Monitoring",
+            "description": "Observing system and network health continuously, and recognising when behaviour departs from normal.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Interpreting dashboards and threshold breaches",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Monitoring tool operation and alert configuration",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Network and system performance indicators",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Sustaining attention across long monitoring periods",
+                    "weight": 2
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Associate Operations Centre Support Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Infrastructure and Operations"
+        },
+        {
+            "code": "ITOPS-02",
+            "name": "Incident Identification and Triage",
+            "description": "Detecting faults, judging their severity, and routing them to the right team without delay.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Distinguishing a symptom from a root cause",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Incident severity classification",
+                    "weight": 3
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Escalating early rather than waiting for certainty",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Associate Operations Centre Support Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Infrastructure and Operations"
+        },
+        {
+            "code": "ITOPS-03",
+            "name": "Health Check Reporting",
+            "description": "Gathering health data for software and hardware teams and turning it into a document they can act on.",
+            "competency_type": "technical",
+            "criticality": "medium",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Compiling accurate health check reports",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Health check data sources and collection methods",
+                    "weight": 2
+                },
+                {
+                    "type": "attitude",
+                    "label": "Recording what was observed, not what was expected",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Associate Operations Centre Support Engineer",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Infrastructure and Operations"
+        },
+        {
+            "code": "PM-01",
+            "name": "Market and Opportunity Analysis",
+            "description": "Turning market research into a defensible view of what to build and why.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Translating research into product requirements",
+                    "weight": 3
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Market research methods and their limits",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Product Manager",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Management"
+        },
+        {
+            "code": "PM-02",
+            "name": "Roadmap and Prioritisation",
+            "description": "Deciding sequence, and defending the decision when everything is urgent.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Drafting and maintaining a feature roadmap",
+                    "weight": 3
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Saying no with a reason rather than deferring silently",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Product Manager",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Product Management"
+        },
+        {
+            "code": "PSC-ARCH",
+            "name": "AI Solution Architecture",
+            "description": "Scopes a deliverable solution within the customer real constraints.",
+            "competency_type": "functional",
+            "criticality": "High",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "AI solution architecture for education",
+                    "weight": 1
+                },
+                {
+                    "type": "ability",
+                    "label": "Scope a solution against constraints",
+                    "weight": 1
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Brings engineering in early",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "PSC-DATA",
+            "name": "Data Protection and Compliance",
+            "description": "Answers a customer data questions correctly, because minors records are involved.",
+            "competency_type": "functional",
+            "criticality": "High",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Data protection in education",
+                    "weight": 1
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Brings engineering in early",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "PSC-DEMO",
+            "name": "Solution Demonstration",
+            "description": "Shows the product answering the prospect own problem, not a generic script.",
+            "competency_type": "functional",
+            "criticality": "High",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "AI solution architecture for education",
+                    "weight": 1
+                },
+                {
+                    "type": "ability",
+                    "label": "Build and deliver a tailored demo",
+                    "weight": 1
+                },
+                {
+                    "type": "ability",
+                    "label": "Translate between technical and non-technical",
+                    "weight": 1
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Follows through after the meeting",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "PSC-DISC",
+            "name": "Discovery and Needs Analysis",
+            "description": "Establishes what an institution actually needs before anything is proposed.",
+            "competency_type": "functional",
+            "criticality": "High",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Education sector buying process",
+                    "weight": 1
+                },
+                {
+                    "type": "ability",
+                    "label": "Run a discovery conversation",
+                    "weight": 1
+                },
+                {
+                    "type": "attitude",
+                    "label": "Curious about the customer",
+                    "weight": 1
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Records what was learned",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "PSC-PROP",
+            "name": "Proposal and RFP Response",
+            "description": "Answers what was asked, with evidence, inside the format and deadline given.",
+            "competency_type": "functional",
+            "criticality": "Medium",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "knowledge",
+                    "label": "Pricing and licensing models",
+                    "weight": 1
+                },
+                {
+                    "type": "knowledge",
+                    "label": "Competitive landscape",
+                    "weight": 1
+                },
+                {
+                    "type": "ability",
+                    "label": "Write a proposal and respond to an RFP",
+                    "weight": 1
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Follows through after the meeting",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "PSC-STAK",
+            "name": "Stakeholder Communication",
+            "description": "Holds one conversation across educators, IT and finance without losing any of them.",
+            "competency_type": "functional",
+            "criticality": "High",
+            "requires_assessment": 0,
+            "items": [
+                {
+                    "type": "ability",
+                    "label": "Translate between technical and non-technical",
+                    "weight": 1
+                },
+                {
+                    "type": "attitude",
+                    "label": "Honest about fit",
+                    "weight": 1
+                },
+                {
+                    "type": "attitude",
+                    "label": "Patient with a long cycle",
+                    "weight": 1
+                }
+            ],
+            "levels": [],
+            "roles": [],
+            "category": "Pre-Sales"
+        },
+        {
+            "code": "SALES-01",
+            "name": "Client Communication and Presentation",
+            "description": "Preparing and delivering material that a client can act on.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Preparing client-facing materials",
+                    "weight": 3
+                },
+                {
+                    "type": "ability",
+                    "label": "Reading a room and adjusting emphasis",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Sales Executive",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Sales"
+        },
+        {
+            "code": "SALES-02",
+            "name": "Pipeline and Record Discipline",
+            "description": "Keeping the client database and documentation current enough to be trusted.",
+            "competency_type": "technical",
+            "criticality": "high",
+            "requires_assessment": 1,
+            "items": [
+                {
+                    "type": "skill",
+                    "label": "Maintaining accurate client records",
+                    "weight": 2
+                },
+                {
+                    "type": "behaviour",
+                    "label": "Updating the record at the time, not at month end",
+                    "weight": 3
+                }
+            ],
+            "levels": [],
+            "roles": [
+                {
+                    "role": "Sales Executive",
+                    "level": 3,
+                    "mandatory": true,
+                    "remediation_days": null
+                }
+            ],
+            "category": "Sales"
+        }
+    ],
+    "frameworks": [
+        {
+            "name": "IT Operations and Support Competency Framework",
+            "description": "Capabilities required to run an operations centre: monitoring, incident triage, health reporting, capacity analysis and service levels. Derived from the tasks of the Associate Operations Centre Support Engineer role.",
+            "version": "1.0",
+            "jobrole": "Associate Operations Centre Support Engineer",
+            "competencies": [
+                {
+                    "code": "ITOPS-01",
+                    "level": 3
+                },
+                {
+                    "code": "ITOPS-02",
+                    "level": 3
+                },
+                {
+                    "code": "ITOPS-03",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "AI and Machine Learning Engineering Framework",
+            "description": "Derived from the recorded tasks of the Artificial Intelligence / Machine Learning Engineer role.",
+            "version": "1.0",
+            "jobrole": "Artificial Intelligence / Machine Learning Engineer",
+            "competencies": [
+                {
+                    "code": "AIML-01",
+                    "level": 3
+                },
+                {
+                    "code": "AIML-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Product Management Framework",
+            "description": "Derived from the recorded tasks of the Product Manager role.",
+            "version": "1.0",
+            "jobrole": "Product Manager",
+            "competencies": [
+                {
+                    "code": "PM-01",
+                    "level": 3
+                },
+                {
+                    "code": "PM-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Infrastructure Engineering Framework",
+            "description": "Derived from the recorded tasks of the Infrastructure Support Engineer role.",
+            "version": "1.0",
+            "jobrole": "Infrastructure Support Engineer",
+            "competencies": [
+                {
+                    "code": "INFRA-01",
+                    "level": 3
+                },
+                {
+                    "code": "INFRA-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Sales Execution Framework",
+            "description": "Derived from the recorded tasks of the Sales Executive role.",
+            "version": "1.0",
+            "jobrole": "Sales Executive",
+            "competencies": [
+                {
+                    "code": "SALES-01",
+                    "level": 3
+                },
+                {
+                    "code": "SALES-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Data Analysis and Engineering Framework",
+            "description": "Derived from the recorded tasks of the Data Analyst / Associate Data Engineer role.",
+            "version": "1.0",
+            "jobrole": "Data Analyst / Associate Data Engineer",
+            "competencies": [
+                {
+                    "code": "DATA-01",
+                    "level": 3
+                },
+                {
+                    "code": "DATA-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Product Design Framework",
+            "description": "Derived from the recorded tasks of the Product Designer role.",
+            "version": "1.0",
+            "jobrole": "Product Designer",
+            "competencies": [
+                {
+                    "code": "DESIGN-01",
+                    "level": 3
+                },
+                {
+                    "code": "DESIGN-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Associate Product Management Framework",
+            "description": "Derived from the recorded tasks of the Associate Product Manager role.",
+            "version": "1.0",
+            "jobrole": "Associate Product Manager",
+            "competencies": [
+                {
+                    "code": "APM-01",
+                    "level": 3
+                },
+                {
+                    "code": "APM-02",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Software Engineering Framework (Full Stack)",
+            "description": "Derived from the Singapore Skills Framework critical work functions carried on the Full Stack Developer role. [SFw-FSD]",
+            "version": "1.0",
+            "jobrole": "Full Stack Developer",
+            "competencies": [
+                {
+                    "code": "FSD-BED",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-REQ",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-SCM",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-SEC",
+                    "level": 3
+                },
+                {
+                    "code": "FSD-TST",
+                    "level": 3
+                }
+            ]
+        },
+        {
+            "name": "Pre-Sales Education AI Solution Consultant Framework",
+            "description": "Competencies expected of a pre-sales consultant selling AI solutions into education. Authored as a starting point; proficiencies are targets, not assessments.",
+            "version": "1.0",
+            "jobrole": "Pre Sale Education AI Solution Consultant",
+            "competencies": [
+                {
+                    "code": "PSC-ARCH",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-DATA",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-DEMO",
+                    "level": 4
+                },
+                {
+                    "code": "PSC-DISC",
+                    "level": 4
+                },
+                {
+                    "code": "PSC-PROP",
+                    "level": 3
+                },
+                {
+                    "code": "PSC-STAK",
+                    "level": 4
+                }
+            ]
+        }
+    ]
+}

@@ -24,6 +24,8 @@ final class FieldTalentTeamMemberTest extends TestCase
         Schema::table('tbluser', function ($table): void {
             $table->unsignedBigInteger('department_id')->nullable();
             $table->string('employee_id')->nullable();
+            // the real employee number (the controller reads this one; `employee_id` is the link to the person's supervisor)
+            $table->string('employee_no')->nullable();
         });
         Schema::create('hrms_departments', function ($table): void {
             $table->id();

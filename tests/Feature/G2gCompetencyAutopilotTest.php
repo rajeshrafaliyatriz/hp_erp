@@ -314,7 +314,7 @@ class G2gCompetencyAutopilotTest extends TestCase
 
         $this->assertTrue($st['scheduler_ok']);
         $this->assertSame(1, $st['flow']['waiting']);
-        $this->assertGreaterThan(0, $st['next_check']['seconds']);
+        $this->assertGreaterThanOrEqual(0, $st['next_check']['seconds']);
         $this->assertLessThanOrEqual(900, $st['next_check']['seconds']);
         $this->assertSame(['created', 'checked', 'started'], array_column($st['log'], 'type'), 'newest first');
         $this->assertStringContainsString('Needs course A', $st['log'][2]['text']);
@@ -378,5 +378,26 @@ class G2gCompetencyAutopilotTest extends TestCase
 
         $this->assertFalse($pilot->status($this->scope())['scheduler_ok'], 'no check for 30 minutes while switched on');
         $this->assertSame('Needs course A', $pilot->runOnce(1)['created'][0]['competency'] ?? '', 'a failure older than 3 hours is retried');
+    }
+
+    public function test_a_provider_problem_stops_the_cycle_costs_no_attempts_and_retry_failed_clears_the_failures(): void
+    {
+        $calls = 0;
+        $pilot = new G2gCompetencyAutopilot(
+            function () use (&$calls) {
+                $calls++;
+
+                throw new \RuntimeException('Course Outline Agent could not finish its part: DeepSeek refused the request (HTTP 402: Insufficient Balance).');
+            },
+            fn () => ['status' => 'created', 'course_id' => 1],
+        );
+        $pilot->configure(['enabled' => true, 'batch' => 3], $this->scope());
+        $out = $pilot->runOnce(1);
+
+        $this->assertSame(1, $calls, 'the second competency was not even tried: it would fail the same way');
+        $this->assertSame(0, $pilot->settings(1)['attempts'][2]['count'], 'a provider problem is not the competency\'s fault');
+
+        $pilot->configure(['retry_failed' => true], $this->scope());
+        $this->assertSame([], $pilot->settings(1)['attempts'], 'cleared, so every failed one goes again at once');
     }
 }

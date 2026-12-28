@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Crm\Sales\LineCurrencyGuard;
 use App\Domain\Crm\Sales\QuoteStageHistory;
+use App\Domain\Crm\Sales\SalesDocuments;
 use App\Domain\Crm\Sales\SalesEvents;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
@@ -75,6 +76,13 @@ class CrmQuoteController extends Controller
             $query->where('q.quote_stage', $quoteStage);
         }
 
+        // `without_order=1`: only the quotes that have no live sales order (the Sales Orders "Create from Quote" picker). crm_sales_orders.quote_id is indexed; the test is the same as
+        // SalesDocuments::liveOrderFor's (this organisation, not deleted, not cancelled).
+        if (filter_var($request->input('without_order'), FILTER_VALIDATE_BOOLEAN)) {
+            $query->whereNotExists(fn ($so) => $so->selectRaw('1')->from('crm_sales_orders as so')->whereColumn('so.quote_id', 'q.id')->where('so.sub_institute_id', $identity['sub_institute_id'])->whereNull('so.deleted_at')
+                ->where(fn ($live) => $live->whereNull('so.so_stage')->orWhereNotIn('so.so_stage', ['Cancelled', 'Canceled'])));
+        }
+
         // `include=people` (S18): the quotes of a company's list also return the quotes of the live people of that company (whose contact is one of them), each such extra row tagged
         // with personId / personName; a quote that belongs to the company itself keeps personId = null. The people are read in ONE query, tenant scoped.
         $people = null;
@@ -143,7 +151,16 @@ class CrmQuoteController extends Controller
             return response()->json(['status' => 0, 'message' => 'Quote not found.'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Quote.', 'data' => $this->resource($row)]);
+        // The order this quote has already led to (one query), so the page can offer "Open order" instead of "Convert to order"; null when there is none. An extra: a host that cannot answer it
+        // (no sales order table yet) still draws the quote, and the conversion itself asks again and refuses a second order.
+        $orderId = null;
+        try {
+            $orderId = SalesDocuments::liveOrderFor($identity['sub_institute_id'], $id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('crm.quote.order_lookup_failed', ['error' => class_basename($e)]);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Quote.', 'data' => $this->resource($row) + ['salesOrderId' => $orderId !== null ? (string) $orderId : null]]);
     }
 
     public function store(Request $request): JsonResponse

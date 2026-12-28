@@ -1,0 +1,134 @@
+=== 2027_01_29_130100_add_is_critical_to_s_user_jobrole on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:17 (this laptop's clock)
+--- BEFORE: s_user_jobrole
+CREATE TABLE `s_user_jobrole` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `industries` varchar(191) DEFAULT NULL,
+  `department` varchar(191) DEFAULT NULL,
+  `sub_department` varchar(191) DEFAULT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole` varchar(191) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `job_level` varchar(191) DEFAULT NULL,
+  `sequence_order` int(11) DEFAULT NULL,
+  `has_vertical_progression` tinyint(1) DEFAULT NULL,
+  `has_lateral_movement` tinyint(1) DEFAULT NULL,
+  `progression_type` varchar(191) DEFAULT NULL,
+  `jobrole_category` varchar(50) DEFAULT NULL,
+  `performance_expectation` text DEFAULT NULL,
+  `status` enum('Active','Inactive') DEFAULT NULL,
+  `related_jobrole` mediumtext DEFAULT NULL,
+  `required_skill_experience` mediumtext DEFAULT NULL,
+  `location` mediumtext DEFAULT NULL,
+  `salary_range` mediumtext DEFAULT NULL,
+  `company_information` mediumtext DEFAULT NULL,
+  `responsibilities` mediumtext DEFAULT NULL,
+  `benefits` mediumtext DEFAULT NULL,
+  `keyword_tags` mediumtext DEFAULT NULL,
+  `job_posting_date` date DEFAULT NULL,
+  `application_deadline` date DEFAULT NULL,
+  `contact_information` mediumtext DEFAULT NULL,
+  `internal_tracking` mediumtext DEFAULT NULL,
+  `education` varchar(191) DEFAULT NULL,
+  `experience` varchar(191) DEFAULT NULL,
+  `training` varchar(191) DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `catalogue_jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `s_user_jobrole_jobrole_index` (`jobrole`),
+  KEY `s_user_jobrole_sub_institute_id_index` (`sub_institute_id`),
+  KEY `s_user_jobrole_created_by_index` (`created_by`),
+  KEY `s_user_jobrole_updated_by_index` (`updated_by`),
+  KEY `s_user_jobrole_deleted_by_index` (`deleted_by`),
+  KEY `s_user_jobrole_industries_index` (`industries`),
+  KEY `s_user_jobrole_department_index` (`department`),
+  KEY `s_user_jobrole_sub_department_index` (`sub_department`),
+  KEY `s_user_jobrole_department_id_foreign` (`department_id`),
+  KEY `idx_ujr_catalogue_jobrole` (`catalogue_jobrole_id`),
+  CONSTRAINT `s_user_jobrole_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_department_id_foreign` FOREIGN KEY (`department_id`) REFERENCES `hrms_departments` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_sub_institute_id_foreign` FOREIGN KEY (`sub_institute_id`) REFERENCES `school_setup` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 5114
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_01_29_130100_add_is_critical_to_s_user_jobrole ................................................................  
+  ⇂ SHOW COLUMNS FROM `s_user_jobrole` LIKE 'is_critical'  
+  ⇂ alter table `s_user_jobrole` add `is_critical` tinyint unsigned null default '0'  
+
+
+--- APPLY: exit 0 in 0.4 s
+INFO  Running migrations.  
+
+  2027_01_29_130100_add_is_critical_to_s_user_jobrole .................................................. 311.52ms DONE
+--- AFTER: s_user_jobrole
+CREATE TABLE `s_user_jobrole` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `industries` varchar(191) DEFAULT NULL,
+  `department` varchar(191) DEFAULT NULL,
+  `sub_department` varchar(191) DEFAULT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole` varchar(191) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `job_level` varchar(191) DEFAULT NULL,
+  `sequence_order` int(11) DEFAULT NULL,
+  `has_vertical_progression` tinyint(1) DEFAULT NULL,
+  `has_lateral_movement` tinyint(1) DEFAULT NULL,
+  `progression_type` varchar(191) DEFAULT NULL,
+  `jobrole_category` varchar(50) DEFAULT NULL,
+  `performance_expectation` text DEFAULT NULL,
+  `status` enum('Active','Inactive') DEFAULT NULL,
+  `related_jobrole` mediumtext DEFAULT NULL,
+  `required_skill_experience` mediumtext DEFAULT NULL,
+  `location` mediumtext DEFAULT NULL,
+  `salary_range` mediumtext DEFAULT NULL,
+  `company_information` mediumtext DEFAULT NULL,
+  `responsibilities` mediumtext DEFAULT NULL,
+  `benefits` mediumtext DEFAULT NULL,
+  `keyword_tags` mediumtext DEFAULT NULL,
+  `job_posting_date` date DEFAULT NULL,
+  `application_deadline` date DEFAULT NULL,
+  `contact_information` mediumtext DEFAULT NULL,
+  `internal_tracking` mediumtext DEFAULT NULL,
+  `education` varchar(191) DEFAULT NULL,
+  `experience` varchar(191) DEFAULT NULL,
+  `training` varchar(191) DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `catalogue_jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `is_critical` tinyint(3) unsigned DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `s_user_jobrole_jobrole_index` (`jobrole`),
+  KEY `s_user_jobrole_sub_institute_id_index` (`sub_institute_id`),
+  KEY `s_user_jobrole_created_by_index` (`created_by`),
+  KEY `s_user_jobrole_updated_by_index` (`updated_by`),
+  KEY `s_user_jobrole_deleted_by_index` (`deleted_by`),
+  KEY `s_user_jobrole_industries_index` (`industries`),
+  KEY `s_user_jobrole_department_index` (`department`),
+  KEY `s_user_jobrole_sub_department_index` (`sub_department`),
+  KEY `s_user_jobrole_department_id_foreign` (`department_id`),
+  KEY `idx_ujr_catalogue_jobrole` (`catalogue_jobrole_id`),
+  CONSTRAINT `s_user_jobrole_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_department_id_foreign` FOREIGN KEY (`department_id`) REFERENCES `hrms_departments` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_sub_institute_id_foreign` FOREIGN KEY (`sub_institute_id`) REFERENCES `school_setup` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `s_user_jobrole_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 5114
+--- migrations table: row id 846, batch 611
+

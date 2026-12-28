@@ -1,0 +1,33 @@
+BASELINE GREEN (OK (6 tests, 50 assertions)) sha256 0950f48ea19d app/Http/Controllers/Api/TaskManagement/CalendarController.php
+W5-B1  KILLED    a PRIVATE event of somebody else is listed (the filter is gone)
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_a_private_event_is_listed_to_its_owner_and_a_privileged_viewer_and_to_nobody_else
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_private_event_of_a_person_of_the_company_is_hidden_from_the_company_list_too
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B2  KILLED    an owner no longer sees their own private event
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_a_private_event_is_listed_to_its_owner_and_a_privileged_viewer_and_to_nobody_else
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_private_event_of_a_person_of_the_company_is_hidden_from_the_company_list_too
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_viewers_role_is_not_read_when_the_list_has_no_private_event_of_somebody_elses
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B3  KILLED    a privileged viewer is treated like everybody else
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_a_private_event_is_listed_to_its_owner_and_a_privileged_viewer_and_to_nobody_else
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_private_event_of_a_person_of_the_company_is_hidden_from_the_company_list_too
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B4  KILLED    the viewer's role is read on every list, even one with no private event of somebody else's
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_viewers_role_is_not_read_when_the_list_has_no_private_event_of_somebody_elses
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B5  KILLED    a link of ANOTHER organisation is an event's task
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_each_event_carries_the_id_of_its_live_task_or_null
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B6  KILLED    a link of another KIND (a ticket with the event's number) is an event's task
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_each_event_carries_the_id_of_its_live_task_or_null
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B7  KILLED    a deleted task is an event's task
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_each_event_carries_the_id_of_its_live_task_or_null
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B8  KILLED    the task of each event is read on its own (one query per event)
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_the_task_of_an_event_is_read_in_one_query_however_many_events_there_are
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+W5-B9  KILLED    the links are read while linked tasks are off
+      caught by: Tests\Feature\CalendarLinkedEventsTaskIdTest::test_with_linked_tasks_off_the_events_are_listed_as_before_with_no_task_and_no_read_of_the_links
+      restored: cmp identical sha256 0950f48ea19d -> 0950f48ea19d
+DONE 9 mutations, 0 survived or were not applied

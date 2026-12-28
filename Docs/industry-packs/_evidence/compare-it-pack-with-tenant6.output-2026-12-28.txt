@@ -1,0 +1,48 @@
+IT pack #97 v3, against tenant 6
+
+1. role <-> competency requirements
+   tenant 6: 22   pack: 22   in both: 22   only tenant 6: 0   only pack: 0
+   of those in both, differing in level / mandatory / remediation days: 0
+
+2. competency <-> KASBA item
+   tenant 6: 82   pack: 80   in both: 80   only tenant 6: 2   only pack: 0
+      only in tenant 6: CUSTOMER-SUPPORT-MANAGEMENT | knowledge | 
+      only in tenant 6: STRATEGIC-ALIGNMENT | knowledge | 
+
+3a. frameworks (name)
+   tenant 6: 10   pack: 10   in both: 10   only tenant 6: 0   only pack: 0
+
+3b. competency -> its framework (competency.framework_id)
+   tenant 6: 30   pack: 28   in both: 28   only tenant 6: 2   only pack: 0
+      only in tenant 6: CUSTOMER-SUPPORT-MANAGEMENT -> it operations and support competency framework
+      only in tenant 6: STRATEGIC-ALIGNMENT -> product management framework
+
+3c. framework member rows (s_competency_framework_items), with required level
+   tenant 6: 11   pack: 28   in both: 11   only tenant 6: 0   only pack: 17
+      only in the pack: ITOPS-01 -> it operations and support competency framework
+      only in the pack: ITOPS-02 -> it operations and support competency framework
+      only in the pack: ITOPS-03 -> it operations and support competency framework
+      only in the pack: DATA-01 -> data analysis and engineering framework
+      only in the pack: DATA-02 -> data analysis and engineering framework
+      only in the pack: DESIGN-01 -> product design framework
+   pack member rows with no required level: 0 of 28; tenant 6 member rows with no required level: 0 of 11
+
+4. competency -> group / category
+   tenant 6: 28   pack: 28   in both: 0   only tenant 6: 28   only pack: 28
+      only in tenant 6: ITOPS-01 -> technical / general
+      only in tenant 6: ITOPS-02 -> technical / general
+      only in tenant 6: ITOPS-03 -> technical / general
+      only in tenant 6: AIML-01 -> technical / general
+      only in tenant 6: AIML-02 -> technical / general
+      only in tenant 6: INFRA-01 -> technical / general
+      only in the pack: AIML-01 -> technical / ai and machine learning
+      only in the pack: AIML-02 -> technical / ai and machine learning
+      only in the pack: APM-01 -> technical / product management
+      only in the pack: APM-02 -> technical / product management
+      only in the pack: DATA-01 -> technical / data and analytics
+      only in the pack: DATA-02 -> technical / data and analytics
+
+5. competencies (the owner dropped 2 of 30)
+   tenant 6: 30   pack: 28   in both: 28   only tenant 6: 2   only pack: 0
+      only in tenant 6: CUSTOMER-SUPPORT-MANAGEMENT
+      only in tenant 6: STRATEGIC-ALIGNMENT

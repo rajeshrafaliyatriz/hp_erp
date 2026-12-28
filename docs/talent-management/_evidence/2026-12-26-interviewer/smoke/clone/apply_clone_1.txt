@@ -1,0 +1,35 @@
+host check: DB_HOST=127.0.0.1 DB_PORT=3307 DB_DATABASE=hp_erp_e2e
+=== 2027_01_27_100000_add_talent_hire_and_review_notification_templates
+
+   INFO  Nothing to migrate.  
+
+=== 2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules
+   INFO  Running migrations.  
+
+  2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules ............[3
+
+=== 2027_01_29_130000_add_designation_and_grade_to_talent_job_postings
+   INFO  Running migrations.  
+
+  2027_01_29_130000_add_designation_and_grade_to_talent_job_postings ..............[
+
+=== 2027_01_29_130100_add_is_critical_to_s_user_jobrole
+   INFO  Running migrations.  
+
+  2027_01_29_130100_add_is_critical_to_s_user_jobrole ...............
+
+=== 2027_01_29_140000_add_employment_type_to_tbluser
+   INFO  Running migrations.  
+
+  2027_01_29_140000_add_employment_type_to_tbluser ...............[90
+
+=== 2027_02_03_100000_create_talent_team_roles_and_member_role_id
+   INFO  Running migrations.  
+
+  2027_02_03_100000_create_talent_team_roles_and_member_role_id ..............[
+
+=== 2027_02_03_110000_add_candidate_assessment_competency_scores
+   INFO  Running migrations.  
+
+  2027_02_03_110000_add_candidate_assessment_competency_scores ..............[9
+

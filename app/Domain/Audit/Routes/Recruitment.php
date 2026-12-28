@@ -10,6 +10,8 @@ $application = ['table' => 'talent_job_applications', 'tenant' => 'sub_institute
 $interview = ['table' => 'talent_interview_schedules', 'tenant' => 'sub_institute_id', 'label' => []];
 $offer = ['table' => 'talent_offers', 'tenant' => 'sub_institute_id', 'label' => ['position']];
 $team = ['table' => 'talent_team_members', 'tenant' => 'sub_institute_id', 'label' => ['role']];
+// The hiring roles a team member is given a role from (Administration > Hiring team > Manage roles, 25 Dec 2026). The organisation column keeps another organisation's role out of this one's log.
+$teamRole = ['table' => 'talent_team_roles', 'tenant' => 'sub_institute_id', 'label' => ['name']];
 $blueprint = ['table' => 'talent_assessment_blueprints', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 $feedback = ['table' => 'talent_evaluation_form', 'tenant' => 'sub_institute_id', 'label' => []];
 
@@ -32,6 +34,9 @@ return [
     'PUT api/job-applications/{job_application}' => $application + ['type' => 'recruitment.application_updated'],
     'POST api/job-applications/{id}/status' => $application + ['type' => 'recruitment.application_stage_changed'],
     'DELETE api/job-applications/{job_application}' => $application + ['type' => 'recruitment.application_deleted'],
+    // The shortlist decision after the tests (interviewer programme, 26 Dec 2026). ShortlistVerdict writes the typed line itself, inside the transaction of the change; the declaration lists the
+    // route with its type, so the floor reads the same record and stays silent for the request that wrote its own line. The body (the reason) is never read.
+    'POST api/talent/applications/{id}/shortlist' => $application + ['type' => 'recruitment.shortlist_decided'],
 
     'POST api/interview-schedules' => $interview + ['type' => 'recruitment.interview_scheduled', 'create' => true],
     'PUT api/interview-schedules/{interview_schedule}' => $interview + ['type' => 'recruitment.interview_updated'],
@@ -49,6 +54,9 @@ return [
     'POST api/talent/hiring-team' => $team + ['type' => 'recruitment.hiring_team_added', 'create' => true],
     'PUT api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_changed'],
     'DELETE api/talent/hiring-team/{id}' => $team + ['type' => 'recruitment.hiring_team_removed'],
+    // A role is switched off, never deleted, so there is no DELETE. A rename and a change of flags or of the linked system role are the same PUT.
+    'POST api/talent/hiring-roles' => $teamRole + ['type' => 'recruitment.hiring_role_created', 'create' => true],
+    'PUT api/talent/hiring-roles/{id}' => $teamRole + ['type' => 'recruitment.hiring_role_updated'],
 
     'POST api/evaluation' => $feedback + ['type' => 'recruitment.feedback_changed', 'create' => true],
     'PUT api/feedback/{id}' => $feedback + ['type' => 'recruitment.feedback_changed'],
@@ -79,6 +87,53 @@ return [
     'POST api/talent/resume-screenings' => $cvScreening + ['type' => 'recruitment.resume_screening_created', 'create' => true],
     'PUT api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_updated'],
     'DELETE api/talent/resume-screenings/{id}' => $cvScreening + ['type' => 'recruitment.resume_screening_removed'],
+
+    // ---- BEGIN interviewer programme, wave 2, slice S4 (26 Dec 2026): scorecards, attendance and who owes feedback ---------------------------------------------------------------------------------
+    // The employee door's writes belong to a controller under `Api\Me\MyTalent`, which the floor files under Talent General, so each says `module => recruitment` itself. Every one is declared
+    // against the INTERVIEW and tracks its `status` and nothing else: a draft that is saved again, an autosave, a submit that changes nothing, an attendance answer that is already the answer,
+    // change no field the floor tracks and so write NOTHING. The things that matter (a scorecard submitted, changed after it was submitted, sent back, an interviewer excused or asked again,
+    // "I did not attend") are typed lines the service writes ITSELF in the transaction of the change (App\Services\Talent\InterviewScorecardService), and the floor stays silent for a request that
+    // wrote its own. What was written in a scorecard, a comment or a rating is never in any line: it is a hiring judgement about a person.
+    'PUT api/me/talent/interviews/{id}/scorecard' => $interview + ['type' => 'recruitment.scorecard_saved', 'module' => 'recruitment'],
+    'POST api/me/talent/interviews/{id}/scorecard/submit' => $interview + ['type' => 'recruitment.scorecard_submitted', 'module' => 'recruitment'],
+    'POST api/me/talent/interviews/{id}/attendance' => $interview + ['type' => 'recruitment.interviewer_did_not_attend', 'module' => 'recruitment'],
+    'POST api/interview-schedules/{id}/participants/{pid}/send-back' => $interview + ['type' => 'recruitment.scorecard_sent_back'],
+    'POST api/interview-schedules/{id}/participants/{pid}/waive' => $interview + ['type' => 'recruitment.interviewer_waived'],
+    'POST api/interview-schedules/{id}/participants/{pid}/resolve' => $interview + ['type' => 'recruitment.interviewer_resolved'],
+    // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S5 (26 Dec 2026): outside guest interviewers -----------------------------------------------------------------------------------------------------
+    // The five HR routes of the guest door. Each is declared against the INTERVIEW and tracks its `status` and nothing else, so the floor writes NOTHING for them: the typed line is written by
+    // App\Services\Talent\InterviewGuestLinks inside the request (who, to which guest by NAME; never the e-mail, never the passcode), and the floor stays silent for a request that wrote its own.
+    // The reveal of the passcode is a read sent as POST, and it is a line EVERY time. The guest's own routes (`api/interview-guest/*`) carry no bearer token and are invisible to the floor: they are
+    // not listed; the guest controller writes "a guest opened the brief" (once a day) and the lock itself, and the scorecard service writes every scorecard line.
+    'POST api/interview-schedules/{id}/guests' => $interview + ['type' => 'recruitment.guest_interviewer_added'],
+    'POST api/interview-schedules/{id}/participants/{pid}/access' => $interview + ['type' => 'recruitment.guest_access_viewed'],
+    'POST api/interview-schedules/{id}/participants/{pid}/regenerate' => $interview + ['type' => 'recruitment.guest_access_regenerated'],
+    'POST api/interview-schedules/{id}/participants/{pid}/revoke' => $interview + ['type' => 'recruitment.guest_access_revoked'],
+    'POST api/interview-schedules/{id}/participants/{pid}/resend' => $interview + ['type' => 'recruitment.guest_access_emailed'],
+    // ---- END interviewer programme, wave 3, slice S5 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S6 (26 Dec 2026): HR's "Remind" ------------------------------------------------------------------------------------------------------------
+    // Declared against the INTERVIEW and tracking its `status` and nothing else, like the other participant actions: a reminder changes no field the floor tracks, so the floor writes NOTHING and the
+    // typed line `recruitment.interviewer_reminded` is written by App\Services\Talent\InterviewReminders::nudge, ONLY when a reminder really went (a refusal, a closed mail gate and the six-hour wait leave no line).
+    'POST api/interview-schedules/{id}/participants/{pid}/remind' => $interview + ['type' => 'recruitment.interviewer_reminded'],
+    // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S8B (26 Dec 2026): HR's link to a resume --------------------------------------------------------------------------------------------------
+    // HR's signed link is a READ (a GET): the coverage floor records change methods only, so it never sees this request, and the controller writes the typed line ITSELF
+    // (App\Http\Controllers\Api\Talent\ApplicationResumeLinkController: who, which application's number, never a name or an address), and only when an address was really handed out. The declaration
+    // names the route with its type so the two audit files and the route table agree (a test reads it). The three hand-run commands (`talent:candidate-erase`, `talent:candidate-retention`,
+    // `talent:resumes-private`) are not routes: each writes its own typed line (`recruitment.candidate_erased`, `recruitment.resumes_made_private`) and has no declaration.
+    'GET api/talent/applications/{id}/resume-link' => ['type' => 'recruitment.candidate_resume_opened'],
+    // ---- END interviewer programme, wave 4, slice S8B --------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S7B-BE (26 Dec 2026): more time for a candidate -----------------------------------------------------------------------------------------
+    // `POST api/talent/assessment/sittings/{id}/extend`: the id in the path is a SITTING, which has no name of its own and must not lend the line the candidate's, so no record is read: the controller
+    // writes the typed line itself (App\Http\Controllers\Api\Talent\TalentAssessmentPlanController::extend: who, which sitting's number, the minutes, the reason HR typed) and the floor stays silent for a
+    // request that wrote its own. A refused request (404, 409, 422) writes nothing at all.
+    'POST api/talent/assessment/sittings/{id}/extend' => ['type' => 'recruitment.assessment_time_extended'],
+    // ---- END interviewer programme, wave 4, slice S7B-BE ----------------------------------------------------------------------------------------------------------------------------------------
 
     // Offer letter templates (22 Dec 2026). NOT declared on purpose: `POST api/talent/admin/offer-templates/preview` makes a preview and saves nothing.
     'POST api/talent/admin/offer-templates' => $template + ['type' => 'recruitment.offer_template_created', 'create' => true],

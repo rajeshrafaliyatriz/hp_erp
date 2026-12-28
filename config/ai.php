@@ -174,7 +174,11 @@ return [
     */
     // Which model the agent builders (requirement router, LMS course agent) ask: gemini (default) or deepseek.
     'agent_builder_provider' => env('G2G_AGENT_AI', 'gemini'),
+    // When the chosen provider is out of quota/balance or down, try the other one (Gemini <-> DeepSeek).
+    'agent_builder_failover' => (bool) env('G2G_AGENT_FAILOVER', true),
     'agent_builder_model' => env('G2G_AGENT_MODEL', 'gemini-3.1-flash-lite'),
+    // Gemini models to fall back to, in order, when the one above is used up (the free allowance is per model).
+    'agent_builder_models' => env('G2G_AGENT_MODELS', 'gemini-2.5-flash-lite,gemini-2.5-flash'),
     // The model for the field assistant (the sparkle beside a form field). Lite, because a thinking model returned 0 tokens.
     'field_edit_model' => env('G2G_FIELD_EDIT_MODEL', 'gemini-3.1-flash-lite'),
 
@@ -201,6 +205,7 @@ return [
             'course_team' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'course_autopilot' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'generated_automation' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'qa_tester' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_tool' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_catalogue' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
         ],

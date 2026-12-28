@@ -1,0 +1,138 @@
+{
+    "note": "Standard proficiency text. Identical in tenants 1 to 8 on db3 (checked 26 Dec 2026); frozen here from tenant 6. The scale is fixed at five levels, so the sixth row some tenants hold is not part of it.",
+    "org": [
+        {
+            "level": 1,
+            "word": "Awareness",
+            "description": "Possesses a basic theoretical understanding of the competency. Requires constant supervision and detailed guidance to perform foundational tasks. Work is primarily focused on learning and observation."
+        },
+        {
+            "level": 2,
+            "word": "Working Knowledge",
+            "description": "Demonstrates the ability to handle routine tasks and standard situations with moderate autonomy. Occasionally requires guidance for non-routine issues. Focuses on practical application within a defined scope."
+        },
+        {
+            "level": 3,
+            "word": "Applied Expertise",
+            "description": "Fully proficient in executing complex, professional-level tasks independently. Consistently applies best practices and can troubleshoot standard problems. Contributes to team-level goals and supports peers."
+        },
+        {
+            "level": 4,
+            "word": "Advanced Practice",
+            "description": "Subject Matter Expert (SME) who handles highly complex, ambiguous, or non-standard challenges. Guides others, improves existing processes, and makes tactical decisions that impact the broader department or function."
+        },
+        {
+            "level": 5,
+            "word": "Strategic Leadership",
+            "description": "Shapes strategy and sets standards for the competency across the organization. Leads large-scale initiatives and mentors other experts. Anticipates future trends and translates them into actionable internal capabilities."
+        }
+    ],
+    "knowledge": [
+        {
+            "level": 1,
+            "word": "Awareness",
+            "description": "Recognizes basic terminology and concepts; Needs constant reference to materials for accuracy; Can recall fundamental facts when prompted; Follows step-by-step instructions with guidance;Evidence: Uses checklists/cheat sheets; asks basic clarification questions"
+        },
+        {
+            "level": 2,
+            "word": "Foundational",
+            "description": "Explains core concepts in own words; Identifies key principles without assistance; Distinguishes between related concepts; Applies basic rules to straightforward scenarios; Evidence: Creates simple summaries; answers routine questions accurately"
+        },
+        {
+            "level": 3,
+            "word": "Applied",
+            "description": "Connects concepts to real-world scenarios; Anticipates implications of theoretical principles; Applies knowledge to solve routine problems; Identifies patterns and relationships between concepts;Evidence: Solves case studies; creates practical applications of theory"
+        },
+        {
+            "level": 4,
+            "word": "Strategic",
+            "description": "Synthesizes knowledge across multiple domains; Advises others on complex applications; Evaluates multiple theoretical approaches; Adapts principles to novel situations;Evidence: Develops integration frameworks; mentors others on application"
+        },
+        {
+            "level": 5,
+            "word": "Transformative",
+            "description": "Creates new theoretical frameworks and models; Pioneers industry thought leadership; Develops original research and methodologies; Establishes new knowledge paradigms;Evidence: Publishes original research; patents new approaches; sets industry standards"
+        }
+    ],
+    "ability": [
+        {
+            "level": 1,
+            "word": "Novice",
+            "description": "Performs simple, structured tasks under direct supervision; Makes frequent errors requiring correction; Follows explicit step-by-step instructions; Requires guidance for any deviations from routine; Quantitative Metrics: >30% error rate; 100% supervision needed for complex tasks"
+        },
+        {
+            "level": 2,
+            "word": "Basic",
+            "description": "Completes routine tasks independently with confidence; Requires occasional coaching for non-routine situations; Makes occasional errors but recognizes most; Knows when to seek appropriate help; Quantitative Metrics: 10-20% error rate; needs supervision for 25% of tasks"
+        },
+        {
+            "level": 3,
+            "word": "Proficient",
+            "description": "Executes complex tasks reliably with minimal errors; Troubleshoots common problems independently; Adapts methods to varying circumstances; Maintains quality standards consistently; Quantitative Metrics: <5% error rate; completes 90% of tasks independently"
+        },
+        {
+            "level": 4,
+            "word": "Advanced",
+            "description": "Solves novel and ambiguous problems creatively; Optimizes and improves existing processes; Mentors others on technical execution; Designs solutions for complex challenges; Quantitative Metrics: Improves process efficiency by 15%+; reduces errors in area by 10%+"
+        },
+        {
+            "level": 5,
+            "word": "Mastery",
+            "description": "Designs industry-best practices and standards; Creates new methodologies and approaches; Trains other experts in the field; Innovates solutions that transform outcomes; Quantitative Metrics: Creates practices adopted industry-wide; achieves 99.9%+ accuracy/success rate"
+        }
+    ],
+    "attitude": [
+        {
+            "level": 1,
+            "word": "Learning",
+            "description": "Follows instructions when clearly directed; Prefers structured guidance and clear expectations; Developing confidence in role requirements; Open to feedback when provided supportively; Observable Behaviors: Asks clarifying questions; follows established protocols"
+        },
+        {
+            "level": 2,
+            "word": "Cooperative",
+            "description": "Meets basic role expectations consistently; Follows established norms and protocols; Collaborates when requested by others; Maintains professional standards; Observable Behaviors: Participates in required activities; supports team when asked"
+        },
+        {
+            "level": 3,
+            "word": "Accountable",
+            "description": "Takes ownership of assigned responsibilities; Proactively identifies improvement areas; Shows initiative within defined scope; Demonstrates commitment to quality; Observable Behaviors: Volunteers for additional tasks; follows through on commitments"
+        },
+        {
+            "level": 4,
+            "word": "Influential",
+            "description": "Motivates and inspires others positively; Champions organizational values during challenges; Takes initiative beyond assigned responsibilities; Builds positive team culture; Observable Behaviors: Recognizes others' contributions; models desired behaviors"
+        },
+        {
+            "level": 5,
+            "word": "Culture-Defining",
+            "description": "Shapes organizational ethos and values; Becomes benchmark for industry standards; Models ethical leadership consistently; Inspires cultural transformation; Observable Behaviors: Creates values-aligned initiatives; mentors leaders across organization"
+        }
+    ],
+    "behaviour": [
+        {
+            "level": 1,
+            "word": "Developing",
+            "description": "Demonstrates desired behaviors inconsistently; Requires regular coaching and correction; Shows improvement with structured guidance; Learning to apply behaviors appropriately; Evidence: Improvement with coaching; applies behaviors in simple situations"
+        },
+        {
+            "level": 2,
+            "word": "Reactive",
+            "description": "Shows expected behaviors when prompted or monitored; Quality varies based on supervision level; Responds appropriately to direct requests; Needs reminders for consistent application; Evidence: Meets standards when observed; variable performance without supervision"
+        },
+        {
+            "level": 3,
+            "word": "Reliable",
+            "description": "Consistently meets behavioral standards; Requires minimal supervision for routine situations; Applies behaviors appropriately in most contexts; Maintains consistent quality of interactions; Evidence: Consistent performance records; positive peer feedback"
+        },
+        {
+            "level": 4,
+            "word": "Exemplary",
+            "description": "Exceeds behavioral expectations consistently; Coaches others on effective behaviors; Documents and shares best practices; Models behaviors in challenging situations; Evidence: Receives recognition awards; positive impact on team metrics"
+        },
+        {
+            "level": 5,
+            "word": "Evolutionary",
+            "description": "Creates behavioral frameworks and models; Drives measurable organizational change; Innovates approaches to behavior development; Establishes new standards of excellence; Evidence: Designs implemented programs; measurable culture improvement metrics"
+        }
+    ]
+}

@@ -1,0 +1,60 @@
+CHAIN A, W1 front end  "Convert to order", "Open order", "Send quote", the Sales Orders picker      25 Dec 2026
+Tags: [verified] = a command ran and its output is below; [read in source] = read, not run; [unverified] = not run.   (g2gv0, branch milan1)
+
+Files (g2gv0)
+  added    components/domain/crm/quote-action-bar.tsx          the two buttons and their dialogs (rights through menuRightsFrom + useRawMenu)
+  added    lib/sales-orders/quote-actions.ts                   the rules, pure: the two ticks, the follow-ups in order, the e-mail's words, the stage after a send
+  added    lib/sales-orders/quote-harness.ts                   the quote page in a fake browser for the two tests below (not a test file)
+  added    lib/sales-orders/quote-convert.test.tsx (19 tests), lib/sales-orders/quote-send.test.tsx (18 tests)
+  changed  components/domain/crm/quote-detail-page.tsx         mounts the bar; the stage and the order id it learns without a reload; a red box for what failed
+  changed  components/domain/crm/create-sales-order-modal.tsx  ADDITIVE props: onSaved(message, order), onFailed(reason), extraFields
+  changed  components/domain/crm/send-email-dialog.tsx         ADDITIVE props: defaultSubject, defaultBody, alsoLinked, onSent(message, email); the other hosts pass none of them
+  changed  components/domain/crm/quote-options.ts, sales-order-list-view.tsx   the picker asks for quotes with no order yet (without_order=1) and says so
+  shared (small single-anchor Edit calls only)
+    types/crm.ts          CrmQuote.salesOrderId?; 'salesOrderId' added to the Omit of CrmQuotePayload; CrmQuoteListQuery.withoutOrder?; CrmEmailPayload.alsoLinked?
+    services/crm/index.ts getQuotes: anchor `...(query.quoteStage ? { quote_stage: query.quoteStage } : {}),` + one line `...(query.withoutOrder ? { without_order: '1' } : {}),`
+
+Design as built  [verified by the tests]
+  - Quote header: [Download PDF] [Send quote] [Convert to order | Open order] [Edit].
+    Send quote: needs Email Templates add (the right compose asks for). Switched off, with its reason as the button's title, for a quote with no contact or no lines.
+    Convert to order: needs Sales Orders add; switched off with the server's own words for a Rejected quote, an Expired quote and a quote with no lines. When the quote has its order
+    (the page's salesOrderId) the button is "Open order" instead (needs Sales Orders view); it opens /module/crm/sales/sales-orders/<id>.
+  - Convert opens the EXISTING CreateSalesOrderModal in from-quote mode (so a required custom field of the order is still asked) with two ticks in its `extraFields`, both on:
+    "Mark quote Accepted" (off with a reason when the quote is already Accepted or the person may not edit quotes) and "Mark opportunity <won stage>" (the label and the stage written come from the
+    pipeline answer's `won`, never the literal; off with a reason when the person may not edit opportunities, the deal could not be read, has no organization, or is already won or lost).
+    The deal is read (GET opportunity + pipeline) only when the dialog opens and only by a person who may change it.
+  - Sequence after Create: POST /crm/sales-orders/from-quote/{id}  ->  PUT /crm/quotes/{id} {quoteStage: Accepted}  ->  PUT /crm/opportunities/{id}/stage {salesStage: <won stage>}  (the one
+    stage writer; no new caller of OpportunityWon::afterChange). A follow-up that fails does not stop the other and does not undo the order: the person STAYS on the quote, the header now offers
+    "Open order", and a red box says in words what did not happen (with the server's own reason). With nothing failed the order's page opens.
+  - A 409 (the quote already has its order): the dialog closes, the order is found with GET /crm/sales-orders?quote_id=<id> (the 409 body is not readable by ApiError), "Open order" appears.
+  - Send quote: reads the contact (address) and the saved lines when pressed, opens the e-mail dialog with the address, the subject "Quote Q-0007: <subject>" and a plain-text summary already written
+    (greeting, items, total, valid till, closing line; NO PDF), linked CONTACT first and OPPORTUNITY second (alsoLinked). The quote becomes Sent ONLY when the compose answer's status is `Sent`
+    and the quote is still Draft, Revised or without a stage; a Queued (sending off), Failed or refused answer shows the server's own words and says the stage was left alone.
+  - Text is plain and short English. No new colour, no new dependency, no new route.
+
+Test results  [verified]   (node --import tsx --test <file>, one file per call)
+  lib/sales-orders/quote-convert.test.tsx       19 pass / 0 fail   (new)
+  lib/sales-orders/quote-send.test.tsx          18 pass / 0 fail   (new)
+  lib/sales-orders/sales-order-invoice.test.tsx 6 pass             (kept green)
+  lib/crm/pricing-lifecycle.test.tsx            15 pass            (kept green: mounts the quote page; no new request is made on mount)
+  lib/product-picker/consumer-documents.test.tsx 16 pass           (kept green: mounts the quote page)
+  lib/crm/custom-fields-in-modals-2.test.tsx    31 pass            (kept green: mounts CreateSalesOrderModal)
+  lib/crm/people-links.test.ts 14 pass, lib/portfolio-address-gone.test.ts 9 pass   (source scans over the files I touched)
+
+Mutation proofs (scratch runner mutate_fe.py: baseline proved green first; each file restored from a copy and compared byte for byte; `cmp` against a copy taken before: identical for all five)
+  27 mutations, 27 killed.
+  lib/sales-orders/quote-actions.ts (11): F1 an Accepted quote ticked again; F2 no right to edit quotes ignored; F3 a deal with no organization may be won; F4 an already won deal ticked;
+    F5 an already lost deal ticked; F6 follow-ups in the wrong order; F7 a failing quote follow-up stops the opportunity one; F8 any stage moves to Sent; F9 the notice says the stage moved whatever the
+    status; F10 a Rejected quote not blocked; F11 a quote with no contact not blocked from sending  ->  all KILLED by tests of quote-convert / quote-send
+  components/domain/crm/quote-action-bar.tsx (9): G1 the literal Closed Won written; G3 marked Sent whatever the status; G4 no link to the opportunity; G6 Convert without the add right;
+    G7 Send without the compose right; G8 every refusal read as 409; G9 a failed follow-up still opens the order; G10 the deal read without the right to change it; G11 Open order without the view right  ->  KILLED
+  components/domain/crm/send-email-dialog.tsx (3): H1 second link not sent; H2 default subject ignored; H3 host told only the message  ->  KILLED
+  components/domain/crm/create-sales-order-modal.tsx (3): I1 the order not handed to the host; I2 a refusal not told; I3 extra fields not drawn  ->  KILLED
+  components/domain/crm/quote-options.ts (1): J1 the picker lists quotes that have an order  ->  KILLED
+  (Not mutated, by choice: services/crm/index.ts and types/crm.ts are shared files other tracks edit at the same time; the picker's request is pinned by test_asks_only_for_the_quotes_that_have_no_order_yet,
+   which J1 breaks.)
+
+Not verified  [unverified]
+  - No browser run: the screens were exercised in jsdom with the network replaced. The caller's browser smoke (quote -> convert -> order -> invoice, send with sending OFF) is still to do.
+  - Nothing was sent: the compose answers in the tests are made up; no mail was composed against any server.
+  - ESLint and tsc: see the end-of-run lines in the report (they are recorded in w-final-checks.txt).

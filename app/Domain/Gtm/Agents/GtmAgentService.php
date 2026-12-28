@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Runs a GTM agent and records the run in the platform's own agent tables.
  *
- * The five agents are platform rows in `agentic_agents` (sub_institute_id NULL, like the other
+ * The four agents are platform rows in `agentic_agents` (sub_institute_id NULL, like the other
  * platform agents), so they appear in the Agentic AI module. Each RUN is a per-organisation row
  * in `agentic_agent_runs`, whether it succeeded or not, and an audit event is written either way.
  * The model call itself goes through GtmAiRunner -> AiModelClient, so provider, key, quota and
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 final class GtmAgentService
 {
     /** @var array<int, class-string<GtmAgent>> */
-    public const AGENTS = [ProspectingAgent::class, OutreachAgent::class, DealCoachAgent::class, RevOpsAgent::class, CustomerSuccessAgent::class];
+    public const AGENTS = [ProspectingAgent::class, OutreachAgent::class, DealCoachAgent::class, RevOpsAgent::class];
 
     /** @return class-string<GtmAgent>|null */
     public function find(string $slug): ?string

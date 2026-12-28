@@ -67,10 +67,10 @@ class ModuleAutomationController extends AiController
         $v = $request->validate([
             'requirement' => ['required', 'string', 'min:3', 'max:2000'], 'module' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_\-]*$/i'],
             'answers' => ['nullable', 'array', 'max:6'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:400'],
-            'build_anyway' => ['nullable', 'boolean'],
+            'build_anyway' => ['nullable', 'boolean'], 'use_agent' => ['nullable', 'string', 'max:120'], 'skip_choice' => ['nullable', 'boolean'],
         ]);
 
-        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->run($v['requirement'], $v['module'] ?? null, $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false))]);
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->run($v['requirement'], $v['module'] ?? null, $v['answers'] ?? [], $scope, (bool) ($v['build_anyway'] ?? false), $v['use_agent'] ?? null, (bool) ($v['skip_choice'] ?? false))]);
     }
 
     /**
@@ -92,7 +92,9 @@ class ModuleAutomationController extends AiController
                 $pilot = new \App\Services\Lms\Builder\G2gCompetencyAutopilot(null, null, $src);
                 $s = $pilot->settings($inst);
                 $out[] = ['source' => $key, 'label' => $src->label(), 'noun' => $src->noun(), 'note' => $src->describe(), 'records' => count($src->items($inst)),
-                    'enabled' => (bool) $s['enabled'], 'requirements' => count((array) $s['jobs']), 'made' => count(array_filter((array) $s['attempts'], static fn ($a) => ($a['status'] ?? '') === 'created'))];
+                    'enabled' => (bool) $s['enabled'], 'requirements' => count((array) $s['jobs']), 'made' => count(array_filter((array) $s['attempts'], static fn ($a) => ($a['status'] ?? '') === 'created')),
+                    // what was asked for and how far each request is, so "my automations" can be shown without opening each screen
+                    'jobs' => (array) ($s['jobs'] === [] ? [] : $pilot->status($scope)['jobs'])];
             }
 
             return ['Loaded.', ['sources' => $out]];
@@ -106,7 +108,7 @@ class ModuleAutomationController extends AiController
     public function autopilotConfigure(Request $request)
     {
         $v = $request->validate([
-            'enabled' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'enabled' => ['nullable', 'boolean'], 'retry_failed' => ['nullable', 'boolean'], 'department_id' => ['nullable', 'integer', 'min:0'], 'batch' => ['nullable', 'integer', 'min:1', 'max:3'],
             'modules' => ['nullable', 'integer', 'min:1', 'max:3'], 'lessons' => ['nullable', 'integer', 'min:1', 'max:3'], 'questions' => ['nullable', 'integer', 'min:0', 'max:5'],
             'language' => ['nullable', 'string', 'max:40'], 'source' => ['nullable', 'string', 'max:30'],
             'job' => ['nullable', 'array'], 'job.requirement' => ['nullable', 'string', 'max:600'], 'job.filters' => ['nullable', 'array', 'max:6'], 'job.filters.*' => ['nullable', 'string', 'max:191'],
@@ -127,6 +129,143 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', $this->autopilot($request)->start($scope->selectedInstituteId, $scope)];
         });
+    }
+
+    /** The agents this organisation can use again. */
+    public function taskAgents(Request $request)
+    {
+        return $this->guarded($request, fn ($scope) => ['Loaded.', ['agents' => $this->tasks()->agents($scope->selectedInstituteId)]]);
+    }
+
+    /** Starts a task, optionally with a saved agent's tools. */
+    public function taskStart(Request $request)
+    {
+        $v = $request->validate(['requirement' => ['required', 'string', 'min:3', 'max:2000'], 'agent_id' => ['nullable', 'string', 'max:20']]);
+
+        return $this->guarded($request, fn ($scope) => ['Started.', $this->tasks()->start($v['requirement'], $scope, $v['agent_id'] ?? null)]);
+    }
+
+    /** Moves a task on by a few steps; the screen calls this while the task says "working". */
+    public function taskContinue(Request $request, string $id)
+    {
+        return $this->guarded($request, function ($scope) use ($request, $id) {
+            @set_time_limit(180);
+
+            return ['Done.', $this->tasks()->advance($id, $scope, (string) $request->bearerToken())];
+        });
+    }
+
+    public function taskAnswer(Request $request, string $id)
+    {
+        $v = $request->validate(['answers' => ['required', 'array', 'max:3'], 'answers.*.question' => ['required', 'string', 'max:400'], 'answers.*.answer' => ['required', 'string', 'max:500']]);
+
+        return $this->guarded($request, fn ($scope) => ['Saved.', $this->tasks()->answer($id, $v['answers'], $scope)]);
+    }
+
+    /** The person's yes or no to the one change that is waiting. */
+    public function taskDecide(Request $request, string $id)
+    {
+        $v = $request->validate(['key' => ['required', 'string', 'max:20'], 'approve' => ['required', 'boolean']]);
+
+        return $this->guarded($request, function ($scope) use ($request, $id, $v) {
+            @set_time_limit(180);
+
+            return ['Done.', $this->tasks()->decide($id, $v['key'], (bool) $v['approve'], $scope, (string) $request->bearerToken())];
+        });
+    }
+
+    public function taskResume(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Resumed.', $this->tasks()->resume($id, $scope)]);
+    }
+
+    /** Works on the next few tasks of a "do the tasks of a job role" run; the screen calls this while it says "working". */
+    public function roleTasksContinue(Request $request, string $id)
+    {
+        return $this->guarded($request, function ($scope) use ($id) {
+            @set_time_limit(180);
+
+            return ['Done.', app(\App\Domain\AI\ModuleAutomation\G2gRoleTaskDoer::class)->advance($id, $scope)];
+        });
+    }
+
+    /** The person picked one job role: its draft agent is built from the role's own data. */
+    public function engineRoleAgent(Request $request)
+    {
+        $v = $request->validate(['job_role_id' => ['required', 'integer', 'min:1']]);
+
+        return $this->guarded($request, fn ($scope) => ['Built.', app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->build($scope, (int) $v['job_role_id'])]);
+    }
+
+    /** Every agent made from a job role in this organisation. */
+    public function engineRoleAgents(Request $request)
+    {
+        return $this->guarded($request, fn ($scope) => ['Loaded.', ['agents' => app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->agents($scope)]]);
+    }
+
+    /** The agent made from a job role is given its job: all the tasks of its role, reported one by one. */
+    public function roleAgentTasks(Request $request, int $id)
+    {
+        return $this->guarded($request, function ($scope) use ($id) {
+            $a = app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->find($scope, $id) ?? throw new \InvalidArgumentException('That agent is not in this organisation.');
+            if (! $a['active']) {
+                throw new \InvalidArgumentException('"' . $a['name'] . '" is not switched on yet. Switch it on first; then it can work.');
+            }
+            if ($a['job_role_id'] < 1) {
+                throw new \InvalidArgumentException('This agent was not made from a job role.');
+            }
+
+            return ['Started.', app(\App\Domain\AI\ModuleAutomation\G2gRoleTaskDoer::class)->start($scope, $a['job_role_id'])];
+        });
+    }
+
+    /** The agent made from a job role is given a request in plain words; it works with the application's own APIs and asks before any change. */
+    public function roleAgentWork(Request $request, int $id)
+    {
+        $v = $request->validate(['request' => ['required', 'string', 'min:3', 'max:1400']]);
+
+        return $this->guarded($request, function ($scope) use ($id, $v) {
+            $a = app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->find($scope, $id) ?? throw new \InvalidArgumentException('That agent is not in this organisation.');
+            if (! $a['active']) {
+                throw new \InvalidArgumentException('"' . $a['name'] . '" is not switched on yet. Switch it on first; then it can work.');
+            }
+
+            return ['Started.', $this->tasks()->start($a['brief'] . "\n\nRequest: " . trim($v['request']), $scope)];
+        });
+    }
+
+    /** The administrator's yes to switching a job-role agent on, or to pausing it. */
+    public function roleAgentStatus(Request $request, int $id)
+    {
+        $v = $request->validate(['active' => ['required', 'boolean']]);
+
+        return $this->guarded($request, fn ($scope) => ['Saved.', app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->setActive($scope, $id, (bool) $v['active'])]);
+    }
+
+    /** The runs already made by a job-role agent, so what it did can be opened again. */
+    public function roleAgentRuns(Request $request, int $id)
+    {
+        return $this->guarded($request, function ($scope) use ($id) {
+            $a = app(\App\Domain\AI\ModuleAutomation\G2gRoleAgentBuilder::class)->find($scope, $id) ?? throw new \InvalidArgumentException('That agent is not in this organisation.');
+
+            return ['Loaded.', ['runs' => app(\App\Domain\AI\ModuleAutomation\G2gRoleTaskDoer::class)->recent($scope, $a['job_role_id'])]];
+        });
+    }
+
+    public function roleTasksShow(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Loaded.', app(\App\Domain\AI\ModuleAutomation\G2gRoleTaskDoer::class)->get($id, $scope)]);
+    }
+
+    private function tasks(): \App\Domain\AI\ModuleAutomation\G2gTaskAgent
+    {
+        return app(\App\Domain\AI\ModuleAutomation\G2gTaskAgent::class);
+    }
+
+    /** The person's permission to file the bugs a test run found as tickets for the development team. */
+    public function engineFileBugs(Request $request, string $id)
+    {
+        return $this->guarded($request, fn ($scope) => ['Done.', $this->engine->fileBugs($id, $scope)]);
     }
 
     /** The administrator's yes to a course automation the engine described: stores the requirement, switches it on, starts the first cycle. */

@@ -69,10 +69,19 @@ class Finish6InterviewCancelTest extends TestCase
         return $this->send($this->schedules(), 'cancel', $person ?? $this->hr, 'POST', ['reason' => $reason], [], (string) $interview);
     }
 
-    /** The date and time columns of an interview that starts `$minutes` from now (negative: that long ago). @return array<string, string> */
+    /**
+     * Now on the ORGANISATION's own clock (wave 2, slice S4, changed on purpose): the date and the time of an interview are typed by people in the organisation's timezone, and the cancel
+     * compares them with that clock (App\Services\Talent\InterviewClock). They used to be compared with UTC `now()`, which put an Indian organisation's interview 5.5 hours out.
+     */
+    private function local(): \Illuminate\Support\Carbon
+    {
+        return now(\App\Domain\MasterSetup\TenantClock::timezone(self::ORG));
+    }
+
+    /** The date and time columns of an interview that starts `$minutes` from now (negative: that long ago), on the organisation's clock. @return array<string, string> */
     private function startingIn(int $minutes): array
     {
-        $when = now()->addMinutes($minutes);
+        $when = $this->local()->addMinutes($minutes);
 
         return ['interview_date' => $when->toDateString(), 'time' => $when->format('H:i:s')];
     }
@@ -229,15 +238,15 @@ class Finish6InterviewCancelTest extends TestCase
         $this->assertSame($this->hr, (int) $row['cancelled_by']);
     }
 
-    public function test_the_start_is_the_date_and_the_time_together_read_on_the_applications_clock(): void
+    public function test_the_start_is_the_date_and_the_time_together_read_on_the_organisations_clock(): void
     {
         $ahead = [
             'one minute ahead' => $this->startingIn(1),
-            'later today, with a 12-hour time' => ['interview_date' => now()->toDateString(), 'time' => '11:59 PM'],
-            'today, no time given: the day is not over' => ['interview_date' => now()->toDateString(), 'time' => null],
-            'today, a time nobody can read: the day decides' => ['interview_date' => now()->toDateString(), 'time' => 'soon'],
-            'a date column that carries its own midnight, and a time ahead' => ['interview_date' => now()->toDateString() . ' 00:00:00', 'time' => now()->addHour()->format('H:i:s')],
-            'tomorrow, no time given' => ['interview_date' => now()->addDay()->toDateString(), 'time' => null],
+            'later today, with a 12-hour time' => ['interview_date' => $this->local()->toDateString(), 'time' => '11:59 PM'],
+            'today, no time given: the day is not over' => ['interview_date' => $this->local()->toDateString(), 'time' => null],
+            'today, a time nobody can read: the day decides' => ['interview_date' => $this->local()->toDateString(), 'time' => 'soon'],
+            'a date column that carries its own midnight, and a time ahead' => ['interview_date' => $this->local()->toDateString() . ' 00:00:00', 'time' => $this->local()->addHour()->format('H:i:s')],
+            'tomorrow, no time given' => ['interview_date' => $this->local()->addDay()->toDateString(), 'time' => null],
             'no date at all' => ['interview_date' => null, 'time' => null],
         ];
 
@@ -250,8 +259,8 @@ class Finish6InterviewCancelTest extends TestCase
         $started = [
             'exactly now' => $this->startingIn(0),
             'a minute ago' => $this->startingIn(-1),
-            'earlier today, with a 12-hour time' => ['interview_date' => now()->toDateString(), 'time' => '12:01 AM'],
-            'a date column that carries its own midnight, and a time that has passed' => ['interview_date' => now()->toDateString() . ' 00:00:00', 'time' => now()->subHour()->format('H:i:s')],
+            'earlier today, with a 12-hour time' => ['interview_date' => $this->local()->toDateString(), 'time' => '12:01 AM'],
+            'a date column that carries its own midnight, and a time that has passed' => ['interview_date' => $this->local()->toDateString() . ' 00:00:00', 'time' => $this->local()->subHour()->format('H:i:s')],
         ];
 
         foreach ($started as $name => $over) {

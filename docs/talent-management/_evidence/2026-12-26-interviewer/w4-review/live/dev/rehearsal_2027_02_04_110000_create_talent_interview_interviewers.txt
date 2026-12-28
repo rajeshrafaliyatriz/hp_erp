@@ -1,0 +1,53 @@
+label dev, connection mysql -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+migration: 2027_02_04_110000_create_talent_interview_interviewers.php
+  TABLE: talent_interview_interviewers (created by the migration) -> zz_probe_talent_interview_interviewers
+
+--- BEFORE (scratch)
+[zz_probe_talent_interview_interviewers]
+(no table)
+
+--- AFTER up()
+[zz_probe_talent_interview_interviewers]
+CREATE TABLE `zz_probe_talent_interview_interviewers` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `interview_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `guest_name` varchar(120) DEFAULT NULL,
+  `guest_email` varchar(150) DEFAULT NULL,
+  `access_id` varchar(16) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL,
+  `passcode_nonce` varchar(32) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL,
+  `access_expires_at` datetime DEFAULT NULL,
+  `access_revoked_at` datetime DEFAULT NULL,
+  `failed_attempts` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `locked_until` datetime DEFAULT NULL,
+  `last_opened_at` datetime DEFAULT NULL,
+  `state` varchar(16) NOT NULL DEFAULT 'active',
+  `state_note` varchar(191) DEFAULT NULL,
+  `state_at` datetime DEFAULT NULL,
+  `state_by` bigint(20) unsigned DEFAULT NULL,
+  `notified_at` datetime DEFAULT NULL,
+  `reminders_sent` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `last_reminded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tii_access_uq` (`access_id`),
+  UNIQUE KEY `tii_person_uq` (`interview_id`,`user_id`),
+  UNIQUE KEY `tii_guest_uq` (`interview_id`,`guest_email`),
+  KEY `tii_user_idx` (`sub_institute_id`,`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+[zz_probe_talent_interview_interviewers]
+(no table)
+
+down() returns every scratch table to its starting state: YES
+
+scratch tables dropped: YES
+REHEARSAL OK

@@ -13,7 +13,9 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmDocuments;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Support\ColumnExists;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -116,6 +118,16 @@ class CrmTicketController extends Controller
             ColumnExists::has('crm_tickets', 'source') ? $query->where('t.source', 'portal') : $query->whereRaw('1 = 0');
         }
 
+        // `customer_product_id` and `open=1`: the tickets about one product a customer bought, and only the ones not Closed. The "Open tickets: N" chip of an organisation's Products tab opens
+        // them in the Tickets tab, so `open` is the very rule that chip counted with (CustomerProducts: status empty or not 'Closed'). A host without the portal's column has no such tickets.
+        if ($customerProductId = $request->input('customer_product_id')) {
+            ColumnExists::has('crm_tickets', 'customer_product_id') ? $query->where('t.customer_product_id', (int) $customerProductId) : $query->whereRaw('1 = 0');
+        }
+
+        if ($request->boolean('open')) {
+            $query->where(fn ($open) => $open->whereNull('t.status')->orWhere('t.status', '<>', 'Closed'));
+        }
+
         $sortableColumns = ['title', 'status', 'priority', 'created_at'];
         $sortBy = in_array($request->input('sort_by'), $sortableColumns, true) ? $request->input('sort_by') : 'created_at';
         $sortDir = strtolower((string) $request->input('sort_dir')) === 'desc' ? 'desc' : 'asc';
@@ -156,6 +168,45 @@ class CrmTicketController extends Controller
         }
 
         return response()->json(['status' => 1, 'message' => 'Ticket.', 'data' => $this->singleResource($row, $identity['sub_institute_id'])]);
+    }
+
+    /**
+     * GET tickets/{id}/task: the task that stands for this ticket, for the card on the ticket page (chain effort W6). Read only; the right is the ticket's own view right.
+     *
+     *  - `enabled` is false while linked tasks are switched off (or the tables are not there): the page then shows no card at all.
+     *  - `task` is the live task of the ticket, or null. An assigned open ticket gets its task from the assignment mirror, a closed ticket has none by design. It carries no description (the
+     *    ticket page already shows the ticket's own), and `canOpen` says whether this viewer may open it in My Tasks (LinkedTaskService::visibleToSql): a task they may not open is shown, not opened.
+     *  - `canPickUp` is the very rule of the claim (SupportQueueController::claim): the ticket is not deleted, has nobody, and is not Closed. Picking up is that existing self-service call; nothing new is written here.
+     */
+    public function task(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $ticket = $this->ownRow($identity['sub_institute_id'], $id);
+
+        if (! $ticket) {
+            return response()->json(['status' => 0, 'message' => 'Ticket not found.'], 404);
+        }
+
+        if (! LinkedTaskService::enabled()) {
+            return response()->json(['status' => 1, 'message' => 'Ticket task.', 'data' => ['enabled' => false, 'task' => null, 'canPickUp' => false]]);
+        }
+
+        $viewer = (int) $identity['user_id'];
+        $task = app(LinkedTaskService::class)->taskForSource(
+            $identity['sub_institute_id'], LinkedTaskService::TICKET, $id, $viewer, SubjectAuthority::userSatisfies($viewer, SubjectAuthority::TASK_PRIVILEGED),
+        );
+        $status = $ticket->status === null ? null : trim((string) $ticket->status);
+
+        return response()->json(['status' => 1, 'message' => 'Ticket task.', 'data' => [
+            'enabled' => true,
+            'task' => $task,
+            'canPickUp' => $ticket->assigned_to === null && $status !== null && strcasecmp($status, 'Closed') !== 0,
+        ]]);
     }
 
     public function store(Request $request): JsonResponse

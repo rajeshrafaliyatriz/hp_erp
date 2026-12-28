@@ -1,0 +1,127 @@
+W7 backend: mutation proofs (hp_erp, 2026-12-25, final run: 16 tests)
+command: python mutate.py spec-w7-be.json (scratchpad/c2; holds the shared phpunit lock; backs up every file it mutates, lints it, runs the test file, restores byte for byte, cmp)
+29 killed, 1 survived: w7-find-entry-tenant-filter-off survives because TaskRecurrenceController::editRefusal (added in this track) also scopes the task by organisation BEFORE the service looks it up: two layers, either one alone is enough. w7-tenant-filter-off-in-both-layers (both removed) is killed.
+
+BASELINE tests/Feature/TaskManagement/TaskRecurrenceMaterializeTest.php: exit 0: OK (16 tests, 122 assertions)
+MUTATION w7-clone-does-not-copy-time_start: KILLED | exit 1 | Tests: 16, Assertions: 81, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-time_end: KILLED | exit 1 | Tests: 16, Assertions: 82, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-kra: KILLED | exit 1 | Tests: 16, Assertions: 83, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-kpa: KILLED | exit 1 | Tests: 16, Assertions: 84, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-observation_point: KILLED | exit 1 | Tests: 16, Assertions: 85, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-jobrole_task_id: KILLED | exit 1 | Tests: 16, Assertions: 86, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-required_skills: KILLED | exit 1 | Tests: 16, Assertions: 87, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-skill_id: KILLED | exit 1 | Tests: 16, Assertions: 88, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-task_attachment: KILLED | exit 1 | Tests: 16, Assertions: 89, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-file_size: KILLED | exit 1 | Tests: 16, Assertions: 90, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-does-not-copy-file_type: KILLED | exit 1 | Tests: 16, Assertions: 91, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-copies-nothing: KILLED | exit 1 | Tests: 16, Assertions: 81, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-planned-start-not-set: KILLED | exit 1 | Tests: 16, Assertions: 98, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-planned-start-is-the-anchors: KILLED | exit 1 | Tests: 16, Assertions: 98, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-status-inherited: KILLED | exit 1 | Tests: 16, Assertions: 99, Failures: 1.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day
+    expected one of ['test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-column-guard-off: KILLED | exit 1 | Tests: 16, Assertions: 121, Failures: 1.
+    failing tests: test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats
+    expected one of ['test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-planned-start-guard-off: KILLED | exit 1 | Tests: 16, Assertions: 121, Failures: 1.
+    failing tests: test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats
+    expected one of ['test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-clone-copies-progress-too: KILLED | exit 1 | Tests: 16, Assertions: 114, Failures: 1.
+    failing tests: test_a_copy_does_not_inherit_progress_remarks_hours_or_a_decision
+    expected one of ['test_a_copy_does_not_inherit_progress_remarks_hours_or_a_decision']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-until-exclusive: KILLED | exit 2 | Tests: 16, Assertions: 54, Errors: 2, Failures: 7.
+    failing tests: test_a_copy_carries_the_details_of_the_task_and_starts_on_its_own_day, test_a_copy_does_not_inherit_progress_remarks_hours_or_a_decision, test_a_host_whose_task_table_lacks_the_optional_columns_still_repeats, test_a_later_until_adds_only_the_dates_that_are_missing, test_a_private_task_repeats_as_private, test_an_until_beyond_ninety_days_is_made_as_far_as_the_horizon_and_the_rest_follows_later, test_every_third_day_makes_a_copy_on_the_until_day_only_when_the_interval_reaches_it, test_the_same_rule_sent_again_changes_nothing, test_the_task_is_occurrence_one_and_the_copies_follow_each_day_up_to_and_including_until
+    expected one of ['test_the_task_is_occurrence_one', 'test_every_third_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-interval-ignored: KILLED | exit 1 | Tests: 16, Assertions: 120, Failures: 1.
+    failing tests: test_every_third_day_makes_a_copy_on_the_until_day_only_when_the_interval_reaches_it
+    expected one of ['test_every_third_day']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-anchor-is-not-occurrence-one: KILLED | exit 1 | Tests: 16, Assertions: 118, Failures: 1.
+    failing tests: test_the_task_is_occurrence_one_and_the_copies_follow_each_day_up_to_and_including_until
+    expected one of ['test_the_task_is_occurrence_one']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-reput-duplicates-dates: KILLED | exit 1 | Tests: 16, Assertions: 117, Failures: 3.
+    failing tests: test_a_later_until_adds_only_the_dates_that_are_missing, test_an_until_beyond_ninety_days_is_made_as_far_as_the_horizon_and_the_rest_follows_later, test_the_same_rule_sent_again_changes_nothing
+    expected one of ['test_the_same_rule_sent_again_changes_nothing', 'test_a_later_until_adds_only_the_dates_that_are_missing']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-horizon-ignored: KILLED | exit 1 | Tests: 16, Assertions: 120, Failures: 1.
+    failing tests: test_an_until_beyond_ninety_days_is_made_as_far_as_the_horizon_and_the_rest_follows_later
+    expected one of ['test_an_until_beyond_ninety_days']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-find-entry-tenant-filter-off: SURVIVED | exit 0 | OK (16 tests, 122 assertions)
+    failing tests: (none)
+    expected one of ['test_a_task_of_another_organisation_is_not_found_and_nothing_is_made']: NO
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-linked-and-ongoing-refusal-off: KILLED | exit 1 | Tests: 16, Assertions: 116, Failures: 2.
+    failing tests: test_a_task_that_stands_for_a_record_cannot_repeat_and_nothing_is_made, test_an_ongoing_responsibility_does_not_repeat
+    expected one of ['test_a_task_that_stands_for_a_record_cannot_repeat', 'test_an_ongoing_responsibility_does_not_repeat']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-rule-validation-off: KILLED | exit 1 | Tests: 16, Assertions: 120, Failures: 1.
+    failing tests: test_the_rule_is_checked_before_anything_is_made
+    expected one of ['test_the_rule_is_checked_before_anything_is_made']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-edit-access-rule-off: KILLED | exit 1 | Tests: 16, Assertions: 114, Failures: 1.
+    failing tests: test_only_the_people_of_a_task_may_set_or_stop_its_repeat
+    expected one of ['test_only_the_people_of_a_task_may_set_or_stop_its_repeat']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-edit-access-not-asked-on-upsert: KILLED | exit 1 | Tests: 16, Assertions: 114, Failures: 1.
+    failing tests: test_only_the_people_of_a_task_may_set_or_stop_its_repeat
+    expected one of ['test_only_the_people_of_a_task_may_set_or_stop_its_repeat']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-edit-access-not-asked-on-destroy: KILLED | exit 1 | Tests: 16, Assertions: 119, Failures: 1.
+    failing tests: test_only_the_people_of_a_task_may_set_or_stop_its_repeat
+    expected one of ['test_only_the_people_of_a_task_may_set_or_stop_its_repeat']: YES
+    file(s) restored byte for byte (cmp): YES
+MUTATION w7-tenant-filter-off-in-both-layers: KILLED | exit 1 | Tests: 16, Assertions: 121, Failures: 1.
+    failing tests: test_a_task_of_another_organisation_is_not_found_and_nothing_is_made
+    expected one of ['test_a_task_of_another_organisation_is_not_found_and_nothing_is_made']: YES
+    file(s) restored byte for byte (cmp): YES
+AFTER RESTORE tests/Feature/TaskManagement/TaskRecurrenceMaterializeTest.php: exit 0: OK (16 tests, 122 assertions)
+TOTAL killed=29 survived=1 invalid=0

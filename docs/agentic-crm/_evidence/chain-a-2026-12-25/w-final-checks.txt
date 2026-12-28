@@ -1,0 +1,72 @@
+CHAIN A  end-of-run checks, all three workstreams (W12, W1, W2), back end and front end        25 Dec 2026
+Tags: [verified] = a command ran and its output is in the scratchpad copy named at the end; [unverified] = not run.
+
+1. PHP tests  [verified]   one file per call through `bash D:/g2g-wpa1-work/phpunit-lock.sh <file>`; in-memory sqlite only (the one database these runs touch); every file below was run AFTER my last edit
+   file                                          tests / assertions   result
+   SendingReadinessStepTest (new, W12)           14 / 276             OK
+   SchedulerPreflightTest                        6 / 16               1 failure, THE SAME ONE AS BEFORE MY WORK (see 2)
+   SendSiteBaselineScanTest                      3 / 18               OK   (no new send site)
+   OutreachGateNoSendScanTest                    8 / 51               OK   (nothing can send)
+   QuoteToOrderGuardTest (new, W1)               13 / 119             OK
+   CrmEmailComposeLinksTest (new, W1)            7 / 57               OK
+   WiringLedgerDocumentNumbersTest (edited)      25 / 1180            OK   (25 / 1180 before)
+   CrmFullLifecycleGoldenPathTest (edited)       1 / 59               OK   (1 / 56 before)
+   FieldCrmGuardTest                             9 / 168              OK   (same as before)
+   QuoteSweepTest                                22 / 214             OK   (same)
+   SalesOrderInvoiceReconciliationTest           1 / 10               OK   (same)
+   GtmWorkflowCatalogApiTest                     4 / 346              OK   (same)
+   OpportunityWonTest (edited, W2)               19 / 123             OK   (18 / 117 before: +1 test)
+   CrmPricingLifecycleTest                       9 / 118              OK
+   CrmLineCurrencyMismatchTest                   10 / 67              OK
+   CrmOrganizationPeopleIncludeTest              11 / 144             OK
+   SalesTermsDocumentsTest                       13 / 175             OK
+   WiringLedgerSalesTermsTest                    11 / 308             OK
+   LeadSignalLinkTest (new, W2)                  17 / 94              OK
+   LeadConversionTest                            16 / 103             OK   (same as before)
+   LeadConversionPopupTest                       18 / 166             OK   (same)
+   SignalOpportunityConversionTest               15 / 130             OK   (same)
+   LeadPromotionLinksTest                        17 / 109             OK   (same)
+   LeadCreationPathsTest                         16 / 179             OK   (same)
+   OpportunityLinkBackfillTest                   12 / 88              OK   (same)
+   SignalFeedFiltersTest                         14 / 175             OK   (same)
+   PipelineLinksApiTest (edited on purpose)      23 / 245             OK   (the key pin gained `sourceSignalId`; show() also `sourceSignalTitle`, `sourceLead`)
+   CrmGeoPipelineTest                            16 / 166             OK
+   FactsConsentRecorderTest                      18 / 132             OK
+   LeadsTenantSweepTest                          7 / 270              OK
+   PipelineStageHistoryTest                      18 / 107             OK
+   CrmAssignmentMirrorMiddlewareTest             18 / 49              OK
+   php -l on all 11 app files and 8 test files I added or changed: No syntax errors detected.
+
+2. The one failing test is not mine  [verified]
+   SchedulerPreflightTest::test_it_reports_the_held_tasks_the_email_mode_and_the_schedule_and_writes_nothing_and_prints_no_address fails on step 0:
+   `FAIL  a command scheduled twice   kg:ingest-hr-activity`. routes/console.php lines 239 and 245 schedule the same command twice with different `--source=` (leave, payroll), and
+   SchedulerPreflightCommand (line 143) compares command NAMES only. It failed the same way (6 tests / 16 assertions, 1 failure) BEFORE my first edit and fails the same way after it. The same rule in
+   tests/Feature/SchedulerHardeningTest.php (test_no_command_is_scheduled_twice_and_every_scheduled_command_exists, line 52) fails the same way: 12 tests / 101 assertions, 3 failures, the same 3 as
+   before my work (re-run at the end of the run). Left alone: not a file my brief gives me. The fix is either to compare the full command
+   line (with its options) in the command and in that test, or to give the two schedules distinct names; the caller decides.
+   Step 7 ("STEP 7  Sending readiness") was added AFTER step 6 and does not change that failure: SendingReadinessStepTest runs the command on its own and is green.
+
+3. Front end tests  [verified]   node --import tsx --test <file>, one file per call
+   37 files (the new tests, the tests beside every file I touched, the tests that mount the quote page / the lead page / the deal page): 583 pass, 0 fail.
+   New: lib/sales-orders/quote-convert.test.tsx 19, quote-send.test.tsx 18, lib/leads/lead-converted-links.test.tsx 5, lib/opportunities/source-links.test.tsx 10.
+
+4. tsc   [verified]   node node_modules/typescript/bin/tsc --noEmit -p .
+   baseline (start of run) 23 errors; final 21 errors. NO error is in a file I added or changed.
+   The two lists differ only by: (a) lib/intelligence-center/intelligence-components.test.tsx and pages.test.tsx lost their "Cannot find module '../signal-review/router-harness'" error (another track
+   changed those two test files meanwhile: they now import '../signals/router-harness', a path that exists), and (b) the order of one union type inside 3 old messages of lib/signals/outreach-filters-{companies,people}.test.tsx (the same errors, words in another order).
+   What remains is the old set: .next/types/validator.ts (6), .next/dev/types/validator.ts (2), lib/signals/outreach-filters-* (7), lib/signals/outreach-model.ts (3), lib/signals/signal-parts.test.tsx (1),
+   components/domain/help-guides/help-guide-registry.test.tsx (1), components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx (1).
+
+5. ESLint   [verified]   node node_modules/eslint/bin/eslint.js <files>   (19 files: every front-end file I added or changed, the shared types/crm.ts and services/crm/index.ts included)
+   2 errors, 0 warnings, both in components/domain/crm/lead-detail-page.tsx and BOTH ALREADY THERE AT HEAD (my edit adds none):
+     149:34  react-hooks/set-state-in-effect   (`if (tab === 'comments') void loadComments()`; line 148 at HEAD)
+     272:79  react/no-unescaped-entities       (an apostrophe in the page's text; line 269 at HEAD)
+
+6. Scratch files  [verified]   no `*.mutation-backup`, `*.orig` or `*.before-*` file is left in either repo; every mutated file was compared with a copy taken before (sha256 / cmp: identical); one
+   runaway node process that a front-end mutation (H2 of W1) started was stopped, and the mutation recorded as killed (pass 7 / fail 8).
+
+7. Never done  [verified by what I did not run]
+   No git add / commit / push / stash / checkout / reset. No migrate, no seed, no retire command. No connection to dev or live (PHPUnit sqlite only). Nothing sent: no mail, SMS or WhatsApp was composed
+   against any server. No other agent was started.
+
+Scratchpad copies: C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\3e74afa1-f290-4cab-8754-5a548eebbe41\scratchpad\{final-php\*.txt, fe-final\*.txt, tsc-baseline.txt, tsc-final.txt, eslint-final2.json}

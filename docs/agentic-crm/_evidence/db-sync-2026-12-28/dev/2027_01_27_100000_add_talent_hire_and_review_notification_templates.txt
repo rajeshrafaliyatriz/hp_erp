@@ -1,0 +1,53 @@
+=== 2027_01_27_100000_add_talent_hire_and_review_notification_templates on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:05 (this laptop's clock)
+--- BEFORE: g2g_notification_template
+CREATE TABLE `g2g_notification_template` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_type` varchar(96) NOT NULL,
+  `channel` varchar(16) NOT NULL,
+  `locale` varchar(10) NOT NULL DEFAULT 'en',
+  `subject` varchar(255) NOT NULL,
+  `body` text NOT NULL,
+  `action_path` varchar(255) DEFAULT NULL COMMENT 'frontend path the recipient acts on; NULL means there is nowhere to go',
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_tpl_unique` (`event_type`,`channel`,`locale`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 39
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_01_27_100000_add_talent_hire_and_review_notification_templates ................................................  
+  ⇂ select exists(select * from `g2g_notification_template` where (`event_type` = 'employee.hired' and `channel` = 'inapp' and `locale` = 'en')) as `exists`  
+  ⇂ insert into `g2g_notification_template` (`event_type`, `channel`, `locale`, `subject`, `body`, `action_path`, `is_active`, `updated_at`, `created_at`) values ('employee.hired', 'inapp', 'en', '{payload.person_name} accepted the offer', '{payload.person_name} accepted the offer and joins on {payload.joining_label}.', null, 1, '2026-12-28 10:48:05', '2026-12-28 10:48:05')  
+  ⇂ select exists(select * from `g2g_notification_template` where (`event_type` = 'performance.self_review_sent' and `channel` = 'inapp' and `locale` = 'en')) as `exists`  
+  ⇂ insert into `g2g_notification_template` (`event_type`, `channel`, `locale`, `subject`, `body`, `action_path`, `is_active`, `updated_at`, `created_at`) values ('performance.self_review_sent', 'inapp', 'en', '{payload.person_name} sent their self-review to you', '{payload.person_name} sent their self-review to you.\n\nOpen the review to read it and add your own.', null, 1, '2026-12-28 10:48:05', '2026-12-28 10:48:05')  
+  ⇂ select exists(select * from `g2g_notification_template` where (`event_type` = 'performance.self_review_passed_on' and `channel` = 'inapp' and `locale` = 'en')) as `exists`  
+  ⇂ insert into `g2g_notification_template` (`event_type`, `channel`, `locale`, `subject`, `body`, `action_path`, `is_active`, `updated_at`, `created_at`) values ('performance.self_review_passed_on', 'inapp', 'en', '{payload.person_name}\'s self-review is with you', '{payload.moved_by_name} passed {payload.person_name}\'s self-review on to you.\n\nOpen the review to read it and add your own.', null, 1, '2026-12-28 10:48:05', '2026-12-28 10:48:05')  
+
+
+--- APPLY: exit 0 in 0.9 s
+INFO  Running migrations.  
+
+  2027_01_27_100000_add_talent_hire_and_review_notification_templates .................................. 406.12ms DONE
+--- AFTER: g2g_notification_template
+CREATE TABLE `g2g_notification_template` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_type` varchar(96) NOT NULL,
+  `channel` varchar(16) NOT NULL,
+  `locale` varchar(10) NOT NULL DEFAULT 'en',
+  `subject` varchar(255) NOT NULL,
+  `body` text NOT NULL,
+  `action_path` varchar(255) DEFAULT NULL COMMENT 'frontend path the recipient acts on; NULL means there is nowhere to go',
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_tpl_unique` (`event_type`,`channel`,`locale`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 42
+--- migrations table: row id 841, batch 606
+

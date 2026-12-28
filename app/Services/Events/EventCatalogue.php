@@ -93,6 +93,15 @@ class EventCatalogue
         'performance.self_review_passed_on' => [
             'NotificationDispatcher' => self::REACTOR,
         ],
+        // Talent interviewer programme, wave 3 (26 Dec 2026). An interviewer on a panel is told, in the app, when they are put on an interview, when it moves or is cancelled, when they are taken off it,
+        // and when their scorecard is waiting. One event per person, written by App\Services\Talent\InterviewNotices (after the response, with an idempotency key); the dispatcher reads the person again at
+        // delivery (RecipientResolver::interviewPanel). The `talent.` prefix keeps them out of the seven pinned `recruitment.*` workflow events. A guest interviewer has no account and is e-mailed instead.
+        'talent.interview_panel_notice' => [
+            'NotificationDispatcher' => self::REACTOR,
+        ],
+        'talent.interview_feedback_due' => [
+            'NotificationDispatcher' => self::REACTOR,
+        ],
         'task.rejected' => [
             'CapabilityEvidenceProjector' => self::PROJECTOR,
             'TaskStatusProjector'         => self::PROJECTOR,
@@ -484,11 +493,6 @@ class EventCatalogue
         'gtm.campaign.updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.campaign.status_changed' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.campaign.members_added' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.renewal.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.renewal.updated' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.renewal.status_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.renewal.due_soon' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.customer.at_risk' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.workflow.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.status_changed' => ['AuditLogProjector' => self::PROJECTOR],

@@ -148,7 +148,7 @@ final class LeadConverter
 
                 $opportunityId = ConversionRecords::opportunity(
                     $tenant, $actorId, $assignedTo, $dealName, $organizationId ? (int) $organizationId : null, $lead->lead_source, $opts['opportunity'],
-                    ['product_master_id' => $lead->product_master_id ?? null, 'campaign_id' => $lead->campaign_id ?? null], $contactId ? (int) $contactId : null,
+                    ['product_master_id' => $lead->product_master_id ?? null, 'campaign_id' => $lead->campaign_id ?? null, 'source_company_opportunity_id' => self::signalToCarry($lead, $tenant)], $contactId ? (int) $contactId : null,
                     CrmPlace::copy('lead', $lead, 'opportunity'),
                 );
             }
@@ -194,6 +194,25 @@ final class LeadConverter
         }
 
         return $result;
+    }
+
+    /**
+     * The signal the lead came from, to be carried on the opportunity made from it (`crm_opportunities.source_company_opportunity_id`): the deal then shows its source signal, and winning it can
+     * name the customer by the signal's company. ONE opportunity per signal: the signal's row is locked first (as SignalOpportunityConverter does, so the signal's own "Convert to opportunity"
+     * and this conversion cannot both carry it) and the id is carried only while no live opportunity of this organisation carries it yet. Null for a lead that came from no signal, a host
+     * without the link column, and a signal that already has its opportunity.
+     */
+    private static function signalToCarry(object $lead, int $tenant): ?int
+    {
+        $signalId = (int) ($lead->source_company_opportunity_id ?? 0);
+        if ($signalId <= 0 || ! Schema::hasTable('g2g_company_opportunities') || ! ColumnExists::has('crm_opportunities', 'source_company_opportunity_id')) {
+            return null;
+        }
+
+        \App\Domain\Signals\Opportunities\CompanyOpportunity::where('sub_institute_id', $tenant)->whereKey($signalId)->lockForUpdate()->first();
+        $taken = DB::table('crm_opportunities')->where('sub_institute_id', $tenant)->where('source_company_opportunity_id', $signalId)->whereNull('deleted_at')->exists();
+
+        return $taken ? null : $signalId;
     }
 
     /** A place word cut to the width of the column it is copied into (null stays null): the lead's words are 191 wide, the organisation's and the contact's 50 (30 for a postal code). */

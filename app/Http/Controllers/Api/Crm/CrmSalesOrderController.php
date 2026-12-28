@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Crm\Sales\LineCurrencyGuard;
+use App\Domain\Crm\Sales\OrderAlreadyExists;
 use App\Domain\Crm\Sales\SalesDocuments;
 use App\Domain\Crm\Sales\SalesEvents;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
@@ -155,8 +156,8 @@ class CrmSalesOrderController extends Controller
             }
         }
 
-        if ($request->filled('quoteId') && $this->liveOrderFor($identity['sub_institute_id'], (int) $request->input('quoteId')) !== null) {
-            return $this->alreadyOrdered($identity['sub_institute_id'], (int) $request->input('quoteId'));
+        if ($request->filled('quoteId') && ($existing = SalesDocuments::liveOrderFor($identity['sub_institute_id'], (int) $request->input('quoteId'))) !== null) {
+            return $this->alreadyOrdered($existing);
         }
 
         $data = $this->payload($request);
@@ -491,17 +492,30 @@ class CrmSalesOrderController extends Controller
             return response()->json(['status' => 0, 'message' => 'Quote not found.'], 404);
         }
 
-        // The conversion lives in SalesDocuments (moved there unchanged) so the workflow action runs the same code.
-        // One live Sales Order per Quote. The quote's row is locked, so two presses at once cannot both get through.
-        $id = DB::transaction(function () use ($request, $identity, $quote) {
-            DB::table('crm_quotes')->where('id', $quote->id)->lockForUpdate()->first(['id']);
+        // One live order per quote, said first: a quote that has an order answers "already exists" whatever stage it is in now (a cancelled order does not count).
+        if (($existing = SalesDocuments::liveOrderFor($identity['sub_institute_id'], $quoteId)) !== null) {
+            return $this->alreadyOrdered($existing);
+        }
 
-            return $this->liveOrderFor($identity['sub_institute_id'], (int) $quote->id) !== null
-                ? null
-                : SalesDocuments::salesOrderFromQuote($quote, $identity['sub_institute_id'], $identity['user_id'], null, $request->filled('subject') ? (string) $request->input('subject') : null);
-        });
-        if ($id === null) {
-            return $this->alreadyOrdered($identity['sub_institute_id'], (int) $quote->id);
+        // The stage and line rules live HERE and not in SalesDocuments (the automation asks for its own stage, and a ledger names that method as a reader of the numbers): a rejected or an
+        // expired quote is not sold, and a quote with no line items has nothing to order. Any other stage (Draft, Sent, Accepted, Revised, or one an organisation added) may be converted.
+        $stage = strtolower(trim((string) $quote->quote_stage));
+        if ($stage === 'rejected') {
+            return response()->json(['status' => 0, 'message' => 'A rejected quote cannot be turned into an order.'], 422);
+        }
+        if ($stage === 'expired') {
+            return response()->json(['status' => 0, 'message' => 'An expired quote cannot be turned into an order. Change its stage first.'], 422);
+        }
+        if (! DB::table('crm_quote_line_items')->where('quote_id', $quote->id)->exists()) {
+            return response()->json(['status' => 0, 'message' => 'This quote has no line items, so there is nothing to order. Add the products first.'], 422);
+        }
+
+        // The conversion lives in SalesDocuments (moved there unchanged) so the workflow action runs the same code. It locks the quote and refuses a second order again, for the press that
+        // arrives at the same moment as the one that is being answered.
+        try {
+            $id = SalesDocuments::salesOrderFromQuote($quote, $identity['sub_institute_id'], $identity['user_id'], null, $request->filled('subject') ? (string) $request->input('subject') : null);
+        } catch (OrderAlreadyExists $e) {
+            return $this->alreadyOrdered($e->salesOrderId);
         }
 
         $row = $this->ownRowJoined($identity['sub_institute_id'], $id);
@@ -509,18 +523,14 @@ class CrmSalesOrderController extends Controller
         return response()->json(['status' => 1, 'message' => 'Sales order created from quote.', 'data' => $this->resource($row)], 201);
     }
 
-    /** The number of the Quote's live Sales Order (not deleted, not cancelled), or null. */
-    private function liveOrderFor(int $tenantId, int $quoteId): ?string
+    /**
+     * 422: the quote already has its live Sales Order (a cancelled one does not count). The words name it and say how to make a new one; `data.salesOrderId` lets a caller that can read the body open it.
+     */
+    private function alreadyOrdered(int $salesOrderId): JsonResponse
     {
-        $row = DB::table('crm_sales_orders')->where('sub_institute_id', $tenantId)->where('quote_id', $quoteId)->whereNull('deleted_at')
-            ->where(fn ($q) => $q->whereNull('so_stage')->orWhereNotIn('so_stage', ['Cancelled', 'Canceled']))->first(['id', 'so_no']);
+        $number = DB::table('crm_sales_orders')->where('id', $salesOrderId)->value('so_no');
 
-        return $row ? (string) ($row->so_no ?: '#' . $row->id) : null;
-    }
-
-    private function alreadyOrdered(int $tenantId, int $quoteId): JsonResponse
-    {
-        return response()->json(['status' => 0, 'message' => 'This Quote already has Sales Order ' . $this->liveOrderFor($tenantId, $quoteId) . '. Cancel or delete it to make a new one.'], 422);
+        return response()->json(['status' => 0, 'message' => 'This Quote already has Sales Order ' . ($number ?: '#' . $salesOrderId) . '. Cancel or delete it to make a new one.', 'data' => ['salesOrderId' => (string) $salesOrderId]], 422);
     }
 
     /** Exports the same rows index() would list (search applied). */

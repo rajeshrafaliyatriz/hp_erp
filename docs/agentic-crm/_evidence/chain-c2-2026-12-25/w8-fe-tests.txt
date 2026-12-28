@@ -1,0 +1,26 @@
+W8 frontend: Time tab tests (g2gv0, 2026-12-25)
+command: node --import tsx --test lib/task/time-tracking.test.tsx
+
+    ok 1 - says minutes in whole words
+    ok 2 - says a running clock as hours, minutes and seconds
+    ok 3 - counts from the moment the server named, in whatever zone the browser is in
+    ok 4 - says why Start is not offered
+ok 1 - how a time is said
+    ok 1 - shows the total and who worked when, and no button to a person who cannot track
+    ok 2 - says so when nothing has been tracked yet
+    ok 3 - starts a timer and then stops it, reading the list again after each press
+    ok 4 - does not offer Start on a completed task, and says why
+    ok 5 - still offers Stop on a completed task when a timer was left running
+    ok 6 - offers Stop to a person who has a timer of their own running, even when the task is not theirs any more
+    ok 7 - shows the server's own sentence when a press is refused, and leaves the tab as it was
+    ok 8 - says it when the entries cannot be read
+ok 2 - the Time tab
+    ok 1 - has a Time tab, and reads the entries only when it is opened
+    ok 2 - offers Start when the server says the viewer may update the status, and not otherwise
+    ok 3 - does not offer Start on a completed task
+    ok 4 - re-reads the task after a press, so the hours the stop rolled into it show
+    ok 5 - keeps the tab out of the properties list, which the panel mounts twice
+ok 3 - the task panel and its Time tab
+# tests 17
+# pass 17
+# fail 0

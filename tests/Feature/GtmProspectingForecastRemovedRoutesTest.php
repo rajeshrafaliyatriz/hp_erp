@@ -18,13 +18,13 @@ use Tests\TestCase;
  *   - no route, and no middleware string on any route, names /gtm/prospecting or /gtm/forecast; `route:list --json` works and says the same
  *   - every route the removal took away is really gone (the GTM forecast, every write on an account or a contact, the contact import, the signal's send-to-prospecting)
  *   - what stays stays: the account list and detail (five screens pick from them), the inbound record-event, the CRM forecast snapshots, a signal's Convert to lead / Convert to opportunity
- *   - the account list and detail are open to a person who holds `view` on ANY ONE of Deals, Outreach, Campaigns, Customers, Agents and to nobody else; record-event needs Outreach `edit`
+ *   - the account list and detail are open to a person who holds `view` on ANY ONE of Deals, Outreach, Campaigns, Agents and to nobody else; record-event needs Outreach `edit` (Customers left this list on 25 Dec 2026)
  */
 class GtmProspectingForecastRemovedRoutesTest extends TestCase
 {
     use BuildsOutreachWorld;
 
-    private const ACCOUNT_PICKERS = '/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents';
+    private const ACCOUNT_PICKERS = '/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/agents';
 
     private const REMOVED = [
         'GET api/gtm/forecast', 'GET api/gtm/forecast/settings', 'PUT api/gtm/forecast/settings',
@@ -62,7 +62,7 @@ class GtmProspectingForecastRemovedRoutesTest extends TestCase
         if (! Schema::hasColumn('gtm_accounts', 'product_key')) {
             (require base_path('database/migrations/2026_12_13_100000_add_product_scope_to_gtm_accounts.php'))->up();
         }
-        $rows = [['/gtm/deals', 530], ['/gtm/campaigns', 531], ['/gtm/customers', 532], ['/gtm/agents', 533], ['/gtm/playbooks', 534]];
+        $rows = [['/gtm/deals', 530], ['/gtm/campaigns', 531], ['/gtm/agents', 533], ['/gtm/playbooks', 534]];
         foreach ($rows as [$link, $id]) {
             DB::table('tblmenumaster_g2g')->insert(['id' => $id, 'menu_name' => $link, 'access_link' => $link]);
         }
@@ -173,7 +173,7 @@ class GtmProspectingForecastRemovedRoutesTest extends TestCase
         $account = $this->makeGtmAccount();
         $this->assertNotSame(0, $account);
 
-        foreach (['/gtm/deals', '/gtm/outreach', '/gtm/campaigns', '/gtm/customers', '/gtm/agents'] as $link) {
+        foreach (['/gtm/deals', '/gtm/outreach', '/gtm/campaigns', '/gtm/agents'] as $link) {
             $user = $this->userWith([$link => ['view']]);
             $this->getJson('/api/gtm/accounts', $user['h'])->assertOk();
             $this->getJson("/api/gtm/accounts/{$account}", $user['h'])->assertOk();

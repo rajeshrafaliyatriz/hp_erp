@@ -1,0 +1,95 @@
+=== 2025_12_27_120000_create_baseline_talent_job_postings_table on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:47:57 (this laptop's clock)
+--- BEFORE: talent_job_postings
+CREATE TABLE `talent_job_postings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `hiring_manager_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `employment_type` enum('Full-Time','Part-Time','Internship','Contract') DEFAULT 'Full-Time',
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `priority_level` enum('High','Medium','Low') DEFAULT 'Medium',
+  `positions` int(11) DEFAULT 1,
+  `start_date` date DEFAULT NULL,
+  `min_salary` decimal(10,2) DEFAULT NULL,
+  `max_salary` decimal(10,2) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `skills` text DEFAULT NULL,
+  `certifications` text DEFAULT NULL,
+  `benefits` text DEFAULT NULL,
+  `description` longtext DEFAULT NULL,
+  `status` enum('Active','Draft','Closed','Inactive','Requested') DEFAULT 'Draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_department` (`department_id`),
+  KEY `idx_sub_institute` (`sub_institute_id`),
+  KEY `tjp_jobrole_idx` (`jobrole_id`),
+  KEY `tjp_hiring_manager_idx` (`hiring_manager_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+rows: 140
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2025_12_27_120000_create_baseline_talent_job_postings_table ........................................................  
+  ⇂ SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_job_postings'  
+  ⇂ create table `talent_job_postings` (`id` bigint unsigned not null auto_increment primary key, `title` varchar(255) not null, `department_id` bigint unsigned null, `location` varchar(255) null, `employment_type` enum('Full-Time', 'Part-Time', 'Internship', 'Contract') null, `experience` varchar(100) null, `education` varchar(255) null, `priority_level` enum('High', 'Medium', 'Low') null, `positions` int null, `min_salary` decimal(10, 2) null, `max_salary` decimal(10, 2) null, `deadline` date null, `skills` text null, `certifications` text null, `benefits` text null, `description` longtext null, `status` enum('Active', 'Draft', 'Closed', 'Inactive') null default 'Draft', `sub_institute_id` bigint unsigned null, `created_by` bigint unsigned null, `updated_by` bigint unsigned null, `deleted_by` bigint unsigned null, `created_at` timestamp null, `updated_at` timestamp null, `deleted_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `talent_job_postings` add index `tjp_department_idx`(`department_id`)  
+  ⇂ alter table `talent_job_postings` add index `tjp_tenant_idx`(`sub_institute_id`)  
+
+
+--- APPLY: exit 0 in 0.2 s
+INFO  Running migrations.  
+
+  2025_12_27_120000_create_baseline_talent_job_postings_table ........................................... 48.66ms DONE
+--- AFTER: talent_job_postings
+CREATE TABLE `talent_job_postings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `hiring_manager_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `employment_type` enum('Full-Time','Part-Time','Internship','Contract') DEFAULT 'Full-Time',
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `priority_level` enum('High','Medium','Low') DEFAULT 'Medium',
+  `positions` int(11) DEFAULT 1,
+  `start_date` date DEFAULT NULL,
+  `min_salary` decimal(10,2) DEFAULT NULL,
+  `max_salary` decimal(10,2) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `skills` text DEFAULT NULL,
+  `certifications` text DEFAULT NULL,
+  `benefits` text DEFAULT NULL,
+  `description` longtext DEFAULT NULL,
+  `status` enum('Active','Draft','Closed','Inactive','Requested') DEFAULT 'Draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_department` (`department_id`),
+  KEY `idx_sub_institute` (`sub_institute_id`),
+  KEY `tjp_jobrole_idx` (`jobrole_id`),
+  KEY `tjp_hiring_manager_idx` (`hiring_manager_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+rows: 140
+--- migrations table: row id 836, batch 601
+

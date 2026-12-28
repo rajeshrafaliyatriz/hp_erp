@@ -1,0 +1,87 @@
+label dev, connection mysql -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+migration: 2027_02_03_100000_create_talent_team_roles_and_member_role_id.php
+  ROLES: talent_team_roles (created by the migration) -> zz_probe_talent_team_roles
+  TEAM: talent_team_members (read for its structure) -> zz_probe_talent_team_members
+
+--- BEFORE (scratch)
+[zz_probe_talent_team_roles]
+(no table)
+[zz_probe_talent_team_members]
+CREATE TABLE `zz_probe_talent_team_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `role` varchar(30) DEFAULT 'Recruiter',
+  `active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `ttm_tenant_role_idx` (`sub_institute_id`,`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+--- AFTER up()
+[zz_probe_talent_team_roles]
+CREATE TABLE `zz_probe_talent_team_roles` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `role_key` varchar(40) NOT NULL,
+  `name` varchar(30) NOT NULL,
+  `can_recruit` tinyint(1) NOT NULL DEFAULT 0,
+  `can_interview` tinyint(1) NOT NULL DEFAULT 0,
+  `profile_id` bigint(20) unsigned DEFAULT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ttr_tenant_key_uq` (`sub_institute_id`,`role_key`),
+  KEY `ttr_tenant_active_idx` (`sub_institute_id`,`active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+[zz_probe_talent_team_members]
+CREATE TABLE `zz_probe_talent_team_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `role` varchar(30) DEFAULT 'Recruiter',
+  `role_id` bigint(20) unsigned DEFAULT NULL,
+  `active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `ttm_tenant_role_idx` (`sub_institute_id`,`role`),
+  KEY `ttm_tenant_role_id_idx` (`sub_institute_id`,`role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+[zz_probe_talent_team_roles]
+(no table)
+[zz_probe_talent_team_members]
+CREATE TABLE `zz_probe_talent_team_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `role` varchar(30) DEFAULT 'Recruiter',
+  `active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `ttm_tenant_role_idx` (`sub_institute_id`,`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+down() returns every scratch table to its starting state: YES
+
+scratch tables dropped: YES
+REHEARSAL OK

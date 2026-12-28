@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Schema;
  *   3. it files the people on the opportunity (and the lead's contact) under that Organization, where they had none,
  *   4. it stamps the lead with the Organization it became (never replacing one),
  *   5. it makes the organization's identity a customer (OrgEnsure, raised on the ladder, never lowered; an archived one stays archived), and marks its GTM
- *      account a customer, which is what Customer Success reviews (a GTM deal does the same when it is won),
+ *      account a customer, which GTM segments and reports and Account 360 read (a GTM deal does the same when it is won),
  *   6. it records that the organization now has the deal's product, and gives the deal's quotes, orders and invoices their organization (CustomerProducts).
  *
  * Only the TRANSITION into Closed Won acts (afterChange): saving an old won opportunity again never creates anything, and existing organizations and opportunities are untouched.
@@ -198,8 +198,8 @@ final class OpportunityWon
     }
 
     /**
-     * Customer Success reviews GTM accounts at stage `customer`. Winning a GTM deal marks its account so (DealController::changeStage); winning a CRM deal marks the
-     * account of the organization the same way. In its own savepoint, like the purchase: bookkeeping never fails the win.
+     * A GTM account at stage `customer` is a won customer: GTM segments and reports, and Account 360, read it. Winning a GTM deal marks its account so (DealController::changeStage);
+     * winning a CRM deal marks the account of the organization the same way. In its own savepoint, like the purchase: bookkeeping never fails the win.
      */
     private static function raiseGtmAccount(int $tenant, int $organizationId, ?int $actorId): void
     {

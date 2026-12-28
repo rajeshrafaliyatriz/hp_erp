@@ -1,0 +1,38 @@
+label dev -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+taken: 2026-12-28 09:05:01 (this laptop's clock)
+session sql_mode: STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+migrations table: 788 rows; last batch 600
+  APPLIED (batch 591)  2027_02_03_100000_create_talent_team_roles_and_member_role_id
+  APPLIED (batch 592)  2027_02_03_110000_add_candidate_assessment_competency_scores
+  APPLIED (batch 600)  2027_02_04_080000_add_my_interviews_menu_and_rights
+  APPLIED (batch 593)  2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications
+  APPLIED (batch 594)  2027_02_04_100000_add_rounds_to_talent_assessments
+  APPLIED (batch 595)  2027_02_04_110000_create_talent_interview_interviewers
+  APPLIED (batch 596)  2027_02_04_120000_add_scorecard_and_meeting_columns
+  APPLIED (batch 597)  2027_02_04_130000_add_assessment_integrity
+  APPLIED (batch 598)  2027_02_04_140000_add_interview_notice_templates
+  APPLIED (batch 599)  2027_02_04_150000_add_erasure_marker_to_talent_job_applications
+
+tables the programme touches:
+  talent_job_applications                 there, 293 rows
+  talent_assessment_blueprints            there, 0 rows
+  talent_candidate_assessments            there, 0 rows
+  talent_interview_interviewers           there, 0 rows
+  talent_evaluation_form                  there, 124 rows
+  talent_interview_schedules              there, 144 rows
+  talent_team_roles                       there, 0 rows
+  talent_candidate_competency_scores      there, 0 rows
+  g2g_notification_template               there, 39 rows
+  tblmenumaster_g2g                       there, 297 rows
+  tblgroupwise_rights_g2g                 there, 12238 rows
+  g2g_ms_policy_version                   there, 0 rows
+  talent_candidates                       there, 216 rows
+
+connections not asleep (a stuck write shows here):
+  id 170738 user vivek_user time 14s state Sending data | select `id` from `ai_audit_logs` where `event_type` = 'modul
+  id 170325 user vivek_user time 1s state Sending data | select `id` from `ai_audit_logs` where `event_type` = 'modul
+  id 169485 user vivek_user time 1s state Sending data | select `id` from `ai_audit_logs` where `event_type` = 'modul
+threads connected: 65
+

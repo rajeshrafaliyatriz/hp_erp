@@ -8,7 +8,7 @@ Run from the repository root:
 
     php tests/Integration/Gtm/http.php <scenario>
 
-Scenarios: `playbooks agents deals outreach overview campaigns customers automation workflows reports regress monitoring`
+Scenarios: `playbooks agents deals outreach overview campaigns automation workflows reports regress monitoring`
 (`smtp` is a diagnostic, not a pass/fail suite; `cleanup` removes leftovers).
 
 Safety rules (read before changing a scenario):

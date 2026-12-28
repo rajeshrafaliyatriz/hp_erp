@@ -1,0 +1,167 @@
+{
+ "repo": "D:/dev/chain-merge/g2gv0",
+ "test": "lib/task/time-tracking.test.tsx",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "D:/dev/chain-merge/c2-scratch/mut-fe",
+ "mutations": [
+  {
+   "name": "w8fe-start-ignores-completed",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "const showStart = canTrack && !completed && !running",
+   "replace": "const showStart = canTrack && !running",
+   "expect": [
+    "does not offer Start on a completed task"
+   ]
+  },
+  {
+   "name": "w8fe-start-ignores-running",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "const showStart = canTrack && !completed && !running",
+   "replace": "const showStart = canTrack && !completed",
+   "expect": [
+    "starts a timer and then stops it"
+   ]
+  },
+  {
+   "name": "w8fe-start-ignores-can-track",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "const showStart = canTrack && !completed && !running",
+   "replace": "const showStart = !completed && !running",
+   "expect": [
+    "no button to a person who cannot track"
+   ]
+  },
+  {
+   "name": "w8fe-stop-needs-can-track",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "            {running && (\n              <Button type=\"button\" variant=\"outline\"",
+   "replace": "            {running && canTrack && (\n              <Button type=\"button\" variant=\"outline\"",
+   "expect": [
+    "offers Stop to a person who has a timer of their own running"
+   ]
+  },
+  {
+   "name": "w8fe-refusal-not-shown",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "{error && <p role=\"alert\" className=\"text-sm text-red-700 dark:text-red-300\">{error}</p>}",
+   "replace": "{null}",
+   "expect": [
+    "shows the server's own sentence when a press is refused",
+    "says it when the entries cannot be read"
+   ]
+  },
+  {
+   "name": "w8fe-panel-not-told-after-a-press",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "      await load()\n      onChanged()",
+   "replace": "      await load()",
+   "expect": [
+    "starts a timer and then stops it"
+   ]
+  },
+  {
+   "name": "w8fe-hint-removed",
+   "file": "components/domain/task/task-detail/time-tab.tsx",
+   "find": "{hint && <p className=\"basis-full text-xs text-muted-foreground\">{hint}</p>}",
+   "replace": "{null}",
+   "expect": [
+    "no button to a person who cannot track",
+    "does not offer Start on a completed task"
+   ]
+  },
+  {
+   "name": "w8fe-panel-start-for-everyone",
+   "file": "components/domain/task/task-detail/task-detail-panel.tsx",
+   "find": "canTrack={Boolean(can?.update_status)}",
+   "replace": "canTrack",
+   "expect": [
+    "offers Start when the server says the viewer may update the status",
+    "keeps the tab out of the properties list"
+   ]
+  },
+  {
+   "name": "w8fe-panel-ignores-completed",
+   "file": "components/domain/task/task-detail/task-detail-panel.tsx",
+   "find": "completed={finished}",
+   "replace": "completed={false}",
+   "expect": [
+    "does not offer Start on a completed task"
+   ]
+  },
+  {
+   "name": "w8fe-panel-does-not-re-read-the-task",
+   "file": "components/domain/task/task-detail/task-detail-panel.tsx",
+   "find": "onChanged={() => { void detail.refreshTask(); detail.touchActivity() }}",
+   "replace": "onChanged={() => { detail.touchActivity() }}",
+   "expect": [
+    "re-reads the task after a press"
+   ]
+  },
+  {
+   "name": "w8fe-panel-tab-always-mounted",
+   "file": "components/domain/task/task-detail/task-detail-panel.tsx",
+   "find": "<TabPanel id=\"time\" active={tab} idPrefix=\"task-detail\">",
+   "replace": "<TabPanel id=\"time\" active=\"time\" idPrefix=\"task-detail\">",
+   "expect": [
+    "reads the entries only when it is opened"
+   ]
+  },
+  {
+   "name": "w8fe-panel-no-time-tab",
+   "file": "components/domain/task/task-detail/task-detail-panel.tsx",
+   "find": "    { id: 'time', label: 'Time' },\n",
+   "replace": "",
+   "expect": [
+    "has a Time tab"
+   ]
+  },
+  {
+   "name": "w8fe-minutes-not-padded",
+   "file": "lib/task/time-tracking.ts",
+   "find": "String(rest).padStart(2, '0')",
+   "replace": "String(rest)",
+   "expect": [
+    "says minutes in whole words"
+   ]
+  },
+  {
+   "name": "w8fe-clock-can-read-negative",
+   "file": "lib/task/time-tracking.ts",
+   "find": "return Math.max(0, Math.floor((now.getTime() - started.getTime()) / 1000))",
+   "replace": "return Math.floor((now.getTime() - started.getTime()) / 1000)",
+   "expect": [
+    "counts from the moment the server named"
+   ]
+  },
+  {
+   "name": "w8fe-clock-reads-browser-zone",
+   "file": "lib/task/time-tracking.ts",
+   "find": "const started = parseTaskTime(startedAt)",
+   "replace": "const started = startedAt ? new Date(startedAt) : null",
+   "expect": [
+    "counts from the moment the server named"
+   ]
+  },
+  {
+   "name": "w8fe-hint-while-running",
+   "file": "lib/task/time-tracking.ts",
+   "find": "  if (opts.running) return ''\n",
+   "replace": "",
+   "expect": [
+    "says why Start is not offered",
+    "offers Stop to a person who has a timer"
+   ]
+  },
+  {
+   "name": "w8fe-service-start-wrong-path",
+   "file": "services/task/index.ts",
+   "find": "`/task-management/workspace/${id}/time-entries/start`",
+   "replace": "`/task-management/workspace/${id}/time-entries/begin`",
+   "expect": [
+    "starts a timer and then stops it"
+   ]
+  }
+ ]
+}

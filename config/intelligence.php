@@ -53,8 +53,6 @@ return [
         'deals_quiet_days' => env('INTELLIGENCE_DEALS_QUIET_DAYS', Thresholds::DEFAULTS['deals_quiet_days']),                                 // P-9: code default of GTM_DEAL_QUIET_DAYS, PROVISIONAL
         'deals_stuck_days' => env('INTELLIGENCE_DEALS_STUCK_DAYS', Thresholds::DEFAULTS['deals_stuck_days']),                                 // P-9: code default of GTM_DEAL_STUCK_DAYS, PROVISIONAL
         'crm_inactive_days' => env('INTELLIGENCE_CRM_INACTIVE_DAYS', Thresholds::DEFAULTS['crm_inactive_days']),                              // P-9: code default of CRM_OPPORTUNITY_INACTIVE_DAYS, PROVISIONAL
-        'renewal_alert_days' => env('INTELLIGENCE_RENEWAL_ALERT_DAYS', Thresholds::DEFAULTS['renewal_alert_days']),                           // P-9: code default of GTM_RENEWAL_ALERT_DAYS, PROVISIONAL
-        'customers_min_snapshots' => env('INTELLIGENCE_CUSTOMERS_MIN_SNAPSHOTS', Thresholds::DEFAULTS['customers_min_snapshots']),            // P-11 PROVISIONAL
         'invoices_min' => env('INTELLIGENCE_INVOICES_MIN', Thresholds::DEFAULTS['invoices_min']),                                             // P-12 PROVISIONAL
         'org_structure_min_people' => env('INTELLIGENCE_ORG_STRUCTURE_MIN_PEOPLE', Thresholds::DEFAULTS['org_structure_min_people']),       // PROVISIONAL
         'org_structure_gap_pct' => env('INTELLIGENCE_ORG_STRUCTURE_GAP_PCT', Thresholds::DEFAULTS['org_structure_gap_pct']),                // PROVISIONAL
@@ -91,7 +89,6 @@ return [
         'agentic_min_agents' => env('INTELLIGENCE_AGENTIC_MIN_AGENTS', Thresholds::DEFAULTS['agentic_min_agents']),   // PROVISIONAL
         'agentic_cost_rise_pct' => env('INTELLIGENCE_AGENTIC_COST_RISE_PCT', Thresholds::DEFAULTS['agentic_cost_rise_pct']),   // PROVISIONAL
         'cross_learning_min_eligible' => env('INTELLIGENCE_CROSS_LEARNING_MIN_ELIGIBLE', Thresholds::DEFAULTS['cross_learning_min_eligible']),   // PROVISIONAL
-        'cross_renewal_min_linked' => env('INTELLIGENCE_CROSS_RENEWAL_MIN_LINKED', Thresholds::DEFAULTS['cross_renewal_min_linked']),   // PROVISIONAL
         'cross_attention_pct' => env('INTELLIGENCE_CROSS_ATTENTION_PCT', Thresholds::DEFAULTS['cross_attention_pct']),   // PROVISIONAL
     ],
 ];

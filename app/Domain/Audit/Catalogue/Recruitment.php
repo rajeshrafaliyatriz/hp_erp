@@ -13,6 +13,7 @@ $application = ['module' => 'recruitment', 'sub_module' => 'Applications', 'tier
 $interview = ['module' => 'recruitment', 'sub_module' => 'Interviews', 'tier' => 'business', 'subject' => 'interview_schedule'];
 $offer = ['module' => 'recruitment', 'sub_module' => 'Offers', 'tier' => 'business', 'subject' => 'job_offer'];
 $team = ['module' => 'recruitment', 'sub_module' => 'Hiring team', 'tier' => 'business', 'subject' => 'hiring_team_member'];
+$teamRole = ['module' => 'recruitment', 'sub_module' => 'Hiring team', 'tier' => 'business', 'subject' => 'hiring_role'];
 $blueprint = ['module' => 'recruitment', 'sub_module' => 'Assessments', 'tier' => 'business', 'subject' => 'assessment_blueprint'];
 $feedback = ['module' => 'recruitment', 'sub_module' => 'Interview feedback', 'tier' => 'business', 'subject' => 'interview_feedback'];
 // Closure run, 24 Dec 2026 (I1): the staff writes that still left only the generic floor line.
@@ -101,6 +102,14 @@ return [
     'recruitment.application_updated' => $application + ['label' => 'Application changed', 'summary' => '{actor} changed the application of {subject}', 'fields' => $applicationFields],
     'recruitment.application_stage_changed' => $application + ['label' => 'Application moved to another stage', 'summary' => '{actor} moved the application of {subject} to another stage', 'fields' => ['status' => $applicationFields['status']]],
     'recruitment.application_deleted' => $application + ['label' => 'Application deleted', 'changes' => false, 'summary' => '{actor} deleted the application of {subject}'],
+    // The shortlist decision after the tests (Talent interviewer programme, wave 1, 26 Dec 2026): Move to interview, Hold or Do not move forward, or cleared. Written by
+    // App\Services\Talent\ShortlistVerdict inside the transaction of the change (so the line and the decision stand or fall together); the route is declared too, and the floor stays silent for a
+    // request that wrote its own line. The reason is a hiring judgement about a person: the log says THAT it changed, never what it said. A move of the application to Interview Scheduled that
+    // an "advance" causes is its own line (`recruitment.application_stage_changed`); this line only names the stage in its facts.
+    'recruitment.shortlist_decided' => $application + ['label' => 'Shortlist decision recorded', 'summary' => '{actor} recorded the shortlist decision for {subject}', 'fields' => [
+        'shortlist_verdict' => ['label' => 'Shortlist decision', 'type' => 'status', 'map' => ['advance' => 'Move to interview', 'hold' => 'Hold', 'decline' => 'Do not move forward']],
+        'shortlist_reason' => ['label' => 'Reason', 'class' => 'changed_only'],
+    ]],
 
     // ---- interviews ------------------------------------------------------------------------------------------------------------------------------------------------------
     'recruitment.interview_scheduled' => $interview + ['label' => 'Interview scheduled', 'summary' => '{actor} scheduled an interview', 'fields' => $interviewFields],
@@ -127,14 +136,33 @@ return [
         'user_id' => ['label' => 'Person', 'type' => 'reference', 'ref' => 'user', 'kind' => 'assignment'],
         'department_id' => ['label' => 'Department', 'type' => 'reference', 'ref' => 'department', 'kind' => 'relationship'],
         'role' => ['label' => 'Role in hiring'],
+        'role_id' => ['label' => 'Hiring role number', 'type' => 'number'],
         'active' => ['label' => 'Active', 'type' => 'bool'],
     ]],
     'recruitment.hiring_team_changed' => $team + ['label' => 'Hiring team member changed', 'summary' => '{actor} changed a member of the hiring team', 'fields' => [
         'user_id' => ['label' => 'Person', 'type' => 'reference', 'ref' => 'user', 'kind' => 'assignment'],
         'role' => ['label' => 'Role in hiring'],
+        'role_id' => ['label' => 'Hiring role number', 'type' => 'number'],
         'active' => ['label' => 'Active', 'type' => 'bool'],
     ]],
     'recruitment.hiring_team_removed' => $team + ['label' => 'Hiring team member removed', 'changes' => false, 'summary' => '{actor} removed a member from the hiring team'],
+
+    // The hiring roles (Administration > Hiring team > Manage roles, 25 Dec 2026). `profile_id` is the system role the hiring role is linked to; the two flags are what "Assign recruiter"
+    // and the interview panel picker read. A role is switched off with `active`, never deleted, so there is no "removed" type.
+    'recruitment.hiring_role_created' => $teamRole + ['label' => 'Hiring role added', 'summary' => '{actor} added the hiring role {subject}', 'fields' => [
+        'name' => ['label' => 'Name'],
+        'can_recruit' => ['label' => 'Can be assigned as recruiter', 'type' => 'bool'],
+        'can_interview' => ['label' => 'Can sit on interview panels', 'type' => 'bool'],
+        'profile_id' => ['label' => 'System role', 'type' => 'reference', 'ref' => 'role', 'kind' => 'relationship'],
+    ]],
+    'recruitment.hiring_role_updated' => $teamRole + ['label' => 'Hiring role changed', 'summary' => '{actor} changed the hiring role {subject}', 'fields' => [
+        'name' => ['label' => 'Name'],
+        'can_recruit' => ['label' => 'Can be assigned as recruiter', 'type' => 'bool'],
+        'can_interview' => ['label' => 'Can sit on interview panels', 'type' => 'bool'],
+        'profile_id' => ['label' => 'System role', 'type' => 'reference', 'ref' => 'role', 'kind' => 'relationship'],
+        'active' => ['label' => 'Active', 'type' => 'bool'],
+        'sort_order' => ['label' => 'Order in the list', 'type' => 'number'],
+    ]],
 
     'recruitment.feedback_changed' => $feedback + ['label' => 'Interview feedback saved', 'summary' => '{actor} saved interview feedback', 'fields' => [
         'recommendation' => ['label' => 'Recommendation'],
@@ -186,6 +214,63 @@ return [
     'recruitment.resume_screening_created' => $cvScreening + ['label' => 'CV screening recorded', 'summary' => '{actor} recorded a screening of a CV', 'fields' => $cvScreeningFields],
     'recruitment.resume_screening_updated' => $cvScreening + ['label' => 'CV screening changed', 'summary' => '{actor} changed a screening of a CV', 'fields' => $cvScreeningFields],
     'recruitment.resume_screening_removed' => $cvScreening + ['label' => 'CV screening removed', 'changes' => false, 'summary' => '{actor} removed a screening of a CV'],
+
+    // ---- BEGIN interviewer programme, wave 2, slice S4 (26 Dec 2026): scorecards and who owes one -----------------------------------------------------------------------------------------
+    // One line says WHAT happened to a scorecard or a person on an interview, never what a scorecard SAID (a rating, a comment, a recommendation are a hiring judgement about a person). Each is
+    // written by App\Services\Talent\InterviewScorecardService inside the transaction of the change (the participant's id travels as a fact), except `scorecard_saved`, which only declares the
+    // draft route: a draft is saved over and over, and it changes nothing the floor tracks (the interview's status), so it writes NOTHING. The interview is the subject.
+    'recruitment.scorecard_saved' => $interview + ['label' => 'Interview scorecard saved', 'summary' => '{actor} saved an interview scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_submitted' => $interview + ['label' => 'Interview scorecard submitted', 'summary' => '{actor} submitted an interview scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_amended' => $interview + ['label' => 'Interview scorecard changed after it was submitted', 'summary' => '{actor} changed an interview scorecard after submitting it', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.scorecard_sent_back' => $interview + ['label' => 'Interview scorecard sent back', 'summary' => '{actor} sent an interview scorecard back to its author', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_did_not_attend' => $interview + ['label' => 'Interviewer did not attend', 'summary' => '{actor} said they did not attend an interview', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_attended' => $interview + ['label' => 'Interviewer attended after all', 'summary' => '{actor} said they did attend an interview after all', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_waived' => $interview + ['label' => 'Interviewer excused from feedback', 'summary' => '{actor} excused an interviewer from giving feedback', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.interviewer_resolved' => $interview + ['label' => 'Interviewer asked for feedback again', 'summary' => '{actor} asked an interviewer for a scorecard again', 'fields' => ['status' => $interviewFields['status']]],
+    // The hand-run backfill of the people on interviews made before scorecards were tracked (php artisan talent:interviewers-backfill). Written once per run that changed something, by the system.
+    'recruitment.interviewers_backfilled' => $interview + ['label' => 'Interview panels brought up to date', 'changes' => false, 'summary' => 'The panels of past interviews were brought up to date {with:detail}'],
+    // ---- END interviewer programme, wave 2, slice S4 --------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S5 (26 Dec 2026): outside guest interviewers ------------------------------------------------------------------------------------------------
+    // The lines say WHAT happened to a guest's access and by NAME which guest; never their e-mail address and never the passcode (the passcode is derived and is in no line, no fact and no log).
+    // Five are the HR actions (written by App\Services\Talent\InterviewGuestLinks in the request; the routes are declared and track only the interview's status, so the floor stays silent for them),
+    // and two are the guest's own, written with no signed-in person: the sentence starts with the guest's name, as an offer answered by a candidate does. The reveal is a line EVERY time it is read.
+    'recruitment.guest_interviewer_added' => $interview + ['label' => 'Guest interviewer added', 'summary' => '{actor} added the guest interviewer {with:guest|a guest} to an interview and issued their access', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_viewed' => $interview + ['label' => 'Guest access details viewed', 'summary' => '{actor} viewed the access details (the Interview ID and the passcode) of the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_regenerated' => $interview + ['label' => 'Guest access made new', 'summary' => '{actor} made new access details for the guest interviewer {with:guest|a guest} (the old passcode no longer works)', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_revoked' => $interview + ['label' => 'Guest access switched off', 'summary' => '{actor} switched off the access of the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    'recruitment.guest_access_emailed' => $interview + ['label' => 'Guest access e-mailed', 'summary' => '{actor} e-mailed the access details to the guest interviewer {with:guest|a guest}', 'fields' => ['status' => $interviewFields['status']]],
+    // The guest's OWN lines (no staff token: the floor cannot see them, the code writes them): the brief opened (at most once a day for one guest) and the lock after five wrong passcodes.
+    'recruitment.guest_opened_brief' => $interview + ['label' => 'Guest interviewer opened the brief', 'changes' => false, 'summary' => '{with:guest|A guest interviewer} opened the brief of an interview using the Interview ID and passcode they were sent'],
+    'recruitment.guest_access_locked' => $interview + ['label' => 'Guest access locked', 'changes' => false, 'summary' => 'The access of the guest interviewer {with:guest|a guest} was locked for a while after too many wrong passcodes'],
+    // ---- END interviewer programme, wave 3, slice S5 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 3, slice S6 (26 Dec 2026): reminders and notices -------------------------------------------------------------------------------------------------
+    // `interviewer_reminded` is HR's "Remind" button (written by App\Services\Talent\InterviewReminders::nudge, only when a reminder really went; the participant's number and its kind are the facts,
+    // never a name or an address). The two `talent.` types are the EVENTS the notice dispatcher reads (App\Services\Talent\InterviewNotices), one for each person told, written by the system with the
+    // interview as the subject and the plain headline or the "how long ago" as the only words; they are filed under Recruitment > Interviews so the log reads them with the rest of the interview.
+    'recruitment.interviewer_reminded' => $interview + ['label' => 'Interviewer reminded to give feedback', 'summary' => '{actor} reminded an interviewer to give their scorecard', 'fields' => ['status' => $interviewFields['status']]],
+    'talent.interview_panel_notice' => ['tier' => 'activity'] + $interview + ['label' => 'Interviewer told about an interview', 'changes' => false, 'summary' => 'An interviewer was told: {with:headline|an interview changed}'],
+    'talent.interview_feedback_due' => ['tier' => 'activity'] + $interview + ['label' => 'Interviewer reminded that a scorecard is waiting', 'changes' => false, 'summary' => 'An interviewer was reminded that their scorecard is waiting ({with:ended_label|a while ago})'],
+    // ---- END interviewer programme, wave 3, slice S6 --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S8B (26 Dec 2026): resumes, erasure and retention -------------------------------------------------------------------------------------
+    // `candidate_resume_opened` is HR's signed link to a resume (App\Http\Controllers\Api\Talent\ApplicationResumeLinkController writes it, once for every address handed out): the sentence says THAT a
+    // resume was opened and by whom, never whose (the application's number is the line's record). `candidate_erased` is `php artisan talent:candidate-erase` (and `talent:candidate-retention`, which
+    // erases through it): one line for each application erased, written by App\Services\Talent\CandidateEraser inside the transaction of the change, carrying the application's number, the
+    // reason given and the COUNTS of what was removed; never a name, an address, a number or a word the candidate wrote. `resumes_made_private` is `php artisan talent:resumes-private --apply`: one line
+    // for each run that changed something, with counts only. The audit ledger itself is append-only and is not touched by an erasure.
+    'recruitment.candidate_resume_opened' => $application + ['label' => 'Candidate resume opened', 'changes' => false, 'summary' => '{actor} opened the resume of a candidate'],
+    'recruitment.candidate_erased' => $application + ['label' => 'Candidate personal data erased', 'changes' => false, 'summary' => '{actor} erased the personal data of a candidate {with:detail}'],
+    'recruitment.resumes_made_private' => $application + ['label' => 'Resume files made private', 'changes' => false, 'summary' => '{actor} made resume files private {with:detail}'],
+    // ---- END interviewer programme, wave 4, slice S8B --------------------------------------------------------------------------------------------------------------------------------------------
+
+    // ---- BEGIN interviewer programme, wave 4, slice S7B-BE (26 Dec 2026): more time for a candidate -------------------------------------------------------------------------------------
+    // `assessment_time_extended` is HR's "Give more time" on a test a candidate is sitting (`POST api/talent/assessment/sittings/{id}/extend`). The sitting has no name of its own and the line must not
+    // carry the candidate's, so the sentence says WHO gave HOW MANY minutes on WHICH test and WHY (the reason HR typed, up to 200 characters); the line's record is the sitting's number. Written by
+    // App\Http\Controllers\Api\Talent\TalentAssessmentPlanController::extend inside the request, only for an extension that was made (a refusal writes nothing). Filed with the assessments of Recruitment.
+    'recruitment.assessment_time_extended' => ['module' => 'recruitment', 'sub_module' => 'Assessments', 'tier' => 'business', 'subject' => 'candidate_assessment'] + ['label' => 'Test time extended', 'changes' => false, 'summary' => '{actor} gave a candidate {with:minutes|some} more minutes on {with:test|a test}: {with:reason|no reason given}'],
+    // ---- END interviewer programme, wave 4, slice S7B-BE ----------------------------------------------------------------------------------------------------------------------------------------
 
     // ---- offer letter templates (Administration > Templates, 22 Dec 2026) -----------------------------------------------------------------------------------------------------
     // The letter text is a field whose value is never stored (see $templateLetter). Archiving and restoring record the status before and after; saving the same values again, or archiving what is

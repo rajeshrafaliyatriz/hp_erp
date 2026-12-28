@@ -22,7 +22,6 @@ final class G2gAgentProvider implements AgentProvider
         'gtm-outreach',
         'gtm-deal-coach',
         'gtm-revops',
-        'gtm-customer-success',
     ];
 
     public function __construct(private readonly ModuleDataSourceCatalog $sources)
@@ -249,6 +248,31 @@ final class G2gAgentProvider implements AgentProvider
                 knowledgeSources: $tables === [] ? [] : ['tables' => $tables],
             );
         }
+
+        // QA tester: opens the application's own read APIs as the signed-in person and files the bugs after permission.
+        $descriptors['g2g:qa_tester'] = new AgentDescriptor(
+            key: 'g2g:qa_tester',
+            name: 'QA Tester Agent',
+            product: 'people_competency',
+            domain: 'support',
+            module: 'support',
+            source: 'qa_tester',
+            agentType: 'domain',
+            purpose: 'Tests the application\'s screens (their read APIs) with the signed-in person\'s login, and after permission files one support ticket per bug for the development team.',
+            runnerClass: \App\Domain\AI\ModuleAutomation\G2gQaTester::class,
+            capabilities: ['qa_testing', 'bug_reporting'],
+            keywords: ['test the application', 'report bugs', 'qa tester'],
+            entities: ['bug', 'ticket', 'screen'],
+            tools: [],
+            dependencies: [],
+            produces: ['bug_report'],
+            maxVerb: 'recommend',
+            mayExecuteActions: true,
+            allowedRoles: ['admin', 'administrator', 'hr'],
+            roleMatchIgnoresCase: true,
+            available: class_exists(\App\Domain\AI\ModuleAutomation\G2gQaTester::class),
+            knowledgeSources: ['tables' => ['crm_tickets']],
+        );
 
         // 3c-4. Course autopilots: one agent per module whose records can each become a draft course (competencies, skills, ...).
         // They coordinate the course team above (outline -> lesson writer -> quiz writer) and never publish; a person reviews every draft.

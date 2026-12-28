@@ -1,0 +1,28 @@
+=== LinkedTaskServiceTest ===
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:10.944, Memory: 96.00 MB
+
+OK (35 tests, 145 assertions)
+=== CalendarFeedLinkedEventsTest ===
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:01.718, Memory: 88.00 MB
+
+OK (8 tests, 20 assertions)
+=== CrmOrganizationPeopleIncludeTest ===
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:07.075, Memory: 98.00 MB
+
+OK (11 tests, 144 assertions)
+ALLDONE

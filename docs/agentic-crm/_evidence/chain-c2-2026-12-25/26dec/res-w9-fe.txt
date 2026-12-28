@@ -1,0 +1,87 @@
+BASELINE lib/task/task-templates.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 27 pass 27 fail 0
+MUTATION w9-apply-writes-assignees: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: never changes who the task is for: the assignees and the observer stay, and so do the department and job role; the template bar of the Assign Task form
+    expected one of ['never changes who the task is for']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-off: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: never changes who the task is for: the assignees and the observer stay, and so do the department and job role; leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken; the template bar of the Assign Task form
+    expected one of ['never changes who the task is for', 'leaves the observer alone']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-guard-forgets-the-observer: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken; the template bar of the Assign Task form
+    expected one of ['leaves the observer alone']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-payload-carries-the-word-not-the-key: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: saves what is on the form as a template, with the priority KEY and no person; the template bar of the Assign Task form
+    expected one of ['saves what is on the form as a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-payload-carries-a-person: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: saves what is on the form as a template, with the priority KEY and no person; the template bar of the Assign Task form
+    expected one of ['saves what is on the form as a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-offered-to-everybody: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: does not offer Delete to somebody the server says may not; the template bar of the Assign Task form; shows the delete control on the server's word, and not on a guess from the person's role; how the form is wired for templates
+    expected one of ['does not offer Delete to somebody the server says may not', "shows the delete control on the server's word"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-without-asking: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: offers Delete only when the server says the viewer may, and asks before it deletes; shows the server's sentence when a delete is refused; the template bar of the Assign Task form
+    expected one of ['offers Delete only when the server says the viewer may']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-offered-on-a-guess: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: does not offer Delete to somebody the server says may not; the template bar of the Assign Task form; shows the delete control on the server's word, and not on a guess from the person's role; how the form is wired for templates
+    expected one of ['does not offer Delete to somebody the server says may not', "shows the delete control on the server's word"]: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-bar-offered-when-editing: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: is part of a new assignment only, not of an edit; the template bar of the Assign Task form; shows the bar on a new assignment only; how the form is wired for templates
+    expected one of ['is part of a new assignment only', 'shows the bar on a new assignment only']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-name-not-asked-for: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: does not offer Save as template until the form has a title, and asks for a name; the template bar of the Assign Task form
+    expected one of ['does not offer Save as template until the form has a title']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-save-offered-without-a-title: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: does not offer Save as template until the form has a title, and asks for a name; the template bar of the Assign Task form
+    expected one of ['does not offer Save as template until the form has a title']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-unoffered-priority-forced-in: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: keeps the priority the form has when the template's is no longer offered, and says so; what applying a template changes; keeps the priority it has, and says so, when the template's is no longer offered; the template bar of the Assign Task form
+    expected one of ["keeps the priority the form has when the template's is no longer offered", 'keeps the priority it has, and says so']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-due-date-off-by-one: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: fills the task's own fields and has no field for a person; what applying a template changes; fills in the fields of the task from a template: title, description, priority key, key results, due date and repeat; the template bar of the Assign Task form
+    expected one of ["fills the task's own fields and has no field for a person", 'fills in the fields of the task from a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-repeat-forced-on-while-blocked: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: does not turn Repeat on where the form cannot repeat, and says why; what applying a template changes
+    expected one of ['does not turn Repeat on where the form cannot repeat']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-any-version-read: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: reads a saved payload safely, and not one it does not know; what a template holds
+    expected one of ['reads a saved payload safely']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-role-not-awaited-so-the-title-is-lost: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: fills in the fields of the task from a template: title, description, priority key, key results, due date and repeat; takes the department and job role of the template only while the form has none, and still no person; the template bar of the Assign Task form
+    expected one of ['takes the department and job role of the template only while the form has none']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-list-not-read-after-save: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: saves what is on the form as a template, with the priority KEY and no person; the template bar of the Assign Task form
+    expected one of ['saves what is on the form as a template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-list-not-read-after-delete: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: offers Delete only when the server says the viewer may, and asks before it deletes; the template bar of the Assign Task form
+    expected one of ['offers Delete only when the server says the viewer may']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-templates-not-read-on-open: KILLED | exit 1 | tests 27 pass 16 fail 11
+    failing tests: reads the templates when the form opens, once, and offers them by name; says so when there are none, and when they could not be read; fills in the fields of the task from a template: title, description, priority key, key results, due date and repeat; never changes who the task is for: the assignees and the observer stay, and so do the department and job role; leaves the observer alone: choosing the template's job role would clear it, so the department and job role are not taken; takes the department and job role of the template only while the form has none, and still no person; keeps the priority it has, and says so, when the template's is no longer offered; saves what is on the form as a template, with the priority KEY and no person; offers Delete only when the server says the viewer may, and asks before it deletes; does not offer Delete to somebody the server says may not; shows the server's sentence when a delete is refused; the template bar of the Assign Task form
+    expected one of ['reads the templates when the form opens']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-place-not-found-by-job-role: KILLED | exit 1 | tests 27 pass 25 fail 2
+    failing tests: finds the department and job role in the directory, by the job role first; what applying a template changes; takes the department and job role of the template only while the form has none, and still no person; the template bar of the Assign Task form
+    expected one of ['finds the department and job role in the directory']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-name-length-unchecked: KILLED | exit 1 | tests 27 pass 26 fail 1
+    failing tests: asks for a name; what a template holds
+    expected one of ['asks for a name']: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/task-templates.test.tsx: exit 0: tests 27 pass 27 fail 0
+TOTAL killed=21 survived=0 invalid=0

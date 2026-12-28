@@ -11,7 +11,7 @@ final class CourseSources
     public static function all(): array
     {
         $out = [];
-        foreach ([new CompetencySource(), new SkillSource()] as $s) {
+        foreach ([new CompetencySource(), new SkillSource(), new JobRoleSource()] as $s) {
             $out[$s->key()] = $s;
         }
 

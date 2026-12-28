@@ -85,6 +85,21 @@ final class G2gAutomationStore
         return $this->save($inst, $a);
     }
 
+    /**
+     * The data change the person asked for, kept with the proposal. It is only a wish here: G2gChangeService checks it again,
+     * previews the rows and needs its own approval.
+     *
+     * @param  array<string,mixed>  $change
+     * @return array<string,mixed>
+     */
+    public function requestChange(int $inst, string $id, array $change): array
+    {
+        $a = $this->need($inst, $id, ['proposed']);
+        $a['requested_change'] = $change;
+
+        return $this->save($inst, $a);
+    }
+
     /** @param array<string,mixed> $preview @return array<string,mixed> */
     public function recordPreview(int $inst, string $id, array $preview, int $userId): array
     {

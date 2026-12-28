@@ -23,6 +23,9 @@ return [
         App\Domain\MasterSetup\Areas\RatingScaleArea::class,
         App\Domain\MasterSetup\Areas\CredentialRemindersArea::class,
         App\Domain\MasterSetup\Areas\HiringStagesArea::class,
+        // ---- BEGIN Talent interviewer programme, wave 4, slice S8a (28 Dec 2026): the interview rules, per organisation ----
+        App\Domain\MasterSetup\Areas\InterviewRulesArea::class,
+        // ---- END slice S8a ----
         App\Domain\MasterSetup\Areas\OutreachLimitsArea::class,
         App\Domain\MasterSetup\Areas\DocumentNumbersArea::class,
         App\Domain\MasterSetup\Areas\SalesTermsArea::class,
