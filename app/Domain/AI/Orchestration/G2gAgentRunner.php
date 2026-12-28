@@ -46,6 +46,7 @@ final class G2gAgentRunner implements AgentRunner
             'course_builder' => $this->runCourseBuilder($scope, $input),
             'course_team' => throw new RuntimeException("'{$descriptor->name}' works as part of the Course Builder agent (g2g:course_builder); run that one with a course requirement."),
             'course_autopilot' => $this->runCourseAutopilot($descriptor, $scope, $input),
+            'qa_tester' => throw new RuntimeException("'{$descriptor->name}' tests with your own login: ask the AI engine to test the application."),
             'generated_automation' => $this->runGeneratedAutomation($descriptor, $scope),
             'agentic_tool' => $this->runAgenticTool($descriptor, $scope, $input),
             'agentic_catalogue' => $this->runAgenticCatalogue($descriptor, $scope, $input, $runReference),

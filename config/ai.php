@@ -203,6 +203,7 @@ return [
             'course_team' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'course_autopilot' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'generated_automation' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'qa_tester' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_tool' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_catalogue' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
         ],
