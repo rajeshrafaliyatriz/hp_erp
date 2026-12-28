@@ -1,0 +1,25 @@
+label live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+taken: 2026-12-28 10:38:30 (this laptop's clock)
+migrations table: 793 rows; last batch 611
+migration files in the tree: 808; applied here: 793; PENDING here: 15
+recorded here but with no file in the tree: 0
+
+pending by month: {"2025_12":5,"2026_12":7,"2027_01":2,"2027_02":1}
+
+2025_12_27_120000_create_baseline_talent_job_postings_table                                        creates a table + alters a table
+2025_12_27_120001_create_baseline_talent_job_applications_table                                    creates a table
+2025_12_27_120002_create_baseline_talent_interview_panel_table                                     creates a table
+2025_12_27_120003_create_baseline_talent_interview_schedules_table                                 creates a table
+2025_12_27_120004_create_baseline_talent_evaluation_form_table                                     creates a table
+2026_12_04_000000_codify_g2g_graph_outbox_schema                                                   creates a table + writes DATA
+2026_12_21_000001_create_g2g_competency_relationship_candidates_table                              DROPS-or-REMOVES + creates a table + alters a table
+2026_12_21_000002_create_g2g_competency_relationship_candidate_events_table                        DROPS-or-REMOVES + creates a table
+2026_12_21_000003_create_graph_health_governance_tables                                            DROPS-or-REMOVES + creates a table
+2026_12_21_000004_add_knowledge_graph_health_menu_entries                                          writes DATA
+2026_12_22_000001_add_knowledge_graph_competency_relationships_menu_entries                        writes DATA
+2026_12_28_110000_drop_g2g_partners_table                                                          DROPS-or-REMOVES + creates a table
+2027_01_21_000002_seed_design_template_samples                                                     writes DATA
+2027_01_27_110000_reorder_organisation_sidebar_rows                                                (no schema or data call found)
+2027_02_01_090700_add_customer_products_menu                                                       writes DATA
+

@@ -1,0 +1,108 @@
+=== 2027_02_01_090700_add_customer_products_menu on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:37 (this laptop's clock)
+--- BEFORE: tblmenumaster_g2g
+CREATE TABLE `tblmenumaster_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_name` varchar(191) NOT NULL,
+  `parent_id` bigint(20) unsigned DEFAULT 0,
+  `level` int(11) DEFAULT 1,
+  `page_type` enum('blade','page','link') DEFAULT NULL,
+  `access_link` varchar(191) DEFAULT NULL,
+  `icon` varchar(191) DEFAULT NULL,
+  `status` tinyint(1) NOT NULL DEFAULT 1,
+  `sort_order` int(11) NOT NULL DEFAULT 1,
+  `sub_institute_id` text DEFAULT NULL,
+  `menu_type` varchar(191) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblmenumaster_parent_id_index` (`parent_id`),
+  KEY `tblmenumaster_access_link_index` (`access_link`),
+  KEY `tblmenumaster_status_index` (`status`),
+  KEY `tblmenumaster_menu_type_index` (`menu_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 297
+--- BEFORE: tblgroupwise_rights_g2g
+CREATE TABLE `tblgroupwise_rights_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_id` bigint(20) unsigned NOT NULL,
+  `profile_id` bigint(20) unsigned NOT NULL,
+  `can_view` tinyint(1) NOT NULL DEFAULT 0,
+  `can_add` tinyint(1) NOT NULL DEFAULT 0,
+  `can_edit` tinyint(1) NOT NULL DEFAULT 0,
+  `can_delete` tinyint(1) NOT NULL DEFAULT 0,
+  `dashboard_right` tinyint(1) NOT NULL DEFAULT 0,
+  `is_mobile` tinyint(1) NOT NULL DEFAULT 0,
+  `sub_institute_id` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `right_view` enum('allow','deny') DEFAULT NULL,
+  `right_add` enum('allow','deny') DEFAULT NULL,
+  `right_edit` enum('allow','deny') DEFAULT NULL,
+  `right_delete` enum('allow','deny') DEFAULT NULL,
+  `right_dashboard` enum('allow','deny') DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblgroupwise_rights_g2g_menu_id_index` (`menu_id`),
+  KEY `tblgroupwise_rights_g2g_profile_id_index` (`profile_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 12238
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090700_add_customer_products_menu .......................................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblmenumaster_g2g' LIMIT 1  
+
+
+--- APPLY: exit 0 in 0.4 s
+INFO  Running migrations.  
+
+  2027_02_01_090700_add_customer_products_menu ......................................................... 159.29ms DONE
+--- AFTER: tblmenumaster_g2g
+CREATE TABLE `tblmenumaster_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_name` varchar(191) NOT NULL,
+  `parent_id` bigint(20) unsigned DEFAULT 0,
+  `level` int(11) DEFAULT 1,
+  `page_type` enum('blade','page','link') DEFAULT NULL,
+  `access_link` varchar(191) DEFAULT NULL,
+  `icon` varchar(191) DEFAULT NULL,
+  `status` tinyint(1) NOT NULL DEFAULT 1,
+  `sort_order` int(11) NOT NULL DEFAULT 1,
+  `sub_institute_id` text DEFAULT NULL,
+  `menu_type` varchar(191) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblmenumaster_parent_id_index` (`parent_id`),
+  KEY `tblmenumaster_access_link_index` (`access_link`),
+  KEY `tblmenumaster_status_index` (`status`),
+  KEY `tblmenumaster_menu_type_index` (`menu_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 298
+--- AFTER: tblgroupwise_rights_g2g
+CREATE TABLE `tblgroupwise_rights_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_id` bigint(20) unsigned NOT NULL,
+  `profile_id` bigint(20) unsigned NOT NULL,
+  `can_view` tinyint(1) NOT NULL DEFAULT 0,
+  `can_add` tinyint(1) NOT NULL DEFAULT 0,
+  `can_edit` tinyint(1) NOT NULL DEFAULT 0,
+  `can_delete` tinyint(1) NOT NULL DEFAULT 0,
+  `dashboard_right` tinyint(1) NOT NULL DEFAULT 0,
+  `is_mobile` tinyint(1) NOT NULL DEFAULT 0,
+  `sub_institute_id` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `right_view` enum('allow','deny') DEFAULT NULL,
+  `right_add` enum('allow','deny') DEFAULT NULL,
+  `right_edit` enum('allow','deny') DEFAULT NULL,
+  `right_delete` enum('allow','deny') DEFAULT NULL,
+  `right_dashboard` enum('allow','deny') DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblgroupwise_rights_g2g_menu_id_index` (`menu_id`),
+  KEY `tblgroupwise_rights_g2g_profile_id_index` (`profile_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 12239
+--- migrations table: row id 856, batch 621
+

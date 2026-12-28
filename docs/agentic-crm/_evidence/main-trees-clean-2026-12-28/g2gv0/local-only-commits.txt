@@ -1,0 +1,8 @@
+f2e1b4fb Create organisation: the Industry dropdown still lists the industries when the pack list cannot be read
+1b3d5a30 Industry packs, step 3 (front end): three more things to tick, the taxonomy, the frameworks and the proficiency levels
+1f375d40 Fix: the guest page no longer fails to hydrate on a reload (front end)
+c6a22220 Industry packs (front end): an industry dropdown on Create organisation, starter content to tick, and an "Industry pack" action on the roster
+63494fc7 Talent interviewer programme, wave 3 (front end): the outside-guest page, the HR dialogs for a guest's details and the Remind button
+a50692be Talent interviewer programme, wave 2 (front end): round-wise tests with simple papers, and the interviewer's real scorecard with the HR debrief
+9d32b596 Talent interviewer programme, wave 1 (front end): "My interviews" for employees, a read-only brief of the candidate
+1362f444 Talent interviewer programme, wave 1 (front end): the candidate report, the shortlist decision and the Candidates row action "Report"

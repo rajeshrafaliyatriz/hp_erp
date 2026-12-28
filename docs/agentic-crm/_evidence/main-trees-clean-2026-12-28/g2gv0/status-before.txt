@@ -1,0 +1,96 @@
+ M app/gtm/customers/page.tsx
+ M app/gtm/deals/page.tsx
+ M app/gtm/monitoring/page.tsx
+ M app/module/crm/marketing/consent/page.tsx
+ M app/platform-services/workflow/_components/automations/record-sources.ts
+ M components/domain/crm/agent-run-detail.tsx
+ D components/domain/crm/consent-list-view.tsx
+ M components/domain/crm/create-sales-order-modal.tsx
+ M components/domain/crm/crm-activity-timeline.tsx
+ M components/domain/crm/crm-project-link-picker.tsx
+ M components/domain/crm/crm-projects-tab.tsx
+ M components/domain/crm/crm-schedule-tab.tsx
+ M components/domain/crm/lead-detail-page.tsx
+ M components/domain/crm/opportunity-detail-page.tsx
+ M components/domain/crm/organization-detail-page.tsx
+ M components/domain/crm/quote-detail-page.tsx
+ M components/domain/crm/quote-options.ts
+ M components/domain/crm/sales-order-list-view.tsx
+ M components/domain/crm/send-email-dialog.tsx
+ M components/domain/crm/ticket-detail-page.tsx
+ M components/domain/customer-products/customer-product-panel.tsx
+ M components/domain/customer-products/organization-products-tab.tsx
+ M components/domain/gtm/agents-view.tsx
+ M components/domain/gtm/command-center-view.tsx
+ D components/domain/gtm/customers-agent.tsx
+ D components/domain/gtm/customers-detail.tsx
+ D components/domain/gtm/customers-renewals.tsx
+ D components/domain/gtm/customers-view.tsx
+ D components/domain/gtm/deals-view.tsx
+ M components/domain/gtm/gtm-shared.tsx
+ D components/domain/gtm/monitoring-view.tsx
+ M components/domain/task/create-event-modal.tsx
+ M components/domain/task/create-task-modal.tsx
+ M components/domain/task/my-tasks-view.tsx
+ M components/domain/task/task-detail/task-detail-panel.tsx
+ M hooks/content-map-crm.ts
+ M lib/agent/agent-runs.test.tsx
+ M lib/agent/fixtures.ts
+ M lib/crm/org-projects-kit.ts
+ M lib/crm/org-projects-link.test.tsx
+ D lib/gtm/renewal-custom-fields.test.tsx
+ M lib/intelligence-center/coverage-registry.test.ts
+ M lib/intelligence-center/coverage-registry.ts
+ M lib/intelligence-center/derive.test.ts
+ M lib/intelligence-center/domains.test.ts
+ M lib/intelligence-center/domains.ts
+ M lib/intelligence-center/entity-links.test.ts
+ M lib/intelligence-center/entity-links.ts
+ M lib/intelligence-center/fixtures.ts
+ M lib/intelligence-center/intelligence-components.test.tsx
+ M lib/intelligence-center/modules.ts
+ M lib/intelligence-center/pages.test.tsx
+ M lib/opportunities/model.ts
+ M lib/org-accounts/detail-tabs.test.ts
+ M lib/org-accounts/detail-tabs.ts
+ M lib/task/edit-form-guards.test.ts
+ M lib/task/priority-screens.test.tsx
+ M lib/task/sla-default-screen.test.tsx
+ M lib/workflows/labels.test.ts
+ M lib/workflows/labels.ts
+ M lib/workflows/sentence.ts
+ M services/crm/index.ts
+ D services/gtm/customers.ts
+ M services/gtm/gtm.ts
+ D services/gtm/monitoring.ts
+ M services/intelligence/types.ts
+ M services/task/index.ts
+ M types/crm.ts
+?? components/domain/crm/lead-converted-links.tsx
+?? components/domain/crm/opportunity-source-fields.tsx
+?? components/domain/crm/organization-tickets-tab.tsx
+?? components/domain/crm/quote-action-bar.tsx
+?? components/domain/crm/ticket-task-card.tsx
+?? components/domain/task/task-detail/time-tab.tsx
+?? components/domain/task/task-template-bar.tsx
+?? lib/agent/run-links.ts
+?? lib/agent/run-result-links.test.tsx
+?? lib/crm/crm-add-task.test.tsx
+?? lib/crm/organization-tickets-tab.test.tsx
+?? lib/crm/ticket-task-card.test.tsx
+?? lib/gtm-retired-addresses.test.ts
+?? lib/leads/lead-converted-links.test.tsx
+?? lib/opportunities/source-links.test.tsx
+?? lib/sales-orders/quote-actions.ts
+?? lib/sales-orders/quote-convert.test.tsx
+?? lib/sales-orders/quote-harness.ts
+?? lib/sales-orders/quote-send.test.tsx
+?? lib/task/create-repeat.ts
+?? lib/task/create-task-harness.ts
+?? lib/task/create-task-repeat.test.tsx
+?? lib/task/task-link.test.tsx
+?? lib/task/task-link.ts
+?? lib/task/task-template.ts
+?? lib/task/task-templates.test.tsx
+?? lib/task/time-tracking.test.tsx
+?? lib/task/time-tracking.ts

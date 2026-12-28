@@ -1,0 +1,23 @@
+e280c10eb Docs: the proof scripts of "the questions come with Start" (28 Dec 2026) beside their evidence
+4679dd3ee Docs: the interviewer programme after the merge (28 Dec 2026): the menu row applied, the resume files stay public for now, and the proof of "the questions come with Start"
+8e64b03c3 Docs: the database changes of the interviewer programme on db3 (live) and dev, 28 Dec 2026: the rehearsals, the applies, the tools, the hand-over and the runbook brought up to date
+60cb49bff Docs: the two review documents of wave 4 start with their facts (28 Dec 2026)
+3e6b5ab42 Docs: the hand-over points at the final-tip refs instead of naming a commit that includes itself (28 Dec 2026)
+8d7926278 Docs: the hand-over names the final rebased tips and their bundles (28 Dec 2026)
+0b9269f1f Docs: the interviewer programme after wave 4: the hand-over, the live-apply runbook, the lead's review, the real-browser run, the builders' reports, the next resume prompt (28 Dec 2026)
+2038274b8 Industry packs: the mappings are checked, and a role holds a skill once
+9719afa37 Docs: the interviewer programme, wave 4: the lead's review of the back end (28 Dec 2026) and the addendum to the builders' briefs
+892d13a80 Docs: SAFE STOP of 26 Dec 2026: the interviewer programme, wave 4 in progress: hand-over, resume prompt, contract and briefs, the builders' reports
+d98fa56a8 A new organisation gets the capability engine's three switches at creation
+f7f3045de Industry packs, step 3: the competency taxonomy, the frameworks, the proficiency levels and the responsibilities of a role
+0995eb118 Docs: the interviewer programme: the integrated gate numbers, the runtime check after the integration (26 Dec 2026)
+f1235d083 Docs: the interviewer programme after wave 3: hand-over, the real-browser run, the live-apply runbook brought up to date (26 Dec 2026)
+aa9492b45 Fix: four things a real-browser run on a real MariaDB found in the interviewer programme (back end)
+b013d9c33 Industry packs: pick an industry on the create-organisation form and the new organisation receives its starter content
+6a3299a10 Talent interviewer programme, wave 3 (back end): the outside-guest door (link + Interview ID + passcode) and notices and reminders for interviewers
+c2d85eb72 Fix: the three public routes of a candidate's test no longer share one rate-limit bucket
+6d3740a5d Talent interviewer programme, wave 2 (back end): the interview roster, ONE definition of pending feedback, the real scorecard with an author, the blind rule and the HR debrief
+4fbabde4b Talent interviewer programme, wave 2 (back end): round-wise tests, simple aptitude papers and one fixed paper per test
+f455a2288 Talent interviewer programme, wave 1 (back end): "My interviews" for employees, a read-only brief of the candidate
+800c6d7c0 Talent interviewer programme, wave 1 (back end): the candidate pack, the shortlist decision and the HR candidate report
+9fca5e01b Talent interviewer programme: the approved plan, the research, the wave 1 contracts, the live apply of the two round-2 tables and the shared route plumbing

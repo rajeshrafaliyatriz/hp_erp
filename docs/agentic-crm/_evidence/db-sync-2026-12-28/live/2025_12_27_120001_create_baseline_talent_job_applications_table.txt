@@ -1,0 +1,104 @@
+=== 2025_12_27_120001_create_baseline_talent_job_applications_table on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-28 10:49:41 (this laptop's clock)
+--- BEFORE: talent_job_applications
+CREATE TABLE `talent_job_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `mobile` varchar(15) DEFAULT NULL,
+  `current_location` varchar(255) DEFAULT NULL,
+  `employment_type` varchar(100) DEFAULT NULL,
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `expected_salary` decimal(10,2) DEFAULT NULL,
+  `skills` text,
+  `certifications` text,
+  `resume_path` varchar(255) DEFAULT NULL,
+  `applied_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `status` varchar(30) DEFAULT 'Pending Review',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `recruiter_id` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_verdict` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_source` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_by` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_at` datetime DEFAULT NULL,
+  `shortlist_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `erased_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `tapp_candidate_idx` (`candidate_id`),
+  KEY `tapp_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_job_applications_recruiter_idx` (`recruiter_id`),
+  CONSTRAINT `fk_applications_job` FOREIGN KEY (`job_id`) REFERENCES `talent_job_postings` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+rows: 283
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2025_12_27_120001_create_baseline_talent_job_applications_table ....................................................  
+  ⇂ SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_job_applications'  
+  ⇂ create table `talent_job_applications` (`id` bigint unsigned not null auto_increment primary key, `job_id` bigint unsigned null, `first_name` varchar(100) null, `middle_name` varchar(100) null, `last_name` varchar(100) null, `email` varchar(255) null, `mobile` varchar(15) null, `current_location` varchar(255) null, `employment_type` varchar(100) null, `experience` varchar(100) null, `education` varchar(255) null, `expected_salary` decimal(10, 2) null, `skills` text null, `certifications` text null, `resume_path` varchar(255) null, `applied_date` datetime null, `status` enum('Pending Review', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Hired', 'Completed') null default 'Pending Review', `sub_institute_id` bigint unsigned null, `created_by` bigint unsigned null, `updated_by` bigint unsigned null, `deleted_by` bigint unsigned null, `created_at` timestamp null, `updated_at` timestamp null, `deleted_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `talent_job_applications` add index `tapp_job_idx`(`job_id`)  
+
+
+--- APPLY: exit 0 in 0.4 s
+INFO  Running migrations.  
+
+  2025_12_27_120001_create_baseline_talent_job_applications_table ....................................... 45.41ms DONE
+--- AFTER: talent_job_applications
+CREATE TABLE `talent_job_applications` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `mobile` varchar(15) DEFAULT NULL,
+  `current_location` varchar(255) DEFAULT NULL,
+  `employment_type` varchar(100) DEFAULT NULL,
+  `work_mode` varchar(20) DEFAULT NULL,
+  `experience` varchar(100) DEFAULT NULL,
+  `education` varchar(255) DEFAULT NULL,
+  `expected_salary` decimal(10,2) DEFAULT NULL,
+  `skills` text,
+  `certifications` text,
+  `resume_path` varchar(255) DEFAULT NULL,
+  `applied_date` datetime DEFAULT CURRENT_TIMESTAMP,
+  `status` varchar(30) DEFAULT 'Pending Review',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `recruiter_id` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_verdict` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_source` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shortlist_by` bigint(20) unsigned DEFAULT NULL,
+  `shortlist_at` datetime DEFAULT NULL,
+  `shortlist_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `erased_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `tapp_candidate_idx` (`candidate_id`),
+  KEY `tapp_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_job_applications_recruiter_idx` (`recruiter_id`),
+  CONSTRAINT `fk_applications_job` FOREIGN KEY (`job_id`) REFERENCES `talent_job_postings` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+rows: 283
+--- migrations table: row id 804, batch 613
+

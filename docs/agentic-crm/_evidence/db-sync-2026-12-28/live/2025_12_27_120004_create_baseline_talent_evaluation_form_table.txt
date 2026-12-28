@@ -1,0 +1,75 @@
+=== 2025_12_27_120004_create_baseline_talent_evaluation_form_table on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-28 10:49:48 (this laptop's clock)
+--- BEFORE: talent_evaluation_form
+CREATE TABLE `talent_evaluation_form` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` int(11) DEFAULT NULL,
+  `candidate_id` int(11) DEFAULT NULL,
+  `panel_id` int(11) DEFAULT NULL,
+  `evaluation_criteria` mediumtext COLLATE utf8mb4_unicode_ci,
+  `recommendation` mediumtext COLLATE utf8mb4_unicode_ci,
+  `key_strengths` mediumtext COLLATE utf8mb4_unicode_ci,
+  `areas_of_concern` mediumtext COLLATE utf8mb4_unicode_ci,
+  `additional_comments` mediumtext COLLATE utf8mb4_unicode_ci,
+  `notes` mediumtext COLLATE utf8mb4_unicode_ci,
+  `status` enum('draft','submitted','approved','rejected','Hired') COLLATE utf8mb4_unicode_ci DEFAULT 'draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `Column 11` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `interview_id` bigint(20) unsigned DEFAULT NULL,
+  `participant_id` bigint(20) unsigned DEFAULT NULL,
+  `entered_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `edited_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tef_participant_uq` (`participant_id`),
+  KEY `tef_interview_idx` (`interview_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 124
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2025_12_27_120004_create_baseline_talent_evaluation_form_table .....................................................  
+  ⇂ SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_evaluation_form'  
+  ⇂ create table `talent_evaluation_form` (`id` bigint unsigned not null auto_increment primary key, `job_id` bigint unsigned null, `candidate_id` bigint unsigned null, `panel_id` bigint unsigned null, `evaluation_criteria` varchar(50) null, `recommendation` varchar(255) null, `key_strengths` varchar(255) null, `areas_of_concern` varchar(255) null, `additional_comments` varchar(255) null, `created_at` timestamp null, `updated_at` timestamp null, `deleted_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `talent_evaluation_form` add index `tef_job_idx`(`job_id`)  
+  ⇂ alter table `talent_evaluation_form` add index `tef_candidate_idx`(`candidate_id`)  
+
+
+--- APPLY: exit 0 in 0.5 s
+INFO  Running migrations.  
+
+  2025_12_27_120004_create_baseline_talent_evaluation_form_table ........................................ 42.69ms DONE
+--- AFTER: talent_evaluation_form
+CREATE TABLE `talent_evaluation_form` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `job_id` int(11) DEFAULT NULL,
+  `candidate_id` int(11) DEFAULT NULL,
+  `panel_id` int(11) DEFAULT NULL,
+  `evaluation_criteria` mediumtext COLLATE utf8mb4_unicode_ci,
+  `recommendation` mediumtext COLLATE utf8mb4_unicode_ci,
+  `key_strengths` mediumtext COLLATE utf8mb4_unicode_ci,
+  `areas_of_concern` mediumtext COLLATE utf8mb4_unicode_ci,
+  `additional_comments` mediumtext COLLATE utf8mb4_unicode_ci,
+  `notes` mediumtext COLLATE utf8mb4_unicode_ci,
+  `status` enum('draft','submitted','approved','rejected','Hired') COLLATE utf8mb4_unicode_ci DEFAULT 'draft',
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `Column 11` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `interview_id` bigint(20) unsigned DEFAULT NULL,
+  `participant_id` bigint(20) unsigned DEFAULT NULL,
+  `entered_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `edited_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tef_participant_uq` (`participant_id`),
+  KEY `tef_interview_idx` (`interview_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 124
+--- migrations table: row id 807, batch 616
+

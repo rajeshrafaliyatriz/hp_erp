@@ -1,0 +1,4 @@
+branch: milan1
+HEAD: f2e1b4fb6a534b0c2d373eb3d4880e89e8d3e177
+snapshot commit: 9ae157bf89f7f5342682b165befaebd9dadd2619
+ref: refs/wip/main-tree-before-clean-2026-12-28

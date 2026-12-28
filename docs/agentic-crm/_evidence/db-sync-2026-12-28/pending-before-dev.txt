@@ -1,0 +1,32 @@
+label dev -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+taken: 2026-12-28 10:38:29 (this laptop's clock)
+migrations table: 788 rows; last batch 600
+migration files in the tree: 808; applied here: 786; PENDING here: 22
+recorded here but with no file in the tree: 2 (e.g. 2026_12_15_000100_create_g2g_graph_outbox_tables, 2026_12_15_000200_create_g2g_graph_cdc_triggers)
+
+pending by month: {"2025_12":5,"2027_01":8,"2027_02":9}
+
+2025_12_27_120000_create_baseline_talent_job_postings_table                                        creates a table + alters a table
+2025_12_27_120001_create_baseline_talent_job_applications_table                                    creates a table
+2025_12_27_120002_create_baseline_talent_interview_panel_table                                     creates a table
+2025_12_27_120003_create_baseline_talent_interview_schedules_table                                 creates a table
+2025_12_27_120004_create_baseline_talent_evaluation_form_table                                     creates a table
+2027_01_27_100000_add_talent_hire_and_review_notification_templates                                writes DATA
+2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules            DROPS-or-REMOVES + alters a table
+2027_01_29_110100_add_withdrawal_columns_to_talent_offboarding_cases                               DROPS-or-REMOVES + alters a table
+2027_01_29_121000_add_task_id_to_talent_onboarding_tasks                                           DROPS-or-REMOVES + alters a table
+2027_01_29_130000_add_designation_and_grade_to_talent_job_postings                                 DROPS-or-REMOVES + alters a table
+2027_01_29_130100_add_is_critical_to_s_user_jobrole                                                DROPS-or-REMOVES + alters a table
+2027_01_29_140000_add_employment_type_to_tbluser                                                   DROPS-or-REMOVES + alters a table
+2027_01_29_140100_create_hrms_employee_ctc_table                                                   DROPS-or-REMOVES + creates a table
+2027_02_01_090000_create_crm_product_projects                                                      DROPS-or-REMOVES + creates a table
+2027_02_01_090100_create_crm_customer_products                                                     DROPS-or-REMOVES + creates a table
+2027_02_01_090200_create_crm_implementation_tables                                                 DROPS-or-REMOVES + creates a table
+2027_02_01_090300_create_crm_task_customers                                                        DROPS-or-REMOVES + creates a table
+2027_02_01_090400_create_crm_portal_tables                                                         DROPS-or-REMOVES + creates a table
+2027_02_01_090500_add_portal_columns_to_crm_tickets                                                DROPS-or-REMOVES + creates a table + alters a table
+2027_02_01_090600_add_portal_columns_to_crm_faqs                                                   DROPS-or-REMOVES + alters a table
+2027_02_01_090700_add_customer_products_menu                                                       writes DATA
+2027_02_02_090000_drop_gtm_health_snapshots_and_renewals                                           DROPS-or-REMOVES + creates a table
+
