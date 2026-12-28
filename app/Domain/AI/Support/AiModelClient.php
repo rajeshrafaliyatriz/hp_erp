@@ -89,7 +89,9 @@ final class AiModelClient
         // An explicit model for THIS call only (same provider, same credential): used for low-stakes tasks that a caller routes to a cheaper
         // model. Absent = the resolved configuration is used untouched. Metering records the model that actually ran.
         $modelOverride = isset($options['model']) ? trim((string) $options['model']) : '';
-        if ($modelOverride !== '' && $modelOverride !== $config->model) {
+        // `model_provider` says whose model name that is. On another provider it would be refused, so the configured model is kept.
+        $namedFor = (string) ($options['model_provider'] ?? '');
+        if ($modelOverride !== '' && $modelOverride !== $config->model && ($namedFor === '' || $namedFor === $config->provider)) {
             $config = new \App\Domain\AI\Configuration\ResolvedAiConfiguration(
                 provider: $config->provider,
                 model: $modelOverride,

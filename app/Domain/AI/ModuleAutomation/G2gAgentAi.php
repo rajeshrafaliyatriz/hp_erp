@@ -95,6 +95,8 @@ class G2gAgentAi
             return $ai->chatJson($messages, [
                 'meter' => ['module' => $meta['module'], 'institute' => $inst, 'related_type' => $meta['related_type'], 'user_id' => $userId],
                 'model' => app(ModuleDeepSeekModel::class)->modelFor($meta['module'], $inst, $meta['deepseek_tables'] ?? []),
+                // The service default (4000) cuts a module of lessons off half way.
+                'max_tokens' => 8000,
             ]);
         }
 
@@ -106,6 +108,7 @@ class G2gAgentAi
             'thinking_budget' => 0,
             // gemini-3.6-flash hung past the 60s request limit in testing; the lite model answers in seconds.
             'model' => (string) config('ai.agent_builder_model', 'gemini-3.1-flash-lite'),
+            'model_provider' => 'gemini',
             // Stay under the 60s PHP request limit of the local dev server.
             'timeout' => 40,
             'related_type' => $meta['related_type'],
