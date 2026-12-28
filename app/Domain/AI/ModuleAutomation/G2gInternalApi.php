@@ -19,6 +19,9 @@ final class G2gInternalApi
     {
         $original = app('request');
         $server = ['HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer ' . $token];
+        // Older controllers read the login from a `token` field instead of the Authorization header. The agent may never handle a token, so
+        // the person's own token is added here, inside the application, to this one in-process request.
+        $params += ['token' => $token];
         $sub = Request::create('/' . $uri, $method, $params, [], [], $server);
         try {
             app('auth')->forgetGuards();

@@ -59,6 +59,23 @@ final class G2gCourseIntent
         return preg_match('/course|curricul|training|learning path|lesson|કોર્સ|ટ્રેનિંગ|ટ્રેઇનિંગ|તાલીમ|કોર્ષ|कोर्स|प्रशिक्षण|ट्रेनिंग|पाठ्यक्रम/iu', $text) === 1;
     }
 
+    /** @return array<string,mixed>|null a plan input when the text quotes the exact name of one job role of this organisation */
+    private function quotedJobRole(string $text, int $inst, ?CourseSource $jobRoles): ?array
+    {
+        if (preg_match('/job\s*role|\brole\b/i', $text) !== 1 || preg_match_all('/["\x{201C}\x{2018}]([^"\x{201D}\x{2019}]{3,200})["\x{201D}\x{2019}]/u', $text, $m) < 1) {
+            return null;
+        }
+        $roles = ($jobRoles ?? new \App\Services\Lms\Builder\CourseSources\JobRoleSource())->filterOptions($inst)['jobrole']['options'] ?? [];
+        foreach ($m[1] as $quoted) {
+            $hits = array_values(array_filter($roles, static fn ($o) => mb_strtolower(trim((string) $o['label'])) === mb_strtolower(trim($quoted))));
+            if ($hits !== []) {
+                return ['source' => 'jobrole', 'filters' => ['jobrole' => (string) $hits[0]['label']], 'language' => '', 'reason' => 'named job role'];
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param array<int,array{question:string,answer:string}> $answers
      * @param (callable(array<int,array{role:string,content:string}>, int, int):array<string,mixed>)|null $llm  overrides the AI call (a test)
@@ -75,28 +92,32 @@ final class G2gCourseIntent
         }
         $inst = $scope->selectedInstituteId;
         $sources = CourseSources::all();
-        $catalog = [];
-        foreach ($sources as $key => $src) {
-            $lines = [];
-            foreach ($src->filterOptions($inst) as $fk => $f) {
-                $lines[] = "    filter \"{$fk}\" ({$f['label']}), allowed values: " . ($f['options'] === [] ? '(none)' : implode(' | ', array_slice(array_map(static fn ($o) => (string) $o['label'], $f['options']), 0, 250)) . (count($f['options']) > 250 ? ' | ... (' . count($f['options']) . ' in all; if the request names one that is not shown, write its name exactly as the request does)' : ''));
+        // A job role named in quotes that exists exactly is understood without the model: the model call is the slow part.
+        $ai = $this->quotedJobRole($text, $inst, $sources['jobrole'] ?? null);
+        if ($ai === null) {
+            $catalog = [];
+            foreach ($sources as $key => $src) {
+                $lines = [];
+                foreach ($src->filterOptions($inst) as $fk => $f) {
+                    $lines[] = "    filter \"{$fk}\" ({$f['label']}), allowed values: " . ($f['options'] === [] ? '(none)' : implode(' | ', array_slice(array_map(static fn ($o) => (string) $o['label'], $f['options']), 0, 250)) . (count($f['options']) > 250 ? ' | ... (' . count($f['options']) . ' in all; if the request names one that is not shown, write its name exactly as the request does)' : ''));
+                }
+                $catalog[] = "- {$key}: {$src->describe()}" . ($lines === [] ? '' : "\n" . implode("\n", $lines));
             }
-            $catalog[] = "- {$key}: {$src->describe()}" . ($lines === [] ? '' : "\n" . implode("\n", $lines));
+            $answered = '';
+            foreach ($answers as $a) {
+                $answered .= 'Q: ' . trim((string) ($a['question'] ?? '')) . "\nA: " . trim((string) ($a['answer'] ?? '')) . "\n";
+            }
+            $messages = [
+                ['role' => 'system', 'content' => 'You decide whether a request asks for COURSES TO BE MADE AUTOMATICALLY from the records of one module (one course for every competency, every skill, all the skills of a department, ...). '
+                    . 'Return only JSON: {"source":"<key or empty>","filters":{"<filter>":"<allowed value>"},"language":"","reason":""}. '
+                    . 'Set "source" ONLY to a key from the list, and only when the request is about making courses from that module\'s own records (all of them, each of them, or a group of them). '
+                    . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A request to build the course(s) for one named job role, or to do the tasks of a job role, IS this: source "jobrole" with the filter "jobrole" set to that role\'s name. A question, a report or a count is NOT this: leave it empty. '
+                    . 'Put a filter only when the request narrows the work (for example one department or one category), and copy its value EXACTLY from that filter\'s allowed values; never invent a value. '
+                    . '"language" only when the request names the language the courses must be in (for example Hindi or Gujarati). The request may be in any language.'],
+                ['role' => 'user', 'content' => "Modules:\n" . implode("\n", $catalog) . "\n\nRequest: " . mb_substr($requirement, 0, 1200) . ($answered !== '' ? "\nEarlier questions and answers:\n{$answered}" : '')],
+            ];
+            $ai = $this->ask($messages, $inst, $scope->userId, $llm);
         }
-        $answered = '';
-        foreach ($answers as $a) {
-            $answered .= 'Q: ' . trim((string) ($a['question'] ?? '')) . "\nA: " . trim((string) ($a['answer'] ?? '')) . "\n";
-        }
-        $messages = [
-            ['role' => 'system', 'content' => 'You decide whether a request asks for COURSES TO BE MADE AUTOMATICALLY from the records of one module (one course for every competency, every skill, all the skills of a department, ...). '
-                . 'Return only JSON: {"source":"<key or empty>","filters":{"<filter>":"<allowed value>"},"language":"","reason":""}. '
-                . 'Set "source" ONLY to a key from the list, and only when the request is about making courses from that module\'s own records (all of them, each of them, or a group of them). '
-                . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A request to build the course(s) for one named job role, or to do the tasks of a job role, IS this: source "jobrole" with the filter "jobrole" set to that role\'s name. A question, a report or a count is NOT this: leave it empty. '
-                . 'Put a filter only when the request narrows the work (for example one department or one category), and copy its value EXACTLY from that filter\'s allowed values; never invent a value. '
-                . '"language" only when the request names the language the courses must be in (for example Hindi or Gujarati). The request may be in any language.'],
-            ['role' => 'user', 'content' => "Modules:\n" . implode("\n", $catalog) . "\n\nRequest: " . mb_substr($requirement, 0, 1200) . ($answered !== '' ? "\nEarlier questions and answers:\n{$answered}" : '')],
-        ];
-        $ai = $this->ask($messages, $inst, $scope->userId, $llm);
         $key = strtolower(trim((string) ($ai['source'] ?? '')));
         if (! isset($sources[$key])) {
             return null;
@@ -204,8 +225,13 @@ final class G2gCourseIntent
     public function agents(CourseSource $src, AiRequestScope $scope): array
     {
         $out = [];
+        // find() rebuilds every agent each time it is called: list them once and look the five up in that.
+        $byKey = [];
+        foreach ($this->registry->all($scope->selectedInstituteId) as $d) {
+            $byKey[$d->key] = $d;
+        }
         foreach (array_merge(['g2g:course_autopilot:' . $src->key()], self::TEAM) as $key) {
-            $d = $this->registry->find($key, $scope->selectedInstituteId);
+            $d = $byKey[$key] ?? null;
             $out[] = ['key' => $key, 'name' => $d?->name ?? $key, 'origin' => $d !== null ? 'existing' : 'missing', 'job' => $d?->purpose ?? 'Not registered in the engine.'];
         }
 
