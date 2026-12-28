@@ -3,8 +3,9 @@
 /**
  * Talent > interviews: the rules of the interviewer programme that an organisation may one day want to change (26 Dec 2026, slice S4; plan, "Policy").
  *
- * NOBODY READS THIS FILE DIRECTLY: every reader asks App\Services\Talent\InterviewPolicy, which checks and clamps what is written here. Slice S8 later moves these to a Master Setup area (the
- * precedent is CredentialRemindersArea) so each organisation can set its own; until then they are one set for every organisation, and the reader is the only place that changes.
+ * NOBODY READS THIS FILE DIRECTLY: every reader asks App\Services\Talent\InterviewPolicy, which checks and clamps what is written here. Since 28 Dec 2026 (slice S8a) an organisation can set its own
+ * in Master Setup > Interview rules (`talent.interview_rules`); what is written HERE is what an organisation gets until it saves rules of its own (and what every call without an organisation gets),
+ * so changing a number below changes nothing for an organisation that has saved. `default_duration_minutes`, `legacy_grace_days` and `assessment_detail` are installation-wide and are not offered there.
  */
 return [
     /*
@@ -20,6 +21,9 @@ return [
 
     /* "Overdue": the interview ended more than this many hours ago and the scorecard is still not in. */
     'overdue_after_hours' => 24,
+
+    /* How many days a guest's access to an interview lasts after the interview ends (it is never shortened when the interview is moved). */
+    'guest_access_days' => 3,
 
     /* How long an interview with no stated length is taken to last, in minutes (it ends this long after it starts). */
     'default_duration_minutes' => 60,

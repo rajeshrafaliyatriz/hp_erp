@@ -811,6 +811,26 @@ class CandidatePackTest extends TestCase
         $this->assertSame(0, $round['awaiting']);
     }
 
+    /** Wave 4 (28 Dec 2026): HR's screen says "Time taken 14 min of 20", so the round carries the limit that was ENFORCED (frozen on the sitting); the interviewer's round carries no such key. */
+    public function test_the_hr_round_carries_the_limit_that_was_enforced_and_the_interviewers_does_not(): void
+    {
+        $s = $this->decidedSitting([5, 4, 2, 5]);
+
+        // this world is the older shape (no test numbers on the sittings): the limit is the one of the paper, which is what the candidate was always told; none = untimed = null
+        DB::table('competency_assessment_test')->update(['time_limit_minutes' => null]);
+        $this->assertNull($this->pack($s['application'])['assessment']['rounds'][0]['time_limit_minutes'], 'no limit: untimed');
+
+        $testId = (int) DB::table('talent_candidate_assessments')->where('id', $s['sitting'])->value('test_id');
+        DB::table('competency_assessment_test')->where('id', $testId)->update(['time_limit_minutes' => 25]);
+        $round = $this->pack($s['application'])['assessment']['rounds'][0];
+
+        $this->assertArrayHasKey('time_limit_minutes', $round);
+        $this->assertSame(25, $round['time_limit_minutes']);
+
+        $theirs = $this->pack($s['application'], CandidatePack::INTERVIEWER)['assessment']['rounds'][0];
+        $this->assertArrayNotHasKey('time_limit_minutes', $theirs, 'the interviewer is never told how long the test was');
+    }
+
     // ── a host that lacks tables or columns ──────────────────────────────────────────────────────────────────────────────────────
 
     public function test_a_host_missing_the_optional_tables_answers_with_what_it_has(): void

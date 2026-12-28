@@ -660,6 +660,8 @@ class CandidatePack
             'link_used' => ($sitting->token_used_at ?? null) !== null,
             'time_taken_s' => $taken,
             'overtime_s' => $overtime,
+            // the limit that was ENFORCED for this sitting (frozen on it; null = untimed), so HR's screen can say "Time taken 14 min of 20" and not only "Over by 2 min"
+            'time_limit_minutes' => AssessmentClock::limitMinutes($sitting, $paper),
             'marked_by' => $responses['marked_by'],
             'awaiting' => $responses['awaiting'],
             'flags' => $flags,

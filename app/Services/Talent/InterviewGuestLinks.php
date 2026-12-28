@@ -36,7 +36,8 @@ use Illuminate\Support\Facades\Log;
  *     so the work done does not tell a real ID from a made-up one.
  *   - 5 wrong passcodes for one ID lock it for 15 minutes (`failed_attempts`, `locked_until`); a correct passcode while locked is refused like any other; a lock that has run out is forgotten;
  *     a wrong try on an already locked ID is not counted (nobody can keep a real guest locked out by typing).
- *   - the access ends at the interview's END in the organisation's clock plus 3 days (extended when the interview is moved, never shortened), or earlier when HR switches it off.
+ *   - the access ends at the interview's END in the organisation's clock plus 3 days, or the organisation's own number of days (Master Setup > Interview rules, `guest_access_days`, read through
+ *     InterviewPolicy::guestAccessDays()); it is extended when the interview is moved and never shortened, or ends earlier when HR switches it off.
  *   - what the e-mail holds: the date, the time, the place or meeting link, the organisation's name, the link, the ID and the passcode; NEVER the candidate's name, a score or the job title.
  *
  * WHAT IT IS NOT: it never changes an application's stage, never reads another interview, never settles anything. The scorecard itself is InterviewScorecardService, reached through
@@ -61,8 +62,8 @@ class InterviewGuestLinks
 
     public const LOCK_MINUTES = 15;
 
-    /** The access ends this many days after the interview ends. */
-    public const DAYS_AFTER_END = 3;
+    /** The access ends this many days after the interview ends, until an organisation says otherwise (Master Setup > Interview rules: InterviewPolicy::guestAccessDays() answers for each organisation). */
+    public const DAYS_AFTER_END = InterviewPolicy::DEFAULT_GUEST_ACCESS_DAYS;
 
     /** `sendAccessMail()` kinds. */
     public const KIND_INVITE = 'invite';
@@ -490,7 +491,7 @@ class InterviewGuestLinks
     }
 
     /**
-     * The interview was moved: every guest's access that is not switched off now lasts until the NEW end plus 3 days. It is only ever LENGTHENED (a move to an earlier day keeps what the guest
+     * The interview was moved: every guest's access that is not switched off now lasts until the NEW end plus the organisation's days (3 until it says otherwise). It is only ever LENGTHENED (a move to an earlier day keeps what the guest
      * was promised). Called from the schedule model's write-through hook. Returns how many rows were lengthened; never throws.
      */
     public function extendFor(object|int $schedule): int
@@ -515,7 +516,7 @@ class InterviewGuestLinks
                 return 0;
             }
 
-            $until = $window['end']->setTimezone('UTC')->addDays(self::DAYS_AFTER_END);
+            $until = $window['end']->setTimezone('UTC')->addDays(InterviewPolicy::guestAccessDays($tenant));
             $count = 0;
 
             foreach (DB::table(InterviewRoster::PARTICIPANTS)->where('interview_id', (int) $row->id)->where('sub_institute_id', $tenant)->whereNull('user_id')->whereNull('access_revoked_at')->get(['id', 'access_expires_at']) as $guest) {
@@ -831,17 +832,18 @@ class InterviewGuestLinks
         ];
     }
 
-    /** The end of the interview plus three days, in UTC. For a new guest never earlier than three days from now; an undated interview is three days from now. */
+    /** The end of the interview plus the organisation's days (3 until it says otherwise), in UTC. For a new guest never earlier than that many days from now; an undated interview is that many days from now. */
     private function expiryFor(?object $schedule, int $tenant, bool $atLeastFromNow): CarbonImmutable
     {
-        $fromNow = CarbonImmutable::now('UTC')->addDays(self::DAYS_AFTER_END);
+        $days = InterviewPolicy::guestAccessDays($tenant);
+        $fromNow = CarbonImmutable::now('UTC')->addDays($days);
         $window = $schedule !== null ? InterviewClock::window($schedule, $tenant) : null;
 
         if ($window === null) {
             return $fromNow;
         }
 
-        $end = $window['end']->setTimezone('UTC')->addDays(self::DAYS_AFTER_END);
+        $end = $window['end']->setTimezone('UTC')->addDays($days);
 
         return $atLeastFromNow && $end->lessThan($fromNow) ? $fromNow : $end;
     }
