@@ -35,6 +35,8 @@ final class MessageTypes
         'capability.course_gap_flagged' => ['competency', 'A skill gap needs a course', 'optional'],
         'employee.offboarded' => ['talent', 'An employee was offboarded', 'mandatory'],
         'employee.hired' => ['talent', 'A new hire accepted an offer', 'optional'],
+        'talent.interview_panel_notice' => ['talent', 'An interview you are on has changed', 'optional'],
+        'talent.interview_feedback_due' => ['talent', 'Your interview scorecard is waiting', 'optional'],
         'performance.self_review_sent' => ['hrms', 'A self-review was sent to you', 'mandatory'],
         'performance.self_review_passed_on' => ['hrms', 'A self-review was passed on to you', 'mandatory'],
         'rights.changed' => ['organization', 'Your access was changed', 'mandatory'],

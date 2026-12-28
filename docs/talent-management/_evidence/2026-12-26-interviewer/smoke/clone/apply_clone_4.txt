@@ -1,0 +1,12 @@
+menu rows 'My Interviews' before: 0
+=== 2027_02_04_080000_add_my_interviews_menu_and_rights (run 1)
+   INFO  Running migrations.  
+  2027_02_04_080000_add_my_interviews_menu_and_rights ................................................... 79.22ms DONE
+id	menu_name	parent_id	access_link	status	sub_institute_id
+520	My Interviews	3	/module/talent-management/my-interviews	1	NULL
+rights rows on that menu: 12
+=== 2027_02_04_080000_add_my_interviews_menu_and_rights (run 2)
+   INFO  Running migrations.  
+  2027_02_04_080000_add_my_interviews_menu_and_rights ................................................... 18.04ms DONE
+menu rows after run 2 (must be same): 1
+rights rows after run 2 (must be same): 12

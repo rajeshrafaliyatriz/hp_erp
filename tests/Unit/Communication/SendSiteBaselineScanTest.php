@@ -50,7 +50,6 @@ class SendSiteBaselineScanTest extends TestCase
         'app/Http/Controllers/Api/Organization/DeliveryController.php',
         'app/Http/Controllers/Api/Signals/ConnectorSettingsController.php',
         'app/Http/Controllers/Api/Signals/DataConnectorOAuthController.php',
-        'app/Http/Controllers/Api/Talent/TalentAssessmentController.php',
         'app/Http/Controllers/NewsletterController.php',
         'app/Http/Controllers/auth/ForgotPasswordController.php',
         'app/Http/Controllers/auth/authController.php',
@@ -68,6 +67,14 @@ class SendSiteBaselineScanTest extends TestCase
         // Talent > Recruitment > Candidates > Send e-mail (22 Dec 2026): plain text to the ticked candidates, one by one, through the organisation's own mailer and behind MailGate, each one logged in
         // talent_candidate_messages. It is not behind Communicator yet: added here deliberately so the scan is green again (it had been red since this file merged), and to be moved behind it.
         'app/Services/Talent/BulkApplicationService.php',
+        // Talent > Recruitment > Candidate assessments (26 Dec 2026): the e-mail with a candidate's test link. It moved here from TalentAssessmentController, which no longer sends: HR's invite, resend and retake and the
+        // rule that sends the next test after a clear pass share ONE code path, and the mail is its `deliver()` seam (behind MailGate, through the organisation's own mailer; it holds the mail back when the link would
+        // not open). Not behind Communicator yet: added here deliberately, in the same change, like the bulk e-mail above.
+        'app/Services/Talent/CandidateInvitations.php',
+        // Talent > Recruitment > Interviews (26 Dec 2026, interviewer programme wave 3): the e-mail with an outside guest interviewer's link, Interview ID and passcode (and the reminder that repeats them). It is the ONE place a
+        // guest's mail is built and sent (`sendAccessMail`, with the same seam as the candidate's test mail: behind MailGate, through the organisation's own mailer, held back when the link would not open). Not behind
+        // Communicator yet: added here deliberately, in the same change, like the candidate e-mails above.
+        'app/Services/Talent/InterviewGuestLinks.php',
         'app/Services/Whatsapp/TenantWhatsappCloud.php',
         'app/Support/MailSender.php',
     ];

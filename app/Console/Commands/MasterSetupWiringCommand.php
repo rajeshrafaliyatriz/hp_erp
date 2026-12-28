@@ -26,6 +26,7 @@ class MasterSetupWiringCommand extends Command
         'performance.rating_scale' => 'WiringLedgerRatingScaleTest',
         'capability.credential_reminders' => 'WiringLedgerCredentialRemindersTest',
         'talent.hiring_stages' => 'WiringLedgerHiringStagesTest',
+        'talent.interview_rules' => 'WiringLedgerInterviewRulesTest',
         'crm.outreach_limits' => 'WiringLedgerOutreachLimitsTest',
         'crm.document_numbers' => 'WiringLedgerDocumentNumbersTest',
         'crm.sales_terms' => 'WiringLedgerSalesTermsTest',

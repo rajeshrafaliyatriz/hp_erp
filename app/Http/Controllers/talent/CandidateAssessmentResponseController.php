@@ -4,8 +4,13 @@ namespace App\Http\Controllers\talent;
 
 use App\Http\Controllers\Controller;
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Talent\AssessmentClock;
+use App\Services\Talent\AssessmentHandIn;
+use App\Services\Talent\AssessmentIntegrity;
 use App\Services\Talent\CandidateAssessmentService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
+use App\Services\Talent\RoundSchema;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +45,21 @@ use Illuminate\Support\Facades\Validator;
  * On FINAL SUBMIT, not on first open. A sitting is resumed - a candidate closes
  * a laptop lid, loses wifi, or opens the link on their phone - and burning on
  * open would lock them out of a test they had not answered.
+ *
+ * ── THE CLOCK (wave 4, 26 Dec 2026, slice S7b) ──────────────────────────────
+ *
+ * A timed test is timed by the SERVER, from the moment the candidate presses
+ * Start (`start`), or - for a page that does not know about Start - from their
+ * first saved answer. That moment writes `deadline_at` on the sitting ONCE
+ * (the real start plus the limit); everything else reads it (AssessmentClock).
+ * An answer after the deadline plus a 30 second grace is refused (409
+ * `time_over`); SUBMIT IS ALWAYS TAKEN, it grades what was saved, and a late one
+ * is only flagged for HR. A test that was already running before the server
+ * timer existed has no deadline and is never timed or shut: nothing is taken
+ * from anybody who started under the old rules.
+ *
+ * `signal` counts two integrity hints (the page lost focus, something was
+ * pasted). They are for a person to read. They fail, hold back and lower nobody.
  */
 class CandidateAssessmentResponseController extends Controller
 {
@@ -84,13 +104,19 @@ class CandidateAssessmentResponseController extends Controller
             ->orderBy('sort_order')->orderBy('id')
             ->get(['id', 'format', 'question_text', 'options', 'max_score', 'sort_order']);
 
+        // THE PAPER IS THE SAME FOR EVERY CANDIDATE OF THE TEST; THE ORDER IS THIS SITTING'S OWN (a sitting made before test numbers has none and sees the paper's order).
+        $questions = $this->inSittingOrder($questions, $row);
+
+        // ONLY THIS SITTING'S ANSWERS: read under the person key the answers were saved under, so the day two candidates sit one paper neither is ever shown the other's.
+        // Both columns: a multiple-choice pick lives in `selected_option`, prose and code in `answer_text`.
         $answers = $row->attempt_id
             ? DB::table('competency_assessment_response')
                 ->where('sub_institute_id', $sid)
                 ->where('test_id', $test->id)
-                ->where('user_id', $row->candidate_id)
+                ->where('user_id', CandidateAssessmentService::engineKey($row))
                 ->where('subject_type', 'candidate')
-                ->pluck('answer_text', 'question_id')
+                ->get(['question_id', 'answer_text', 'selected_option'])
+                ->keyBy('question_id')
             : collect();
 
         $application = DB::table('talent_job_applications')
@@ -100,6 +126,9 @@ class CandidateAssessmentResponseController extends Controller
         $organisation = DB::table('institute_detail')
             ->where('sub_institute_id', $sid)->value('organization_name');
 
+        // THE SERVER'S CLOCK for this sitting (wave 4): the real start, the deadline, the seconds left. Read, never written, here.
+        $timer = $this->timerOf($row, $test, $sid);
+
         return response()->json([
             'status' => 1,
             'data' => [
@@ -107,9 +136,18 @@ class CandidateAssessmentResponseController extends Controller
                 'candidate_name' => $application->first_name ?? null,
                 'title'          => $test->title,
                 'instructions'   => $test->instructions,
-                'time_limit_minutes' => $test->time_limit_minutes,
+                // the limit that is ENFORCED for this sitting (the one frozen on it; the paper's for a sitting made before test numbers), so what the page says is what the server holds the candidate to
+                'time_limit_minutes' => $timer['limit'],
                 'expires_at'     => $row->token_expires_at,
-                'started_at'     => $row->status === CandidateAssessmentService::STATUS_INVITED ? null : $row->invited_at,
+                // which test of the plan this is ("Test 2 of 3"); null for a sitting made before tests were numbered. Nothing of the pass mark, the weight or the result is ever sent.
+                'round'          => $this->roundOf($row, $sid),
+                // THE REAL START (the attempt's own, written when Start was pressed or the first answer was saved), null before it. It used to be `invited_at` for any sitting that was not "invited".
+                'started'        => $timer['started'],
+                'started_at'     => AssessmentClock::iso($timer['started_at']),
+                'deadline_at'    => AssessmentClock::iso($timer['deadline']),
+                'seconds_remaining' => AssessmentClock::secondsRemaining($timer['deadline']),
+                // the server's now, so a browser with a wrong clock can correct itself
+                'server_time'    => AssessmentClock::iso(Carbon::now()),
                 'total_marks'    => (float) $questions->sum('max_score'),
                 'questions'      => $questions->map(fn ($q) => [
                     'id'        => (int) $q->id,
@@ -120,7 +158,8 @@ class CandidateAssessmentResponseController extends Controller
                     // does not have to know that.
                     'options'   => $q->options ? json_decode($q->options, true) : null,
                     'max_score' => (float) $q->max_score,
-                    'answer'    => $answers[$q->id] ?? null,
+                    // the saved pick of a multiple-choice question comes back too (it used to come back empty: the pick is in `selected_option`)
+                    'answer'    => $this->savedAnswer($q->format, $answers->get($q->id)),
                 ])->values(),
             ],
         ], 200);
@@ -175,6 +214,12 @@ class CandidateAssessmentResponseController extends Controller
         $row = $resolved['row'];
         $sid = (int) $row->sub_institute_id;
 
+        // THE TIME IS THE SERVER'S: a timed test whose deadline plus the grace has passed takes no more answers (this one is NOT stored). Submit is still taken. A test with no deadline (untimed, or one
+        // that was running before the server timer existed) is never refused here.
+        if (AssessmentClock::isPastGrace(RoundSchema::sittings() ? AssessmentClock::at($row->deadline_at ?? null) : null)) {
+            return $this->timeOver();
+        }
+
         // The question must belong to THIS token's test. Without this check the
         // question_id is caller-controlled and could write a response row against
         // another tenant's test.
@@ -188,12 +233,14 @@ class CandidateAssessmentResponseController extends Controller
             return response()->json(['status' => 0, 'message' => 'That question is not part of this assessment.'], 404);
         }
 
-        $attemptId = $this->openAttempt($row, $sid);
+        // A test that was never started is started by its FIRST saved answer (a page that does not know about Start keeps working): the real start and, for a timed test, the deadline are written now,
+        // exactly as `start` writes them. A test that has started already only gets its attempt back.
+        $attemptId = empty($row->attempt_id) ? $this->startClock($row, $sid)['attempt_id'] : (int) $row->attempt_id;
 
         DB::table('competency_assessment_response')->updateOrInsert(
             [
                 'question_id'  => $question->id,
-                'user_id'      => $row->candidate_id,
+                'user_id'      => CandidateAssessmentService::engineKey($row),
                 'subject_type' => 'candidate',
             ],
             [
@@ -233,31 +280,13 @@ class CandidateAssessmentResponseController extends Controller
         $attemptId = $this->openAttempt($row, $sid);
 
         /*
-         * THE TOKEN BURNS BEFORE MARKING, IN ITS OWN TRANSACTION.
+         * SUBMIT IS ALWAYS TAKEN, whatever the clock says (wave 4): it grades what was saved. A submit after the deadline plus the grace is not refused and nothing is recorded here for it; HR's
+         * view reads it off the times (`timed_out`).
          *
-         * Marking makes a network call that takes seconds. If the token were
-         * burned afterwards, a candidate who double-clicked Submit - or whose
-         * browser retried - would start a second marking run against the same
-         * answers while the first was still going.
+         * THE TOKEN BURNS BEFORE MARKING, IN ITS OWN TRANSACTION, then the multiple-choice answers are marked and the decision is taken. The three steps are AssessmentHandIn's, because the sweeper
+         * that closes an abandoned timed test hands it in the same way (the marker and the decider are this controller's own, passed in).
          */
-        DB::transaction(function () use ($row, $sid, $attemptId) {
-            DB::table('talent_candidate_assessments')->where('id', $row->id)->update([
-                'token_used_at' => now(),
-                'attempt_id'    => $attemptId,
-                'status'        => CandidateAssessmentService::STATUS_SUBMITTED,
-                'submitted_at'  => now(),
-                'updated_at'    => now(),
-            ]);
-
-            DB::table('competency_assessment_attempt')
-                ->where('id', $attemptId)->where('sub_institute_id', $sid)
-                ->update(['submitted_at' => now(), 'status' => 'submitted', 'updated_at' => now()]);
-        });
-
-        $this->autoScoreMultipleChoice($row, $sid);
-
-        $fresh = DB::table('talent_candidate_assessments')->where('id', $row->id)->first();
-        $result = $this->assessments->finaliseAndShortlist($fresh, $sid, null);
+        $result = AssessmentHandIn::run($row, $sid, $attemptId, $this->assessments, $this->scoring, null);
 
         /*
          * The candidate is told it is done, and NOTHING about the outcome.
@@ -275,6 +304,85 @@ class CandidateAssessmentResponseController extends Controller
     }
 
     /**
+     * POST /api/candidate-assessment/{token}/start   (wave 4, slice S7b)
+     *
+     * THE START BUTTON. Opens the attempt if it was not open and, for a timed test, writes the deadline (the real start plus the limit) ONCE; a second call changes nothing and answers the same times,
+     * with the seconds left. A test with no limit still gets its attempt opened, and `deadline_at` stays null. A link that is dead, used, replaced by a retake or closed is answered exactly as
+     * `show` answers it.
+     */
+    public function start(Request $request, string $token)
+    {
+        $resolved = $this->assessments->resolve($token);
+
+        if (!$resolved['row']) {
+            return $this->gone($resolved['reason']);
+        }
+
+        if ($this->isClosed($resolved['row'])) {
+            return $this->gone('closed');
+        }
+
+        $row = $resolved['row'];
+        $sid = (int) $row->sub_institute_id;
+
+        $test = DB::table('competency_assessment_test')
+            ->where('id', $row->test_id)->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->first(['id', 'time_limit_minutes']);
+
+        if (!$test) {
+            return $this->gone('not_found');
+        }
+
+        $clock = $this->startClock($row, $sid, $test);
+
+        return response()->json([
+            'status' => 1,
+            'data' => [
+                'started'           => true,
+                'started_at'        => AssessmentClock::iso($clock['started_at']),
+                'deadline_at'       => AssessmentClock::iso($clock['deadline']),
+                'seconds_remaining' => AssessmentClock::secondsRemaining($clock['deadline']),
+                'server_time'       => AssessmentClock::iso(Carbon::now()),
+            ],
+        ], 200);
+    }
+
+    /**
+     * POST /api/candidate-assessment/{token}/signal   body: type (left_page | pasted), [count 1..20]   (wave 4, slice S7b)
+     *
+     * THE TWO INTEGRITY HINTS. The page tells the server that the candidate left it or pasted into an answer; the server adds to a counter of the sitting (AssessmentIntegrity), only while the sitting is
+     * started and not handed in, and never beyond 999. A hint is for a person to read beside the result: it fails, holds back and lowers nobody. For a LIVE link the answer is always HTTP 200
+     * `{status: 1}` and never says whether it counted (a host without the columns, a test that has not started, a late signal: the same answer). Another `type` is 422; a dead link is answered as
+     * `show` answers it.
+     */
+    public function signal(Request $request, string $token)
+    {
+        $resolved = $this->assessments->resolve($token);
+
+        if (!$resolved['row']) {
+            return $this->gone($resolved['reason']);
+        }
+
+        if ($this->isClosed($resolved['row'])) {
+            return $this->gone('closed');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'type'  => 'required|string|in:' . implode(',', AssessmentIntegrity::types()),
+            'count' => 'nullable|integer|min:1|max:' . AssessmentIntegrity::MAX_PER_SIGNAL,
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        AssessmentIntegrity::record($resolved['row'], (string) $request->input('type'), $request->integer('count', 1));
+
+        return response()->json(['status' => 1], 200);
+    }
+
+    /**
      * The attempt row this sitting writes against, created on first answer.
      *
      * `subject_type = 'candidate'` is the whole reason the column exists: a
@@ -287,17 +395,19 @@ class CandidateAssessmentResponseController extends Controller
             return (int) $row->attempt_id;
         }
 
+        $engine = CandidateAssessmentService::engineKey($row);
+
         $existing = DB::table('competency_assessment_attempt')
             ->where('sub_institute_id', $sid)
             ->where('test_id', $row->test_id)
-            ->where('user_id', $row->candidate_id)
+            ->where('user_id', $engine)
             ->where('subject_type', 'candidate')
             ->value('id');
 
         $attemptId = (int) ($existing ?: DB::table('competency_assessment_attempt')->insertGetId([
             'sub_institute_id' => $sid,
             'test_id'          => $row->test_id,
-            'user_id'          => $row->candidate_id,
+            'user_id'          => $engine,
             'subject_type'     => 'candidate',
             'started_at'       => now(),
             'status'           => 'in_progress',
@@ -317,39 +427,132 @@ class CandidateAssessmentResponseController extends Controller
     }
 
     /**
-     * MCQs are marked without the model - the correct option is on the question,
-     * so an LLM call would spend money to introduce doubt where there is none.
+     * THE START OF A SITTING: the attempt is opened (once: a second call hands the same one back) and, for a timed test that had not started, the DEADLINE is written ONCE as the real start plus the
+     * limit. Called by `start` (the Start button) and by the first saved answer of a test nobody pressed Start on.
      *
-     * The comparison itself is AssessmentScoringService::scoreMultipleChoice(),
-     * NOT a copy of it here. An employee sitting the same paper through
-     * AiAssessmentController must get the same mark, and the two had already
-     * drifted once.
+     * Only a sitting that had NO attempt when this request began gets a deadline: a test that was already running (an attempt exists) keeps whatever it has, which for one that started before the
+     * server timer existed is nothing, so it is never timed or shut under somebody who began under the old rules. The two writes (the attempt, the deadline) are one transaction, so a crash between them
+     * cannot leave a test that has started and has no clock. A host that has not run the rounds migration has no column for a deadline: the attempt is opened and that is all (no server timer there).
+     * Two requests at the same moment cannot give two deadlines: the write is `WHERE deadline_at IS NULL`, and the loser reads the winner's.
+     *
+     * @return array{attempt_id: int, started_at: Carbon, deadline: Carbon|null}
      */
-    private function autoScoreMultipleChoice(object $row, int $sid): void
+    private function startClock(object $row, int $sid, ?object $paper = null): array
     {
-        $rows = DB::table('competency_assessment_response as r')
-            ->join('competency_assessment_question as q', 'q.id', '=', 'r.question_id')
-            ->where('r.sub_institute_id', $sid)
-            ->where('r.test_id', $row->test_id)
-            ->where('r.user_id', $row->candidate_id)
-            ->where('r.subject_type', 'candidate')
-            ->where('q.format', 'mcq')
-            ->whereNull('r.score')
-            ->get(['r.id', 'r.selected_option', 'q.format', 'q.options', 'q.correct_option', 'q.max_score']);
+        $firstStart = empty($row->attempt_id);
+        $rounds = RoundSchema::sittings();
 
-        foreach ($rows as $r) {
-            $score = $this->scoring->scoreMultipleChoice($r, $r->selected_option);
+        return DB::transaction(function () use ($row, $sid, $paper, $firstStart, $rounds): array {
+            $attemptId = $this->openAttempt($row, $sid);
 
-            if ($score === null) {
-                continue;
+            $attempt = DB::table('competency_assessment_attempt')->where('id', $attemptId)->where('sub_institute_id', $sid)->first(['id', 'started_at']);
+            $startedAt = AssessmentClock::at($attempt->started_at ?? null);
+
+            if ($startedAt === null) {
+                // an attempt row that has no start (never made by this class): the start is now
+                $startedAt = Carbon::now();
+                DB::table('competency_assessment_attempt')->where('id', $attemptId)->whereNull('started_at')->update(['started_at' => $startedAt, 'updated_at' => now()]);
             }
 
-            DB::table('competency_assessment_response')->where('id', $r->id)->update([
-                'score'      => $score,
-                'scored_by'  => 'auto',
-                'updated_at' => now(),
-            ]);
+            $deadline = $rounds ? AssessmentClock::at(DB::table('talent_candidate_assessments')->where('id', $row->id)->value('deadline_at')) : null;
+
+            if ($rounds && $firstStart && $deadline === null) {
+                $paper ??= DB::table('competency_assessment_test')->where('id', $row->test_id)->where('sub_institute_id', $sid)->first(['id', 'time_limit_minutes']);
+                $deadline = AssessmentClock::deadlineFor($startedAt, AssessmentClock::limitMinutes($row, $paper));
+
+                if ($deadline !== null) {
+                    $written = DB::table('talent_candidate_assessments')->where('id', $row->id)->whereNull('deadline_at')->update(['deadline_at' => $deadline, 'updated_at' => now()]);
+
+                    // somebody else's request wrote it first: theirs stands
+                    if ($written === 0) {
+                        $deadline = AssessmentClock::at(DB::table('talent_candidate_assessments')->where('id', $row->id)->value('deadline_at'));
+                    }
+                }
+            }
+
+            return ['attempt_id' => $attemptId, 'started_at' => $startedAt, 'deadline' => $deadline];
+        });
+    }
+
+    /**
+     * What the server's clock says about a sitting, for the page: the limit that is enforced, whether it has started, the real start (the attempt's own), and the deadline (null before Start, for an
+     * untimed test, for one that was running before the server timer existed, and on a host without the rounds columns). Reads only.
+     *
+     * @return array{limit: int|null, started: bool, started_at: Carbon|null, deadline: Carbon|null}
+     */
+    private function timerOf(object $row, ?object $paper, int $sid): array
+    {
+        $startedAt = ! empty($row->attempt_id)
+            ? AssessmentClock::at(DB::table('competency_assessment_attempt')->where('id', $row->attempt_id)->where('sub_institute_id', $sid)->value('started_at'))
+            : null;
+
+        return [
+            'limit' => AssessmentClock::limitMinutes($row, $paper),
+            'started' => $startedAt !== null,
+            'started_at' => $startedAt,
+            'deadline' => RoundSchema::sittings() ? AssessmentClock::at($row->deadline_at ?? null) : null,
+        ];
+    }
+
+    /** The refusal of an answer after the time: HTTP 409, `reason: time_over`. The answer was not stored; Submit still works. */
+    private function timeOver()
+    {
+        return response()->json([
+            'status'  => 0,
+            'reason'  => 'time_over',
+            'message' => 'The time for this test is over. Press Submit to finish.',
+        ], 409);
+    }
+
+    /**
+     * The questions in THIS sitting's own order. `question_order` is a JSON list of question ids written at the invitation; ids it does not name (a question added to the paper since) follow in the
+     * paper's own order, and ids it names that are no longer on the paper are ignored. No order stored (an older sitting, or a host without the column) leaves the paper's order untouched.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $questions
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function inSittingOrder($questions, object $row)
+    {
+        $raw = $row->question_order ?? null;
+        $order = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+
+        if (! is_array($order) || $order === []) {
+            return $questions;
         }
+
+        $position = array_flip(array_map('intval', array_values($order)));
+
+        return $questions->sortBy(fn ($q) => $position[(int) $q->id] ?? (PHP_INT_MAX >> 1))->values();
+    }
+
+    /** What the candidate saved for one question, as the page shows it: the pick of a multiple-choice question, the text of any other. */
+    private function savedAnswer(?string $format, ?object $saved): ?string
+    {
+        if ($saved === null) {
+            return null;
+        }
+
+        return $format === 'mcq' ? ($saved->selected_option ?? $saved->answer_text) : $saved->answer_text;
+    }
+
+    /**
+     * Which test of the plan this sitting is, for the page's header ("Test 2 of 3"), or null for a sitting made before tests were numbered. Only the number, the count and the test's name.
+     *
+     * @return array{no: int, total: int, name: ?string}|null
+     */
+    private function roundOf(object $row, int $sid): ?array
+    {
+        if (empty($row->round_no ?? null)) {
+            return null;
+        }
+
+        $blueprint = $row->blueprint_id
+            ? DB::table('talent_assessment_blueprints')->where('id', $row->blueprint_id)->where('sub_institute_id', $sid)->first(['title', 'jobrole_id'])
+            : null;
+        $total = $blueprint !== null && ! empty($blueprint->jobrole_id) ? count($this->assessments->plan((int) $blueprint->jobrole_id, $sid)) : 1;
+        $title = $blueprint !== null ? trim((string) ($blueprint->title ?? '')) : '';
+
+        return ['no' => (int) $row->round_no, 'total' => max($total, (int) $row->round_no), 'name' => $title !== '' ? $title : null];
     }
 
     /**

@@ -68,6 +68,17 @@ final class CandidateLink
     }
 
     /**
+     * The page an outside (guest) interviewer opens: `<site>/interview?id=IV-XXXXXXXX` (Talent interviewer programme, wave 3, 26 Dec 2026).
+     *
+     * The ID is NOT a secret and is the only thing in the address: it only fills the first box of the page. The passcode is never in a link, and neither is any token (the owner's decision).
+     * Same origin question as to(): /interview is a Next.js page and Laravel has no route for it.
+     */
+    public static function interview(string $accessId): string
+    {
+        return self::base() . '/interview?id=' . rawurlencode($accessId);
+    }
+
+    /**
      * A public careers page.
      *
      * The same origin question as to(), for the same reason: /careers/{slug} is

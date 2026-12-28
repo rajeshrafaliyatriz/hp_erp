@@ -1,0 +1,12 @@
+templates before: 40
+=== 2027_02_04_140000_add_interview_notice_templates (run 1)
+   INFO  Running migrations.  
+  2027_02_04_140000_add_interview_notice_templates ...................................................... 20.12ms DONE
+templates after run 1: 42
+=== 2027_02_04_140000_add_interview_notice_templates (run 2)
+   INFO  Running migrations.  
+  2027_02_04_140000_add_interview_notice_templates ...................................................... 12.35ms DONE
+templates after run 2 (must equal run 1): 42
+ERROR 1054 (42S22) at line 1: Unknown column 'title' in 'field list'
+menu columns:
+id menu_name parent_id level page_type access_link icon status sort_order sub_institute_id menu_type deleted_at created_at updated_at 
