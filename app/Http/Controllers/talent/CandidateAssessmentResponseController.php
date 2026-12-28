@@ -58,6 +58,11 @@ use Illuminate\Support\Facades\Validator;
  * timer existed has no deadline and is never timed or shut: nothing is taken
  * from anybody who started under the old rules.
  *
+ * THE QUESTIONS COME WITH START (28 Dec 2026): before Start, `show` of a timed
+ * test sends the number of questions and the marks and NO question, so a
+ * candidate cannot read the paper in the browser's network tab and only then
+ * press Start. After Start (and on any reload) it sends the paper.
+ *
  * `signal` counts two integrity hints (the page lost focus, something was
  * pasted). They are for a person to read. They fail, hold back and lower nobody.
  */
@@ -72,7 +77,8 @@ class CandidateAssessmentResponseController extends Controller
     /**
      * GET /api/candidate-assessment/{token}
      *
-     * The paper, plus anything already answered so a resumed sitting is not lost.
+     * The paper, plus anything already answered so a resumed sitting is not lost. A TIMED test that has not been started gets `questions: []` and `question_count` (the paper is handed out when the
+     * candidate presses Start, see `$held` below).
      */
     public function show(Request $request, string $token)
     {
@@ -129,6 +135,17 @@ class CandidateAssessmentResponseController extends Controller
         // THE SERVER'S CLOCK for this sitting (wave 4): the real start, the deadline, the seconds left. Read, never written, here.
         $timer = $this->timerOf($row, $test, $sid);
 
+        /*
+         * THE PAPER IS HANDED OUT WHEN THE CLOCK STARTS, NOT BEFORE (28 Dec 2026).
+         *
+         * A timed test that has not been started is shown to the candidate as a Start screen ("20 minutes, the clock starts when you press Start"). If the questions came with that screen they sat
+         * in the browser's network tab, and a candidate could read them, look up the answers and only then press Start. So before Start the page gets the NUMBER of questions and the marks (what the
+         * Start screen says) and no question; `start` writes the attempt and the deadline, and the next `show` (the page asks for it straight after Start, a reload asks for it) brings the paper and
+         * whatever was saved. Only where the server keeps time: a host without the rounds columns has no deadline, the page has no countdown there, and nothing is held back. An untimed test, and a
+         * test that was already running (an attempt exists, with or without a deadline), are answered exactly as before.
+         */
+        $held = RoundSchema::sittings() && $timer['limit'] !== null && ! $timer['started'];
+
         return response()->json([
             'status' => 1,
             'data' => [
@@ -149,7 +166,9 @@ class CandidateAssessmentResponseController extends Controller
                 // the server's now, so a browser with a wrong clock can correct itself
                 'server_time'    => AssessmentClock::iso(Carbon::now()),
                 'total_marks'    => (float) $questions->sum('max_score'),
-                'questions'      => $questions->map(fn ($q) => [
+                // how many questions the paper has, whether or not they are sent yet: the Start screen says "N questions" and a page that gets no question before Start still knows there are some to ask for
+                'question_count' => $questions->count(),
+                'questions'      => $held ? [] : $questions->map(fn ($q) => [
                     'id'        => (int) $q->id,
                     'format'    => $q->format,
                     'question'  => $q->question_text,
