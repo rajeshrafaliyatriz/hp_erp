@@ -150,6 +150,24 @@ class OutreachFiltersApiTest extends TestCase
         return array_map(fn (string $n) => $this->who[$n], $names);
     }
 
+    /**
+     * The facets without the catalogue's unused options (offered with 0 since 25 Dec 2026), so a count assertion reads only what the rows say. A chosen option stays.
+     * The unused ones are checked by their own test.
+     *
+     * @param  array<string, mixed>|null  $f
+     * @return array<string, mixed>|null
+     */
+    private function rowed(?array $f): ?array
+    {
+        foreach (['products' => 'product', 'subProducts' => 'subProduct', 'icps' => 'icp'] as $list => $chosen) {
+            if (isset($f[$list])) {
+                $f[$list] = array_values(array_filter($f[$list], fn (array $o) => $o['count'] > 0 || $o['value'] === ($f['active'][$chosen] ?? null)));
+            }
+        }
+
+        return $f;
+    }
+
     /** @param list<array<string, mixed>> $options @return array<string, int> */
     private function counts(array $options): array
     {
@@ -284,7 +302,7 @@ class OutreachFiltersApiTest extends TestCase
 
         $this->assertSame(['status', 'data', 'meta', 'summary', 'facets'], array_keys($r->json()), 'the old keys in their old order, facets after them');
         $this->assertSame(['all' => 5, 'reachable' => 3, 'needs_details' => 2, 'blocked' => 0, 'found' => 4, 'manual' => 1, 'mine' => 0], $r->json('summary'));
-        $f = $r->json('facets');
+        $f = $this->rowed($r->json('facets'));
         $this->assertSame(['products', 'subProducts', 'icps', 'regions', 'notRecorded', 'active'], array_keys($f));
         $this->assertSame([['value' => (string) $this->eb, 'label' => 'Enterprise Brain', 'count' => 1], ['value' => (string) $this->scholar, 'label' => 'Scholar K-12', 'count' => 2]], $f['products'], 'by name');
         $this->assertSame([['value' => (string) $this->admissions, 'label' => 'Scholar Admissions', 'count' => 1, 'productId' => $this->scholar]], $f['subProducts']);
@@ -298,19 +316,19 @@ class OutreachFiltersApiTest extends TestCase
     public function test_each_facet_is_counted_with_the_other_three_applied_and_never_with_itself(): void
     {
         // Choose b2b: only Riverdale is left. Products are counted over THAT (Scholar 1, not 2: Sunrise is b2c), yet Enterprise Brain is not offered (nobody b2b has it).
-        $f = $this->api(self::COMPANIES . '?icp=b2b')->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES . '?icp=b2b')->json('facets'));
         $this->assertSame([(string) $this->scholar => 1], $this->counts($f['products']), 'a naive count over everything would say Scholar 2 and Enterprise Brain 1');
         $this->assertSame(['b2b' => 1, 'b2c' => 1, 'b2g' => 1], $this->counts($f['icps']), 'the ICP list ignores the ICP choice: switching to another ICP is one click away');
 
         // Choose Scholar: ICPs are counted over Riverdale and Sunrise; the product list ignores the product choice.
-        $f = $this->api(self::COMPANIES . "?product={$this->scholar}")->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES . "?product={$this->scholar}")->json('facets'));
         $this->assertSame(['b2b' => 1, 'b2c' => 1], $this->counts($f['icps']), 'b2g is Enterprise Brain\'s: it has no row here');
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 2], $this->counts($f['products']));
         $this->assertSame(0, $f['notRecorded']['icps']);
         $this->assertSame(['india' => 2, 'gujarat' => 1, 'maharashtra' => 1, 'nagpur' => 1], $this->counts($f['regions']));
 
         // Two chosen: each list is counted with the OTHER two (and the unchosen) applied.
-        $f = $this->api(self::COMPANIES . "?product={$this->scholar}&icp=b2c")->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES . "?product={$this->scholar}&icp=b2c")->json('facets'));
         $this->assertSame(['b2b' => 1, 'b2c' => 1], $this->counts($f['icps']), 'over the Scholar rows, ignoring its own choice');
         $this->assertSame([(string) $this->scholar => 1], $this->counts($f['products']), 'over the b2c rows: only Sunrise, a Scholar company');
         $this->assertSame(['gujarat' => 1, 'india' => 1], $this->counts($f['regions']), 'only Sunrise is Scholar and b2c (equal counts: by name)');
@@ -318,14 +336,14 @@ class OutreachFiltersApiTest extends TestCase
 
     public function test_the_chosen_option_stays_listed_at_zero_and_not_recorded_counts_follow_the_other_filters(): void
     {
-        $f = $this->api(self::COMPANIES . "?product={$this->eb}&icp=b2c")->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES . "?product={$this->eb}&icp=b2c")->json('facets'));
 
         $this->assertSame([(string) $this->eb => 0, (string) $this->scholar => 1], $this->counts($f['products']), 'no Enterprise Brain row is b2c: the chosen product stays at zero, beside the product of the b2c company');
         $this->assertSame('Enterprise Brain', collect($f['products'])->firstWhere('value', (string) $this->eb)['label']);
         $this->assertSame(['b2c' => 0, 'b2g' => 1], $this->counts($f['icps']), 'over the Enterprise Brain rows; b2c is chosen, so it keeps its place at zero, in the B2B, B2C, B2G order');
         $this->assertSame(['product' => (string) $this->eb, 'subProduct' => null, 'icp' => 'b2c', 'region' => null], $f['active']);
 
-        $n = $this->api(self::COMPANIES . '?icp=none')->json('facets');
+        $n = $this->rowed($this->api(self::COMPANIES . '?icp=none')->json('facets'));
         $this->assertSame(['products' => 2, 'subProducts' => 2, 'icps' => 2, 'regions' => 1], $n['notRecorded'], 'over Mystery Co and Greenfield: neither has a product, a sub-product or an ICP; Mystery has no region');
         $this->assertSame([], $n['products']);
     }
@@ -338,7 +356,7 @@ class OutreachFiltersApiTest extends TestCase
         $chip = $this->api(self::COMPANIES . "?product={$this->scholar}&reach=reachable")->assertOk();
         $this->assertSame($this->of(['A']), $this->ids($chip), 'a chip count equals what the chip would show');
         $this->assertSame($plain->json('summary'), $chip->json('summary'), 'the chips keep their numbers when one is chosen');
-        $this->assertSame($plain->json('facets'), $chip->json('facets'), 'the options are counted before the chip');
+        $this->assertSame($this->rowed($plain->json('facets')), $this->rowed($chip->json('facets')), 'the options are counted before the chip');
         $this->assertSame($this->of(['B']), $this->ids($this->api(self::COMPANIES . "?product={$this->scholar}&reach=needs_details")));
         $this->assertSame($this->ids($this->api(self::COMPANIES . "?product={$this->scholar}")), $this->ids($this->api(self::COMPANIES . "?product={$this->scholar}&reach=all")));
     }
@@ -349,7 +367,7 @@ class OutreachFiltersApiTest extends TestCase
         $this->assertSame(1, $this->api(self::COMPANIES . "?product={$this->scholar}&search=riverdale")->json('summary.all'));
         $this->assertSame([], $this->ids($this->api(self::COMPANIES . "?product={$this->eb}&search=riverdale")));
         // The search is part of the base rows (the chips already follow it), so the options follow it too.
-        $f = $this->api(self::COMPANIES . '?search=riverdale')->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES . '?search=riverdale')->json('facets'));
         $this->assertSame([(string) $this->scholar => 1], $this->counts($f['products']));
 
         $desc = $this->ids($this->api(self::COMPANIES . "?product={$this->scholar}&sort=name&dir=desc"));
@@ -359,8 +377,8 @@ class OutreachFiltersApiTest extends TestCase
         $this->assertSame(2, $one->json('meta.total'));
         $this->assertSame(2, $one->json('meta.last_page'));
         $this->assertEqualsCanonicalizing($this->of(['A', 'B']), array_merge($this->ids($one), $this->ids($two)));
-        $this->assertSame($one->json('facets'), $two->json('facets'));
-        $this->assertSame($this->api(self::COMPANIES . "?product={$this->scholar}")->json('facets'), $one->json('facets'));
+        $this->assertSame($this->rowed($one->json('facets')), $this->rowed($two->json('facets')));
+        $this->assertSame($this->rowed($this->api(self::COMPANIES . "?product={$this->scholar}")->json('facets')), $this->rowed($one->json('facets')));
     }
 
     public function test_another_organisations_signals_products_and_regions_are_never_counted_or_matched(): void
@@ -370,7 +388,7 @@ class OutreachFiltersApiTest extends TestCase
         // Another organisation's signal on MY company (it should never happen, and must not count if it does).
         $this->makeSignal(self::OTHER, ['company_id' => $this->co['D'], 'customer_model' => 'b2g', 'product_master_id' => $this->eb, 'region_scope' => '[{"country":"Peru"}]']);
 
-        $f = $this->api(self::COMPANIES)->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES)->json('facets'));
 
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 2], $this->counts($f['products']));
         $this->assertArrayNotHasKey('japan', $this->counts($f['regions']));
@@ -390,7 +408,7 @@ class OutreachFiltersApiTest extends TestCase
         DB::table('g2g_companies')->where('id', $ghost)->update(['deleted_at' => now()]);
         $this->person($this->co['C'], ['full_name' => 'Gone Person', 'email' => 'gone@education.example.in', 'location' => 'Lima', 'deleted_at' => now()]);
 
-        $f = $this->api(self::COMPANIES)->json('facets');
+        $f = $this->rowed($this->api(self::COMPANIES)->json('facets'));
 
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 1], $this->counts($f['products']), 'Sunrise\'s deleted signal no longer makes it a Scholar company');
         $this->assertSame(['b2b' => 1, 'b2g' => 1], $this->counts($f['icps']));
@@ -436,7 +454,7 @@ class OutreachFiltersApiTest extends TestCase
     {
         $r = $this->api(self::PEOPLE . '?per_page=100')->assertOk();
         $this->assertSame(['status', 'data', 'meta', 'summary', 'facets'], array_keys($r->json()));
-        $f = $r->json('facets');
+        $f = $this->rowed($r->json('facets'));
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 2], $this->counts($f['products']));
         $this->assertSame(['products' => 2, 'subProducts' => 3, 'icps' => 2, 'regions' => 1], $f['notRecorded']);
         $this->assertSame(['india' => 3, 'maharashtra' => 2, 'nagpur' => 2, 'delhi' => 1, 'gujarat' => 1, 'pune' => 1, 'surat' => 1], $this->counts($f['regions']));
@@ -444,8 +462,8 @@ class OutreachFiltersApiTest extends TestCase
         $s = $this->api(self::PEOPLE . "?product={$this->scholar}")->assertOk();
         $this->assertSame(['all' => 2, 'reachable' => 2, 'needs_details' => 0, 'blocked' => 0, 'found' => 2, 'manual' => 0, 'mine' => 0], $s->json('summary'));
         $this->assertSame($this->persons(['Kiran']), $this->ids($this->api(self::PEOPLE . "?product={$this->scholar}&reach=email_only")));
-        $this->assertSame($s->json('facets'), $this->api(self::PEOPLE . "?product={$this->scholar}&reach=email_only")->json('facets'), 'the chip does not move the options');
-        $this->assertSame([(string) $this->scholar => 1], $this->counts($this->api(self::PEOPLE . '?search=meera')->json('facets.products')), 'the search is part of the base rows');
+        $this->assertSame($this->rowed($s->json('facets')), $this->rowed($this->api(self::PEOPLE . "?product={$this->scholar}&reach=email_only")->json('facets')), 'the chip does not move the options');
+        $this->assertSame([(string) $this->scholar => 1], $this->counts($this->rowed($this->api(self::PEOPLE . '?search=meera')->json('facets'))['products']), 'the search is part of the base rows');
         $this->assertSame($this->persons(['Meera']), $this->ids($this->api(self::PEOPLE . "?product={$this->scholar}&search=meera")));
         $this->assertSame($this->persons(['Kiran', 'Meera']), $this->ids($this->api(self::PEOPLE . "?product={$this->scholar}&sort=name")), 'Kiran before Meera');
     }
@@ -454,7 +472,7 @@ class OutreachFiltersApiTest extends TestCase
     {
         $r = $this->api(self::PEOPLE . '?company_id=' . $this->co['A'])->assertOk();
         $this->assertCount(2, $r->json('data'));
-        $this->assertSame([(string) $this->scholar => 2], $this->counts($r->json('facets.products')));
+        $this->assertSame([(string) $this->scholar => 2], $this->counts($this->rowed($r->json('facets'))['products']));
         $this->assertSame($this->persons(['Meera']), $this->ids($this->api(self::PEOPLE . '?company_id=' . $this->co['A'] . '&icp=b2b&search=meera')));
 
         $page = $this->api(self::COMPANIES . '/' . $this->co['A'])->assertOk();
@@ -476,7 +494,7 @@ class OutreachFiltersApiTest extends TestCase
 
         $this->assertCount(5, $c->json('data'));
         $this->assertCount(5, $p->json('data'));
-        $f = $c->json('facets');
+        $f = $this->rowed($c->json('facets'));
         $this->assertSame([], $f['products']);
         $this->assertSame(['offer:SCH-01' => 1], $this->counts($f['subProducts']), 'the code alone is all that is known');
         $this->assertSame(['b2b' => 1, 'b2c' => 1, 'b2g' => 1], $this->counts($f['icps']));
@@ -631,7 +649,7 @@ class OutreachFiltersApiTest extends TestCase
     {
         $this->messagesWorld();
 
-        $plain = $this->api(self::MESSAGES)->json('data.facets');
+        $plain = $this->rowed($this->api(self::MESSAGES)->json('data.facets'));
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 3], $this->counts($plain['products']), 'm1, m3 and m5 are Scholar; m2 is Enterprise Brain');
         $this->assertSame([(string) $this->admissions => 3], $this->counts($plain['subProducts']));
         $this->assertSame(['b2b' => 2, 'b2g' => 1], $this->counts($plain['icps']));
@@ -639,12 +657,12 @@ class OutreachFiltersApiTest extends TestCase
         $this->assertSame(['products' => 1, 'subProducts' => 2, 'icps' => 2, 'regions' => 2], $plain['notRecorded']);
 
         // Choose b2b: products are counted over m1 and m2 (Scholar 1, not 3), and the ICP list ignores the choice.
-        $f = $this->api(self::MESSAGES . '?icp=b2b')->json('data.facets');
+        $f = $this->rowed($this->api(self::MESSAGES . '?icp=b2b')->json('data.facets'));
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 1], $this->counts($f['products']), 'the naive count would say Scholar 3');
         $this->assertSame(['b2b' => 2, 'b2g' => 1], $this->counts($f['icps']));
         $this->assertSame(0, $f['notRecorded']['regions'], 'm4 and m5 have no region, but they are not b2b');
         // Choose Scholar: ICPs are counted over m1, m3, m5.
-        $f = $this->api(self::MESSAGES . "?product={$this->scholar}")->json('data.facets');
+        $f = $this->rowed($this->api(self::MESSAGES . "?product={$this->scholar}")->json('data.facets'));
         $this->assertSame(['b2b' => 1, 'b2g' => 1], $this->counts($f['icps']));
         $this->assertSame(1, $f['notRecorded']['icps'], 'm5');
         $this->assertSame([(string) $this->eb => 1, (string) $this->scholar => 3], $this->counts($f['products']), 'the product list ignores the product choice');
@@ -660,7 +678,7 @@ class OutreachFiltersApiTest extends TestCase
         // My message to a contact id that only another organisation's person is linked to: that person is not behind it.
         $mineToTheirContact = $this->message('stray', ['account' => $this->gtmContact()['account'], 'contact' => $theirGtm['contact']]);
 
-        $f = $this->api(self::MESSAGES)->json('data.facets');
+        $f = $this->rowed($this->api(self::MESSAGES)->json('data.facets'));
 
         $this->assertArrayNotHasKey('japan', $this->counts($f['regions']));
         $this->assertArrayNotHasKey('tokyo', $this->counts($f['regions']), 'the place of their person does not leak through a contact id');

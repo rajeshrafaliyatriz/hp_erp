@@ -93,6 +93,8 @@ final class OwnPageReader
         $fetcher = $this->fetcher->withinSeconds(max(2, (int) config('signals_connectors.contact_research.own_pages_total_seconds', 25)));
         $robots = new RobotsPolicy($fetcher);
 
+        // A mistyped scheme in an imported list ("htpp://") is read as https.
+        $website = preg_replace('~^(?!https?://)[a-z]+:/*~i', '', trim($website)) ?? $website;
         $home = str_contains($website, '://') ? $website : 'https://' . $website;
         $queue = [$home];
         $seen = [];
@@ -172,7 +174,7 @@ final class OwnPageReader
     }
 
     /**
-     * People first, then the organisation's own general lines (up to 3 emails, the first phone with the first email, up to 2 more phones).
+     * People first, then the organisation's own general lines (up to 10 emails, the first phone with the first email, up to 10 more phones).
      * An email or phone already given to a person is not repeated as a general line.
      *
      * @param list<array<string, mixed>> $people
@@ -187,7 +189,7 @@ final class OwnPageReader
             $out[] = $p + ['role_searched' => 'own_page'];
             unset($emails[strtolower((string) ($p['email'] ?? ''))], $phones[(string) ($p['phone'] ?? '')]);
         }
-        $emailRows = array_slice($emails, 0, 3, true);
+        $emailRows = array_slice($emails, 0, 10, true);
         $first = true;
         foreach ($emailRows as $e => $url) {
             $row = ['designation' => 'Organisation contact (published)', 'email' => $e, 'email_source_url' => $url, 'source_url' => $url, 'role_searched' => 'own_page'];
@@ -199,7 +201,7 @@ final class OwnPageReader
             $first = false;
             $out[] = $row;
         }
-        foreach (array_slice($phones, 0, 2, true) as $ph => $url) {
+        foreach (array_slice($phones, 0, 10, true) as $ph => $url) {
             $out[] = ['designation' => 'Organisation contact (published)', 'phone' => $ph, 'phone_source_url' => $url, 'source_url' => $url, 'role_searched' => 'own_page'];
         }
 

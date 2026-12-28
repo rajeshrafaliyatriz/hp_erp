@@ -98,7 +98,7 @@ final class ProductPointers
     }
 
     /**
-     * The 10 columns at g2g_product_master.id.
+     * The 14 columns at g2g_product_master.id.
      *
      * @return list<array{table: string, column: string, target: string, scope: string, measures: list<string>, lines: bool, target_kind?: string}>
      */
@@ -121,6 +121,11 @@ final class ProductPointers
             $row('gtm_campaigns'),
             $row('gtm_outreach_messages'),
             $row('gtm_playbooks'),
+            // Customer Portal (docs/customer-portal/CONTRACT.md): what an organisation bought, the projects behind a product, its usual plan and its help articles.
+            $row('crm_customer_products'),
+            $row('crm_product_projects'),
+            $row('crm_implementation_steps'),
+            $row('crm_faqs'),
         ];
     }
 
@@ -178,6 +183,9 @@ final class ProductPointers
         return [
             'g2g_company_scope.product_master_id' => 'the product an imported customer list was filed under (Outreach import). It is read only by the Outreach filters, which ignore an id they cannot find, so nothing breaks when a product record is merged away: such a company shows under Not recorded for Product until it is filed again. Register it in toMaster() if a merge should move it',
             'g2g_signal_outreach_outcomes.product_master_id' => 'an append-only ledger row recording which product an outreach outcome belonged to when it happened; it is history of the outcome, which a merge of two product records does not rewrite',
+            'crm_implementation_items.customer_product_id' => 'points at crm_customer_products.id (what one organisation bought), not at a product: a merge of two product records moves crm_customer_products.product_master_id and leaves this alone',
+            'crm_customer_updates.customer_product_id' => 'points at crm_customer_products.id (what one organisation bought), not at a product: a merge of two product records moves crm_customer_products.product_master_id and leaves this alone',
+            'crm_tickets.customer_product_id' => 'points at crm_customer_products.id (what one organisation bought), not at a product: a merge of two product records moves crm_customer_products.product_master_id and leaves this alone',
             'crm_purchase_order_line_items.product_id' => 'the table was dropped with the Purchase Orders module (2026_12_27_090300); its create migration stays as history and the drop migration recreates it empty in down(), so nothing is left to repoint',
             'g2g_product_kit_items.product_master_id' => 'a Sales Kit item (27 Nov 2026) belongs to a Product (kind product) of one organisation; the pair review merges only a catalogue item into a Sub-product and never one Product into another, so no merge repoints it. A Product that is deleted leaves its kit rows unreachable (ProductKit::product answers 404); whether its removal should also soft-delete them is a decision for the Product delete (ProductRemoval), not taken here',
         ];

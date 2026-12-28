@@ -1,0 +1,21 @@
+# D3 live helper, mode after, 2026-12-26 10:54:11 (Europe/Berlin) host=128.199.17.97 db=hp_erp
+TARGET gtm_renewals exists=false
+TARGET gtm_health_snapshots exists=false
+TABLES-TOTAL 680
+SENTINEL gtm_accounts 126
+SENTINEL gtm_deals 4
+SENTINEL gtm_activities 15
+SENTINEL gtm_contacts 171
+SENTINEL task_links 15
+SENTINEL tblmenumaster_g2g 294
+SENTINEL tblgroupwise_rights_g2g 7704
+SENTINEL agentic_agents 33
+SENTINEL agentic_agent_runs 215
+SENTINEL crm_sales_orders 5
+SENTINEL crm_quotes 9
+SENTINEL crm_opportunities 20
+SENTINEL task 4603
+SENTINEL migrations 782
+PROBE-LEFTOVERS []
+MIGRATION-RECORDED [{"id":791,"migration":"2027_02_02_090000_drop_gtm_health_snapshots_and_renewals","batch":600}]
+D1 menu rows left 0

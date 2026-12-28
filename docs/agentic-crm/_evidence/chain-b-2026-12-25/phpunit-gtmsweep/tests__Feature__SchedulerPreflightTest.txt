@@ -1,0 +1,90 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:02.181, Memory: 98.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\SchedulerPreflightTest::test_it_reports_the_held_tasks_the_email_mode_and_the_schedule_and_writes_nothing_and_prints_no_address
+Scheduler pre-flight. Read-only: nothing is written, nothing is sent, no address is printed.
+  connection: sqlite (sqlite)
+
+STEP 0  The schedule
+  PASS  scheduled lines                       35 line(s)
+  FAIL  a command scheduled twice             kg:ingest-hr-activity
+  PASS  a scheduled command that does not exist  none
+  PASS  sync:data                             not scheduled any more (it named a command that does not exist)
+  PASS  overlap locks with the 24-hour default  0
+  INFO  is a clock already running?           This command cannot see the server's cron. Look BEFORE adding one (there must be none or exactly one): crontab -l -u <web user>; grep -R "schedule:run" /etc/cron* /var/spool/cron; supervisorctl status | grep -i schedule. Then ONE line, as the web user: * * * * * cd /path/to/app && php artisan schedule:run
+
+STEP 1  Held tasks (they stay on the schedule and do not start)
+  PASS  held tasks                            leave.escalate, documents.purge_trash
+  INFO  leave.escalate                        HELD: escalating a waiting leave step is permanent, and a backlog of waiting steps exists, so the first start of the clock must not act on it. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.
+  INFO  documents.purge_trash                 HELD: it deletes trashed documents and their files for good, and a backlog of them is waiting, so the first start of the clock must not act on it. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.
+  INFO  documents due for purge               0 row(s) trashed more than 30 days ago: documents:purge-trash would delete them and their files for good
+  INFO  leave steps waiting                   0 step(s) pending for more than 24 hours and never escalated (the shipped setting; an organisation may use another). leave:escalate would escalate them, permanently, in its first run
+
+STEP 2  The e-mail valve
+  PASS  e-mail mode                           off (event notices are in-app only). The scheduled events:react line carries --email=off whatever this says
+  INFO  allowlist entries                     0 (counted, never printed)
+  PASS  age cutoff                            events older than 7 days are skipped for good
+  INFO  e-mails per run, at most              25
+  PASS  G2G_NOTIFY_EMAIL (every organisation)  off
+  INFO  organisations open for e-mail         none
+
+STEP 3  What the reactors have waiting
+  INFO  notification_dispatcher               0 event(s) waiting
+  INFO  learning_assigner                     0 event(s) waiting
+  INFO  certificate_issuer                    0 event(s) waiting
+  INFO  achievement_awarder                   0 event(s) waiting
+  INFO  remediation_recommender               0 event(s) waiting
+  INFO  onboarding_launcher                   0 event(s) waiting
+  INFO  offer_letter_filer                    0 event(s) waiting
+  INFO  resume_filer                          0 event(s) waiting
+  INFO  gtm_workflow_runner                   0 event(s) waiting
+  INFO  capability_gap_responder              0 event(s) waiting
+  INFO  dispatcher backlog                    0 event(s), 0 older than 7 days (would be skipped), 0 in-app notice(s) for 0 distinct people; looked at 0 of 0
+  INFO  e-mails the scheduled line sends      0 (it runs with --email=off)
+  INFO  e-mails if e-mail were fully open     0 (mode on, organisations open for e-mail only; the age cutoff and the per-run limit would still apply)
+
+STEP 4  Credentials
+  PASS  stale credential status               0 credential(s) past their valid-until date and still not marked expired
+
+STEP 5  Development plans
+  INFO  overdue plans                         not known (no plan table on this database)
+
+STEP 6  The machinery
+  PASS  cache store                           database (database): can hold a lock that every server sees
+  PASS  stuck overlap locks                   0
+  WARN  graph outbox table                    MISSING: the graph drain is skipped (and says so in the ledger) until the migration that creates g2g_graph_outbox has been run here
+  INFO  run ledger                            0 row(s), 0 open
+  INFO  queued jobs waiting                   not known
+  PASS  GTM outreach scheduler                off
+  WARN  GTM outreach sending                  ON
+  PASS  CRM e-mail sending                    off
+  PASS  scheduled signal research             off
+  INFO  gtm:tick, first pass                  not known
+
+STEP 7  Sending readiness
+  INFO  what this step does                   reads settings only: it connects to no mail or SMS server, logs in nowhere and sends nothing (add --dns to ask DNS whether each SMTP host name resolves)
+  WARN  mail driver (mail.default)            array: delivers nothing (it writes to a log). CRM e-mail is refused whatever an organisation saved, and so is GTM outreach for an organisation with no SMTP profile of its own
+  INFO  switch: GTM outreach sending          ON (GTM_OUTREACH_SENDING_ENABLED)
+  INFO  switch: GTM scheduled send            off (GTM_OUTREACH_SCHEDULER_ENABLED): the clock does not send approved messages that have come due
+  INFO  switch: CRM e-mail sending            off (CRM_EMAIL_SENDING_ENABLED): a CRM e-mail, a campaign e-mail and a quote e-mail are saved as Queued and never leave
+  INFO  switch: task links                    off (TASK_LINKS_ENABLED): a ticket or a CRM record makes no task in My Tasks
+  WARN  switch: GTM local unsubscribe link    ON (GTM_OUTREACH_ALLOW_LOCAL_UNSUBSCRIBE): the check that a recipient can reach the unsubscribe link is switched off; use it on a test server only
+  PASS  switch: CRM local unsubscribe link    off (CRM_EMAIL_ALLOW_LOCAL_UNSUBSCRIBE)
+  WARN  unsubscribe link reachable (APP_URL)  GTM: yes, CRM: NO. APP_URL is a local address, so every real e-mail of that kind would be refused: set it to the public API address
+  WARN  last gtm:tick                         no record on this database: the clock has not run the GTM pass here, so scheduled sending, retries and timed checks do not happen (step 0 says how to find the clock)
+  INFO  organisations that could send         none: no organisation is open for e-mail and none holds an SMTP profile or an SMS gateway, so nothing can leave
+
+1 failing, 6 warning(s). Nothing was written and nothing was sent.
+
+Failed asserting that 1 is identical to 0.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\SchedulerPreflightTest.php:95
+
+FAILURES!
+Tests: 6, Assertions: 16, Failures: 1.

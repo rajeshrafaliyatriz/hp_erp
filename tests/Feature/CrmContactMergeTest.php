@@ -51,12 +51,16 @@ class CrmContactMergeTest extends TestCase
         $campaign = DB::table('crm_campaigns')->insertGetId(['campaign_no' => 'CMP-' . uniqid(), 'name' => "camp {$tag}", 'sub_institute_id' => $t, 'created_at' => now(), 'updated_at' => now()]);
         $opp = DB::table('crm_opportunities')->insertGetId(['opportunity_no' => 'OPP-' . uniqid(), 'name' => "opp {$tag}", 'sub_institute_id' => $t]);
 
+        $ticket = DB::table('crm_tickets')->insertGetId(['ticket_no' => 'T-' . uniqid(), 'title' => 't', 'contact_id' => $contact, 'sub_institute_id' => $t]);
+
         return [
             'crm_quotes.contact_id' => $this->makeQuote($t, ['contact_id' => $contact]),
             'crm_sales_orders.contact_id' => DB::table('crm_sales_orders')->insertGetId(['so_no' => 'SO-' . uniqid(), 'subject' => 's', 'contact_id' => $contact, 'sub_institute_id' => $t]),
             'crm_invoices.contact_id' => DB::table('crm_invoices')->insertGetId(['invoice_no' => 'INV-' . uniqid(), 'subject' => 's', 'contact_id' => $contact, 'sub_institute_id' => $t]),
             'crm_service_contracts.contact_id' => DB::table('crm_service_contracts')->insertGetId(['contract_no' => 'SC-' . uniqid(), 'subject' => 's', 'contact_id' => $contact, 'sub_institute_id' => $t]),
-            'crm_tickets.contact_id' => DB::table('crm_tickets')->insertGetId(['ticket_no' => 'T-' . uniqid(), 'title' => 't', 'contact_id' => $contact, 'sub_institute_id' => $t]),
+            'crm_tickets.contact_id' => $ticket,
+            'crm_ticket_comments.contact_id' => DB::table('crm_ticket_comments')->insertGetId(['ticket_id' => $ticket, 'contact_id' => $contact, 'sub_institute_id' => $t, 'comment' => "reply {$tag}"]),
+            'crm_ticket_files.contact_id' => DB::table('crm_ticket_files')->insertGetId(['ticket_id' => $ticket, 'contact_id' => $contact, 'sub_institute_id' => $t, 'file_name' => "f-{$tag}.pdf", 'storage_path' => "test/f-{$tag}.pdf"]),
             'crm_leads.converted_contact_id' => $this->makeLead($t, ['converted_contact_id' => $contact, 'converted' => 1]),
             'crm_contact_comments.contact_id' => DB::table('crm_contact_comments')->insertGetId(['contact_id' => $contact, 'sub_institute_id' => $t, 'comment' => "note {$tag}"]),
             'crm_opportunity_contacts.contact_id' => DB::table('crm_opportunity_contacts')->insertGetId(['opportunity_id' => $opp, 'contact_id' => $contact]),

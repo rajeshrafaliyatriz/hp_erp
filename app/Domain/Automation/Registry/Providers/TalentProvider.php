@@ -36,9 +36,20 @@ final class TalentProvider implements AutomationModuleProvider
     }
 
     /**
+     * The words an application's stage can have (talent_jobapplicationcontroller::STATUSES, and `inactive`, which the stage route still accepts). A test keeps this list equal to the controller's.
+     *
+     * @var list<string>
+     */
+    public const STAGES = ['Pending Review', 'Under Review', 'Shortlisted', 'Assessment', 'Interview Scheduled', 'Offered', 'Hired', 'Rejected', 'Completed', 'inactive'];
+
+    /**
      * `performance_goal.changed`, already written by App\Http\Controllers\Api\Performance\PerformanceGoalController when a goal is saved (`action` upsert, with `user_id`,
      * `title` and `status`) or removed (`action` remove, and nothing else about it). Nothing in the Performance back end was changed for this. A saved goal is about the
      * person whose goal it is; a removal names nobody, so the trigger tells the builder to limit the workflow by the goal's status, which a removal never carries.
+     *
+     * The seven `recruitment.*` moments (finish run of 24 Dec 2026, decision D11) are written by App\Services\Talent\RecruitmentEvents, in the audit row's `with` (`with.<fact>`), and hold ids
+     * and plain words only. Their candidate is NOT an employee (an applicant has no account until they accept), so none of them names a person: they are offered to organisation-wide and role
+     * workflows only. The ids are `internal`: a step may read them (the offer, the application), nobody types them into a condition or a word.
      */
     public function triggers(): array
     {
@@ -47,6 +58,56 @@ final class TalentProvider implements AutomationModuleProvider
                 new FieldDef('status', 'The goal\'s status', 'enum', ['draft', 'active', 'achieved', 'partially_achieved', 'missed', 'cancelled'], 'status'),
                 new FieldDef('title', 'The goal', 'string', [], 'title'),
             ], 'user_id', 'A goal in the Performance centre was added or changed. The workflow is about the person whose goal it is. Every save counts, so a goal saved twice starts the workflow twice. A goal that is removed carries no status, so limit the workflow by status to leave removals alone.'),
+
+            new TriggerDef('recruitment.application_stage_changed', 'A candidate moves to another stage', 'talent', [
+                new FieldDef('to_stage', 'The stage they moved to', 'enum', self::STAGES, 'with.to_stage'),
+                new FieldDef('from_stage', 'The stage they moved from', 'enum', self::STAGES, 'with.from_stage'),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'A candidate\'s application moved from one stage of the hiring pipeline to another, whoever moved it (HR on the board, or the system when an interview is scheduled or an offer is made). Nothing about the candidate is passed on: no name, address or note. Limit the workflow by the stage it moved to.'),
+
+            new TriggerDef('recruitment.interview_scheduled', 'An interview is scheduled', 'talent', [
+                new FieldDef('round_no', 'The round', 'number', [], 'with.round_no'),
+                new FieldDef('interview_id', 'The interview', 'number', [], 'with.interview_id', true),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'An interview was put on the calendar for a candidate. Nothing about the candidate or the panel is passed on.'),
+
+            new TriggerDef('recruitment.interview_cancelled', 'An interview is cancelled', 'talent', [
+                new FieldDef('candidate_status', 'The stage the candidate is at now', 'enum', self::STAGES, 'with.candidate_status'),
+                new FieldDef('candidate_moved_back', 'The candidate went back to Shortlisted', 'bool', [], 'with.candidate_moved_back'),
+                new FieldDef('interview_id', 'The interview', 'number', [], 'with.interview_id', true),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'HR cancelled an interview that had not started. The reason HR gave is never passed on. The candidate goes back to Shortlisted only when this was their only interview on the calendar.'),
+
+            new TriggerDef('recruitment.offer_sent', 'An offer is sent to a candidate', 'talent', [
+                new FieldDef('offer_id', 'The offer', 'number', [], 'with.offer_id', true),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'An offer reached the candidate: the system mailed it, or HR handed it over with the candidate\'s link. The salary and the letter are never passed on.'),
+
+            new TriggerDef('recruitment.offer_accepted', 'An offer is accepted', 'talent', [
+                new FieldDef('channel', 'How it was accepted', 'enum', ['candidate', 'hr'], 'with.channel'),
+                new FieldDef('offer_id', 'The offer', 'number', [], 'with.offer_id', true),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'An offer was accepted, by the candidate on their own link or by HR on their behalf. The person joining is announced separately, when they are added as an employee ("A new person joins").'),
+
+            new TriggerDef('recruitment.offer_declined', 'An offer is declined', 'talent', [
+                new FieldDef('channel', 'How it was declined', 'enum', ['candidate', 'hr'], 'with.channel'),
+                new FieldDef('offer_id', 'The offer', 'number', [], 'with.offer_id', true),
+                new FieldDef('application_id', 'The application', 'number', [], 'with.application_id', true),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'An offer was declined: the candidate said no on their own link, or HR recorded the no (the Reject button on the offer). The reason or note they gave is never passed on.'),
+
+            new TriggerDef('recruitment.requisition_decided', 'A job requisition is decided', 'talent', [
+                new FieldDef('decision', 'The decision', 'enum', ['approved', 'rejected'], 'with.decision'),
+                new FieldDef('final', 'It was the last step of the approval', 'bool', [], 'with.final'),
+                new FieldDef('step', 'The step decided', 'number', [], 'with.step'),
+                new FieldDef('of', 'How many steps there are', 'number', [], 'with.of'),
+                new FieldDef('job_id', 'The job posting', 'number', [], 'with.job_id', true),
+            ], null, 'A step of the approval of a job requisition was decided. A requisition with several steps starts the workflow once per step, so limit it to the last step to hear only the outcome. The remarks of the approver are never passed on.'),
         ];
     }
 

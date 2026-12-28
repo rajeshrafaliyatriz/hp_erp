@@ -81,7 +81,7 @@ class ReadOnlySqlTest extends AdversarialTestCase
         $this->seedCrossReferences(self::T2, $world, self::T1);
         $tables = ['tbluser', 'hrms_attendances', 'hrms_emp_leaves', 'hrms_leave_approval_steps', 's_competency_certifications', 'lms_certificates', 'talent_job_applications',
             'talent_offers', 'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts',
-            'gtm_renewals', 'gtm_health_snapshots', 'crm_opportunities', 'crm_invoices'];
+            'crm_opportunities', 'crm_invoices'];
         $fingerprint = fn () => array_map(fn ($t) => md5(json_encode($this->db()->table($t)->orderBy('id')->get()->all())), $tables);
 
         $before = $fingerprint();
@@ -129,7 +129,7 @@ class ReadOnlySqlTest extends AdversarialTestCase
 
         $tenantTables = ['tbluser', 'hrms_attendances', 'hrms_emp_leaves', 'hrms_leave_approval_steps', 's_competency_certifications', 'lms_certificates', 'talent_job_applications',
             'talent_offers', 'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts',
-            'gtm_renewals', 'gtm_health_snapshots', 'gtm_accounts', 'crm_opportunities', 'crm_invoices', 'talent_offer_acceptances',
+            'crm_opportunities', 'crm_invoices', 'talent_offer_acceptances',
             // platform / AI governance / agentic (g2g_platform_task_runs also admits the NULL-tenant installation-wide runs: the tenant is still bound exactly once)
             'g2g_platform_task_runs', 'g2g_platform_scheduled_tasks', 'g2g_integration_credentials', 'g2g_event', 'g2g_event_delivery', 'ai_usage_events', 'ai_usage_quotas',
             'ai_policies', 'ai_policy_assignments', 'agentic_agents', 'agentic_agent_runs'];
@@ -167,8 +167,8 @@ class ReadOnlySqlTest extends AdversarialTestCase
         $unexpected = array_diff(array_keys($tablesSeen), $tenantTables);
         $this->assertSame([], array_values($unexpected), 'detectors read tables outside the Phase 1 list: ' . implode(',', $unexpected));
         foreach (['hrms_attendances', 'hrms_emp_leaves', 'hrms_leave_approval_steps', 's_competency_certifications', 'lms_certificates', 'talent_job_applications', 'talent_offers',
-            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts', 'gtm_renewals',
-            'gtm_health_snapshots', 'crm_opportunities', 'crm_invoices', 'tbluser'] as $expected) {
+            'talent_onboarding_journeys', 'talent_onboarding_tasks', 'g2g_company_opportunities', 'g2g_research_runs', 'gtm_deals', 'gtm_activities', 'gtm_contacts',
+            'crm_opportunities', 'crm_invoices', 'tbluser'] as $expected) {
             $this->assertArrayHasKey($expected, $tablesSeen, "the capture never exercised $expected");
         }
     }

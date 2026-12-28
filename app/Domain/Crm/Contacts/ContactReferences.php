@@ -52,6 +52,9 @@ final class ContactReferences
             ['crm_tickets', 'contact_id'],
             ['crm_leads', 'converted_contact_id'],
             ['crm_contact_comments', 'contact_id'],
+            // Customer Portal: what a person wrote and attached in the portal follows them into a merge.
+            ['crm_ticket_comments', 'contact_id'],
+            ['crm_ticket_files', 'contact_id'],
         ] as [$table, $column]) {
             $rows[] = ['table' => $table, 'column' => $column, 'scope' => self::TENANT];
         }
@@ -173,6 +176,7 @@ final class ContactReferences
         $gone = 'the table was dropped with the Purchase Orders and Vendors modules (2026_12_27_090300); its create migration stays as history and the drop migration recreates it empty in down(), so no row is left to move';
 
         return [
+            'crm_portal_accounts.contact_id' => 'a portal account is one person\'s sign-in, not a record to move: merging or deleting its contact ends that access (the portal checks on every request) and staff invite the survivor again',
             'crm_purchase_orders.contact_id' => $gone,
             'crm_vendor_contacts.contact_id' => $gone,
             'gtm_activities.contact_id' => $gtmContact,

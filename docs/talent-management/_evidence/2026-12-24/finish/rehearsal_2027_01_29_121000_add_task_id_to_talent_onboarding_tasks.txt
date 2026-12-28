@@ -1,0 +1,109 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_01_29_121000_add_task_id_to_talent_onboarding_tasks.php
+real table (read only): talent_onboarding_tasks
+
+--- scratch table zz_probe_talent_onboarding_tasks created (structure only)
+--- BEFORE
+CREATE TABLE `zz_probe_talent_onboarding_tasks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `journey_id` bigint(20) unsigned NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `owner_id` bigint(20) unsigned DEFAULT NULL,
+  `owner_label` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `completed_at` timestamp NULL DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `talent_onboarding_tasks_journey_id_index` (`journey_id`),
+  KEY `talent_onboarding_tasks_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_onboarding_tasks_category_index` (`category`),
+  KEY `talent_onboarding_tasks_owner_id_index` (`owner_id`),
+  KEY `talent_onboarding_tasks_due_date_index` (`due_date`),
+  KEY `talent_onboarding_tasks_status_index` (`status`),
+  KEY `talent_onboarding_tasks_created_by_index` (`created_by`),
+  KEY `talent_onboarding_tasks_updated_by_index` (`updated_by`),
+  KEY `talent_onboarding_tasks_deleted_by_index` (`deleted_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- AFTER up()
+CREATE TABLE `zz_probe_talent_onboarding_tasks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `journey_id` bigint(20) unsigned NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `owner_id` bigint(20) unsigned DEFAULT NULL,
+  `owner_label` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `completed_at` timestamp NULL DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `task_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `talent_onboarding_tasks_journey_id_index` (`journey_id`),
+  KEY `talent_onboarding_tasks_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_onboarding_tasks_category_index` (`category`),
+  KEY `talent_onboarding_tasks_owner_id_index` (`owner_id`),
+  KEY `talent_onboarding_tasks_due_date_index` (`due_date`),
+  KEY `talent_onboarding_tasks_status_index` (`status`),
+  KEY `talent_onboarding_tasks_created_by_index` (`created_by`),
+  KEY `talent_onboarding_tasks_updated_by_index` (`updated_by`),
+  KEY `talent_onboarding_tasks_deleted_by_index` (`deleted_by`),
+  KEY `onb_task_task_idx` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+CREATE TABLE `zz_probe_talent_onboarding_tasks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `journey_id` bigint(20) unsigned NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `owner_id` bigint(20) unsigned DEFAULT NULL,
+  `owner_label` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `completed_at` timestamp NULL DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `talent_onboarding_tasks_journey_id_index` (`journey_id`),
+  KEY `talent_onboarding_tasks_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_onboarding_tasks_category_index` (`category`),
+  KEY `talent_onboarding_tasks_owner_id_index` (`owner_id`),
+  KEY `talent_onboarding_tasks_due_date_index` (`due_date`),
+  KEY `talent_onboarding_tasks_status_index` (`status`),
+  KEY `talent_onboarding_tasks_created_by_index` (`created_by`),
+  KEY `talent_onboarding_tasks_updated_by_index` (`updated_by`),
+  KEY `talent_onboarding_tasks_deleted_by_index` (`deleted_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+scratch table dropped: YES
+REHEARSAL OK

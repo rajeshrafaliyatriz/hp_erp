@@ -1,0 +1,24 @@
+# command: node --import tsx --test lib/crm/opportunity-suggested-value.test.tsx   (BASELINE, before any edit of mine)
+# date: 2026-12-25T18:12:01+05:30
+      duration_ms: 279.5962
+      ...
+    # Subtest: NEVER writes: opening the tab and looking at a figure sends no request but reads, and the opportunity's Amount is untouched
+    ok 7 - NEVER writes: opening the tab and looking at a figure sends no request but reads, and the opportunity's Amount is untouched
+      ---
+      duration_ms: 375.3412
+      ...
+    1..7
+ok 1 - an opportunity: the price of each Sub-product and the Suggested value
+  ---
+  duration_ms: 9862.6104
+  type: 'suite'
+  ...
+1..1
+# tests 7
+# suites 1
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12801.8794

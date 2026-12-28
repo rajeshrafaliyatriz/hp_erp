@@ -21,7 +21,13 @@ class TemplateParityTest extends TestCase
 {
     use BuildsProcessApiWorld;
 
-    private const OLD_FILE = 'C:/Users/MILAN/Downloads/g2gv0/lib/platform/process-templates.ts';
+    /** The old page's file in the front end beside this repository (the folder is g2gv0, or g2gf on some machines). */
+    private static function oldFile(): string
+    {
+        $file = dirname(base_path()).'/g2gv0/lib/platform/process-templates.ts';
+
+        return is_file($file) ? $file : dirname(base_path()).'/g2gf/lib/platform/process-templates.ts';
+    }
 
     /** @var array<string, array{key: string, module: string, name: string, text: string}> */
     private array $old = [];
@@ -31,10 +37,10 @@ class TemplateParityTest extends TestCase
         parent::setUp();
         $this->buildProcessApiWorld();
 
-        if (! is_file(self::OLD_FILE)) {
+        if (! is_file(self::oldFile())) {
             $this->markTestSkipped('The front end is not on this machine, so the old procedures cannot be read.');
         }
-        preg_match_all("/key:\s*'([a-z_.]+)',\s*module:\s*'([a-z]+)',\s*name:\s*'([^']+)',\s*text:\s*`([^`]*)`/s", (string) file_get_contents(self::OLD_FILE), $m, PREG_SET_ORDER);
+        preg_match_all("/key:\s*'([a-z_.]+)',\s*module:\s*'([a-z]+)',\s*name:\s*'([^']+)',\s*text:\s*`([^`]*)`/s", (string) file_get_contents(self::oldFile()), $m, PREG_SET_ORDER);
         foreach ($m as $row) {
             $this->old[$row[1]] = ['key' => $row[1], 'module' => $row[2], 'name' => $row[3], 'text' => $row[4]];
         }

@@ -265,6 +265,20 @@ class CalendarRecurrenceService
             if (! empty($anchor->visibility)) {
                 $row['visibility'] = $anchor->visibility;
             }
+            // A repeat is the same task on another day (Chain C2 / W7, 25 Dec 2026: the copies used to lose all of this). Besides the title, text, priority, people and visibility
+            // above it carries the time of day, the key result and performance wording, the monitoring points, the job role task and skills it came from, and the attachment (the file
+            // name, size and type: the file itself is not copied). A column this host's `task` table does not have is skipped, so a host behind on a migration still repeats. Never
+            // copied: the status and everything that records progress or a decision (remarks, approval, delay, hours), because each occurrence starts fresh.
+            $copied = ['time_start', 'time_end', 'kra', 'kpa', 'observation_point', 'jobrole_task_id', 'required_skills', 'skill_id', 'task_attachment', 'file_size', 'file_type'];
+            foreach ($copied as $column) {
+                if (property_exists($anchor, $column)) {
+                    $row[$column] = $anchor->{$column};
+                }
+            }
+            // It STARTS on its own day, as a task made for that day alone does, not on the day the first one started.
+            if (property_exists($anchor, 'planned_start_date')) {
+                $row['planned_start_date'] = $date->toDateString();
+            }
 
             return DB::table('task')->insertGetId($row);
         }

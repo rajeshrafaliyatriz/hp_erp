@@ -111,13 +111,21 @@ class KgIngestConnectorSourcesCommandTest extends TestCase
         $this->assertStringContainsString('"document_id": "' . $file->id . '"', $output);
         $this->assertStringContainsString('"title": "quarterly-report.pdf"', $output);
         $this->assertStringContainsString('"content": "First page text.\nSecond page text."', $output);
-        $this->assertStringContainsString('"document_type": "file"', $output);
+        // CONFIRMED LIVE BUG, fixed 2026-12-25: document_type must always be the
+        // fixed, valid GraphVocabulary label "KnowledgeAsset" — EB's
+        // DocumentExtractor reads this field as the literal entity label, not a
+        // description, and neither "file" nor "blog_feed" is a real label (both
+        // were silently rejected server-side, confirmed live, before this fix).
+        // The real source_platform/type now travels in `tags` instead.
+        $this->assertStringContainsString('"document_type": "KnowledgeAsset"', $output);
+        $this->assertStringContainsString('"tags": [' . "\n" . '            "file"' . "\n" . '        ]', $output);
         $this->assertStringContainsString('"author": null', $output);
 
         $this->assertStringContainsString('"document_id": "' . $post->id . '"', $output);
         $this->assertStringContainsString('"title": "Why schools are replacing their ERP"', $output);
         $this->assertStringContainsString('"content": "Many school groups are replacing their ERP this year."', $output);
-        $this->assertStringContainsString('"document_type": "blog_feed"', $output);
+        $this->assertStringContainsString('"document_type": "KnowledgeAsset"', $output);
+        $this->assertStringContainsString('"tags": [' . "\n" . '            "blog_feed"' . "\n" . '        ]', $output);
         $this->assertStringContainsString('"author": "Acme Blog Feed"', $output);
         $this->assertStringContainsString('"dedup_key": "g2g_ingestion_source:' . $post->id . ':2025-12-05T07:00:00+00:00"', $output);
         $this->assertStringContainsString('processed=2 succeeded=0 failed=0', $output);

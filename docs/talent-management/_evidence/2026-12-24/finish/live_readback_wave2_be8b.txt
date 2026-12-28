@@ -1,0 +1,5 @@
+host: 128.199.17.97
+recorded: ["2027_01_29_140000_add_employment_type_to_tbluser (batch 587)","2027_01_29_140100_create_hrms_employee_ctc_table (batch 588)"]
+tbluser: total=591 employment_type set: 0
+hrms_employee_ctc rows: 0
+employee_salary_structures rows (untouched): 268

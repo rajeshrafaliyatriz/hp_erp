@@ -14,6 +14,8 @@ use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\TalentOffer;
 use App\Models\talent\feedback\TalentEvaluationForm;
+use App\Services\People\DesignationGrades;
+use App\Support\ColumnExists;
 
 
 class talent_jobpostingcontroller extends Controller
@@ -33,6 +35,13 @@ class talent_jobpostingcontroller extends Controller
      * recruiter filtering on "Part Time" is how a filter quietly returns zero.
      */
     public const EMPLOYMENT_TYPES = ['Full-Time', 'Part-Time', 'Contract', 'Temporary', 'Internship'];
+
+    /**
+     * The two columns of the requisition that name a step of the organisation's own ladder (Master Setup > Designations and grades): the designation and the grade the hire will hold
+     * (talent finish run, D4, 24 Dec 2026). Master Setup keeps no table of either: the ladder is one policy version whose steps are named by a server-made CODE (at most 30 characters, it
+     * never changes once saved), so both columns hold a code, and the words are read from the caller's ladder every time. See database/migrations/2027_01_29_130000_*.
+     */
+    private const LADDER_FIELDS = ['designation_id', 'grade_id'];
 
     use ResolvesApiIdentity;
     use \App\Http\Controllers\Concerns\ResolvesG2gActor;
@@ -110,6 +119,17 @@ class talent_jobpostingcontroller extends Controller
                             ->get();
 
                 /*
+                 * D4 (talent finish run, 24 Dec 2026): the designation and the grade each requisition is for, in words. `designation_id` and `grade_id` are codes of a step of THIS organisation's
+                 * ladder (Master Setup > Designations and grades); the names are read from the caller's own ladder, so another organisation's words are never shown. A requisition with neither (and
+                 * a host that does not have the columns yet) reads null in all four, as every field here reads when it is not stated. The ladder itself is handed over as `grade_ladder` (empty
+                 * until the organisation saves one) so the form can offer it without a second call.
+                 */
+                $ladder = $this->ladderOf((int) $sub_institute_id);
+                foreach ($talent as $posting) {
+                    $this->addLadderWords($posting, $ladder);
+                }
+
+                /*
                  * ROUND 5 FOLLOW-UP. Same read-side addition as the offer/
                  * mobility/offboarding controllers last round: surface the
                  * chain a 'Requested' posting is actually waiting on, so the
@@ -139,7 +159,8 @@ class talent_jobpostingcontroller extends Controller
 
                 return response()->json([
                     'message' => ' fetched successfully',
-                    'data'    => $talent
+                    'data'    => $talent,
+                    'grade_ladder' => $ladder,
                 ], 200);
             }
             $res['talent'] = DB::table('talent_job_postings')
@@ -244,6 +265,9 @@ class talent_jobpostingcontroller extends Controller
             // draft: "save for later" - the column holds Draft (SHOW COLUMNS); 'Requested' stays reserved for the approval chain.
             'status'           => 'nullable|in:active,inactive,draft',
             'hiring_manager_id' => 'nullable|integer',
+            // D4: the step of THIS organisation's ladder the requisition is for (checked against the caller's own ladder below).
+            'designation_id'   => 'nullable|string|max:30',
+            'grade_id'         => 'nullable|string|max:30',
         ]);
 
         if ($validator->fails()) {
@@ -273,7 +297,16 @@ class talent_jobpostingcontroller extends Controller
                     $objtalent->hiring_manager_id = $hiringManager;
                 }
             }
-            $objtalent->location = $request->location; 
+            // D4: the designation and the grade the hire will hold. Only a step of THIS organisation's ladder (else a plain 422), written only where the columns exist on this host.
+            $ladder = $this->ladderOf((int) $sub_institute_id);
+            [$ladderChanges, $ladderRefusal] = $this->ladderChanges($request, $ladder, $this->postingLadderColumns());
+            if ($ladderRefusal !== null) {
+                return response()->json(['status' => 0, 'message' => $ladderRefusal], 422);
+            }
+            foreach ($ladderChanges as $ladderField => $ladderValue) {
+                $objtalent->{$ladderField} = $ladderValue;
+            }
+            $objtalent->location = $request->location;
             $objtalent->employment_type = $request->employment_type;
             $objtalent->work_mode = $request->filled('work_mode') ? $request->input('work_mode') : null;
             $objtalent->experience = $request->experience;
@@ -323,6 +356,9 @@ class talent_jobpostingcontroller extends Controller
             }
 
             if ($objtalent->save()) {
+                // the answer carries the designation and the grade in words too (not saved: attributes of this answer only)
+                $this->addLadderWords($objtalent, $ladder);
+
                 if ($chainApplies) {
                     $requisitionWorkflow->openFor(
                         (int) $objtalent->id,
@@ -442,7 +478,13 @@ class talent_jobpostingcontroller extends Controller
             ], 409);
         }
 
+        // Workflows (finish run D11): a step of the approval was decided (the word, the step, whether it was the last; never the remarks; never fails the decision). An approval of the LAST step
+        // is recorded below, after the posting has gone live.
+        $stepDecided = [(int) ($progress['step'] ?? 0), (int) ($progress['of'] ?? 0)];
+
         if (!$progress['final']) {
+            \App\Services\Talent\RecruitmentEvents::requisitionDecided($posting, $decision, false, $stepDecided[0], $stepDecided[1], $actorId ? (int) $actorId : null, (string) $posting->status, (string) $posting->status, $request);
+
             return response()->json([
                 'status' => 1,
                 'message' => "Step {$progress['step']} of {$progress['of']} decided. Now awaiting {$progress['next']}.",
@@ -450,6 +492,8 @@ class talent_jobpostingcontroller extends Controller
         }
 
         if ($decision === 'rejected') {
+            \App\Services\Talent\RecruitmentEvents::requisitionDecided($posting, $decision, true, $stepDecided[0], $stepDecided[1], $actorId ? (int) $actorId : null, (string) $posting->status, (string) $posting->status, $request);
+
             /*
              * No dedicated 'Rejected' enum member, and this posting has no
              * activity log to record the decision in either way (unlike
@@ -465,8 +509,11 @@ class talent_jobpostingcontroller extends Controller
             ]);
         }
 
+        $statusBeforeApproval = (string) $posting->status;
         $posting->status = 'Active';
         $posting->save();
+
+        \App\Services\Talent\RecruitmentEvents::requisitionDecided($posting, $decision, true, $stepDecided[0], $stepDecided[1], $actorId ? (int) $actorId : null, $statusBeforeApproval, (string) $posting->status, $request);
 
         return response()->json([
             'status' => 1,
@@ -652,6 +699,122 @@ class talent_jobpostingcontroller extends Controller
         static $has = null;
 
         return $has ??= (bool) DB::select("SHOW COLUMNS FROM `talent_job_postings` LIKE 'hiring_manager_id'");
+    }
+
+    /**
+     * D4. Which of `designation_id` and `grade_id` this host's `talent_job_postings` has. A deploy that reaches a host before the migration must keep saving requisitions, so the two are written
+     * only where they exist. Asked once per call and never remembered between calls (the answer changes the moment the migration runs, and a test builds a new database for each test).
+     * SHOW COLUMNS on MariaDB, not Schema::hasColumn() (that throws error 1054 on the live 10.1 host): App\Support\ColumnExists.
+     *
+     * @return list<string>
+     */
+    private function postingLadderColumns(): array
+    {
+        $have = array_map('strtolower', ColumnExists::all('talent_job_postings'));
+
+        return array_values(array_filter(self::LADDER_FIELDS, fn (string $field) => in_array($field, $have, true)));
+    }
+
+    /**
+     * D4. The caller's organisation's own ladder (Master Setup > Designations and grades), in order: `[{code, grade, designation}]`, empty until the organisation saves one. Another
+     * organisation's ladder is never read: the tenant is the caller's own, taken from the token.
+     *
+     * @return list<array{code: string, grade: string, designation: ?string}>
+     */
+    private function ladderOf(int $tenant): array
+    {
+        return app(DesignationGrades::class)->steps($tenant);
+    }
+
+    /**
+     * D4. What a request says about the designation and the grade of a requisition, checked against the caller's own ladder.
+     *
+     * Only a field the request carries is looked at (a partial update must not blank what it did not mention, F-69b). A blank value clears the field. A value must be the CODE of a step of the
+     * ladder (and, for the designation, of a step that HAS a designation), else the answer is the sentence of a plain 422 and nothing is written: a code that exists only in another
+     * organisation's ladder, a made-up one, or any code while the organisation has no ladder, are all "not found in this organisation". A value the requisition already holds (`$current`, an
+     * update) is accepted as it is: the organisation may have rewritten its ladder since, and an edit of the title must not be refused for a grade nobody touched.
+     *
+     * The values to write are only those for columns this host has (`$columns`).
+     *
+     * @param  list<array{code: string, grade: string, designation: ?string}>  $ladder
+     * @param  list<string>  $columns
+     * @return array{0: array<string, ?string>, 1: ?string}  [field => value to write, the sentence of the refusal or null]
+     */
+    private function ladderChanges(Request $request, array $ladder, array $columns, ?object $current = null): array
+    {
+        $changes = [];
+
+        foreach (self::LADDER_FIELDS as $field) {
+            if (! $request->has($field)) {
+                continue;
+            }
+
+            $sent = $request->input($field);
+            $code = is_string($sent) ? trim($sent) : '';
+            if ($code === '') {
+                $changes[$field] = null;
+
+                continue;
+            }
+
+            if ($current !== null && (string) ($current->{$field} ?? '') === $code) {
+                $changes[$field] = $code;
+
+                continue;
+            }
+
+            $step = null;
+            foreach ($ladder as $candidate) {
+                if ($candidate['code'] === $code) {
+                    $step = $candidate;
+                    break;
+                }
+            }
+
+            if ($field === 'designation_id' && ($step === null || ($step['designation'] ?? null) === null)) {
+                return [[], 'Designation not found in this organisation.'];
+            }
+            if ($field === 'grade_id' && $step === null) {
+                return [[], 'Grade not found in this organisation.'];
+            }
+
+            $changes[$field] = $code;
+        }
+
+        return [array_intersect_key($changes, array_flip($columns)), null];
+    }
+
+    /**
+     * D4. Put `designation_id`, `grade_id`, `designation_name` and `grade_name` on a requisition for an ANSWER (nothing is saved): the codes as stored (null when the requisition has none, or the
+     * host has no such column yet) and the words of those steps in the caller's own ladder (null when the code is not on it any more).
+     *
+     * @param  list<array{code: string, grade: string, designation: ?string}>  $ladder
+     */
+    private function addLadderWords(object $posting, array $ladder): void
+    {
+        $stored = $posting instanceof \Illuminate\Database\Eloquent\Model ? $posting->getAttributes() : get_object_vars($posting);
+        $designationCode = is_string($stored['designation_id'] ?? null) && trim($stored['designation_id']) !== '' ? trim($stored['designation_id']) : null;
+        $gradeCode = is_string($stored['grade_id'] ?? null) && trim($stored['grade_id']) !== '' ? trim($stored['grade_id']) : null;
+
+        $designation = null;
+        $grade = null;
+        foreach ($ladder as $step) {
+            if ($designationCode !== null && $step['code'] === $designationCode) {
+                $designation = $step['designation'];
+            }
+            if ($gradeCode !== null && $step['code'] === $gradeCode) {
+                $grade = $step['grade'];
+            }
+        }
+
+        $words = ['designation_id' => $designationCode, 'grade_id' => $gradeCode, 'designation_name' => $designation, 'grade_name' => $grade];
+        foreach ($words as $key => $value) {
+            if ($posting instanceof \Illuminate\Database\Eloquent\Model) {
+                $posting->setAttribute($key, $value);
+            } else {
+                $posting->{$key} = $value;
+            }
+        }
     }
 
     /**
@@ -842,6 +1005,9 @@ class talent_jobpostingcontroller extends Controller
             'deadline'      => 'nullable|date|after_or_equal:start_date',
             'work_mode'     => 'nullable|string|in:' . implode(',', self::WORK_MODES),
             'hiring_manager_id' => 'nullable|integer',
+            // D4: the step of THIS organisation's ladder the requisition is for (checked against the caller's own ladder below, and only when sent).
+            'designation_id' => 'nullable|string|max:30',
+            'grade_id'      => 'nullable|string|max:30',
             // The column is ENUM('Active','Draft','Closed','Inactive','Requested') (SHOW COLUMNS on live and dev). Any other word used to reach the database and end as a 500;
             // 'Requested' is deliberately not accepted from a client: it is set by the approval chain, never chosen.
             'status'        => 'nullable|in:active,inactive,draft,closed',
@@ -925,6 +1091,20 @@ class talent_jobpostingcontroller extends Controller
             } else {
                 $changes['hiring_manager_id'] = null;
             }
+        }
+
+        // D4: the designation and the grade the hire will hold: only when sent; a blank clears one; a value must be a step of THIS organisation's ladder (else a plain 422), and a value the
+        // requisition already holds is kept as it is even if the ladder has since lost that step, so an edit of anything else is never blocked by it. Written only where the columns exist.
+        if ($request->has('designation_id') || $request->has('grade_id')) {
+            $ladderColumns = $this->postingLadderColumns();
+            $current = $ladderColumns === []
+                ? null
+                : DB::table('talent_job_postings')->where('id', $id)->where('sub_institute_id', $sub_institute_id)->first($ladderColumns);
+            [$ladderChanges, $ladderRefusal] = $this->ladderChanges($request, $this->ladderOf((int) $sub_institute_id), $ladderColumns, $current);
+            if ($ladderRefusal !== null) {
+                return response()->json(['status' => 0, 'message' => $ladderRefusal], 422);
+            }
+            $changes = array_merge($changes, $ladderChanges);
         }
 
         // Perform update

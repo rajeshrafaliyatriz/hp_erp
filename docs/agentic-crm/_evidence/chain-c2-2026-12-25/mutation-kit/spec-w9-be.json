@@ -1,0 +1,56 @@
+{
+  "repo": "C:/Users/MILAN/Downloads/hp_erp",
+  "test": "tests/Feature/TaskManagement/TaskTemplateRulesTest.php",
+  "backup_dir": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/3e74afa1-f290-4cab-8754-5a548eebbe41/scratchpad/c2/mut",
+  "mutations": [
+    {
+      "name": "w9-delete-privileged-check-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "if (!SubjectAuthority::userSatisfies(",
+      "replace": "if (false && !SubjectAuthority::userSatisfies(",
+      "expect": ["test_a_member_cannot_delete_a_template", "test_an_auditor_cannot_delete_a_template"]
+    },
+    {
+      "name": "w9-delete-tier-too-wide-auditor-included",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "if (!SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED)) {",
+      "replace": "if (!SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::HR_ELEVATED)) {",
+      "expect": ["test_an_auditor_cannot_delete_a_template"]
+    },
+    {
+      "name": "w9-delete-tier-too-narrow-admin-only",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "if (!SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED)) {",
+      "replace": "if (!SubjectAuthority::userSatisfies((int) $context['user_id'], ['administrator'])) {",
+      "expect": ["test_an_administrator_and_a_reporting_manager_delete_a_template_of_their_organisation"]
+    },
+    {
+      "name": "w9-can-delete-flag-always-true",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "'can_delete' => SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED),",
+      "replace": "'can_delete' => true,",
+      "expect": ["test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete"]
+    },
+    {
+      "name": "w9-delete-tenant-filter-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "            ->where('sub_institute_id', $context['sub_institute_id'])\n            ->delete();",
+      "replace": "            ->delete();",
+      "expect": ["test_nobody_deletes_a_template_of_another_organisation"]
+    },
+    {
+      "name": "w9-list-tenant-filter-off",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "            ->where('tpl.sub_institute_id', $context['sub_institute_id'])\n",
+      "replace": "",
+      "expect": ["test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete"]
+    },
+    {
+      "name": "w9-store-payload-altered",
+      "file": "app/Http/Controllers/Api/TaskManagement/TaskTemplateController.php",
+      "find": "'payload' => json_encode($request->input('payload')),",
+      "replace": "'payload' => json_encode(array_slice($request->input('payload'), 0, 3)),",
+      "expect": ["test_any_member_saves_a_template_and_it_is_stored_as_sent"]
+    }
+  ]
+}

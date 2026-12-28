@@ -1,0 +1,21 @@
+W9 backend: task template rules (hp_erp, 2026-12-25)
+command: bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/TaskManagement/TaskTemplateRulesTest.php --testdox
+
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:02.366, Memory: 98.00 MB
+
+Task Template Rules (Tests\Feature\TaskManagement\TaskTemplateRules)
+ ✔ The list is the organisations own by name and says who may delete
+ ✔ Any member saves a template and it is stored as sent
+ ✔ A template needs a name and a payload
+ ✔ A member cannot delete a template
+ ✔ An administrator and a reporting manager delete a template of their organisation
+ ✔ An auditor cannot delete a template
+ ✔ Nobody deletes a template of another organisation
+ ✔ A template that does not exist is a 404 for a manager
+
+OK (8 tests, 34 assertions)

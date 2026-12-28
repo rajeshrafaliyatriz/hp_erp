@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Models\Onboarding\OnboardingTask;
+use App\Services\Talent\OnboardingTaskLinker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -143,6 +144,9 @@ class OnboardingTaskController extends Controller
             (int) $journey->id
         );
 
+        // D1 (24 Dec 2026): a task HR gives an owner is a task in Task Management for that person. Best effort: it never fails the save.
+        $task = $this->syncWithTaskManagement($task, $tenant, $context['user_id']);
+
         $directory = $this->onboardingDirectory($tenant, [$task->owner_id]);
 
         return $this->onboardingResponse($this->presentTask($task, $directory), 'Task added', 201);
@@ -208,6 +212,9 @@ class OnboardingTaskController extends Controller
             );
         }
 
+        // D1: a new owner, title, date or done / not done reaches the task in Task Management; an owner taken away releases it.
+        $task = $this->syncWithTaskManagement($task, $tenant, $context['user_id']);
+
         $directory = $this->onboardingDirectory($tenant, [$task->owner_id]);
 
         return $this->onboardingResponse($this->presentTask($task, $directory), 'Task updated');
@@ -253,6 +260,9 @@ class OnboardingTaskController extends Controller
             (int) $task->journey_id
         );
 
+        // D1: finishing (or reopening) the onboarding task finishes (or reopens) its task in Task Management. My Talent's "complete my task" comes through here too.
+        $task = $this->syncWithTaskManagement($task, $tenant, $context['user_id']);
+
         $directory = $this->onboardingDirectory($tenant, [$task->owner_id]);
 
         return $this->onboardingResponse(
@@ -294,6 +304,9 @@ class OnboardingTaskController extends Controller
             null,
             $journeyId
         );
+
+        // D1: a task nobody has to do any more is released in Task Management (an open one is deleted there, a finished one stays as the record).
+        $this->syncWithTaskManagement($task, $tenant, $context['user_id']);
 
         return $this->onboardingResponse(['id' => (int) $id], 'Task deleted');
     }
@@ -396,6 +409,11 @@ class OnboardingTaskController extends Controller
                 null,
                 (int) $tasks->first()->journey_id
             );
+
+            // D1: every task the action touched is brought in line in Task Management (done / not done, the new owner, or released when it was deleted).
+            foreach ($tasks as $task) {
+                app(OnboardingTaskLinker::class)->syncTask($tenant, (int) $task->id, $context['user_id']);
+            }
         }
 
         return $this->onboardingResponse(
@@ -523,6 +541,17 @@ class OnboardingTaskController extends Controller
             }));
     }
 
+    /**
+     * D1 (24 Dec 2026): bring the task in Task Management in line with this onboarding task (OnboardingTaskLinker::syncTask: it never throws and does nothing on a host without
+     * the `task_id` column), then read the row again so the answer carries the `task_id` it may just have been given.
+     */
+    private function syncWithTaskManagement(OnboardingTask $task, int $tenant, ?int $actorId): OnboardingTask
+    {
+        app(OnboardingTaskLinker::class)->syncTask($tenant, (int) $task->id, $actorId);
+
+        return $task->trashed() ? $task : ($task->fresh() ?? $task);
+    }
+
     private function nextSortOrder(int $tenant, int $journeyId): int
     {
         return (int) OnboardingTask::where('sub_institute_id', $tenant)
@@ -552,6 +581,8 @@ class OnboardingTaskController extends Controller
             'owner_name'     => $ownerName,
             'owner_initials' => $owner['initials'] ?? $this->onbInitialsOf($task->owner_label),
             'owner_image'    => $owner['image'] ?? null,
+            // The task in Task Management that stands for this one (D1), or null (no owner, or not made yet).
+            'task_id'        => $task->task_id ? (int) $task->task_id : null,
             'due_date'       => optional($task->due_date)->toDateString(),
             'due_date_label' => $this->onbDateLabel($task->due_date),
             'status'         => $task->status,

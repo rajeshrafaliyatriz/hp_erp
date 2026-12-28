@@ -1,0 +1,30 @@
+{
+ "repo": "D:/dev/chain-merge/g2gv0",
+ "test": "lib/task/priority-screens.test.tsx",
+ "env": {
+  "TZ": "Asia/Kolkata"
+ },
+ "backup_dir": "D:/dev/chain-merge/c2-scratch/mut-fe",
+ "mutations": [
+  {
+   "name": "w7-create-call-ignores-the-repeat-fields",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "        priority, repeatDays: send.repeatDays, dueDate: send.dueDate,",
+   "replace": "        priority, repeatDays, dueDate,",
+   "expect": [
+    "reads and sends keys only"
+   ],
+   "count": 1
+  },
+  {
+   "name": "w9-template-reads-a-label",
+   "file": "components/domain/task/create-task-modal.tsx",
+   "find": "    title, description, priority, kra, kpa, observation, departmentId, jobRoleId: jobRole,",
+   "replace": "    title, description, priority: (priorityChoiceList.find((choice) => choice.name === priority)?.label ?? priority), kra, kpa, observation, departmentId, jobRoleId: jobRole,",
+   "expect": [
+    "reads and sends keys only"
+   ],
+   "count": 1
+  }
+ ]
+}

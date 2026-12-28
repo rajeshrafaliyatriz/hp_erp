@@ -1,0 +1,12 @@
+php artisan route:list --json  (25 Dec 2026, run once after all removals; exit 0; it needs no database; the raw JSON writes every slash as \/ , so the counts below search that spelling with grep -F)
+bytes: 965365   routes: 3254
+occurrences of gtm\/customers : 0
+occurrences of gtm\/renewals : 0
+occurrences of gtm\/monitoring : 0
+occurrences of Gtm\CustomerController : 0
+occurrences of Gtm\RenewalController : 0
+occurrences of Gtm\MonitoringController : 0
+occurrences of gtm\/prospecting : 0
+occurrences of gtm\/forecast : 0
+control (must be > 0): api\/gtm\/accounts = 2, api\/gtm\/deals = 12, api\/gtm\/agents = 4, lms\/governance\/vendors = 4
+(the two 'CustomerController' hits of a looser search are Crm\TaskCustomerController, the CRM task customer: not ours)

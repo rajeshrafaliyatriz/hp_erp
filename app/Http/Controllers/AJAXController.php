@@ -49,7 +49,25 @@ class AJAXController extends Controller
         'password', 'plain_password', 'otp', 'remember_token', 'fcm_token',
         'aadhar_no', 'pan_no', 'account_no', 'ifsc_code', 'bank_name',
         'esic_no', 'uan_no', 'pf_no',
+        // Secrets that are not passwords: reset and link tokens, API keys, client secrets, connector credentials.
+        'token', 'token_hash', 'accept_token', 'share_token', 'acceptance_token_hash',
+        'secret', 'secrets', 'client_secret', 'api_key', 'credentials', 'password_hash', 'db_password',
     ];
+
+    /**
+     * Credential stores. Nothing reads these through the generic reader, so no caller gets
+     * them, signed in or not. Column rules alone would not do: several of them have no
+     * tenant column, so any signed-in employee of any organisation could read the rest of
+     * the row. Compared in lower case, because some servers ignore the case of a table name.
+     */
+    private const TABLE_DATA_NEVER = [
+        'password_reset_tokens', 'password_resets', 'personal_access_tokens', 'sessions', 'user_two_factor',
+        'tblclient', 'ai_api_keys', 'hpbrain_ai_api_keys', 'hpbrain_auth_users', 'agentic_agent_configs',
+        'g2g_comm_account', 'g2g_connector_provider_settings', 'g2g_data_connectors', 'smtp_details',
+    ];
+
+    /** Whole families that are never served: the Customer Portal's accounts and tokens. */
+    private const TABLE_DATA_NEVER_PREFIXES = ['crm_portal_'];
 
     /**
      * Presence of any of these marks a table as sensitive: it holds credentials
@@ -64,6 +82,8 @@ class AJAXController extends Controller
         'password', 'plain_password', 'otp', 'remember_token',
         'aadhar_no', 'pan_no', 'account_no', 'ifsc_code',
         'esic_no', 'uan_no', 'pf_no',
+        'token', 'token_hash', 'accept_token', 'share_token', 'acceptance_token_hash',
+        'secret', 'secrets', 'client_secret', 'api_key', 'credentials', 'password_hash', 'db_password',
     ];
 
     /** Per-request memo for information_schema lookups, keyed "table.column". */
@@ -88,8 +108,23 @@ class AJAXController extends Controller
     /** True when $table carries credentials or identity documents. */
     private function tableDataIsSensitive(string $table): bool
     {
-        foreach (self::TABLE_DATA_SENSITIVE_COLUMNS as $column) {
-            if ($this->tableDataHasColumn($table, $column)) {
+        // One lookup for the whole list, instead of one per name.
+        return DB::table('information_schema.columns')
+            ->where('table_schema', DB::raw('DATABASE()'))
+            ->where('table_name', $table)
+            ->whereIn('column_name', self::TABLE_DATA_SENSITIVE_COLUMNS)
+            ->exists();
+    }
+
+    /** True when $table is a credential store that this endpoint serves to nobody. */
+    private function tableDataIsNeverServed(string $table): bool
+    {
+        $name = strtolower($table);
+        if (in_array($name, self::TABLE_DATA_NEVER, true)) {
+            return true;
+        }
+        foreach (self::TABLE_DATA_NEVER_PREFIXES as $prefix) {
+            if (str_starts_with($name, $prefix)) {
                 return true;
             }
         }
@@ -247,6 +282,11 @@ class AJAXController extends Controller
         // Only allow alphanumeric characters and underscores
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) {
             return response()->json(['error' => 'Invalid table name format.'], 400);
+        }
+
+        // Before anything touches the database: credential stores are served to nobody.
+        if ($this->tableDataIsNeverServed($table)) {
+            return response()->json(['error' => 'Table "' . $table . '" cannot be read through this endpoint.'], 403);
         }
 
         // 3. Manually validate if the table exists to bypass Schema::hasTable()

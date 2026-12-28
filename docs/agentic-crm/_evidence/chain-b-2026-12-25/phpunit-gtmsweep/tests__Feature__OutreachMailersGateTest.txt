@@ -1,0 +1,21 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:06.913, Memory: 100.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\OutreachMailersGateTest::test_gtm_the_gate_comes_after_every_earlier_step_and_is_not_even_asked_when_one_of_them_refuses
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'unsubscribe_unreachable'
++'gate_blocked'
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\OutreachMailersGateTest.php:135
+
+FAILURES!
+Tests: 16, Assertions: 237, Failures: 1.

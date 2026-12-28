@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\CalendarRecurrenceService;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskEditAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -64,6 +65,13 @@ class TaskRecurrenceController extends Controller
             return $this->fail($validator->errors()->first(), 422, $validator->errors()->toArray());
         }
 
+        // `task.update` is held by every employee, so who may make a task repeat is decided here, by the rule the other task writers use (Chain C2 / W7, 25 Dec 2026: the Assign Task
+        // form now calls this for every task it makes, and any employee could have made any task of the organisation repeat, by id).
+        $denied = $this->editRefusal($context, $id);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         // A linked task does not repeat (its copies would be unlinked tasks nobody keeps in step); an ongoing one never does.
         $refusal = app(LinkedTaskService::class)->recurrenceRefusal((int) $context['sub_institute_id'], $id);
         if ($refusal !== null) {
@@ -114,6 +122,11 @@ class TaskRecurrenceController extends Controller
             return $this->fail('scope must be this, this_and_future, or all.', 422);
         }
 
+        $denied = $this->editRefusal($context, $id);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $result = $this->recurrence->deleteScoped(
             'TASK', $id, $scope, (int) $context['sub_institute_id'], (string) $context['syear'], (int) $context['user_id']
         );
@@ -121,6 +134,29 @@ class TaskRecurrenceController extends Controller
         return $result['ok']
             ? $this->ok('Recurrence removed.', ['deleted_count' => count($result['deleted_ids'])])
             : $this->fail('No recurrence on this task.', 404);
+    }
+
+    /**
+     * The answer to give when this caller may not set or stop the repeat of this task, or null when they may: 404 for a task that is not in their organisation, 403 for one that is
+     * not theirs to change (its assignee, the person who gave it or created it, a privileged user, or the person who runs a project that holds it: TaskEditAccess).
+     */
+    private function editRefusal(array $context, int $id): ?\Illuminate\Http\JsonResponse
+    {
+        $task = DB::table('task')
+            ->where('id', $id)
+            ->where('sub_institute_id', $context['sub_institute_id'])
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$task) {
+            return $this->fail('Task not found.', 404);
+        }
+
+        if (!TaskEditAccess::can((int) $context['user_id'], $task)) {
+            return $this->fail('You can change a task only if it is yours, you gave it, or you created it.', 403);
+        }
+
+        return null;
     }
 
     /** The series anchor's entry id, or $id itself when it isn't part of a series. */

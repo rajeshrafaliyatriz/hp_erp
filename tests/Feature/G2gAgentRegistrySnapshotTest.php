@@ -33,7 +33,6 @@ class G2gAgentRegistrySnapshotTest extends TestCase
             'gtm-outreach|people_competency|gtm_agent',
             'gtm-deal-coach|people_competency|gtm_agent',
             'gtm-revops|people_competency|gtm_agent',
-            'gtm-customer-success|people_competency|gtm_agent',
             'gateway:organisation|people_competency|agent_gateway',
             'crm:prospecting|people_competency|crm_agent',
             'crm:outreach|people_competency|crm_agent',

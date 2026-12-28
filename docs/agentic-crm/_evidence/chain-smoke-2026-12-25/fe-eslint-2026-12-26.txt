@@ -1,0 +1,41 @@
+
+D:\dev\chain-merge\g2gv0\components\domain\crm\lead-detail-page.tsx
+  149:34  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\dev\chain-merge\g2gv0\components\domain\crm\lead-detail-page.tsx:149:34
+  147 |
+  148 |   useEffect(() => {
+> 149 |     if (tab === 'comments') void loadComments()
+      |                                  ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  150 |     if (tab === 'documents') void loadDocuments()
+  151 |     if (tab === 'emails') void loadEmails()
+  152 |     if (tab === 'history') void loadHistory()  react-hooks/set-state-in-effect
+  272:79  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         react/no-unescaped-entities
+
+D:\dev\chain-merge\g2gv0\components\domain\task\create-task-modal.tsx
+  530:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\dev\chain-merge\g2gv0\components\domain\task\create-task-modal.tsx:530:5
+  528 |     const context = getLaravelContext()
+  529 |     if (!isLaravelContextReady(context)) return
+> 530 |     setLoading(true)
+      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  531 |     taskService.getWorkspaceTask(context, editTaskId).then(async (response) => {
+  532 |       if (cancelled) return
+  533 |       const task = response.data  react-hooks/set-state-in-effect
+
+✖ 3 problems (3 errors, 0 warnings)
+
+eslint exit=1

@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Models\Performance\PerformanceReview;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
+use App\Services\Performance\CycleLock;
 use App\Services\Performance\RatingScale;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -857,6 +858,11 @@ class PerformanceReviewController extends Controller
             ]);
         }
 
+        // A review of a CLOSED cycle is not changed (25 Dec 2026). Asked after the answers about who may write what, so a caller who may not write is told that first; the way back is the cycle's reopen.
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
+        }
+
         $before = $review->getOriginal();
 
         if (array_key_exists('overall_rating', $validated)) {
@@ -936,6 +942,11 @@ class PerformanceReviewController extends Controller
         // A reporting manager moves on the reviews of their TEAM and the ones that name them as the manager, and no other (23 Dec 2026; HR and administrators reach everybody).
         if (!$this->performanceReachesReview($context, $review)) {
             return $this->performanceOutsideTeam();
+        }
+
+        // A review of a CLOSED cycle is not moved on (25 Dec 2026); the way back is the cycle's reopen.
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
         }
 
         // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
@@ -1100,6 +1111,11 @@ class PerformanceReviewController extends Controller
                 return $this->performanceError('Only the person a review is about can send it to their manager.', 403);
             }
 
+            // A review of a CLOSED cycle is not sent on (25 Dec 2026), whoever the person is and whatever the stage: the same sentence as every other write into the cycle, nothing is written.
+            if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+                return $this->performanceError($closed, 422);
+            }
+
             $present = function (string $message, array $extra = []) use ($context, $tenant, $review) {
                 $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
 
@@ -1191,6 +1207,11 @@ class PerformanceReviewController extends Controller
             return $this->performanceOutsideTeam();
         }
 
+        // A reminder is recorded on the review, so a review of a CLOSED cycle takes none (25 Dec 2026).
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
+        }
+
         $review->last_reminder_at = now();
         $review->updated_by = $context['user_id'];
         $review->save();
@@ -1247,6 +1268,12 @@ class PerformanceReviewController extends Controller
 
         if ($reviews->isEmpty()) {
             return $this->performanceError('No matching reviews found', 404);
+        }
+
+        // ALL OR NOTHING (25 Dec 2026): one review of a CLOSED cycle in the selection refuses the whole request, so no review of any other cycle in it is changed either. The cycles of every
+        // selected review are asked in one query (only this organisation's reviews were loaded above).
+        if ($closed = CycleLock::refusalAny($tenant, $reviews->pluck('cycle_id'))) {
+            return $this->performanceError($closed, 422);
         }
 
         $action = $validated['action'];
@@ -1418,6 +1445,11 @@ class PerformanceReviewController extends Controller
 
         if (!$review) {
             return $this->performanceError('Review not found', 404);
+        }
+
+        // A participant is not removed from a CLOSED cycle (25 Dec 2026): the reviews of a closed cycle are what was closed.
+        if ($closed = CycleLock::refusal($tenant, $review->cycle_id)) {
+            return $this->performanceError($closed, 422);
         }
 
         $employeeName = $this->employeeName($tenant, (int) $review->user_id);

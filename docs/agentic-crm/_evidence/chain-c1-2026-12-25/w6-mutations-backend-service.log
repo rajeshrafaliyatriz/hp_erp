@@ -1,0 +1,30 @@
+BASELINE GREEN (OK (10 tests, 78 assertions)) sha256 dd102816b8aa app/Services/TaskManagement/LinkedTaskService.php
+W6-B1  KILLED    canOpen is true for everybody (the visibleToSql rule is not used)
+      caught by: Tests\Feature\TicketTaskRouteTest::test_who_may_open_the_task_follows_the_one_rule_every_task_reader_uses
+      caught by: Tests\Feature\TicketTaskRouteTest::test_a_person_who_may_not_open_the_task_still_sees_what_the_ticket_shows_of_it
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B2  KILLED    canOpen is inverted
+      caught by: Tests\Feature\TicketTaskRouteTest::test_an_assigned_tickets_task_is_reported_with_who_has_it_and_without_the_description
+      caught by: Tests\Feature\TicketTaskRouteTest::test_who_may_open_the_task_follows_the_one_rule_every_task_reader_uses
+      caught by: Tests\Feature\TicketTaskRouteTest::test_a_person_who_may_not_open_the_task_still_sees_what_the_ticket_shows_of_it
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B3  KILLED    a deleted task is reported
+      caught by: Tests\Feature\TicketTaskRouteTest::test_a_ticket_with_no_task_says_so_and_a_deleted_task_is_not_there
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B4  KILLED    the link of ANOTHER organisation is read (no tenant scope on the link)
+      caught by: Tests\Feature\TicketTaskRouteTest::test_the_task_of_another_organisations_ticket_is_never_reported
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B5  SURVIVED  the assignee of another organisation is named
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+DONE 5 mutations, 1 survived or were not applied
+BASELINE GREEN (OK (36 tests, 155 assertions)) sha256 dd102816b8aa app/Services/TaskManagement/LinkedTaskService.php
+W6-B5  KILLED    the assignee of another organisation is named (caught by the service's own unit test)
+      caught by: Tests\Feature\LinkedTaskServiceTest::test_task_for_source_reports_the_live_task_of_one_record_and_nothing_else
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B6  KILLED    a task of another organisation is reported (no tenant scope on the task join)
+      caught by: Tests\Feature\LinkedTaskServiceTest::test_task_for_source_reports_the_live_task_of_one_record_and_nothing_else
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+W6-B7  KILLED    the status of a task with none is reported empty instead of PENDING
+      caught by: Tests\Feature\LinkedTaskServiceTest::test_task_for_source_reports_the_live_task_of_one_record_and_nothing_else
+      restored: cmp identical sha256 dd102816b8aa -> dd102816b8aa
+DONE 3 mutations, 0 survived or were not applied

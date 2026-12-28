@@ -35,7 +35,7 @@ abstract class AdversarialTestCase extends IntelligenceTestCase
 
     /** Every menu link a commercial detector looks for. Granting all of them gives the caller the MAXIMUM exposure, which is what an isolation test wants. */
     protected const ALL_LINKS = [
-        '/signals', '/signal-review', '/gtm/deals', '/gtm/command-center', '/gtm/customers',
+        '/signals', '/signal-review', '/gtm/deals', '/gtm/command-center',
         '/module/crm/sales/opportunities', '/module/crm/sales/invoices',
         // platform services, AI governance and Agentic AI
         '/platform-services/workflow?module=organization', '/platform-services/workflow?module=hrms', '/platform-services/workflow?module=talent',
@@ -242,14 +242,6 @@ abstract class AdversarialTestCase extends IntelligenceTestCase
             $this->addRun($t, ['report_date' => sprintf('2026-11-%02d', 10 + $i), 'opportunities_qualified' => $i < 5 ? 0 : 2, 'status' => $i === 0 ? 'failed' : 'success']);
         }
 
-        // --- GTM: accounts 1..12 exist in EVERY tenant under the same numbers (composite key); account 30 is deleted -----------------------------------------
-        for ($a = 1; $a <= 12; $a++) {
-            $this->insertRow('gtm_accounts', ['id' => $a, 'sub_institute_id' => $t]);
-        }
-        $this->insertRow('gtm_accounts', ['id' => 30, 'sub_institute_id' => $t, 'deleted_at' => '2026-11-01 00:00:00']);
-        for ($d = 14; $d <= 21; $d++) {   // a deleted account's snapshots must never count
-            $this->insertRow('gtm_health_snapshots', ['sub_institute_id' => $t, 'account_id' => 30, 'snapshot_date' => sprintf('2026-11-%02d', $d), 'score' => 10, 'band' => 'at_risk']);
-        }
         // --- GTM: 12 open deals on accounts 1..12 (the SAME account numbers in every tenant) ------------------------------------------------------------------
         $deals = [];
         for ($i = 1; $i <= 12; $i++) {
@@ -265,14 +257,6 @@ abstract class AdversarialTestCase extends IntelligenceTestCase
             }
         }
         $this->addDeal($t, ['account_id' => 13, 'deleted_at' => '2026-11-01 00:00:00']);
-        for ($i = 1; $i <= 6; $i++) {
-            $this->insertRow('gtm_renewals', ['sub_institute_id' => $t, 'account_id' => $i, 'renewal_date' => $i <= 3 ? '2026-12-10' : '2026-11-01', 'status' => 'upcoming']);
-        }
-        for ($d = 14; $d <= 21; $d++) {
-            for ($a = 1; $a <= 3; $a++) {
-                $this->insertRow('gtm_health_snapshots', ['sub_institute_id' => $t, 'account_id' => $a, 'snapshot_date' => sprintf('2026-11-%02d', $d), 'score' => 30, 'band' => 'at_risk']);
-            }
-        }
         for ($i = 0; $i < 12; $i++) {
             $this->addCrmOpp($t, ['updated_at' => '2026-10-01 00:00:00', 'closing_date' => $i < 6 ? '2026-11-01' : '2026-12-30']);
         }
@@ -300,21 +284,10 @@ abstract class AdversarialTestCase extends IntelligenceTestCase
         foreach ($primaryWorld['deals'] as $dealId) {   // activity on the primary's deals, logged under the other tenant
             $this->insertRow('gtm_activities', ['sub_institute_id' => $other, 'account_id' => null, 'deal_id' => $dealId, 'type' => 'call', 'occurred_at' => '2026-11-20 00:00:00']);
         }
-        for ($a = 1; $a <= 12; $a++) {                  // the same account numbers, with activity, a decision maker and a healthy score
+        for ($a = 1; $a <= 12; $a++) {                  // the same account numbers, with activity and a decision maker
             $this->insertRow('gtm_activities', ['sub_institute_id' => $other, 'account_id' => $a, 'deal_id' => null, 'type' => 'meeting', 'occurred_at' => '2026-11-20 00:00:00']);
             $this->insertRow('gtm_contacts', ['sub_institute_id' => $other, 'account_id' => $a, 'role_in_deal' => 'decision_maker']);
         }
-        for ($a = 1; $a <= 3; $a++) {
-            $this->insertRow('gtm_health_snapshots', ['sub_institute_id' => $other, 'account_id' => $a, 'snapshot_date' => '2026-11-21', 'score' => 95, 'band' => 'healthy']);
-            $this->insertRow('gtm_health_snapshots', ['sub_institute_id' => $other, 'account_id' => $a, 'snapshot_date' => '2026-11-22', 'score' => 95, 'band' => 'healthy']);
-        }
-        for ($a = 1; $a <= 6; $a++) {
-            $this->insertRow('gtm_renewals', ['sub_institute_id' => $other, 'account_id' => $a, 'renewal_date' => '2026-12-10', 'status' => 'renewed']);
-        }
-        for ($d = 14; $d <= 22; $d++) {   // snapshots of the other tenant for an account number that only the PRIMARY tenant owns (orphans): the tenant-checked join drops them
-            $this->insertRow('gtm_health_snapshots', ['sub_institute_id' => $other, 'account_id' => 40, 'snapshot_date' => sprintf('2026-11-%02d', $d), 'score' => 99, 'band' => 'healthy']);
-        }
-        $this->insertRow('gtm_accounts', ['id' => 40, 'sub_institute_id' => $primary]);   // owned by the primary
         foreach ($primaryWorld['leaves'] as $leaveId) {  // approval steps of the other tenant that name the primary's leaves
             $this->step($other, $leaveId, ['status' => 'pending', 'pending_since' => '2026-11-01 00:00:00']);
         }

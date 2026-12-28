@@ -119,12 +119,27 @@ class KgIngestConnectorSourcesCommand extends Command
      *    only — direct attribute access is unaffected, no makeVisible() needed); its `text`
      *    values joined, the same pattern OpportunityResearcher::class already uses elsewhere
      *    in this codebase.
-     *  - document_type: `source_platform` (populated only for connector-synced rows, e.g.
-     *    'blog_feed'/'newsletter_inbound') falling back to `type` ('file'|'url').
+     *  - document_type: fixed "KnowledgeAsset". CONFIRMED LIVE BUG, fixed here
+     *    (2026-12-25): this used to send `source_platform`/`type` ('blog_feed',
+     *    'file', 'url', ...) straight through as `document_type` — EB's
+     *    DocumentExtractor::extract() reads that field as the literal
+     *    GraphVocabulary::LABEL_FAMILY entity LABEL, not a description. None of
+     *    those strings are a real label, so EnrichmentValidator::validateEntity()
+     *    rejected every row with "Unknown label" (confirmed: a live tenant-6
+     *    ingestion landed in hpbrain_kg_enrichment_ingestion_log with
+     *    entities_created=0, rejected_count=1 before this fix; the same row
+     *    after this fix: entities_created=1, rejected_count=0). `KnowledgeAsset`
+     *    is the one currently-valid label this content qualifies as — same
+     *    discipline kg:ingest-content-master (next_lms_erp) and
+     *    kg:ingest-hr-activity's fixed "Person" already use. The real
+     *    platform/type is not lost: it is folded into `tags`, which
+     *    DocumentExtractor does carry into the entity's attributes.
      *  - author: no column captures this directly. When the row came through a connector
      *    (`connector_id` set), the connector's own `name` is used as the closest
      *    author-equivalent (e.g. "Acme Blog Feed"); otherwise left null rather than invented.
-     *  - tags/mentions: no column backs either; sent as empty arrays per the pinned contract.
+     *  - tags: empty for a non-connector row; a connector-synced row carries its real
+     *    `source_platform`/`type` here instead of as the (invalid) label above.
+     *  - mentions: no column backs this; sent as an empty array per the pinned contract.
      *  - summary: `extracted_summary` when an analysis has already produced one, else null.
      *
      * @param  Collection<int, string>  $connectorNames
@@ -134,14 +149,15 @@ class KgIngestConnectorSourcesCommand extends Command
     {
         $title = $row->page_title ?: $row->name;
         $author = $row->connector_id ? $connectorNames->get((int) $row->connector_id) : null;
+        $sourceLabel = $row->source_platform ?: $row->type;
 
         return [
             'document_id' => (string) $row->id,
             'title' => $title,
             'content' => $this->segmentsText($row->segments),
-            'document_type' => $row->source_platform ?: $row->type,
+            'document_type' => 'KnowledgeAsset',
             'summary' => $row->extracted_summary ?: null,
-            'tags' => [],
+            'tags' => $sourceLabel ? [$sourceLabel] : [],
             'author' => $author,
             'mentions' => [],
         ];

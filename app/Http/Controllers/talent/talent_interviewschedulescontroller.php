@@ -5,10 +5,13 @@ namespace App\Http\Controllers\talent;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_interviewschedules;
+use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
 use App\Services\Talent\HiringStages;
 
@@ -203,6 +206,9 @@ class talent_interviewschedulescontroller extends Controller
                 // Scheduling is what moves the candidate to Interview Scheduled (forward only).
                 $candidate->advanceTo('Interview Scheduled');
 
+                // Workflows (finish run D11): an interview was put on the calendar (ids and the round only; never fails the save).
+                \App\Services\Talent\RecruitmentEvents::interviewScheduled($objtalent, $objtalent->created_by ? (int) $objtalent->created_by : null, $request);
+
                 return response()->json(['message' => 'added successfully !!','data' => $objtalent], 200);
             }
 
@@ -273,7 +279,8 @@ class talent_interviewschedulescontroller extends Controller
                 'duration'          => 'nullable|integer',
                 'location'          => 'nullable|string|max:255',
                 'interviewer_id'    => 'required|array',
-                'status' => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active',
+                // `Cancelled` is a word the edits accept so that a form that sends back the status of a cancelled interview is not told "invalid"; they never SET it or LEAVE it (cancelledEditRefusal).
+                'status' => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active,Cancelled',
                 'rating'            => 'nullable|string|max:255',
                 'feedback'          => 'nullable|string|max:100',
                 'additional_notes'  => 'nullable|string|max:1000',
@@ -297,6 +304,10 @@ class talent_interviewschedulescontroller extends Controller
     
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'interview schedules not found'], 404);
+                }
+
+                if ($refusal = $this->cancelledEditRefusal($interview_schedules, (string) $request->status)) {
+                    return response()->json(['status' => 0, 'message' => $refusal], 422);
                 }
 
                 if ($refusal = $this->panelRefusal($request->interviewer_id, (int) $sub_institute_id, $this->interviewersOf($interview_schedules))) {
@@ -364,7 +375,8 @@ class talent_interviewschedulescontroller extends Controller
                     'Rejected',
                     'Selected',
                     'Accepted',
-                    'active'
+                    'active',
+                    'Cancelled'
                 ];
     
                 if ($request->filled('status') && in_array($request->status, $allowedStatuses)) {
@@ -436,7 +448,7 @@ class talent_interviewschedulescontroller extends Controller
                 'duration'          => 'nullable|integer',
                 'location'          => 'nullable|string|max:255',
                 'interviewer_id'    => 'required|array',
-                'status'            => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active',
+                'status'            => 'required|in:Scheduled,Completed,Under Review,Pending Review,Rejected,Selected,Accepted,active,Cancelled',
                 'rating'            => 'nullable|string|max:255',
                 'feedback'          => 'nullable|string|max:100',
                 'additional_notes'  => 'nullable|string|max:1000',
@@ -460,6 +472,10 @@ class talent_interviewschedulescontroller extends Controller
 
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'Interview schedule not found'], 404);
+                }
+
+                if ($refusal = $this->cancelledEditRefusal($interview_schedules, (string) $request->status)) {
+                    return response()->json(['status' => 0, 'message' => $refusal], 422);
                 }
 
                 if ($refusal = $this->panelRefusal($request->interviewer_id, (int) $sub_institute_id, $this->interviewersOf($interview_schedules))) {
@@ -498,7 +514,8 @@ class talent_interviewschedulescontroller extends Controller
                     'Rejected',
                     'Selected',
                     'Accepted',
-                    'active'
+                    'active',
+                    'Cancelled'
                 ];
 
                 if ($request->filled('status') && in_array($request->status, $allowedStatuses)) {
@@ -525,6 +542,186 @@ class talent_interviewschedulescontroller extends Controller
 
         return response()->json(['message' => 'Invalid request type'], 400);
     }
+    // ── cancelling an interview (finish run of 24 Dec 2026, decision D2) ─────────────────────────────────────────────────────────────────────────────────────
+
+    /** The statuses of an interview that is still on the calendar (compared lower-case): `active` is the legacy word the edits still accept for Scheduled. */
+    private const ON_THE_CALENDAR = ['scheduled', 'active'];
+
+    /**
+     * POST /api/interview-schedules/{id}/cancel: HR cancels an interview that has not started, giving a reason.
+     *
+     *  - Only a Scheduled interview whose date and time are still ahead can be cancelled (a Completed, a decided, an already Cancelled one or one that has started is a plain 422), and only
+     *    with a reason of 3 to 500 characters.
+     *  - The row is NOT deleted: the status becomes `Cancelled` and the reason, who cancelled it and when are kept on it (`cancel_reason`, `cancelled_by`, `cancelled_at`; written only on a host
+     *    that has the columns). It stays in the lists with its status, and counts nowhere as "scheduled".
+     *  - The candidate goes back to `Shortlisted` when this was their only interview on the calendar (talent_jobapplication::fallBackToShortlisted: only from `Interview Scheduled`, never
+     *    anywhere else, never when another Scheduled interview of theirs remains).
+     *  - The audit line `recruitment.interview_cancelled` is written by the route's declaration (Domain/Audit/Routes/Recruitment.php): it says THAT a reason was given and never what it was
+     *    (the catalogue tracks the status and nothing of the request).
+     *
+     * The organisation is the token's, never the request's: another organisation's interview is a plain 404.
+     */
+    public function cancel(Request $request, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+        $tenant = (int) $identity['sub_institute_id'];
+        $actor = (int) $identity['user_id'];
+
+        $interview = DB::table('talent_interview_schedules')
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$interview) {
+            return response()->json(['status' => 0, 'message' => 'Interview not found.'], 404);
+        }
+
+        if ($refusal = $this->cancelRefusal($interview)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
+
+        $reason = $request->input('reason');
+        $reason = is_string($reason) ? trim($reason) : '';
+        $validator = Validator::make(['reason' => $reason], ['reason' => 'required|string|min:3|max:500'], [
+            'reason.required' => 'A reason is required to cancel an interview (3 to 500 characters).',
+            'reason.min' => 'The reason must be at least 3 characters.',
+            'reason.max' => 'The reason must not be longer than 500 characters.',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->messages()->first()], 422);
+        }
+
+        $kept = [];
+        foreach (['cancel_reason' => $reason, 'cancelled_by' => $actor, 'cancelled_at' => now()] as $column => $value) {
+            if (Schema::hasColumn('talent_interview_schedules', $column)) {
+                $kept[$column] = $value;
+            }
+        }
+
+        $outcome = DB::transaction(function () use ($interview, $tenant, $actor, $kept, $request) {
+            // Compare-and-set: only an interview that is STILL scheduled is changed, so two people cancelling at once cannot both succeed.
+            $changed = DB::table('talent_interview_schedules')
+                ->where('id', $interview->id)
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->whereIn(DB::raw('LOWER(status)'), self::ON_THE_CALENDAR)
+                ->update($kept + ['status' => 'Cancelled', 'updated_by' => $actor, 'updated_at' => now()]);
+
+            if ($changed !== 1) {
+                return null;
+            }
+
+            $application = talent_jobapplication::where('id', $interview->applicant_id)
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->first();
+
+            $movedBack = $application ? $application->fallBackToShortlisted() : false;
+
+            // Workflows (finish run D11): handed to the floor's own line for this request (ids and where the candidate went; never a reason); never fails the cancel.
+            \App\Services\Talent\RecruitmentEvents::interviewCancelled($request, $tenant, $actor, $interview, $application?->status, (bool) $movedBack);
+
+            return ['application' => $application, 'moved_back' => $movedBack];
+        });
+
+        if ($outcome === null) {
+            return response()->json(['status' => 0, 'message' => 'This interview is no longer scheduled, so it cannot be cancelled.'], 422);
+        }
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Interview cancelled.',
+            'data' => [
+                'id' => (int) $interview->id,
+                'status' => 'Cancelled',
+                'cancel_reason' => array_key_exists('cancel_reason', $kept) ? $reason : null,
+                'cancelled_at' => array_key_exists('cancelled_at', $kept) ? $kept['cancelled_at']->toDateTimeString() : null,
+                'candidate_id' => (int) $interview->applicant_id,
+                'candidate_status' => $outcome['application']?->status,
+                'candidate_moved_back' => (bool) $outcome['moved_back'],
+            ],
+        ], 200);
+    }
+
+    /**
+     * Why this interview cannot be cancelled, in plain words, or null when it can. Only an interview that is Scheduled and has not started is cancellable; the words say which of the
+     * other cases it is, because a Completed interview, one already cancelled and one that has begun need different answers from HR.
+     */
+    private function cancelRefusal(object $interview): ?string
+    {
+        $status = strtolower(trim((string) $interview->status));
+
+        if ($status === 'cancelled') {
+            return 'This interview is already cancelled.';
+        }
+
+        if ($status === 'completed') {
+            return 'A completed interview cannot be cancelled.';
+        }
+
+        if (!in_array($status, self::ON_THE_CALENDAR, true)) {
+            return 'Only a scheduled interview can be cancelled.';
+        }
+
+        if ($this->interviewHasStarted($interview)) {
+            return 'This interview has already started or passed, so it cannot be cancelled.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Has the interview's date and time come? The date and the time are two columns (`interview_date` may carry a time of 00:00 of its own; only its day is read). With no time the whole
+     * day is still ahead until it is over; a time that cannot be read is treated as no time; a date that cannot be read (or no date at all) is "not started": nothing says otherwise.
+     */
+    private function interviewHasStarted(object $interview): bool
+    {
+        $day = substr(trim((string) $interview->interview_date), 0, 10);
+
+        if ($day === '') {
+            return false;
+        }
+
+        try {
+            $time = trim((string) $interview->time);
+
+            try {
+                $start = $time !== '' ? Carbon::parse($day . ' ' . $time) : Carbon::parse($day)->endOfDay();
+            } catch (\Throwable) {
+                $start = Carbon::parse($day)->endOfDay();
+            }
+
+            return $start->lessThanOrEqualTo(now());
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * `Cancelled` has ONE way in (cancel(): it asks for a reason, puts the candidate back and has its own audit line) and none out (a cancelled interview is over: scheduling again is a new
+     * interview, which also moves the candidate to Interview Scheduled by itself). The generic edits accept the word, so a form that sends the status of a cancelled interview back is not told
+     * "invalid", but they neither set it nor change it. Every other field of a cancelled interview stays as editable as before.
+     */
+    private function cancelledEditRefusal(object $interview, string $newStatus): ?string
+    {
+        $isCancelled = strcasecmp(trim((string) $interview->status), 'Cancelled') === 0;
+        $becomesCancelled = strcasecmp(trim($newStatus), 'Cancelled') === 0;
+
+        if ($isCancelled && !$becomesCancelled) {
+            return 'This interview was cancelled and cannot be scheduled again. Schedule a new interview instead.';
+        }
+
+        if (!$isCancelled && $becomesCancelled) {
+            return 'To cancel an interview use "Cancel interview": it asks for a reason.';
+        }
+
+        return null;
+    }
+
     /**
      * Remove the specified resource from storage.
      */
@@ -661,8 +858,10 @@ class talent_interviewschedulescontroller extends Controller
             // Fetch candidate details from database
             $candidates = DB::table('talent_job_applications as tja')
                 ->leftJoin('talent_interview_schedules as tis', function($join){
+                    // The candidate's latest round that is still a round: a Cancelled interview is not one (finish run of 24 Dec 2026, D2), or a candidate whose newest round was cancelled would
+                    // drop out of this list although an earlier round of theirs is still Scheduled.
                     $join->on('tja.id','=','tis.applicant_id')
-                         ->whereRaw('tis.round_no = (SELECT MAX(round_no) FROM talent_interview_schedules WHERE applicant_id = tja.id)');
+                         ->whereRaw("tis.round_no = (SELECT MAX(round_no) FROM talent_interview_schedules WHERE applicant_id = tja.id AND (status IS NULL OR status <> 'Cancelled'))");
                 })
                 ->leftJoin('talent_job_postings as tjp', 'tja.job_id', '=', 'tjp.id')
                 ->leftJoin('talent_interview_panel as tip', 'tis.panel_id', '=', 'tip.id')

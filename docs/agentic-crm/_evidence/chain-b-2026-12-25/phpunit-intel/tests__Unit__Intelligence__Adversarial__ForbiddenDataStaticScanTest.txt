@@ -1,0 +1,25 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:01.969, Memory: 86.00 MB
+
+There were 2 failures:
+
+1) Tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest::test_no_side_effect_cache_queue_mail_event_write_or_schema_change_exists
+app/Domain/Intelligence/Findings/Sources/CompetencyRelationshipCandidateFindingSource.php has a side effect (DB facade (other than DB::connection())) [matched: DB ::]
+Failed asserting that 1 is identical to 0.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest.php:45
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest.php:186
+
+2) Tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest::test_configuration_logging_and_the_clock_are_reached_only_where_allowed
+app/Domain/Intelligence/Findings/FindingComposer.php logs outside the service [matched: Log ::]
+Failed asserting that 1 is identical to 0.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest.php:45
+C:\Users\MILAN\Downloads\hp_erp\tests\Unit\Intelligence\Adversarial\ForbiddenDataStaticScanTest.php:198
+
+FAILURES!
+Tests: 9, Assertions: 2893, Failures: 2.

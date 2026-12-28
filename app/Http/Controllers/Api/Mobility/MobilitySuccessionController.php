@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
+use App\Support\ColumnExists;
 use Throwable;
 
 class MobilitySuccessionController extends Controller
@@ -181,6 +182,64 @@ class MobilitySuccessionController extends Controller
         $plan->delete();
 
         return $this->mobilityResponse(null, 'Succession plan deleted successfully');
+    }
+
+    /**
+     * PUT /api/mobility/jobroles/{id}/critical   body: `is_critical` (true or false)
+     *
+     * D5 (talent finish run, 24 Dec 2026): HR marks ONE job role of its own organisation as CRITICAL for succession, or takes the mark away. Once at least one role of an organisation is marked,
+     * the "Add successor" role list (`MobilityOverviewController::filters`, key `critical_jobroles`) offers only the marked roles; until then it offers every role, exactly as before. Setting
+     * the mark does not touch any nomination that exists, and nominating (`store`) still accepts any role of the organisation: the flag narrows what the screen OFFERS, it is not a new rule.
+     *
+     * Gated at the route like every other write of this folder (`profile:admin,hr`). The role is looked up inside the caller's organisation only: a role of another organisation, a deleted
+     * role and a number that is no role all answer the same 404, so the answer never tells a caller that another organisation has it. On a host whose `s_user_jobrole` has no `is_critical`
+     * column yet (the migration has not run) the answer is a plain 503 and nothing is written.
+     */
+    public function setCritical(Request $request, $roleId)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $validator = Validator::make($request->all(), ['is_critical' => 'required|boolean']);
+        if ($validator->fails()) {
+            return $this->mobilityError($validator->errors()->first(), 422);
+        }
+
+        $subInstituteId = $context['sub_institute_id'];
+
+        $role = DB::table('s_user_jobrole')
+            ->where('id', (int) $roleId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->first(['id', 'jobrole']);
+
+        if (!$role) {
+            return $this->mobilityError('Job role not found', 404);
+        }
+
+        if (!ColumnExists::has('s_user_jobrole', 'is_critical')) {
+            return $this->mobilityError('Critical roles are not available on this host yet.', 503);
+        }
+
+        $critical = $request->boolean('is_critical') ? 1 : 0;
+
+        DB::table('s_user_jobrole')
+            ->where('id', $role->id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->update(['is_critical' => $critical]);
+
+        $flagged = DB::table('s_user_jobrole')
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->where('is_critical', 1)
+            ->exists();
+
+        return $this->mobilityResponse(
+            ['id' => (int) $role->id, 'jobrole' => $role->jobrole, 'is_critical' => (bool) $critical, 'critical_roles_flagged' => $flagged],
+            $critical ? 'Role marked as critical' : 'Role is no longer marked as critical'
+        );
     }
 
     /**

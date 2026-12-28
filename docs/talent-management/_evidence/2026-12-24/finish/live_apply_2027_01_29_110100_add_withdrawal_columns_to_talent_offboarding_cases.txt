@@ -1,0 +1,68 @@
+=== 2027_01_29_110100_add_withdrawal_columns_to_talent_offboarding_cases.php on live, 2026-12-24 16:55 IST
+--- BEFORE: talent_offboarding_cases
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  employee_id | bigint(20) unsigned | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  location | varchar(191) | null=YES
+  exit_type | varchar(30) | null=NO
+  exit_reason | text | null=YES
+  notice_date | date | null=YES
+  last_working_day | date | null=YES
+  status | varchar(20) | null=NO
+  exit_interview_done | tinyint(1) | null=NO
+  exit_interview_date | date | null=YES
+  exit_interview_notes | text | null=YES
+  manager_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  clearance_tasks | longtext | null=YES
+  documents | longtext | null=YES
+  comments | longtext | null=YES
+  activity_log | longtext | null=YES
+--- DRY RUN (--pretend): exit 0
+   INFO  Running migrations.  
+  2027_01_29_110100_add_withdrawal_columns_to_talent_offboarding_cases ...............................................  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'withdrawn_by' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'withdrawn_at' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'withdraw_note' LIMIT 1  
+  â‡‚ ALTER TABLE `talent_offboarding_cases` ADD COLUMN `withdrawn_by` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `withdrawn_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `withdraw_note` VARCHAR(500) NULL DEFAULT NULL  
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_110100_add_withdrawal_columns_to_talent_offboarding_cases ................................. 293.60ms DONE
+--- AFTER: talent_offboarding_cases
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  employee_id | bigint(20) unsigned | null=NO
+  department_id | bigint(20) unsigned | null=YES
+  location | varchar(191) | null=YES
+  exit_type | varchar(30) | null=NO
+  exit_reason | text | null=YES
+  notice_date | date | null=YES
+  last_working_day | date | null=YES
+  status | varchar(20) | null=NO
+  exit_interview_done | tinyint(1) | null=NO
+  exit_interview_date | date | null=YES
+  exit_interview_notes | text | null=YES
+  manager_id | bigint(20) unsigned | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  clearance_tasks | longtext | null=YES
+  documents | longtext | null=YES
+  comments | longtext | null=YES
+  activity_log | longtext | null=YES
+  withdrawn_by | bigint(20) unsigned | null=YES
+  withdrawn_at | datetime | null=YES
+  withdraw_note | varchar(500) | null=YES

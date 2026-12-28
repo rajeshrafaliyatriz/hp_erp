@@ -2,6 +2,7 @@
 
 namespace App\Models\talent;
 
+use App\Services\Talent\RecruitmentEvents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use app\Http\Controllers\talent\talent_jobapplicationcontroller;
@@ -112,6 +113,8 @@ class talent_jobapplication extends Model
             return false;
         }
 
+        $was = (string) $this->status;
+
         $moved = DB::table($this->table)
             ->where('id', $this->id)
             ->where('sub_institute_id', $this->sub_institute_id)
@@ -120,6 +123,54 @@ class talent_jobapplication extends Model
 
         if ($moved) {
             $this->status = $target;
+            // Workflows (finish run D11): the stage moved. Never fails the move (the recorder swallows what it cannot write).
+            RecruitmentEvents::applicationStageChanged($this, $was, $target);
+        }
+
+        return (bool) $moved;
+    }
+
+    /**
+     * This application has an interview that is still on the calendar: status Scheduled (or the legacy `active`), not deleted. A Cancelled interview is not one, and neither is one that
+     * was completed or decided. `$except` leaves one interview out (the one being cancelled right now).
+     *
+     * `talent_interview_schedules.applicant_id` holds the application's id as text on some hosts and as a number on others, so it is compared as text. The status is compared lower-case:
+     * MariaDB answers that way anyway, sqlite (the tests) does not.
+     */
+    public function hasLiveScheduledInterview(?int $except = null): bool
+    {
+        return DB::table('talent_interview_schedules')
+            ->where('applicant_id', (string) $this->id)
+            ->where('sub_institute_id', $this->sub_institute_id)
+            ->whereNull('deleted_at')
+            ->whereIn(DB::raw('LOWER(status)'), ['scheduled', 'active'])
+            ->when($except !== null, fn ($query) => $query->where('id', '!=', $except))
+            ->exists();
+    }
+
+    /**
+     * The ONE step BACKWARDS the system takes by itself (finish run of 24 Dec 2026, decision D2): the candidate's last live interview was cancelled, so they are no longer at
+     * "Interview Scheduled" and go back to "Shortlisted". Deliberately NOT a general backward move (advanceTo() stays forward-only, and nothing else may call this one for another stage):
+     *
+     *  - only from `Interview Scheduled` (a candidate who is already further on, rejected, or still earlier is left exactly where they are), and
+     *  - only when no other live Scheduled interview of the application remains (a second round that is still on the calendar keeps the candidate where they are).
+     *
+     * Compare-and-set, like advanceTo(): if somebody moved the application meanwhile (a reject, a decision), nothing is overwritten. Returns whether the application moved.
+     */
+    public function fallBackToShortlisted(): bool
+    {
+        if (strcasecmp(trim((string) $this->status), 'Interview Scheduled') !== 0 || $this->hasLiveScheduledInterview()) {
+            return false;
+        }
+
+        $moved = DB::table($this->table)
+            ->where('id', $this->id)
+            ->where('sub_institute_id', $this->sub_institute_id)
+            ->where('status', (string) $this->status)
+            ->update(['status' => 'Shortlisted', 'updated_at' => now()]);
+
+        if ($moved) {
+            $this->status = 'Shortlisted';
         }
 
         return (bool) $moved;

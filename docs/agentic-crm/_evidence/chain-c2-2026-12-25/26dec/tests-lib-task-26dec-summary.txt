@@ -1,0 +1,6 @@
+# tests 565
+# suites 143
+# pass 565
+# fail 0
+# cancelled 0
+# skipped 0

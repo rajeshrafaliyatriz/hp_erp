@@ -183,7 +183,7 @@ class AgentGatewayApiTest extends TestCase
         $this->assertKeys(['enabled', 'unavailable_reason', 'runs_today', 'daily_cap', 'autonomy'], $d['agent'], 'agent');
         $this->assertSame(['enabled' => true, 'unavailable_reason' => null, 'runs_today' => 1, 'daily_cap' => 10], array_diff_key($d['agent'], ['autonomy' => 1]));
         $this->assertSame(['add_note' => 'approval', 'add_task' => 'alone', 'confirm_link' => 'approval'], $d['agent']['autonomy']);
-        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'brief', 'brief_evidence', 'proposals', 'trace'], $d['last_run'], 'the last run');
+        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'organisation', 'brief', 'brief_evidence', 'proposals', 'trace'], $d['last_run'], 'the last run');
         $this->assertSame('Fresh hiring signals.', $d['last_run']['brief']);
         $this->assertSame('signal', $d['last_run']['brief_evidence'][0]['type']);
         $this->assertCount(1, $d['pending']);
@@ -246,7 +246,7 @@ class AgentGatewayApiTest extends TestCase
         $res = $this->postJson(self::P . "/organisations/{$org['identity']}/run", [], $user['h'])->assertStatus(201);
 
         $d = $res->json('data');
-        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'brief', 'brief_evidence', 'proposals', 'trace'], $d, 'a run');
+        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'organisation', 'brief', 'brief_evidence', 'proposals', 'trace'], $d, 'a run');
         $this->assertSame(['completed', 'manual'], [$d['status'], $d['trigger']]);
         $this->assertSame(['type' => 'org_account', 'id' => $org['identity'], 'name' => 'Greenfield'], $d['subject']);
         $this->assertSame($user['id'], $d['user_id']);
@@ -257,6 +257,48 @@ class AgentGatewayApiTest extends TestCase
         $this->assertCount(2, $d['proposals']);
         $this->assertSame(['read_context', 'model_call', 'write_brief', 'add_note', 'add_task'], array_column($d['trace'], 'tool'));
         $this->assertSame(1, DB::table('crm_organization_comments')->count());
+    }
+
+    public function test_a_run_names_the_organisation_it_is_about_with_the_address_of_its_page_which_is_built_from_the_crm_id_not_the_identity_id(): void
+    {
+        // A CRM organisation made first, so that the next one's CRM id and its identity id are different numbers: the address must carry the CRM id.
+        DB::table('crm_organizations')->insert(['account_no' => 'ORG-FIRST', 'name' => 'Made first', 'sub_institute_id' => self::T, 'created_at' => now(), 'updated_at' => now()]);
+        $s = $this->seeded();
+        $this->assertNotSame($s['org']['identity'], $s['org']['crm'], 'the world must tell the two ids apart');
+
+        $d = $this->getJson(self::P . "/runs/{$s['run']->id}", $s['user']['h'])->assertOk()->json('data');
+
+        $this->assertSame($s['org']['identity'], $d['subject']['id'], 'the subject is still the identity: AgentGatewayApiTest pins its keys and the screens read it');
+        $this->assertSame(['id' => $s['org']['identity'], 'name' => 'Greenfield', 'href_hint' => "/module/crm/marketing/organizations/{$s['org']['crm']}", 'removed' => false], $d['organisation']);
+        // The same run read as the organisation panel's last run, and as the answer of the run button, carries the same organisation.
+        $this->assertSame($d['organisation'], $this->getJson(self::P . "/organisations/{$s['org']['identity']}", $s['user']['h'])->assertOk()->json('data.last_run.organisation'));
+    }
+
+    public function test_the_organisation_of_a_run_has_no_address_when_its_crm_record_is_gone_and_is_null_for_a_run_that_is_not_about_an_organisation(): void
+    {
+        $s = $this->seeded();
+        $show = fn (int $run) => $this->getJson(self::P . "/runs/{$run}", $s['user']['h'])->assertOk()->json('data');
+
+        // The CRM record is deleted: the page is not there to open, and the name stays in the history.
+        DB::table('crm_organizations')->where('id', $s['org']['crm'])->update(['deleted_at' => now()]);
+        $this->assertSame(['id' => $s['org']['identity'], 'name' => 'Greenfield', 'href_hint' => null, 'removed' => false], $show($s['run']->id)['organisation']);
+
+        // An Ask run's subject is a CONVERSATION: its id is a number from another table and may equal an organisation's identity id. It must not pick that organisation up.
+        $ask = (int) DB::table('g2g_agent_runs')->insertGetId([
+            'sub_institute_id' => self::T, 'user_id' => $s['user']['id'], 'agent_key' => 'ask', 'subject_type' => 'conversation', 'subject_id' => $s['org']['identity'],
+            'trigger_source' => 'chat', 'status' => 'completed', 'started_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $answer = $show($ask);
+        $this->assertNull($answer['organisation'], 'a conversation is not an organisation');
+        $this->assertNull($answer['subject']['name']);
+
+        // A run whose subject is an identity of ANOTHER organisation (a corrupt row) names nobody of this one.
+        $theirs = $this->makeOrg(self::T2, 'Their School');
+        $strayed = (int) DB::table('g2g_agent_runs')->insertGetId([
+            'sub_institute_id' => self::T, 'user_id' => $s['user']['id'], 'agent_key' => 'organisation', 'subject_type' => 'org_account', 'subject_id' => $theirs['identity'],
+            'trigger_source' => 'manual', 'status' => 'completed', 'started_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->assertNull($show($strayed)['organisation']);
     }
 
     public function test_running_it_when_the_model_is_unavailable_is_a_201_with_status_unavailable_and_the_reason(): void
@@ -426,7 +468,7 @@ class AgentGatewayApiTest extends TestCase
 
         $d = $this->getJson(self::P . "/runs/{$s['run']->id}", $s['user']['h'])->assertOk()->json('data');
 
-        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'brief', 'brief_evidence', 'proposals', 'trace'], $d, 'a run');
+        $this->assertKeys([...self::RUN_SUMMARY_KEYS, 'organisation', 'brief', 'brief_evidence', 'proposals', 'trace'], $d, 'a run');
         $this->assertSame($s['run']->id, $d['id']);
         $this->assertSame(['add_note', 'add_task'], array_column($d['proposals'], 'action'));
         $this->assertSame(['read_context', 'model_call', 'write_brief', 'add_note', 'add_task'], array_column($d['trace'], 'tool'));

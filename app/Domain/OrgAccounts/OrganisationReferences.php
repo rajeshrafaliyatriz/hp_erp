@@ -57,6 +57,11 @@ final class OrganisationReferences
             ['task_management_projects', 'crm_organization_id'],
             // The signal inbox's account link: an FK to crm_organizations, named "account" because it is Accounts in the UI.
             ['crm_signal_inbox', 'linked_account_id'],
+            // Customer Portal: what the organisation bought, what it was told, the tasks filed under it and its people's portal accounts.
+            ['crm_customer_products', 'organization_id'],
+            ['crm_customer_updates', 'organization_id'],
+            ['crm_task_customers', 'organization_id'],
+            ['crm_portal_accounts', 'organization_id'],
         ] as [$table, $column]) {
             $rows[] = ['table' => $table, 'column' => $column, 'scope' => self::TENANT];
         }

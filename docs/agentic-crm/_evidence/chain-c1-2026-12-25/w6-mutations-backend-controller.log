@@ -1,0 +1,25 @@
+BASELINE GREEN (OK (10 tests, 78 assertions)) sha256 b53d34d15f62 app/Http/Controllers/Api/Crm/CrmTicketController.php
+W6-C1  KILLED    with linked tasks off the card is not hidden (the enabled:false answer is gone)
+      caught by: Tests\Feature\TicketTaskRouteTest::test_with_linked_tasks_switched_off_the_answer_is_enabled_false_and_nothing_else
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C2  KILLED    a Closed ticket can be picked up
+      caught by: Tests\Feature\TicketTaskRouteTest::test_an_unassigned_open_ticket_can_be_picked_up_and_no_other_can
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C3  KILLED    an assigned ticket can be picked up
+      caught by: Tests\Feature\TicketTaskRouteTest::test_an_assigned_tickets_task_is_reported_with_who_has_it_and_without_the_description
+      caught by: Tests\Feature\TicketTaskRouteTest::test_an_unassigned_open_ticket_can_be_picked_up_and_no_other_can
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C4  KILLED    open=1 drops the tickets that have no status
+      caught by: Tests\Feature\TicketTaskRouteTest::test_the_ticket_list_takes_customer_product_id_and_open_and_is_what_it_was_without_them
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C5  KILLED    customer_product_id is filtered without asking whether the host has the column
+      caught by: Tests\Feature\TicketTaskRouteTest::test_on_a_host_without_the_portal_columns_the_product_filter_finds_nothing_and_the_rest_still_works
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C6  KILLED    the task of ANOTHER organisation's ticket is looked up (no tenant scope on the ticket)
+      caught by: Tests\Feature\TicketTaskRouteTest::test_it_needs_a_token_the_view_right_and_a_ticket_of_the_callers_own_organisation
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+W6-C7  KILLED    the filter customer_product_id is ignored
+      caught by: Tests\Feature\TicketTaskRouteTest::test_the_ticket_list_takes_customer_product_id_and_open_and_is_what_it_was_without_them
+      caught by: Tests\Feature\TicketTaskRouteTest::test_on_a_host_without_the_portal_columns_the_product_filter_finds_nothing_and_the_rest_still_works
+      restored: cmp identical sha256 b53d34d15f62 -> b53d34d15f62
+DONE 7 mutations, 0 survived or were not applied

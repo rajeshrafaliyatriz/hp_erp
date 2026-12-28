@@ -10,13 +10,24 @@ use App\Services\Documents\Federation\OffboardingDocumentIndexer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class OffboardingController extends Controller
 {
     use ResolvesOffboardingContext;
 
     private const SORTABLE = ['last_working_day', 'created_at', 'status', 'exit_reason'];
+
+    /**
+     * Every spelling of "this exit was withdrawn" (compared lower-case): HR's own `Withdrawn` (the "Withdraw resignation" action, finish run of 24 Dec 2026, decision D3) and the Employee's own
+     * `cancelled` (My Talent, 21 Dec). The two are told apart by `withdrawn_at` (HR's has it, the Employee's has not), but they read as one word in HR's centre: Withdrawn.
+     */
+    private const WITHDRAWN_WORDS = ['withdrawn', 'cancelled'];
+
+    /** The sentence every write on a withdrawn exit is refused with (a plain 422). */
+    private const WITHDRAWN_REFUSAL = 'This exit was withdrawn.';
 
     private const DEFAULT_CLEARANCE_TASKS = [
         ['id' => 'c1', 'department' => 'IT', 'item' => 'Laptop Return', 'status' => 'Pending'],
@@ -58,8 +69,9 @@ class OffboardingController extends Controller
         $tenant = $context['sub_institute_id'];
         $departmentId = $this->activeOffbFilter($request->input('department_id'));
 
-        // A withdrawn resignation is over: it is in nobody's totals. An Employee's own resignation is a voluntary exit and its status is in the model's spelling (OffboardingCase::HR_WORDS).
-        $scope = fn () => OffboardingCase::whereNotWithdrawn(DB::table('talent_offboarding_cases')
+        // A withdrawn resignation is over (HR's `Withdrawn` and the Employee's `cancelled` alike): it is in nobody's totals, though HR's list still shows it under its own filter. An Employee's own
+        // resignation is a voluntary exit and its status is in the model's spelling (OffboardingCase::HR_WORDS).
+        $scope = fn () => $this->withoutWithdrawn(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
             ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId)));
@@ -149,8 +161,8 @@ class OffboardingController extends Controller
             ->map(fn ($row) => ['value' => (string) $row->id, 'label' => $row->department])
             ->all();
 
-        // Get active offboarding cases to exclude them from the dropdown
-        $excludedUserIds = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
+        // Get active offboarding cases to exclude them from the dropdown (a withdrawn one, HR's or the Employee's, is over: that person can be given a new exit)
+        $excludedUserIds = $this->openCases(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at'))
             ->pluck('employee_id')
@@ -221,10 +233,15 @@ class OffboardingController extends Controller
             ->where('c.sub_institute_id', $tenant)
             ->whereNull('c.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('c.department_id', $departmentId))
-            ->when($status, fn ($q) => $q->whereIn('c.status', OffboardingCase::spellings((string) $status)))
+            ->when($status, fn ($q) => $q->whereIn('c.status', $this->statusSpellings((string) $status)))
             ->when($exitType, fn ($q) => $q->whereIn('c.exit_type', $exitType === 'voluntary' ? ['voluntary', 'resignation'] : [$exitType]))
             ->when($exitReason, fn ($q) => $q->where('c.exit_reason', $exitReason));
-        OffboardingCase::whereNotWithdrawn($query, 'c.status');
+
+        // The unfiltered list does not carry an exit the EMPLOYEE withdrew (`cancelled`: over, and never on HR's list), exactly as before. HR's own withdrawn exits (`Withdrawn`, decision D3 of the
+        // finish run of 24 Dec 2026) stay in it, and the filter "Withdrawn" lists both kinds.
+        if (!$this->isWithdrawnFilter($status)) {
+            OffboardingCase::whereNotWithdrawn($query, 'c.status');
+        }
 
         if ($search) {
             $query->where(function ($q) use ($search, $tenant) {
@@ -256,7 +273,8 @@ class OffboardingController extends Controller
         $userIds = array_merge(
             $cases->pluck('employee_id')->all(),
             $cases->pluck('manager_id')->all(),
-            $cases->pluck('created_by')->all()
+            $cases->pluck('created_by')->all(),
+            $cases->pluck('withdrawn_by')->all()   // NULL on a host that has not run the withdrawal columns yet
         );
 
         $directory = $this->offboardingDirectory($tenant, $userIds);
@@ -281,7 +299,9 @@ class OffboardingController extends Controller
                 'location' => $c->location,
                 'exitReason' => $c->exit_reason,
                 'exitType' => OffboardingCase::hrExitType($c->exit_type),
-                'status' => OffboardingCase::hrStatus($c->status),
+                'status' => $this->hrWord($c->status),
+                // who withdrew it and when, for an exit that was withdrawn (HR's or the Employee's); null for every other. The note is not on the list: it is in the case (show).
+                'withdrawal' => $this->withdrawalOf($c, $directory, false),
                 'owner' => $owner ? $owner['name'] : 'HR Specialist',
                 'updatedOn' => date('d M Y', strtotime($c->updated_at)),
                 'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -351,7 +371,7 @@ class OffboardingController extends Controller
             return $this->offboardingError('Exit case not found', 404);
         }
 
-        $directory = $this->offboardingDirectory($tenant, [$c->employee_id, $c->manager_id, $c->created_by]);
+        $directory = $this->offboardingDirectory($tenant, [$c->employee_id, $c->manager_id, $c->created_by, $c->withdrawn_by ?? null]);
         $emp = $directory[(int) $c->employee_id] ?? null;
         $mgr = $c->manager_id ? ($directory[(int) $c->manager_id] ?? null) : null;
         $owner = $c->created_by ? ($directory[(int) $c->created_by] ?? null) : null;
@@ -370,8 +390,8 @@ class OffboardingController extends Controller
             ]
         ];
 
-        // Seed if null to keep DB columns populated
-        if (!$c->clearance_tasks || !$c->documents || !$c->activity_log) {
+        // Seed if null to keep DB columns populated (not on a withdrawn exit: reading it writes nothing)
+        if ((!$c->clearance_tasks || !$c->documents || !$c->activity_log) && !$this->isWithdrawnWord($c->status)) {
             DB::table('talent_offboarding_cases')
                 ->where('sub_institute_id', $tenant)
                 ->where('id', $id)
@@ -401,7 +421,9 @@ class OffboardingController extends Controller
             'location' => $c->location,
             'exitReason' => $c->exit_reason,
             'exitType' => OffboardingCase::hrExitType($c->exit_type),
-            'status' => OffboardingCase::hrStatus($c->status),
+            'status' => $this->hrWord($c->status),
+            // who withdrew it, when and the note HR typed, for an exit that was withdrawn; null for every other
+            'withdrawal' => $this->withdrawalOf($c, $directory, true),
             'owner' => $owner ? $owner['name'] : 'HR Specialist',
             'updatedOn' => date('d M Y', strtotime($c->updated_at)),
             'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -454,8 +476,8 @@ class OffboardingController extends Controller
         $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
-        // Check if an active case already exists
-        $existing = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
+        // Check if an active case already exists (a closed or withdrawn one is over: openCases() leaves it out)
+        $existing = $this->openCases(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->where('employee_id', $validated['employee_id'])
             ->whereNull('deleted_at'))
@@ -530,6 +552,10 @@ class OffboardingController extends Controller
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
 
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
         $validated = $request->validate([
             'exit_reason' => 'nullable|string|max:255',
             'exit_type' => 'nullable|in:voluntary,involuntary',
@@ -600,6 +626,11 @@ class OffboardingController extends Controller
             return $this->offboardingError('This resignation was withdrawn by the employee, so it cannot be moved to another stage.', 422);
         }
 
+        // ... and so is one HR withdrew (`Withdrawn`, finish run of 24 Dec 2026, decision D3): every write on it is a plain 422.
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
         if (OffboardingCase::hrStatus($case->status) !== $validated['status']) {
             /*
              * ROUND 4. THE ONE TRANSITION THIS POINT GATES: INTO 'Closed'.
@@ -668,6 +699,10 @@ class OffboardingController extends Controller
         $actorId = $context['user_id'];
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
+
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
 
         $validated = $request->validate([
             'decision' => 'required|string|in:approve,reject',
@@ -792,6 +827,10 @@ class OffboardingController extends Controller
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
 
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
         $validated = $request->validate([
             'tasks' => 'required|array',
             'tasks.*.id' => 'required|string',
@@ -862,6 +901,10 @@ class OffboardingController extends Controller
         $actorId = $context['user_id'];
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
+
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
 
         $request->validate([
             // Matches the CV upload: the formats HR actually receives, and a cap
@@ -945,6 +988,10 @@ class OffboardingController extends Controller
         $actorId = $context['user_id'];
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
+
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
 
         $validated = $request->validate([
             'documents' => 'required|array',
@@ -1043,6 +1090,10 @@ class OffboardingController extends Controller
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
 
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
         $validated = $request->validate([
             'comment' => 'required|string',
         ]);
@@ -1093,6 +1144,10 @@ class OffboardingController extends Controller
 
         $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
 
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
         $validated = $request->validate([
             'exit_interview_done' => 'required|boolean',
             'exit_interview_date' => 'nullable|date',
@@ -1123,7 +1178,15 @@ class OffboardingController extends Controller
     }
 
     /**
-     * DELETE /api/offboarding/cases/{id}
+     * DELETE /api/offboarding/cases/{id}: HR's "Withdraw resignation".
+     *
+     * It no longer deletes anything (finish run of 24 Dec 2026, decision D3: the case used to vanish from every HR list). The case becomes status `Withdrawn`, with who withdrew it and when
+     * (`withdrawn_by`, `withdrawn_at`) and the optional `note` HR typed (`withdraw_note`, 500 characters at most; the three columns are written only on a host that has them). It STAYS in
+     * HR's lists and under its own filter ("Withdrawn", which also lists the Employee's own withdrawn resignations), is in nobody's totals, and refuses every further write with a plain 422
+     * ("This exit was withdrawn."): its open clearance steps are left exactly as they were. The verb and the route are unchanged (the screen's label changes in a later track).
+     *
+     * Refused (422): an exit that is already withdrawn, and a Closed exit (the person has left: that is history, not a resignation to withdraw). The typed audit line `offboarding.case_withdrawn`
+     * is written by the route's declaration; it records the stage before and after and never the note.
      */
     public function destroy(Request $request, $id)
     {
@@ -1135,12 +1198,133 @@ class OffboardingController extends Controller
         $tenant = $context['sub_institute_id'];
         $actorId = $context['user_id'];
 
-        $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->findOrFail($id);
-        $case->deleted_by = $actorId;
-        $case->save();
-        $case->delete();
+        $case = TalentOffboardingCase::where('sub_institute_id', $tenant)->find($id);
 
-        return $this->offboardingResponse(['id' => (int) $id], 'Exit Case deleted/withdrawn successfully');
+        if (!$case) {
+            return $this->offboardingError('Exit case not found', 404);
+        }
+
+        if ($refusal = $this->withdrawnRefusal($case)) {
+            return $refusal;
+        }
+
+        if (OffboardingCase::hrStatus($case->status) === 'Closed') {
+            return $this->offboardingError('A closed exit cannot be withdrawn.', 422);
+        }
+
+        $note = $request->input('note');
+        $validator = Validator::make(['note' => $note], ['note' => 'nullable|string|max:500'], ['note.max' => 'The note must not be longer than 500 characters.']);
+        if ($validator->fails()) {
+            return $this->offboardingError($validator->messages()->first(), 422);
+        }
+        $note = is_string($note) && trim($note) !== '' ? trim($note) : null;
+
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
+        $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
+
+        $activityLog = $case->activity_log ? json_decode($case->activity_log, true) : [];
+        $activityLog[] = [
+            'id' => uniqid(),
+            'action' => 'Resignation Withdrawn',
+            'description' => 'HR withdrew this resignation.' . ($note !== null ? ' Note: ' . $note : ''),
+            'timestamp' => date('d M Y, h:i A'),
+            'actor' => $actorName,
+        ];
+
+        $columns = ['status' => 'Withdrawn', 'activity_log' => json_encode($activityLog), 'updated_by' => $actorId, 'updated_at' => now()];
+        foreach (['withdrawn_by' => $actorId, 'withdrawn_at' => now(), 'withdraw_note' => $note] as $column => $value) {
+            if (Schema::hasColumn('talent_offboarding_cases', $column)) {
+                $columns[$column] = $value;
+            }
+        }
+
+        // Compare-and-set: only the case as it was read is changed, so two people withdrawing (or one withdrawing while another moves it on) cannot both win.
+        $changed = DB::table('talent_offboarding_cases')
+            ->where('sub_institute_id', $tenant)
+            ->where('id', $case->id)
+            ->whereNull('deleted_at')
+            ->where('status', $case->status)
+            ->update($columns);
+
+        if ($changed !== 1) {
+            return $this->offboardingError('This exit was changed by somebody else a moment ago. Open it again and try once more.', 422);
+        }
+
+        return $this->offboardingResponse(['id' => (int) $id, 'status' => 'Withdrawn'], 'Resignation withdrawn. The case stays in the list under Withdrawn.');
+    }
+
+    // ── withdrawn exits (finish run of 24 Dec 2026, decision D3) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Is this stored status one of the two spellings of "withdrawn"? */
+    private function isWithdrawnWord(?string $status): bool
+    {
+        return in_array(strtolower(trim((string) $status)), self::WITHDRAWN_WORDS, true);
+    }
+
+    /** Is the status FILTER the one called Withdrawn? (the word HR picks; the stored words are in WITHDRAWN_WORDS) */
+    private function isWithdrawnFilter(?string $filter): bool
+    {
+        return strtolower(trim((string) $filter)) === 'withdrawn';
+    }
+
+    /** The word HR's centre shows for a stored status: `Withdrawn` for both spellings of a withdrawn exit, else the centre's own word (OffboardingCase::hrStatus). */
+    private function hrWord(?string $status): string
+    {
+        return $this->isWithdrawnWord($status) ? 'Withdrawn' : OffboardingCase::hrStatus($status);
+    }
+
+    /** Every stored spelling of one status word of the centre: the filter "Withdrawn" is HR's and the Employee's, every other word is OffboardingCase::spellings(). @return list<string> */
+    private function statusSpellings(string $word): array
+    {
+        return $this->isWithdrawnFilter($word) ? ['Withdrawn', 'withdrawn', 'cancelled'] : OffboardingCase::spellings($word);
+    }
+
+    /** Narrow a query to the exits that were NOT withdrawn (either way). A NULL status reads as a submitted resignation, so it is not. */
+    private function withoutWithdrawn($query, string $column = 'status')
+    {
+        return $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, ['Withdrawn', 'withdrawn', 'cancelled']));
+    }
+
+    /**
+     * Narrow a query to the exits that are still open: OffboardingCase::whereOpen() (not Closed, not the Employee's `cancelled`) and not HR's `Withdrawn` either. The model does not know that
+     * word yet (it is not in OffboardingCase::ENDED_STATUSES), so this controller says it itself wherever it asks "does this person already have an exit?".
+     */
+    private function openCases($query, string $column = 'status')
+    {
+        OffboardingCase::whereOpen($query, $column);
+
+        return $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, ['Withdrawn', 'withdrawn']));
+    }
+
+    /** The plain 422 every write on a withdrawn exit is refused with, or null when the exit is not withdrawn. */
+    private function withdrawnRefusal(object $case)
+    {
+        return $this->isWithdrawnWord($case->status) ? $this->offboardingError(self::WITHDRAWN_REFUSAL, 422) : null;
+    }
+
+    /**
+     * Who withdrew an exit and when, for the list and the case; null for an exit that was not withdrawn. HR's own carries the person, the moment and (only when `$withNote`) the note; the
+     * Employee's own (`cancelled`) has no `withdrawn_*` and says so (`by_employee`), dated by its last update, which is the withdrawal: nothing else writes to a withdrawn exit.
+     *
+     * @param  array<int, array<string, mixed>>  $directory
+     * @return array<string, mixed>|null
+     */
+    private function withdrawalOf(object $case, array $directory, bool $withNote): ?array
+    {
+        if (!$this->isWithdrawnWord($case->status)) {
+            return null;
+        }
+
+        $byEmployee = strtolower(trim((string) $case->status)) === 'cancelled';
+        $when = $case->withdrawn_at ?? $case->updated_at ?? null;
+        $by = !$byEmployee && !empty($case->withdrawn_by) ? ($directory[(int) $case->withdrawn_by]['name'] ?? null) : null;
+
+        return array_filter([
+            'by' => $by,
+            'by_employee' => $byEmployee,
+            'on' => $when ? date('d M Y', strtotime((string) $when)) : null,
+            'note' => $withNote && !$byEmployee ? ($case->withdraw_note ?? null) : null,
+        ], fn ($value, $key) => $key === 'by_employee' || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 
     /** The name of the employee's work centre, or null (no centre set, or this database has no centres yet). */

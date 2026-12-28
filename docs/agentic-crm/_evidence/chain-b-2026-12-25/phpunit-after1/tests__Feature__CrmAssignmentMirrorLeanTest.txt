@@ -1,0 +1,16 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:04.733, Memory: 90.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\CrmAssignmentMirrorLeanTest::test_nothing_personal_or_commercial_reaches_a_task_whatever_the_record_holds
+Failed asserting that 17 is identical to 18.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\CrmAssignmentMirrorLeanTest.php:137
+
+FAILURES!
+Tests: 13, Assertions: 157, Failures: 1.

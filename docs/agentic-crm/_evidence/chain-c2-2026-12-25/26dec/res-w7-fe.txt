@@ -1,0 +1,107 @@
+BASELINE lib/task/create-task-repeat.test.tsx (env {'TZ': 'Asia/Kolkata'}): exit 0: tests 26 pass 26 fail 0
+MUTATION w7-repeat-on-by-interval: KILLED | exit 1 | tests 26 pass 22 fail 4
+    failing tests: says "Repeat until" while it repeats, and says how often and that Sundays are not skipped; says that the rest of a long series follows by itself; does not let the autofill switch Repeat on: it fills the interval and nothing more; the Assign Task form with Repeat; keeps whether it repeats apart from the interval the autofill fills in; how the form is wired
+    expected one of ['does not let the autofill switch Repeat on', 'keeps whether it repeats apart']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-autofill-switches-repeat-on: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: does not let the autofill switch Repeat on: it fills the interval and nothing more; the Assign Task form with Repeat; keeps whether it repeats apart from the interval the autofill fills in; how the form is wired
+    expected one of ['does not let the autofill switch Repeat on', 'keeps whether it repeats apart']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-create-sends-due-date-when-repeating: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: sends the interval and the START date when the task repeats: the server dates the row it makes by repeat_until; what the form sends for a repeat; makes each task on its START date, then gives each task the rule up to and including Repeat until; the Assign Task form with Repeat
+    expected one of ['makes each task on its START date', 'sends the interval and the START date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-create-sends-interval-when-not-repeating: KILLED | exit 1 | tests 26 pass 23 fail 3
+    failing tests: sends one day and the due date when the task does not repeat, whatever the interval holds; what the form sends for a repeat; does not offer Repeat with a project, and says why; the task is then made once; does not let the autofill switch Repeat on: it fills the interval and nothing more; the Assign Task form with Repeat
+    expected one of ['does not let the autofill switch Repeat on', 'sends one day and the due date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-rule-until-wrong: KILLED | exit 1 | tests 26 pass 23 fail 3
+    failing tests: sends the interval and the START date when the task repeats: the server dates the row it makes by repeat_until; what the form sends for a repeat; makes each task on its START date, then gives each task the rule up to and including Repeat until; says that the rest of a long series follows by itself; the Assign Task form with Repeat
+    expected one of ['makes each task on its START date', 'sends the interval and the START date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-rule-interval-ignored: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: sends the interval and the START date when the task repeats: the server dates the row it makes by repeat_until; what the form sends for a repeat; makes each task on its START date, then gives each task the rule up to and including Repeat until; the Assign Task form with Repeat
+    expected one of ['makes each task on its START date', 'sends the interval and the START date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-series-never-made: KILLED | exit 1 | tests 26 pass 21 fail 5
+    failing tests: makes each task on its START date, then gives each task the rule up to and including Repeat until; says that the rest of a long series follows by itself; keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again; tells the screen behind, as an error, when the window is closed with a repeat still refused; says it when a replayed create names only one of the tasks of several people; the Assign Task form with Repeat
+    expected one of ['makes each task on its START date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-retry-recreates-the-tasks: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again; the Assign Task form with Repeat
+    expected one of ['keeps the window open when a repeat is refused']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-retry-tries-all-ids: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again; the Assign Task form with Repeat
+    expected one of ['keeps the window open when a repeat is refused']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-refusal-treated-as-success: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again; tells the screen behind, as an error, when the window is closed with a repeat still refused; the Assign Task form with Repeat
+    expected one of ['keeps the window open when a repeat is refused', 'tells the screen behind']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-close-does-not-report-a-refused-repeat: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: tells the screen behind, as an error, when the window is closed with a repeat still refused; the Assign Task form with Repeat
+    expected one of ['tells the screen behind']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-blocker-ignored: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: does not offer Repeat with a project, and says why; the task is then made once; the Assign Task form with Repeat; keeps whether it repeats apart from the interval the autofill fills in; how the form is wired
+    expected one of ['does not offer Repeat with a project', 'keeps whether it repeats apart']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-select-stays-enabled-when-blocked: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: does not offer Repeat with a project, and says why; the task is then made once; the Assign Task form with Repeat
+    expected one of ['does not offer Repeat with a project']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-label-always-repeat-until: KILLED | exit 1 | tests 26 pass 22 fail 4
+    failing tests: makes one task and calls no recurrence when it does not repeat, with a Due date and a repeat of 1 day; says "Repeat until" while it repeats, and says how often and that Sundays are not skipped; does not offer Repeat with a project, and says why; the task is then made once; does not let the autofill switch Repeat on: it fills the interval and nothing more; the Assign Task form with Repeat
+    expected one of ['makes one task and calls no recurrence', 'says "Repeat until" while it repeats', 'does not let the autofill switch Repeat on']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-too-short-gate-off: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: asks for a later date when the first repeat would fall after Repeat until, and makes nothing; the Assign Task form with Repeat
+    expected one of ['asks for a later date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-too-short-sentence-off: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: asks for a later date when the first repeat would fall after Repeat until, and makes nothing; the Assign Task form with Repeat
+    expected one of ['asks for a later date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-horizon-sentence-off: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: says how many upcoming tasks were made, and that the rest of a long series follows by itself; what the form sends for a repeat; says that the rest of a long series follows by itself; the Assign Task form with Repeat
+    expected one of ['says how many upcoming tasks were made', 'says that the rest of a long series follows']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-repeat-offered-when-editing: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: has no Repeat when a task is edited: repeating is set when a task is made, or from the task itself; the Assign Task form with Repeat
+    expected one of ['has no Repeat when a task is edited']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-reset-keeps-repeat: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: turns repeating off with the form and forgets a repeat that was refused; how the form is wired
+    expected one of ['turns repeating off with the form']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-replay-note-off: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: says it when a replayed create names only one of the tasks of several people; the Assign Task form with Repeat
+    expected one of ['says it when a replayed create names only one']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-no-id-silent: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: says so when the server does not name the task it made, and sets nothing; the Assign Task form with Repeat
+    expected one of ['says so when the server does not name the task']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-refusal-stops-the-rest: KILLED | exit 1 | tests 26 pass 24 fail 2
+    failing tests: does not stop at a refusal: the rest are tried, and the refused one is named; tries only the failed ones the second time, because it is given only those; giving each task its rule
+    expected one of ['does not stop at a refusal']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-created-not-added-up: KILLED | exit 1 | tests 26 pass 18 fail 8
+    failing tests: gives every task the rule, one after the other, and adds up the repeats made; does not stop at a refusal: the rest are tried, and the refused one is named; tries only the failed ones the second time, because it is given only those; giving each task its rule; makes each task on its START date, then gives each task the rule up to and including Repeat until; says that the rest of a long series follows by itself; keeps the window open when a repeat is refused, and Assign task tries ONLY the refused task again; tells the screen behind, as an error, when the window is closed with a repeat still refused; says it when a replayed create names only one of the tasks of several people; the Assign Task form with Repeat
+    expected one of ['gives every task the rule', 'makes each task on its START date']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-interval-not-clamped: KILLED | exit 1 | tests 26 pass 25 fail 1
+    failing tests: reads the interval as a whole number from 1 to 14; what the form sends for a repeat
+    expected one of ['reads the interval as a whole number']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-success-text-counts-tasks: KILLED | exit 1 | tests 26 pass 23 fail 3
+    failing tests: makes each task on its START date, then gives each task the rule up to and including Repeat until; says that the rest of a long series follows by itself; says it when a replayed create names only one of the tasks of several people; the Assign Task form with Repeat
+    expected one of ['makes each task on its START date', 'says that the rest of a long series follows']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w7-create-ignores-the-fields-rule: KILLED | exit 1 | tests 26 pass 23 fail 3
+    failing tests: makes each task on its START date, then gives each task the rule up to and including Repeat until; does not offer Repeat with a project, and says why; the task is then made once; does not let the autofill switch Repeat on: it fills the interval and nothing more; the Assign Task form with Repeat
+    expected one of ['makes one task and calls no recurrence', 'does not let the autofill switch Repeat on', 'makes each task on its START date']: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE lib/task/create-task-repeat.test.tsx: exit 0: tests 26 pass 26 fail 0
+TOTAL killed=26 survived=0 invalid=0

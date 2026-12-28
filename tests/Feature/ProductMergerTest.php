@@ -15,9 +15,9 @@ use Tests\TestCase;
 /**
  * The confirmed merge (slice 15, track P2-D): a catalogue item and a Sub-product that a person says are the same product become ONE record, without losing a quote line,
  * an order, an invoice, a price-book line or a signal. Built on the shape of the dev data (tests/Support/BuildsProductUnifyWorld.php), with a line in every one of the 12
- * columns that point at a catalogue row and a row in every one of the 9 columns that point at the item's master row.
+ * columns that point at a catalogue row and a row in every one of the 13 columns that point at the item's master row.
  *
- * What it proves: the one record (names, pointers, husk, decision, event); the census of the line tables unchanged and the checker clean; nothing deleted; the nine
+ * What it proves: the one record (names, pointers, husk, decision, event); the census of the line tables unchanged and the checker clean; nothing deleted; the thirteen
  * pointers moved and the one that names the Product left alone; claims that collide keep the survivor's; rows of another organisation untouched; idempotence; every refusal
  * writes nothing; a forced failure at EACH step, a checker error and a census difference take everything back.
  */
@@ -142,8 +142,8 @@ class ProductMergerTest extends TestCase
             [$table, $column] = explode('.', $key);
             $this->assertSame($g['crm'], (int) DB::table($table)->where('id', $id)->value($column), $key);
         }
-        // 7. the nine pointers at the master row moved to the survivor, one row each, and nothing holds the husk any more
-        $this->assertCount(9, $huskRefs);
+        // 7. the thirteen pointers at the master row moved to the survivor, one row each, and nothing holds the husk any more
+        $this->assertCount(13, $huskRefs);
         foreach ($huskRefs as $key => $id) {
             [$table, $column] = explode('.', $key);
             $this->assertSame($s['master'], (int) DB::table($table)->where('id', $id)->value($column), "{$key} now points at the survivor");
@@ -151,7 +151,7 @@ class ProductMergerTest extends TestCase
             $this->assertSame([$id, $survivorRefs[$key]], $this->holders($table, $column, $s['master']), "the survivor kept its own row and took the husk's");
             $this->assertSame(1, $result['moved'][$key], $key);
         }
-        $this->assertSame(9, count($result['moved']));
+        $this->assertSame(13, count($result['moved']));
         $this->assertSame(['moved' => 1, 'retired' => 0, 'retiredApproved' => 0], $result['claims']);
         // 8. the decision is the alias of the husk
         $d = DB::table('g2g_product_match_decisions')->first();
@@ -581,7 +581,7 @@ class ProductMergerTest extends TestCase
         $this->assertSame(['product.merged', self::T, 'g2g_product_master', $s['master'], $this->admin['user_id']], [$e->type, (int) $e->sub_institute_id, $e->entity_type, (int) $e->entity_id, (int) $e->actor_id]);
         $payload = json_decode((string) $e->payload, true);
         $this->assertSame([$g['master'], $s['master'], $g['crm'], 'portfolio', 'Scholar School ERP', 'screen'], [$payload['itemMasterId'], $payload['survivorMasterId'], $payload['crmProductId'], $payload['nameKept'], $payload['name'], $payload['via']]);
-        $this->assertSame(9, count($payload['moved']));
+        $this->assertSame(13, count($payload['moved']));
         $this->assertStringStartsWith('product.merged:' . self::T . ':' . $g['master'] . ':' . $s['master'] . ':', (string) $e->idempotency_key);
 
         // The store refuses a second event with the same key for the same organisation. That is why every key carries a unique stamp: a pair merged, undone and merged
@@ -593,13 +593,13 @@ class ProductMergerTest extends TestCase
         $this->assertSame(2, DB::table('g2g_event')->count());
     }
 
-    public function test_the_merge_moves_the_nine_pointers_and_leaves_the_one_that_names_the_product(): void
+    public function test_the_merge_moves_the_thirteen_pointers_and_leaves_the_one_that_names_the_product(): void
     {
         $registry = array_map(fn (array $e): string => $e['table'] . '.' . $e['column'], ProductPointers::toMaster());
         $moved = ProductMerger::repointed();
 
-        $this->assertCount(10, $registry);
-        $this->assertCount(9, $moved);
+        $this->assertCount(14, $registry);
+        $this->assertCount(13, $moved);
         $this->assertSame(array_values(array_diff($registry, ['crm_products.product_master_id'])), $moved);
         $this->assertArrayHasKey('crm_products.product_master_id', ProductMerger::leftAlone());
         $this->assertSame(['g2g_product_claims.product_master_id' => ['sub_institute_id', 'claim_hash']], ProductMerger::uniqueKeys());

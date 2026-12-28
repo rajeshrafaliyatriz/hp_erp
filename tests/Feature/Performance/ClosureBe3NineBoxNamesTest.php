@@ -175,7 +175,8 @@ class ClosureBe3NineBoxNamesTest extends TestCase
 
         $this->assertSame('Bela Shah', $people[102]['name']);
         $this->assertSame('Bela Shah', $people[103]['name']);
-        $this->assertSame(['user_id', 'name', 'performance', 'capability', 'box', 'competencies_required'], array_keys($people[102]), 'one new key, and only that one');
+        // `name` was the one key the answer gained on 24 Dec 2026; the five after it (where the person works) came on 25 Dec 2026 (NineBoxPeopleFieldsTest), after the old ones, in this order
+        $this->assertSame(['user_id', 'name', 'performance', 'capability', 'box', 'competencies_required', 'department_id', 'department', 'jobrole', 'center_id', 'center'], array_keys($people[102]), 'every old key, then the new ones');
         $this->assertEquals(3.0, $people[102]['performance']);
         $this->assertNull($people[102]['capability'], 'a person with no job role is unmeasured, as before');
         $this->assertNull($people[102]['box']);

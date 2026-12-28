@@ -1,0 +1,34 @@
+W9 backend: mutation proofs (hp_erp, 2026-12-25)
+command: python mutate.py spec-w9-be.json (scratchpad/c2; holds the shared phpunit lock; backs up, mutates, lints, runs the test file, restores byte for byte, cmp)
+
+BASELINE tests/Feature/TaskManagement/TaskTemplateRulesTest.php: exit 0: OK (8 tests, 34 assertions)
+MUTATION w9-delete-privileged-check-off: KILLED | exit 1 | Tests: 8, Assertions: 28, Failures: 2.
+    failing tests: test_a_member_cannot_delete_a_template, test_an_auditor_cannot_delete_a_template
+    expected one of ['test_a_member_cannot_delete_a_template', 'test_an_auditor_cannot_delete_a_template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-tier-too-wide-auditor-included: KILLED | exit 1 | Tests: 8, Assertions: 31, Failures: 2.
+    failing tests: test_an_administrator_and_a_reporting_manager_delete_a_template_of_their_organisation, test_an_auditor_cannot_delete_a_template
+    expected one of ['test_an_auditor_cannot_delete_a_template']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-tier-too-narrow-admin-only: KILLED | exit 1 | Tests: 8, Assertions: 32, Failures: 1.
+    failing tests: test_an_administrator_and_a_reporting_manager_delete_a_template_of_their_organisation
+    expected one of ['test_an_administrator_and_a_reporting_manager_delete_a_template_of_their_organisation']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-can-delete-flag-always-true: KILLED | exit 1 | Tests: 8, Assertions: 30, Failures: 1.
+    failing tests: test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete
+    expected one of ['test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-delete-tenant-filter-off: KILLED | exit 1 | Tests: 8, Assertions: 33, Failures: 1.
+    failing tests: test_nobody_deletes_a_template_of_another_organisation
+    expected one of ['test_nobody_deletes_a_template_of_another_organisation']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-list-tenant-filter-off: KILLED | exit 1 | Tests: 8, Assertions: 26, Failures: 1.
+    failing tests: test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete
+    expected one of ['test_the_list_is_the_organisations_own_by_name_and_says_who_may_delete']: YES
+    file restored byte for byte (cmp): YES
+MUTATION w9-store-payload-altered: KILLED | exit 1 | Tests: 8, Assertions: 34, Failures: 1.
+    failing tests: test_any_member_saves_a_template_and_it_is_stored_as_sent
+    expected one of ['test_any_member_saves_a_template_and_it_is_stored_as_sent']: YES
+    file restored byte for byte (cmp): YES
+AFTER RESTORE tests/Feature/TaskManagement/TaskTemplateRulesTest.php: exit 0: OK (8 tests, 34 assertions)
+TOTAL killed=7 survived=0 invalid=0

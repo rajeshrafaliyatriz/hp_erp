@@ -332,22 +332,7 @@ return [
         'description' => "[Stage: {stage}\n][Next step: {next_step}\n][Expected close: {expected_close_date}\n]",
         'due' => ['next_step_due', 'expected_close_date'],
         'url' => '/gtm/deals',
-        'url_note' => 'Deals are one list with no address per deal (checked: components/domain/gtm/deals-view.tsx reads no query), so the task opens that list.',
-    ],
-
-    // The renewal date is the task's due date. NO DETAIL PAGE: renewals are the Renewals tab of /gtm/customers.
-    'gtm_renewal' => [
-        'label' => 'GTM renewal',
-        'table' => 'gtm_renewals',
-        'assignee' => 'owner_user_id',
-        'deleted' => 'deleted_at',
-        'created_by' => 'created_by',
-        'open' => "closed_at IS NULL AND status IN ('upcoming', 'in_progress')",
-        'title' => 'Renewal: {name}',
-        'description' => "[Status: {status}\n][Renewal date: {renewal_date}\n]",
-        'due' => ['renewal_date'],
-        'url' => '/gtm/customers',
-        'url_note' => 'Renewals are a tab of Customers with no address per renewal (checked: customers-view.tsx reads no query), so the task opens that screen.',
+        'url_note' => 'Deals are one list with no address per deal (the GTM Deals page is a redirect to the Opportunities list), so the task opens that list.',
     ],
 
     // A GTM campaign (Revenue Campaigns). NO ADDRESS PER CAMPAIGN: it opens inside /gtm/campaigns.

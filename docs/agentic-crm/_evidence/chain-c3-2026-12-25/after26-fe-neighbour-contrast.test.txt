@@ -1,0 +1,6 @@
+# command (in D:\dev\chain-merge\g2gv0): node --import tsx --test lib/opportunities/contrast.test.ts   (26 Dec, neighbour that mounts a page I changed)
+# date: 2026-12-26T11:04:35+05:30
+# tests 23
+# suites 2
+# pass 23
+# fail 0

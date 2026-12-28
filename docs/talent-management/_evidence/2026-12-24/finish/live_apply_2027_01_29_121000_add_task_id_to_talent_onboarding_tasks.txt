@@ -1,0 +1,54 @@
+=== 2027_01_29_121000_add_task_id_to_talent_onboarding_tasks.php on live, 2026-12-24 16:55 IST
+--- BEFORE: talent_onboarding_tasks
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  journey_id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  title | varchar(191) | null=NO
+  description | text | null=YES
+  category | varchar(50) | null=YES
+  owner_id | bigint(20) unsigned | null=YES
+  owner_label | varchar(100) | null=YES
+  due_date | date | null=YES
+  status | varchar(20) | null=NO
+  completed_at | timestamp | null=YES
+  sort_order | int(10) unsigned | null=NO
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+--- DRY RUN (--pretend): exit 0
+   INFO  Running migrations.  
+  2027_01_29_121000_add_task_id_to_talent_onboarding_tasks ...........................................................  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_onboarding_tasks' AND COLUMN_NAME = 'task_id' LIMIT 1  
+  â‡‚ ALTER TABLE `talent_onboarding_tasks` ADD COLUMN `task_id` BIGINT UNSIGNED NULL DEFAULT NULL  
+  â‡‚ SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_onboarding_tasks' AND INDEX_NAME = 'onb_task_task_idx' LIMIT 1  
+  â‡‚ ALTER TABLE `talent_onboarding_tasks` ADD INDEX `onb_task_task_idx` (`task_id`)  
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_01_29_121000_add_task_id_to_talent_onboarding_tasks ............................................. 518.54ms DONE
+--- AFTER: talent_onboarding_tasks
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  journey_id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  title | varchar(191) | null=NO
+  description | text | null=YES
+  category | varchar(50) | null=YES
+  owner_id | bigint(20) unsigned | null=YES
+  owner_label | varchar(100) | null=YES
+  due_date | date | null=YES
+  status | varchar(20) | null=NO
+  completed_at | timestamp | null=YES
+  sort_order | int(10) unsigned | null=NO
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  deleted_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  task_id | bigint(20) unsigned | null=YES

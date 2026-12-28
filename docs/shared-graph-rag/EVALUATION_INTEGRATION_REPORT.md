@@ -5,7 +5,7 @@ Contract (see `DEPENDENCY_GAPS.md`, `SECURITY_AND_PERMISSION_VALIDATION.md`, `TE
 `RETRIEVAL_TRACE_EXAMPLES.md` for that existing layer). **Nothing in `EvidenceOrchestrator`, `EvidenceRagController`,
 `EvidenceCitationBuilder`, `EvidenceBudget*`, `EvidenceAccessGate`, or any retrieval/graph code was modified** — this
 work is purely additive: a versioned evaluation dataset and scoring service, a performance benchmark, adversarial
-security tests, and a CI workflow (this repository had none before).
+security tests, and (briefly) a CI workflow — removed again on 22 Dec 2026 at the owner's request; see §5.
 
 ## 1. Versioned evaluation dataset
 
@@ -162,12 +162,20 @@ HTTP-level proof cannot drift apart silently), and a dedicated live proof that `
 reaches real `DocumentAccess` filtering (see §6 below — this corrects a stale claim in `DEPENDENCY_GAPS.md`/
 `SECURITY_AND_PERMISSION_VALIDATION.md`, both now fixed).
 
-`.github/workflows/backend.yml` — new, this repository had **no CI at all** before this. A single `phpunit` job:
+`.github/workflows/backend.yml` — new at the time, this repository had **no CI at all** before this. A single `phpunit` job:
 checkout, PHP 8.2 with the extensions this project's composer.json implies, `composer install`, `.env.example` ->
 `.env`, `php artisan key:generate`, `vendor/bin/phpunit` (the full suite — this product's own `phpunit.xml` already
 isolates it in SQLite `:memory:`, so no MySQL service container is needed, unlike a sibling product in this
 initiative), then a second, separately-named step running `vendor/bin/phpunit --group critical-security` that fails
 the build on its own if a security-tagged test regresses.
+
+**Update, 25 Dec 2026 — this workflow no longer exists.** It ran the whole suite on every PR/push, about 41–44
+minutes each time, and was never a required check (main has no branch protection or rulesets). It was switched
+off in GitHub on 22 Dec 2026, then the file itself was deleted the same day at the owner's request (commit
+`344e9f49e`, "Remove the Backend (PHPUnit) GitHub Actions workflow, at the owner's request"). Tests still run
+exactly as described above — just by hand: `vendor/bin/phpunit` (or `vendor/bin/phpunit --group critical-security`
+for the security-tagged subset), not from CI. Anything elsewhere in this repo's docs that still implies this
+workflow is live is stale as of that commit.
 
 ## 6. A deviation worth naming: `department_id` was never actually a gap
 
@@ -185,7 +193,8 @@ retrieval/evidence code was touched to do this — it was already correct; only 
 
 New: `app/Domain/GraphRag/Evaluation/{GraphRagEvaluationDataset,GraphRagEvaluationService}.php`,
 `app/Console/Commands/{GraphRagEvaluateCommand,GraphRagBenchmarkCommand}.php`,
-`tests/Feature/GraphRag/EvidenceSecurityTest.php`, `.github/workflows/backend.yml`,
+`tests/Feature/GraphRag/EvidenceSecurityTest.php`, `.github/workflows/backend.yml` (added here, removed
+22 Dec 2026 at the owner's request — see §5),
 `docs/shared-graph-rag/{EVALUATION_BASELINE.md,BENCHMARK_RESULTS.md,EVALUATION_INTEGRATION_REPORT.md}` (this file).
 
 Modified (additive only — no retrieval/evidence/graph logic changed): `tests/Feature/GraphRag/EvidenceOrchestratorTest.php`

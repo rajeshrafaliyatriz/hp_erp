@@ -43,16 +43,6 @@ return [
         'allow_local_unsubscribe' => filter_var(env('GTM_OUTREACH_ALLOW_LOCAL_UNSUBSCRIBE', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
-    'health' => [
-        // Customer health bands: a score at/above healthy_at is healthy, at/above watch_at is watch, below is at_risk.
-        'healthy_at' => (int) env('GTM_HEALTH_HEALTHY_AT', 70),
-        'watch_at' => (int) env('GTM_HEALTH_WATCH_AT', 40),
-        // No activity for this many days is listed as a risk.
-        'quiet_after_days' => (int) env('GTM_HEALTH_QUIET_DAYS', 60),
-        // A renewal this many days away (or overdue) that is not yet being worked raises an alert.
-        'renewal_alert_days' => (int) env('GTM_RENEWAL_ALERT_DAYS', 60),
-    ],
-
     'inbound' => [
         // Shared secret for the reply/bounce webhook (HMAC-SHA256). Unset = the endpoint refuses everything.
         'secret' => env('GTM_INBOUND_WEBHOOK_SECRET', ''),

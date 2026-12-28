@@ -1,0 +1,18 @@
+tests/Unit/MariaDb101SafetyTest.php exit=0 OK (6 tests, 21 assertions) 
+tests/Unit/OrganisationReferencesScanTest.php exit=0 OK (5 tests, 145 assertions) 
+tests/Feature/CrmGroupSidebarCommandTest.php exit=0 OK (5 tests, 50 assertions) 
+tests/Feature/GtmCustomerSuccessRemovedRoutesTest.php exit=0 OK (11 tests, 88 assertions) 
+tests/Feature/GtmRetireGtmScreensCommandTest.php exit=0 OK (29 tests, 231 assertions) 
+tests/Feature/GtmDropCustomerSuccessTablesMigrationTest.php exit=0 OK (6 tests, 18 assertions) 
+tests/Feature/GtmRetireProspectingForecastCommandTest.php exit=0 OK (14 tests, 62 assertions) 
+tests/Feature/GtmDropForecastTablesMigrationTest.php exit=0 OK (4 tests, 12 assertions) 
+tests/Feature/CrmRetirePurchaseOrdersVendorsCommandTest.php exit=0 OK (19 tests, 143 assertions) 
+tests/Feature/GtmProspectingForecastRemovedRoutesTest.php exit=0 OK (7 tests, 47 assertions) 
+tests/Feature/G2gAgentRegistrySnapshotTest.php exit=0 OK (6 tests, 49 assertions) 
+tests/Feature/Fields/FieldRegistryTest.php exit=0 OK (8 tests, 183 assertions) 
+tests/Feature/CrmAssignmentMirrorRegistryTest.php exit=0 OK (12 tests, 1287 assertions) 
+tests/Feature/CrmAssignmentMirrorLeanTest.php exit=0 OK (13 tests, 159 assertions) 
+tests/Feature/CrmAssignmentMirrorTest.php exit=0 OK (46 tests, 244 assertions) 
+tests/Unit/Gtm/ReportSafetyTest.php exit=0 OK (20 tests, 37 assertions) 
+tests/Unit/Gtm/GtmEventsTest.php exit=1 FAILURES! Tests: 5, Assertions: 149, Failures: 1. 
+ALL DONE
