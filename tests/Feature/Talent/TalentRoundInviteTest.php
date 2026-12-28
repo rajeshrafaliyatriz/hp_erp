@@ -84,12 +84,23 @@ class TalentRoundInviteTest extends TestCase
         $this->assertSame(array_reverse($paper['questions']), json_decode($sitting->question_order, true), 'its own order (the fake shuffle reverses the paper\'s)');
         $this->assertEqualsWithDelta(now()->addDays(3)->getTimestamp(), strtotime((string) $sitting->token_expires_at), 5, 'the link works for the test\'s own number of days');
 
-        // the candidate's page: the paper in THIS sitting's order, the place in the plan, and nothing of the rule or the key
+        // the candidate's page before Start: the place in the plan and how many questions there are, but no question (the paper is handed out when the clock starts: this test has a limit)
+        [$code, $page] = $this->asCandidate('GET', '/api/candidate-assessment/' . $this->tokenOf($answer));
+        $this->assertSame(200, $code);
+        $this->assertSame([], $page['data']['questions']);
+        $this->assertSame(count($paper['questions']), $page['data']['question_count']);
+        $this->assertSame(['no' => 1, 'total' => 1, 'name' => 'Test 1 paper'], $page['data']['round']);
+        $secrets = ['pass_percent', 'correct_option', 'weight', 'qualified', 'score', 'percent', 'fit_percent'];
+        foreach ($secrets as $secret) {
+            $this->assertStringNotContainsString('"' . $secret . '"', (string) json_encode($page), $secret . ' is never sent to the candidate');
+        }
+
+        // after Start: the paper in THIS sitting's order, and still nothing of the rule or the key
+        $this->assertSame(200, $this->asCandidate('POST', '/api/candidate-assessment/' . $this->tokenOf($answer) . '/start')[0]);
         [$code, $page] = $this->asCandidate('GET', '/api/candidate-assessment/' . $this->tokenOf($answer));
         $this->assertSame(200, $code);
         $this->assertSame(array_reverse($paper['questions']), array_column($page['data']['questions'], 'id'));
-        $this->assertSame(['no' => 1, 'total' => 1, 'name' => 'Test 1 paper'], $page['data']['round']);
-        foreach (['pass_percent', 'correct_option', 'weight', 'qualified', 'score', 'percent', 'fit_percent'] as $secret) {
+        foreach ($secrets as $secret) {
             $this->assertStringNotContainsString('"' . $secret . '"', (string) json_encode($page), $secret . ' is never sent to the candidate');
         }
     }

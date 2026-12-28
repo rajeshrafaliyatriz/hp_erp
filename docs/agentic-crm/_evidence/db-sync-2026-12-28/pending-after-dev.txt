@@ -1,0 +1,11 @@
+label dev -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB
+taken: 2026-12-28 10:49:58 (this laptop's clock)
+migrations table: 809 rows; last batch 621
+migration files in the tree: 808; applied here: 807; PENDING here: 1
+recorded here but with no file in the tree: 2 (e.g. 2026_12_15_000100_create_g2g_graph_outbox_tables, 2026_12_15_000200_create_g2g_graph_cdc_triggers)
+
+pending by month: {"2027_02":1}
+
+2027_02_02_090000_drop_gtm_health_snapshots_and_renewals                                           DROPS-or-REMOVES + creates a table
+

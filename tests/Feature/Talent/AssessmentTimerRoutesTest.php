@@ -56,11 +56,13 @@ class AssessmentTimerRoutesTest extends TestCase
         $this->assertSame('2026-12-23T10:00:00Z', $data['server_time']);
         $this->assertSame(30, $data['time_limit_minutes']);
 
-        // nothing that was there is gone (an older page keeps working)
+        // nothing that was there is gone (an older page keeps working): `questions` is still a key, an empty list until Start
         foreach (['organisation', 'candidate_name', 'title', 'instructions', 'time_limit_minutes', 'expires_at', 'round', 'total_marks', 'questions'] as $key) {
             $this->assertArrayHasKey($key, $data, $key);
         }
-        $this->assertCount(4, $data['questions']);
+        $this->assertSame([], $data['questions'], 'the paper is handed out when Start is pressed, not before');
+        $this->assertSame(4, $data['question_count'], 'but the Start screen can say how many there are');
+        $this->assertEquals(20, $data['total_marks']);
         $this->assertStringNotContainsString('correct_option', json_encode($page), 'the answer key never leaves the server');
 
         // opening a page writes nothing
@@ -68,6 +70,76 @@ class AssessmentTimerRoutesTest extends TestCase
         $this->assertSame('invited', $row->status);
         $this->assertNull($row->attempt_id);
         $this->assertNull($row->deadline_at);
+    }
+
+    public function test_no_word_of_the_paper_is_sent_before_start_and_the_whole_paper_comes_after_it_in_the_sittings_own_order(): void
+    {
+        $test = $this->timedTest();
+        $questions = $test['paper']['questions'];
+        $c = $this->invited($test['blueprint']);
+        $texts = DB::table('competency_assessment_question')->where('test_id', $test['paper']['test'])->pluck('question_text')->all();
+        $this->assertCount(4, $texts, 'the premise: the paper has four questions');
+
+        // before Start, however often the page is opened: not a question, not an option, not the marks of one question
+        foreach ([1, 2] as $time) {
+            [, $before] = $this->openPage($c['token']);
+            $body = (string) json_encode($before);
+
+            foreach ($texts as $text) {
+                $this->assertStringNotContainsString($text, $body, 'the text of a question never travels before Start (opened ' . $time . ')');
+            }
+            $this->assertStringNotContainsString('"options"', $body);
+            $this->assertStringNotContainsString('"max_score"', $body);
+            $this->assertSame([], $before['data']['questions']);
+        }
+        $this->assertNull($this->sittingById($c['sitting'])->attempt_id, 'opening the page starts nothing');
+
+        // Start, then the page: all four, in this sitting's own order (the world's shuffle reverses the paper's), none answered
+        $this->pressStart($c['token']);
+        [$code, $after] = $this->openPage($c['token']);
+        $this->assertSame(200, $code);
+        $this->assertSame(array_reverse($questions), array_column($after['data']['questions'], 'id'));
+        $this->assertSame(4, $after['data']['question_count']);
+        $this->assertEquals(20, $after['data']['total_marks']);
+        $this->assertSame([null, null, null, null], array_column($after['data']['questions'], 'answer'));
+        $this->assertStringNotContainsString('correct_option', (string) json_encode($after), 'the answer key never leaves the server');
+
+        // what was saved comes back in its own question, on a reload
+        $this->saveAnswer($c['token'], $questions[1], 'Wrong');
+        [, $reloaded] = $this->openPage($c['token']);
+        $answers = array_column($reloaded['data']['questions'], 'answer', 'id');
+        $this->assertSame('Wrong', $answers[$questions[1]]);
+        $this->assertCount(1, array_filter($answers, fn ($answer) => $answer !== null));
+
+        // and after the time the page still brings the paper (the candidate must be able to look at it and press Submit)
+        $this->clockAt('2026-12-23 10:31:00');
+        $this->assertCount(4, $this->openPage($c['token'])[1]['data']['questions']);
+    }
+
+    public function test_one_candidates_start_does_not_hand_the_paper_to_the_other(): void
+    {
+        $test = $this->timedTest();
+        $a = $this->invited($test['blueprint']);
+        $b = $this->invited($test['blueprint']);
+
+        $this->pressStart($a['token']);
+
+        $this->assertCount(4, $this->openPage($a['token'])[1]['data']['questions']);
+        $this->assertSame([], $this->openPage($b['token'])[1]['data']['questions'], 'the second candidate has not pressed Start');
+        $this->assertNull($this->sittingById($b['sitting'])->attempt_id);
+    }
+
+    public function test_a_test_started_by_a_saved_answer_instead_of_the_start_button_sends_the_paper_from_then_on(): void
+    {
+        $test = $this->timedTest();
+        $c = $this->invited($test['blueprint']);
+        $this->assertSame([], $this->openPage($c['token'])[1]['data']['questions']);
+
+        $this->assertSame(200, $this->saveAnswer($c['token'], $test['paper']['questions'][0])[0], 'a page that never asked for Start still starts the test with its first answer');
+        [, $page] = $this->openPage($c['token']);
+
+        $this->assertTrue($page['data']['started']);
+        $this->assertCount(4, $page['data']['questions']);
     }
 
     public function test_start_opens_the_attempt_and_writes_the_deadline_once_and_a_second_call_changes_nothing(): void
@@ -225,6 +297,12 @@ class AssessmentTimerRoutesTest extends TestCase
         $unstarted = $this->invited($test['blueprint']);
 
         $this->assertNull($this->sittingById($started['sitting'])->time_limit_minutes);
+
+        // an untimed test has no clock to protect: its paper comes with the page, started or not
+        [, $unstartedPage] = $this->openPage($unstarted['token']);
+        $this->assertFalse($unstartedPage['data']['started']);
+        $this->assertCount(4, $unstartedPage['data']['questions']);
+        $this->assertSame(4, $unstartedPage['data']['question_count']);
 
         // Start opens the attempt and nothing more: no deadline, no seconds
         [$code, $answer] = $this->pressStart($started['token']);
@@ -451,6 +529,7 @@ class AssessmentTimerRoutesTest extends TestCase
 
         [, $page] = $this->openPage($token);
         $this->assertTrue($page['data']['started']);
+        $this->assertCount(4, $page['data']['questions'], 'a test that is running keeps its paper');
         $this->assertSame('2026-12-22T10:00:00Z', $page['data']['started_at']);
         $this->assertNull($page['data']['deadline_at'], 'nobody gives a deadline to a test that began under the old rules');
         $this->assertNull($page['data']['seconds_remaining']);

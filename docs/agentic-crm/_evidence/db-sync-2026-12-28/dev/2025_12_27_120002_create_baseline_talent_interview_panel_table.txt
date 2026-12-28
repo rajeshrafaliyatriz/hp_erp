@@ -1,0 +1,50 @@
+=== 2025_12_27_120002_create_baseline_talent_interview_panel_table on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:01 (this laptop's clock)
+--- BEFORE: talent_interview_panel
+CREATE TABLE `talent_interview_panel` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `panel_name` varchar(50) DEFAULT NULL,
+  `target_positions` mediumtext DEFAULT NULL,
+  `description` longtext DEFAULT NULL,
+  `available_interviewers` varchar(50) DEFAULT NULL,
+  `status` enum('available','assigned','inactive','active') DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `panel_name` (`panel_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC
+rows: 39
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2025_12_27_120002_create_baseline_talent_interview_panel_table .....................................................  
+  ⇂ SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_interview_panel'  
+  ⇂ create table `talent_interview_panel` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned null, `panel_name` varchar(50) null, `target_positions` mediumtext null, `description` longtext null, `available_interviewers` varchar(50) null, `status` enum('available', 'assigned', 'inactive', 'active') null default 'available', `created_at` timestamp null, `updated_at` timestamp null, `deleted_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `talent_interview_panel` add index `tip_tenant_idx`(`sub_institute_id`)  
+
+
+--- APPLY: exit 0 in 0 s
+INFO  Running migrations.  
+
+  2025_12_27_120002_create_baseline_talent_interview_panel_table ......................................... 4.63ms DONE
+--- AFTER: talent_interview_panel
+CREATE TABLE `talent_interview_panel` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `panel_name` varchar(50) DEFAULT NULL,
+  `target_positions` mediumtext DEFAULT NULL,
+  `description` longtext DEFAULT NULL,
+  `available_interviewers` varchar(50) DEFAULT NULL,
+  `status` enum('available','assigned','inactive','active') DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `panel_name` (`panel_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC
+rows: 39
+--- migrations table: row id 838, batch 603
+

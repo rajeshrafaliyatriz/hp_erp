@@ -1,0 +1,26 @@
+Mutation proof of the back end of 'the questions come with Start' (28 Dec 2026). The original condition in CandidateAssessmentResponseController::show():
+    $held = RoundSchema::sittings() && $timer['limit'] !== null && ! $timer['started'];
+Each mutant below replaces that ONE line, runs the three test files that cover it, and the original is put back byte for byte afterwards.
+  M1 never held:             $held = false;
+  M2 no host guard:          drop RoundSchema::sittings()
+  M3 untimed held too:       drop the limit test
+  M4 held after Start too:   drop the 'not started' test
+A mutant is CAUGHT when at least one test file is red.
+
+M1 never held:
+    AssessmentTimerRoutesTest.php => FAILURES! Tests: 19, Assertions: 323, Failures: 4.
+    AssessmentTimerUnmigratedHostTest.php => OK (3 tests, 48 assertions)
+    TalentRoundInviteTest.php => FAILURES! Tests: 12, Assertions: 161, Failures: 1.
+M2 no host guard:
+    AssessmentTimerRoutesTest.php => OK (19 tests, 356 assertions)
+    AssessmentTimerUnmigratedHostTest.php => FAILURES! Tests: 3, Assertions: 37, Failures: 1.
+    TalentRoundInviteTest.php => OK (12 tests, 180 assertions)
+M3 untimed held too:
+    AssessmentTimerRoutesTest.php => FAILURES! Tests: 19, Assertions: 340, Failures: 1.
+    AssessmentTimerUnmigratedHostTest.php => OK (3 tests, 48 assertions)
+    TalentRoundInviteTest.php => OK (12 tests, 180 assertions)
+M4 held after Start too:
+    AssessmentTimerRoutesTest.php => FAILURES! Tests: 19, Assertions: 337, Failures: 4.
+    AssessmentTimerUnmigratedHostTest.php => OK (3 tests, 48 assertions)
+    TalentRoundInviteTest.php => ERRORS! Tests: 12, Assertions: 172, Errors: 1, Failures: 1.
+restored byte-for-byte: True

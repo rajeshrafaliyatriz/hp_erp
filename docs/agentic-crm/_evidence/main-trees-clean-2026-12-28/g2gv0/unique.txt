@@ -1,0 +1,28 @@
+repo: C:/Users/MILAN/Downloads/g2gv0
+merge-base with origin/main: 5b9f948295
+local-only commits (reachable from HEAD, not from origin/main): 8
+paths touched by them: 82   uncommitted paths: 96
+
+    13  committed    OLDER_IN_MAIN
+    69  committed    SAME_AS_MAIN_NOW
+    10  uncommitted  DELETED_LOCALLY
+     7  uncommitted  OLDER_IN_MAIN
+    78  uncommitted  SAME_AS_MAIN_NOW
+     1  uncommitted  UNIQUE
+
+===== UNIQUE
+uncommitted  components/domain/crm/opportunity-detail-page.tsx
+
+===== ABSENT_IN_MAIN
+
+===== DELETED_LOCALLY
+uncommitted  components/domain/crm/consent-list-view.tsx
+uncommitted  components/domain/gtm/customers-agent.tsx
+uncommitted  components/domain/gtm/customers-detail.tsx
+uncommitted  components/domain/gtm/customers-renewals.tsx
+uncommitted  components/domain/gtm/customers-view.tsx
+uncommitted  components/domain/gtm/deals-view.tsx
+uncommitted  components/domain/gtm/monitoring-view.tsx
+uncommitted  lib/gtm/renewal-custom-fields.test.tsx
+uncommitted  services/gtm/customers.ts
+uncommitted  services/gtm/monitoring.ts

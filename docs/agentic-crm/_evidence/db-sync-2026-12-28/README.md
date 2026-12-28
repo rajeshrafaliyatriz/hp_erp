@@ -1,0 +1,18 @@
+# Database sync of 28 Dec 2026: the pending migrations of main on dev and on live
+
+The owner's word (28 Dec 2026): "ane database live ane development per live kr" (make the database live on live and on development). Rows DS-1 (dev) and DS-2 (live) of `../../DB-CHANGELOG.md` are the record; this folder is the evidence.
+
+## Method (DB-RULES.md; the same safeguards as the interviewer programme's apply of the same day)
+1. Read-only: `tools/pending_migrations.php <dev|live>` lists the migration files of the tree (origin/main, 808 files) that are NOT in the host's `migrations` table, and says by reading each file's source what it does (create / alter / drop / data). `pending-before-*.txt`: dev 22 pending, live 15. (The word "DROPS-or-REMOVES" there is a plain text match on the whole file, `down()` included: read the file before believing it.)
+2. Decide per file. Applied: everything ADDITIVE that belongs to work already in main and deployed. Held: a DROP, objects of another team, and changes to what every user sees.
+3. Apply ONE file at a time through `live-tools/w4_apply.php` (the interviewer programme's tool): host proof (the address must match the label), before-image, `--pretend`, `migrate --path=<file> --force` (never a plain migrate), after-image, the `migrations` row. `tools/apply_pending_dev.py` and `apply_pending_live.py` are the two drivers (they stop at the first failure); `tools/verify_evidence.py` reads the evidence files back (rows before / after, structure same or changed).
+4. For the one data file on live (CP-2, the menu row): a REHEARSAL first on live's own server on `zz_probe_` copies of the two tables WITH their rows (`live/rehearsal_2027_02_01_090700_add_customer_products_menu.txt`), after the deployment of the code was proved with no-login probes (`GET api/crm/customer-products` 401, a control route 404, the Vercel page 307).
+
+## Result
+| | dev (202.47.117.220, MariaDB 10.11.9) | live = db3 (128.199.17.97, MariaDB 10.1.48) |
+|---|---|---|
+| pending before | 22 | 15 |
+| applied | **21**: batches 601 to 621 (rows 836 to 856): five baselines (no-ops), the Talent notification templates (+3 rows), seven Talent / HR migrations (columns on `talent_interview_schedules`, `talent_offboarding_cases`, `talent_onboarding_tasks`, `talent_job_postings`, `s_user_jobrole`, `tbluser`; table `hrms_employee_ctc`), the nine Customer Portal tables and the columns of `crm_tickets`, `crm_ticket_comments`, `crm_faqs` (CP-1), the menu row CP-2 (menu 297 -> 298, rights 12,238 -> 12,239) | **6**: batches 612 to 617 (rows 803 to 808): the five baselines (rows and structure equal before and after) and CP-2 (menu 295 -> 296, rights 7,774 -> 7,775) |
+| pending after | **1**: `2027_02_02_090000_drop_gtm_health_snapshots_and_renewals` (CH-2, a DROP: only after the new back end is deployed on dev and `gtm:tick --daily` has run) | **9**: `2026_12_28_110000_drop_g2g_partners_table` (a DROP: only after the back end that no longer reads the table is deployed); the Knowledge Graph files `2026_12_04_000000_codify_g2g_graph_outbox_schema` (re-creates triggers on live tables), `2026_12_21_000001`, `000002`, `000003`, `000004`, `2026_12_22_000001` (another team's tables and menu rows); `2027_01_21_000002_seed_design_template_samples` (publishes sample templates to every organisation); `2027_01_27_110000_reorder_organisation_sidebar_rows` (changes the Organization sidebar every user sees). Dev already has all nine. Each needs the owner's word for that item. |
+
+Undo of any applied file: its `down()` (`migrate:rollback --path=<file> --database=<mysql|live> --force`, newest batch first). Nothing was dropped or deleted; every existing table keeps its row count.

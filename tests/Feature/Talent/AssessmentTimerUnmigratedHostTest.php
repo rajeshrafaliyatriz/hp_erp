@@ -57,6 +57,8 @@ class AssessmentTimerUnmigratedHostTest extends TestCase
         $this->assertSame(30, $page['data']['time_limit_minutes'], 'the paper\'s own limit, as ever');
         $this->assertNull($page['data']['deadline_at']);
         $this->assertNull($page['data']['seconds_remaining']);
+        $this->assertNotSame([], $page['data']['questions'], 'a host that keeps no time has no clock to protect: the paper comes with the page, as ever');
+        $this->assertSame(count($page['data']['questions']), $page['data']['question_count']);
 
         [$startCode, $started] = $this->pressStart($token);
         $this->assertSame(200, $startCode);

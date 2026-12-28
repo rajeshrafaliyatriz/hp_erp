@@ -9,8 +9,8 @@ migration: 2027_02_04_080000_add_my_interviews_menu_and_rights.php
   tblgroupwise_rights_g2g: 12167 rows, checksum 343100609
 
 --- AFTER up()
-  tblmenumaster_g2g: 297 rows, checksum 1468440338
-  tblgroupwise_rights_g2g: 12238 rows, checksum 2986223446
+  tblmenumaster_g2g: 297 rows, checksum 3630945241
+  tblgroupwise_rights_g2g: 12238 rows, checksum 2451353257
 
 rows added by up(): {"tblmenumaster_g2g":1,"tblgroupwise_rights_g2g":71}
 something was written: YES
@@ -23,3 +23,4 @@ down() returns every copy to its starting rows and checksum: YES
 
 scratch copies dropped: YES
 REHEARSAL OK
+
