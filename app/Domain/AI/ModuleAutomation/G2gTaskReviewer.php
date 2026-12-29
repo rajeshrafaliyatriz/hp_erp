@@ -168,6 +168,7 @@ class G2gTaskReviewer
                 }
                 $state['backlog'] = $backlog;
                 $state['include_old'] = $includeOld;
+                \Illuminate\Support\Facades\Cache::forget('task_agents_spawn:' . $inst);   // the first run starts now, not in 5 minutes
                 $state['send_back'] = $sendBack;
                 $state['approver'] = $scope->userId;
 
