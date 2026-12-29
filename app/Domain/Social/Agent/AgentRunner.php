@@ -115,11 +115,34 @@ final class AgentRunner
             return $this->fail($run, 'unexpected', 'The agent stopped because of a fault. Please try again.');
         }
 
-        if ($detach && ! $this->spawn((int) $run->id)) {
-            Log::info('social.agent_spawn_skipped', ['run' => $run->id]);   // the clock picks it up within a minute or two
+        if ($detach) {
+            if (! $this->spawn((int) $run->id)) {
+                Log::info('social.agent_spawn_skipped', ['run' => $run->id]);   // the clock picks it up within a minute or two
+            }
+            $this->workAfterResponse((int) $run->id);   // and whatever happens to the detached worker, this request finishes the run once its answer is out
         }
 
         return $run->fresh();
+    }
+
+    /**
+     * Phase B inside the web request that started the run, AFTER its answer was sent (Laravel's terminating callbacks run once the response is out: with php-fpm the browser already has it).
+     * The detached worker and the clock are the other two ways the run gets finished; the claim in work() lets exactly one of the three do it.
+     */
+    private function workAfterResponse(int $runId): void
+    {
+        if (app()->runningUnitTests() || app()->runningInConsole() || ! (bool) config('social_agent.after_response', true)) {
+            return;
+        }
+        app()->terminating(function () use ($runId): void {
+            try {
+                @set_time_limit(240);
+                @ignore_user_abort(true);
+                $this->work($runId);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     // ═════════════════════════════════════ phase B ═════════════════════════════════════
@@ -139,10 +162,18 @@ final class AgentRunner
             return null;
         }
         $tenant = (int) $run->sub_institute_id;
-        // Switched off (here, or for this organisation) while it waited: it ends, it does not spend a picture credit.
-        if (! (bool) config('social_agent.enabled', true) || app(AutonomyPolicy::class)->killed($tenant)) {
+        // Switched off (here, or for this organisation) while it waited: it ends, it does not spend a picture credit. A kill-switch table that cannot be read must not end the worker silently
+        // (it did on hosts where Schema::hasTable throws): the run goes on and the fault is reported.
+        try {
+            $off = ! (bool) config('social_agent.enabled', true) || app(AutonomyPolicy::class)->killed($tenant);
+        } catch (Throwable $e) {
+            report($e);
+            $off = ! (bool) config('social_agent.enabled', true);
+        }
+        if ($off) {
             return $this->fail($run, 'agent_off', 'The agent was switched off before it finished.');
         }
+        Log::info('social.agent_work', ['run' => $runId, 'tenant' => $tenant, 'step' => 'picture', 'mode' => $run->option('picture_mode')]);
 
         try {
             if (! $this->hasMedia($run, 'media_picture')) {
@@ -156,6 +187,7 @@ final class AgentRunner
             $run->status = 'ready';
             $run->setStep('ready', 'done', 'Ready to check');
             $run->forceFill(['finished_at' => now(), 'error_code' => null, 'error' => null])->save();
+            Log::info('social.agent_work', ['run' => $runId, 'step' => 'ready', 'picture' => $run->image_provider, 'video' => $run->option('video_state')]);
         } catch (AgentFailure $e) {
             return $this->fail($run, $e->errorCode, $e->getMessage());
         } catch (SocialPostRefused $e) {
@@ -484,16 +516,19 @@ final class AgentRunner
     private function resumeStalled(): int
     {
         $lease = max(60, (int) config('social_agent.claim_seconds', 300));
+        $inline = (bool) config('social_agent.tick_inline', true);
         $unclaimed = now()->subSeconds(self::UNCLAIMED_SECONDS)->toDateTimeString();
         $dead = now()->subSeconds($lease)->toDateTimeString();
         $n = 0;
         $runs = SocialAgentRun::whereIn('status', ['picture', 'video'])
             ->where(fn ($q) => $q->where(fn ($u) => $u->whereNull('claim_token')->where('updated_at', '<', $unclaimed))->orWhere(fn ($d) => $d->whereNotNull('claim_token')->where('updated_at', '<', $dead)))
-            ->orderBy('id')->limit(5)->get();
+            ->orderBy('id')->limit($inline ? 2 : 5)->get();
         foreach ($runs as $run) {
             // The dead worker's claim is let go (a new worker claims only an unclaimed run or one whose lease ran out), and the run is not asked about again for a minute.
             DB::table('g2g_social_agent_runs')->where('id', $run->id)->update(['claim_token' => null, 'updated_at' => now()->toDateTimeString()]);
-            if (! $this->spawn((int) $run->id)) {
+            // The clock's own process is the one that is known to run (it just found this run), so it does the work itself: a detached child that never starts leaves no trace (found on live: the
+            // clock "resumed" four runs a minute and nothing happened). A failure is then written on the run and into the ledger output instead of vanishing.
+            if ($inline || ! $this->spawn((int) $run->id)) {
                 $this->work((int) $run->id);
             }
             $n++;
