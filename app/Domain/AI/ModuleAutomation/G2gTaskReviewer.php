@@ -92,7 +92,7 @@ class G2gTaskReviewer
                 $state['approver'] = $scope->userId;
 
                 return $state;
-            });
+            }, true);
         }
 
         return $this->status($scope);
@@ -230,10 +230,10 @@ class G2gTaskReviewer
         return (is_array($data) ? $data : []) + ['approver' => null, 'send_back' => false, 'baseline' => [], 'seen' => [], 'preview' => [], 'history' => [], 'last_auto' => null];
     }
 
-    private function locked(int $inst, \Closure $work): void
+    private function locked(int $inst, \Closure $work, bool $wait = false): void
     {
         $lock = fopen($this->file($inst) . '.lock', 'c');
-        if ($lock === false || ! flock($lock, LOCK_EX | LOCK_NB)) {
+        if ($lock === false || ! flock($lock, $wait ? LOCK_EX : LOCK_EX | LOCK_NB)) {
             throw new RuntimeException('The check agent is already working. Wait a moment.');
         }
         try {

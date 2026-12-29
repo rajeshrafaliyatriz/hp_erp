@@ -70,6 +70,7 @@ final class G2gTaskRoleMapper
 
         return [
             'agent_name' => $agent->name ?? null,
+            'working' => $this->busy($inst),
             'total' => $live()->count(), 'linked' => $live()->where('t.jobrole_task_id', '>', 0)->count(),
             'unlinked' => $unlinked, 'without_role' => $unlinked - $mappable,
             'not_checked' => $withRole()->whereNotIn('t.id', $this->seen($state))->count(),
@@ -83,8 +84,14 @@ final class G2gTaskRoleMapper
     public function suggest(AiRequestScope $scope): array
     {
         $inst = $scope->selectedInstituteId;
-        $this->locked($inst, function (array $state) use ($inst, $scope) {
-            return $this->match($inst, $scope->userId, $state, null);
+        $this->running($inst, function () use ($inst, $scope) {
+            [$suggestions, $noMatch] = $this->found($inst, $scope->userId, null);
+            $this->locked($inst, static function (array $state) use ($suggestions, $noMatch) {
+                $state['suggestions'] += $suggestions;
+                $state['no_match'] = array_values(array_unique(array_merge($state['no_match'], $noMatch)));
+
+                return $state;
+            });
         });
 
         return $this->status($scope);
@@ -198,7 +205,8 @@ final class G2gTaskRoleMapper
                 throw $e;
             }
             $out = ['checked' => $out['checked'] + $r['checked'], 'linked' => $out['linked'] + $r['linked'], 'waiting' => $r['waiting']];
-        } while ($state['include_old'] && $r['checked'] > 0 && microtime(true) - $started < $seconds);
+            // "Stop" pressed during a long run ends it after the batch in hand.
+        } while ($state['include_old'] && $r['checked'] > 0 && microtime(true) - $started < $seconds && ($this->agentRow($inst)->status ?? '') === 'deployed');
         $this->locked($inst, static function (array $s) use ($out) {
             $s['last_auto'] = ['at' => now()->toDateTimeString()] + $out;
 
@@ -212,31 +220,40 @@ final class G2gTaskRoleMapper
     private function pass(int $inst, int $userId, ?string $since, ?string $autoSince = null): array
     {
         $out = ['checked' => 0, 'linked' => 0, 'waiting' => 0];
-        $this->locked($inst, function (array $state) use ($inst, $userId, $since, $autoSince, &$out) {
-            if ($autoSince !== null) {
-                $state['auto_since'] = $autoSince;
-            }
-            $before = count($this->seen($state));
+        $this->running($inst, function () use ($inst, $userId, $since, $autoSince, &$out) {
             // A suggestion a person has already seen and not saved is theirs to decide: only what this batch finds is saved by itself.
-            $shown = $state['suggestions'];
-            $state = $this->match($inst, $userId, $state, $since);
-            $out['checked'] = count($this->seen($state)) - $before;
-            $done = [];
-            foreach ($state['suggestions'] as $id => $x) {
-                if (! isset($shown[$id]) && $x['confidence'] === 'high' && ($since === null || $x['created_at'] >= $since) && $this->write($inst, (int) $id, (int) $x['role_task_id']) === 1) {
-                    $done[$id] = (int) $x['role_task_id'];
-                    unset($state['suggestions'][$id]);
+            [$suggestions, $noMatch] = $this->found($inst, $userId, $since);
+            $out['checked'] = count($suggestions) + count($noMatch);
+            $this->locked($inst, function (array $state) use ($inst, $since, $autoSince, $suggestions, $noMatch, &$out) {
+                $state['auto_since'] ??= $autoSince;
+                $done = [];
+                foreach ($suggestions as $id => $x) {
+                    if ($x['confidence'] === 'high' && ($since === null || $x['created_at'] >= $since) && $this->write($inst, (int) $id, (int) $x['role_task_id']) === 1) {
+                        $done[$id] = (int) $x['role_task_id'];
+                    } else {
+                        $state['suggestions'][$id] = $x;
+                    }
                 }
-            }
-            // Added to what is already there, so "Undo" takes back everything saved by itself, not only the last batch.
-            $state['last_saved'] = $done + $state['last_saved'];
-            $out['linked'] = count($done);
-            $out['waiting'] = count($state['suggestions']);
+                $state['no_match'] = array_values(array_unique(array_merge($state['no_match'], $noMatch)));
+                // Added to what is already there, so "Undo" takes back everything saved by itself, not only the last batch.
+                $state['last_saved'] = $done + $state['last_saved'];
+                $out['linked'] = count($done);
+                $out['waiting'] = count($state['suggestions']);
 
-            return $state;
+                return $state;
+            });
         });
 
         return $out;
+    }
+
+    /** What the model finds in the next unchecked batch. Nothing is saved here. @return array{0:array<int,array<string,mixed>>,1:list<int>} */
+    private function found(int $inst, int $userId, ?string $since): array
+    {
+        $before = $this->state($inst);
+        $after = $this->match($inst, $userId, $before, $since);
+
+        return [array_diff_key($after['suggestions'], $before['suggestions']), array_values(array_diff($after['no_match'], $before['no_match']))];
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -352,12 +369,12 @@ final class G2gTaskRoleMapper
         return (is_array($data) ? $data : []) + ['suggestions' => [], 'no_match' => [], 'last_saved' => [], 'auto_since' => null, 'include_old' => false, 'last_auto' => null];
     }
 
-    /** One writer at a time per organisation (the screen and the scheduler use the same file). */
+    /** One writer of the saved state at a time. Held only for a moment, so a second one waits for its turn. */
     private function locked(int $inst, \Closure $work): void
     {
         $lock = fopen($this->file($inst) . '.lock', 'c');
-        if ($lock === false || ! flock($lock, LOCK_EX | LOCK_NB)) {
-            throw new RuntimeException('The mapping agent is already working. Wait a moment.');
+        if ($lock === false || ! flock($lock, LOCK_EX)) {
+            throw new RuntimeException('The mapping could not be saved.');
         }
         try {
             $state = $work($this->state($inst));
@@ -368,5 +385,35 @@ final class G2gTaskRoleMapper
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    /** One batch with the model at a time per organisation: two would ask about the same tasks. */
+    private function running(int $inst, \Closure $work): void
+    {
+        $lock = fopen($this->file($inst) . '.run', 'c');
+        if ($lock === false || ! flock($lock, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('The mapping agent is checking tasks right now. The new results appear here by themselves.');
+        }
+        try {
+            $work();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private function busy(int $inst): bool
+    {
+        $lock = fopen($this->file($inst) . '.run', 'c');
+        if ($lock === false) {
+            return false;
+        }
+        $free = flock($lock, LOCK_EX | LOCK_NB);
+        if ($free) {
+            flock($lock, LOCK_UN);
+        }
+        fclose($lock);
+
+        return ! $free;
     }
 }

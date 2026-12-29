@@ -130,6 +130,32 @@ class G2gTaskRoleMapperTest extends TestCase
         $this->assertNull(DB::table('task')->where('id', 1)->value('jobrole_task_id'));
     }
 
+    public function test_while_a_batch_is_being_checked_the_screen_still_works_and_no_second_batch_starts(): void
+    {
+        $this->task(1, 1, "old work");
+        $this->mapper([])->ensureAgent($this->scope(), "map daily tasks to job role");
+        $seen = [];
+        $busy = new G2gTaskRoleMapper($this->root, function () use (&$seen) {
+            $other = $this->mapper([["id" => 1, "role_task_id" => 100, "confidence" => "high"]]);
+            $seen["on"] = $other->setAuto(true, $this->scope(), true);
+            $other->apply([], $this->scope());
+            try {
+                $other->suggest($this->scope());
+            } catch (\RuntimeException $e) {
+                $seen["second"] = $e->getMessage();
+            }
+
+            return ["matches" => [["id" => 1, "role_task_id" => 100, "confidence" => "medium"]]];
+        });
+        $busy->suggest($this->scope());
+
+        $this->assertTrue($seen["on"]["auto"]);
+        $this->assertTrue($seen["on"]["working"]);
+        $this->assertStringContainsString("checking tasks right now", $seen["second"]);
+        $after = $busy->status($this->scope());
+        $this->assertSame([true, false, 1], [$after["include_old"], $after["working"], count($after["suggestions"])]);
+    }
+
     public function test_the_requirement_is_told_apart_from_an_agent_made_from_a_job_role(): void
     {
         $asked = 'I want to build an AI agent that automatically maps employees\' daily CRM tasks (entered via the calendar\'s "Add Task" feature) to their predefined job role responsibilities.';
