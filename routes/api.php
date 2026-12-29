@@ -3978,11 +3978,14 @@ Route::prefix('social')->middleware('api.token')->group(function () {
     $link = '/module/crm/marketing/social-posts';
     Route::get('accounts', [$social, 'accounts'])->middleware("platformright:{$link},view");
     Route::get('posts', [$social, 'index'])->middleware("platformright:{$link},view");
+    Route::get('calendar', [$social, 'calendar'])->middleware("platformright:{$link},view");
     Route::get('posts/{id}', [$social, 'show'])->whereNumber('id')->middleware("platformright:{$link},view");
     Route::post('posts', [$social, 'store'])->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
     Route::post('posts/{id}', [$social, 'update'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
     Route::delete('posts/{id}', [$social, 'destroy'])->whereNumber('id')->middleware("platformright:{$link},delete");
     Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::post('posts/{id}/plan', [$social, 'plan'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
+    Route::post('posts/{id}/duplicate', [$social, 'duplicate'])->whereNumber('id')->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
     Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
         Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
         Route::post('posts/{id}/approve-schedule', [$social, 'approveSchedule'])->whereNumber('id');
@@ -3990,6 +3993,7 @@ Route::prefix('social')->middleware('api.token')->group(function () {
         Route::post('posts/{id}/schedule', [$social, 'schedule'])->whereNumber('id');
         Route::post('posts/{id}/unschedule', [$social, 'unschedule'])->whereNumber('id');
         Route::post('posts/{id}/publish', [$social, 'publishNow'])->whereNumber('id');
+        Route::post('posts/{id}/release', [$social, 'release'])->whereNumber('id');
         Route::post('posts/{id}/targets/{targetId}/retry', [$social, 'retry'])->whereNumber(['id', 'targetId']);
         Route::post('posts/{id}/targets/{targetId}/resolve', [$social, 'resolve'])->whereNumber(['id', 'targetId']);
     });

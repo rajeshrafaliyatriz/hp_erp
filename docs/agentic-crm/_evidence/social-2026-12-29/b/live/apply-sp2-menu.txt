@@ -1,0 +1,108 @@
+=== 2027_02_07_090100_move_social_posts_under_marketing on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-29 09:17:19 (this laptop's clock)
+--- BEFORE: tblmenumaster_g2g
+CREATE TABLE `tblmenumaster_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `parent_id` bigint(20) unsigned DEFAULT '0',
+  `level` int(11) DEFAULT '1',
+  `page_type` enum('blade','page','link') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `access_link` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` tinyint(1) NOT NULL DEFAULT '1',
+  `sort_order` int(11) NOT NULL DEFAULT '1',
+  `sub_institute_id` text COLLATE utf8mb4_unicode_ci,
+  `menu_type` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblmenumaster_parent_id_index` (`parent_id`),
+  KEY `tblmenumaster_access_link_index` (`access_link`),
+  KEY `tblmenumaster_status_index` (`status`),
+  KEY `tblmenumaster_menu_type_index` (`menu_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 297
+--- BEFORE: tblgroupwise_rights_g2g
+CREATE TABLE `tblgroupwise_rights_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_id` bigint(20) unsigned NOT NULL,
+  `profile_id` bigint(20) unsigned NOT NULL,
+  `can_view` tinyint(1) NOT NULL DEFAULT '0',
+  `can_add` tinyint(1) NOT NULL DEFAULT '0',
+  `can_edit` tinyint(1) NOT NULL DEFAULT '0',
+  `can_delete` tinyint(1) NOT NULL DEFAULT '0',
+  `dashboard_right` tinyint(1) NOT NULL DEFAULT '0',
+  `is_mobile` tinyint(1) NOT NULL DEFAULT '0',
+  `sub_institute_id` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `right_view` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_add` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_edit` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_delete` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_dashboard` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblgroupwise_rights_g2g_menu_id_index` (`menu_id`),
+  KEY `tblgroupwise_rights_g2g_profile_id_index` (`profile_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 7801
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_07_090100_move_social_posts_under_marketing ................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'tblmenumaster_g2g' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+
+
+--- APPLY: exit 0 in 0.9 s
+INFO  Running migrations.  
+
+  2027_02_07_090100_move_social_posts_under_marketing .................................................. 446.83ms DONE
+--- AFTER: tblmenumaster_g2g
+CREATE TABLE `tblmenumaster_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `parent_id` bigint(20) unsigned DEFAULT '0',
+  `level` int(11) DEFAULT '1',
+  `page_type` enum('blade','page','link') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `access_link` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` tinyint(1) NOT NULL DEFAULT '1',
+  `sort_order` int(11) NOT NULL DEFAULT '1',
+  `sub_institute_id` text COLLATE utf8mb4_unicode_ci,
+  `menu_type` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblmenumaster_parent_id_index` (`parent_id`),
+  KEY `tblmenumaster_access_link_index` (`access_link`),
+  KEY `tblmenumaster_status_index` (`status`),
+  KEY `tblmenumaster_menu_type_index` (`menu_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 297
+--- AFTER: tblgroupwise_rights_g2g
+CREATE TABLE `tblgroupwise_rights_g2g` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `menu_id` bigint(20) unsigned NOT NULL,
+  `profile_id` bigint(20) unsigned NOT NULL,
+  `can_view` tinyint(1) NOT NULL DEFAULT '0',
+  `can_add` tinyint(1) NOT NULL DEFAULT '0',
+  `can_edit` tinyint(1) NOT NULL DEFAULT '0',
+  `can_delete` tinyint(1) NOT NULL DEFAULT '0',
+  `dashboard_right` tinyint(1) NOT NULL DEFAULT '0',
+  `is_mobile` tinyint(1) NOT NULL DEFAULT '0',
+  `sub_institute_id` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `right_view` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_add` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_edit` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_delete` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `right_dashboard` enum('allow','deny') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `tblgroupwise_rights_g2g_menu_id_index` (`menu_id`),
+  KEY `tblgroupwise_rights_g2g_profile_id_index` (`profile_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 7801
+--- migrations table: row id 813, batch 622
+

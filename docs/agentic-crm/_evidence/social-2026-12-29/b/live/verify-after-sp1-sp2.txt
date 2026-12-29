@@ -1,0 +1,28 @@
+== columns
+== live
+  g2g_social_posts (27): id,sub_institute_id,message,link_url,media_path,media_url,media_mime,media_hash,status,created_by,submitted_by,submitted_at,approved_by,approved_at,approved_hash,decision_note,scheduled_for,created_at,updated_at,title,made_for_kids,media_kind,media_size,media_width,media_height,media_duration_ms,planned_for
+  g2g_social_post_targets (22): id,sub_institute_id,post_id,connector_id,platform,external_account_id,account_name,status,claim_token,claimed_at,container_id,publish_started_at,attempts,next_attempt_at,external_post_id,permalink,published_at,error,created_at,updated_at,upload_url,error_code
+== dev
+  g2g_social_posts (25): id,sub_institute_id,message,link_url,media_path,media_url,media_mime,media_hash,status,created_by,submitted_by,submitted_at,approved_by,approved_at,approved_hash,decision_note,scheduled_for,created_at,updated_at,media_kind,media_size,media_width,media_height,media_duration_ms,planned_for
+  g2g_social_post_targets (21): id,sub_institute_id,post_id,connector_id,platform,external_account_id,account_name,status,claim_token,claimed_at,container_id,publish_started_at,attempts,next_attempt_at,external_post_id,permalink,published_at,error,created_at,updated_at,error_code
+
+== menu rows and rights
+--- menu rows
+  /module/crm (Sales & Marketing root): [{"id":199,"menu_name":"Sales & Marketing Intelligence","status":1}]
+  /module/crm/marketing/social-posts: [{"id":527,"menu_name":"Social Media Publishing","parent_id":200,"status":1,"sort_order":3}]
+  rights rows for menu 527: 26
+
+== Marketing group
+== live
+ 199 p0    L1 st1 s1   Sales & Marketing Intelligence         /module/crm
+ 200 p199  L2 st1 s30  Marketing                              /module/crm/marketing
+ 527 p200  L3 st1 s3   Social Media Publishing                /module/crm/marketing/social-posts
+
+== who loses the screen (profiles with the right + root but no Marketing)
+profile 171  tenant 27   Admin                  social=1 marketing=NULL root=NULL <-- would lose it if moved under Marketing
+profile 180  tenant 28   Admin                  social=1 marketing=NULL root=NULL <-- would lose it if moved under Marketing
+profiles with Social right: 26; without Marketing+root view: 13
+
+== leftovers
+0 leftover: 
+tables total: 701

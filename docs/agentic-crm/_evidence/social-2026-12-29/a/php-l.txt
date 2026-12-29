@@ -1,0 +1,10 @@
+php -l: No syntax errors detected in app/Domain/Social/PublishOutcome.php
+php -l: No syntax errors detected in app/Domain/Social/MetaPublisher.php
+php -l: No syntax errors detected in app/Domain/Social/LinkedInPublisher.php
+php -l: No syntax errors detected in app/Domain/Social/SocialPublishAccess.php
+php -l: No syntax errors detected in app/Domain/Social/SocialPublisher.php
+php -l: No syntax errors detected in app/Http/Controllers/Api/Signals/DataConnectorController.php
+php -l: No syntax errors detected in config/signals_connectors.php
+php -l: No syntax errors detected in tests/Feature/SocialLinkedInPublishingTest.php
+php -l: No syntax errors detected in tests/Feature/SocialVideoPublishingTest.php
+php -l: No syntax errors detected in tests/Unit/Social/LinkedInTextTest.php

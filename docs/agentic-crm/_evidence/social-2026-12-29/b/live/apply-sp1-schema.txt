@@ -1,0 +1,218 @@
+=== 2027_02_07_090000_extend_social_publishing_for_video_and_calendar on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-29 09:17:03 (this laptop's clock)
+--- BEFORE: g2g_social_posts
+CREATE TABLE `g2g_social_posts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `link_url` varchar(2000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_mime` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_at` timestamp NULL DEFAULT NULL,
+  `approved_by` bigint(20) unsigned DEFAULT NULL,
+  `approved_at` timestamp NULL DEFAULT NULL,
+  `approved_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `decision_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `scheduled_for` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `made_for_kids` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `g2g_social_post_tenant_status` (`sub_institute_id`,`status`),
+  KEY `g2g_social_post_due` (`status`,`scheduled_for`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- BEFORE: g2g_social_post_targets
+CREATE TABLE `g2g_social_post_targets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `post_id` bigint(20) unsigned NOT NULL,
+  `connector_id` bigint(20) unsigned NOT NULL,
+  `platform` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `external_account_id` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `claim_token` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claimed_at` timestamp NULL DEFAULT NULL,
+  `container_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_started_at` timestamp NULL DEFAULT NULL,
+  `attempts` smallint(5) unsigned NOT NULL DEFAULT '0',
+  `next_attempt_at` timestamp NULL DEFAULT NULL,
+  `external_post_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `permalink` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `upload_url` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_social_target_once` (`post_id`,`platform`,`external_account_id`),
+  KEY `g2g_social_target_stale` (`status`,`claimed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- BEFORE: g2g_data_connectors
+CREATE TABLE `g2g_data_connectors` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `url` varchar(2000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_key` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `connection_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'not_configured',
+  `last_sync_at` timestamp NULL DEFAULT NULL,
+  `last_successful_sync_at` timestamp NULL DEFAULT NULL,
+  `connected_at` timestamp NULL DEFAULT NULL,
+  `disconnected_at` timestamp NULL DEFAULT NULL,
+  `last_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `credentials` longtext COLLATE utf8mb4_unicode_ci,
+  `external_account_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `offer_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_model` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'b2b',
+  `region_scope` longtext COLLATE utf8mb4_unicode_ci,
+  `sync_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `schedule_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `schedule_interval_minutes` smallint(5) unsigned NOT NULL DEFAULT '60',
+  `schedule_timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UTC',
+  `next_sync_at` timestamp NULL DEFAULT NULL,
+  `monitoring_settings` longtext COLLATE utf8mb4_unicode_ci,
+  `publish_credentials` longtext COLLATE utf8mb4_unicode_ci,
+  `publish_status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_account_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_connected_at` timestamp NULL DEFAULT NULL,
+  `publish_connected_by` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_connector_tenant_status` (`sub_institute_id`,`connection_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 8
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_07_090000_extend_social_publishing_for_video_and_calendar ..................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'g2g_social_posts' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'g2g_social_post_targets' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'g2g_data_connectors' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+
+
+--- APPLY: exit 0 in 1.9 s
+INFO  Running migrations.  
+
+  2027_02_07_090000_extend_social_publishing_for_video_and_calendar .......................................... 1s DONE
+--- AFTER: g2g_social_posts
+CREATE TABLE `g2g_social_posts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `link_url` varchar(2000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_mime` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_by` bigint(20) unsigned DEFAULT NULL,
+  `submitted_at` timestamp NULL DEFAULT NULL,
+  `approved_by` bigint(20) unsigned DEFAULT NULL,
+  `approved_at` timestamp NULL DEFAULT NULL,
+  `approved_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `decision_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `scheduled_for` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `title` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `made_for_kids` tinyint(1) NOT NULL DEFAULT '0',
+  `media_kind` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `media_size` bigint(20) unsigned DEFAULT NULL,
+  `media_width` int(10) unsigned DEFAULT NULL,
+  `media_height` int(10) unsigned DEFAULT NULL,
+  `media_duration_ms` int(10) unsigned DEFAULT NULL,
+  `planned_for` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_social_post_tenant_status` (`sub_institute_id`,`status`),
+  KEY `g2g_social_post_due` (`status`,`scheduled_for`),
+  KEY `g2g_social_post_tenant_sched` (`sub_institute_id`,`scheduled_for`),
+  KEY `g2g_social_post_tenant_plan` (`sub_institute_id`,`planned_for`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: g2g_social_post_targets
+CREATE TABLE `g2g_social_post_targets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `post_id` bigint(20) unsigned NOT NULL,
+  `connector_id` bigint(20) unsigned NOT NULL,
+  `platform` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `external_account_id` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `claim_token` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claimed_at` timestamp NULL DEFAULT NULL,
+  `container_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_started_at` timestamp NULL DEFAULT NULL,
+  `attempts` smallint(5) unsigned NOT NULL DEFAULT '0',
+  `next_attempt_at` timestamp NULL DEFAULT NULL,
+  `external_post_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `permalink` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `upload_url` text COLLATE utf8mb4_unicode_ci,
+  `error_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_social_target_once` (`post_id`,`platform`,`external_account_id`),
+  KEY `g2g_social_target_stale` (`status`,`claimed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: g2g_data_connectors
+CREATE TABLE `g2g_data_connectors` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `url` varchar(2000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_key` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `connection_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'not_configured',
+  `last_sync_at` timestamp NULL DEFAULT NULL,
+  `last_successful_sync_at` timestamp NULL DEFAULT NULL,
+  `connected_at` timestamp NULL DEFAULT NULL,
+  `disconnected_at` timestamp NULL DEFAULT NULL,
+  `last_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `credentials` longtext COLLATE utf8mb4_unicode_ci,
+  `external_account_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `offer_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_model` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'b2b',
+  `region_scope` longtext COLLATE utf8mb4_unicode_ci,
+  `sync_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `schedule_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `schedule_interval_minutes` smallint(5) unsigned NOT NULL DEFAULT '60',
+  `schedule_timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UTC',
+  `next_sync_at` timestamp NULL DEFAULT NULL,
+  `monitoring_settings` longtext COLLATE utf8mb4_unicode_ci,
+  `publish_credentials` longtext COLLATE utf8mb4_unicode_ci,
+  `publish_status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_account_id` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `publish_connected_at` timestamp NULL DEFAULT NULL,
+  `publish_connected_by` bigint(20) unsigned DEFAULT NULL,
+  `publish_expires_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_connector_tenant_status` (`sub_institute_id`,`connection_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 8
+--- migrations table: row id 812, batch 621
+

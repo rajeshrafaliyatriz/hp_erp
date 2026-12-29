@@ -1,0 +1,133 @@
+Track C2 browser checks (Edge 160 through Playwright, harness page http://localhost:3110/social-harness/composer, API answered by page.route fixtures), 2026-12-29 13:51:17
+
+== 1. what Edge puts in the multipart body for a line break typed in the text box (probe_crlf.py)
+raw message bytes as seen by the server: b'one\r\ntwo\r\n\r\nthree'
+fields: {'link_url': [''], 'connector_ids[]': ['1'], 'planned_for': ['']}
+
+== 2. reduced motion, keyboard order, focus, accessible tree (probe_a11y.py)
+reduced_motion=False -> entrance animation-name: enter
+reduced_motion=True -> entrance animation-name: none
+ 1 INPUT    checkbox   Triz AcademyFacebook Page          ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+ 2 INPUT    checkbox   trizacademyInstagram Professional account ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+ 3 INPUT    checkbox   Triz Academy LtdLinkedIn Company page ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+ 4 BUTTON   button     Edit Post text with AI             ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+ 5 TEXTAREA            Post text                          ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+ 6 INPUT    url        Link (optional)                    ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+ 7 BUTTON   button     Add a photo or a videoDrag it here, or c ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+ 8 INPUT    radio      Schedule for later                 ring: outline=auto 1px shadow=none wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+ 9 INPUT    date       Date                               ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+10 INPUT    date       Date                               ring: outline=none 3px shadow=none wrap=
+11 INPUT    time       Time                               ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+12 INPUT    time       Time                               ring: outline=none 3px shadow=none wrap=
+13 BUTTON   button     Tomorrow 9:00 am                   ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+14 BUTTON   button     Next Monday 9:00 am                ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+15 BUTTON   button     Choose accounts                    ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+16 BUTTON   button     Edit the text                      ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+17 BUTTON   button     Set the time                       ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+18 BUTTON   button     Show me                            ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+19 NEXTJS-PORTAL                                               ring: outline=none 3px shadow=none wrap=
+20 BODY                                                   ring: outline=None shadow= wrap=
+21 BUTTON   button     Back                               ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+22 INPUT    checkbox   Triz AcademyFacebook Page          ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+23 INPUT    checkbox   trizacademyInstagram Professional account ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+24 INPUT    checkbox   Triz Academy LtdLinkedIn Company page ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+25 BUTTON   button     Edit Post text with AI             ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+26 TEXTAREA            Post text                          ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+27 INPUT    url        Link (optional)                    ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+28 BUTTON   button     Add a photo or a videoDrag it here, or c ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+29 INPUT    radio      Schedule for later                 ring: outline=auto 1px shadow=none wrap=rgba(0, 0, 0, 0) 0px 0px 0px
+30 INPUT    date       Date                               ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+31 INPUT    date       Date                               ring: outline=none 3px shadow=none wrap=
+32 INPUT    time       Time                               ring: outline=none 3px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+33 INPUT    time       Time                               ring: outline=none 3px shadow=none wrap=
+34 BUTTON   button     Tomorrow 9:00 am                   ring: outline=none 1px shadow=rgba(0, 0, 0, 0) 0px 0px 0px wrap=
+- button "Back"
+- heading "New post" [level=2]
+- region "Post to":
+  - heading "Post to" [level=3]
+  - text: 1 chosen
+  - paragraph: Choose the accounts this post goes to.
+  - list:
+    - listitem:
+      - checkbox "Triz Academy Facebook Page" [checked]
+      - text: Triz Academy Facebook Page
+    - listitem:
+      - checkbox "trizacademy Instagram Professional account"
+      - text: trizacademy Instagram Professional account
+    - listitem:
+      - checkbox "Triz Academy Ltd LinkedIn Company page"
+      - text: Triz Academy Ltd LinkedIn Company page
+- region "Write your post":
+  - heading "Write your post" [level=3]
+  - text: Post text
+  - button "Edit Post text with AI"
+  - textbox "Post text":
+    - /placeholder: What do you want to say?
+    - text: Hello
+  - text: "Facebook: 5 / 3,000"
+  - paragraph
+  - text: Link (optional)
+  - textbox "Link (optional)":
+    - /placeholder: https://
+- region "Photo or video":
+  - heading "Photo or video" [level=3]
+  - paragraph: Optional. One photo or one video per post.
+  - button "Add a photo or a video Drag it here, or choose a file"
+  - list:
+    - listitem: "Facebook: a JPEG or PNG photo, or an MP4 or MOV video up to 40 minutes."
+    - listitem: Photos up to 8 MB, videos up to 200 MB. One file per post.
+- region "When":
+  - heading "When" [level=3]
+  - paragraph: Send it now, or choose the time it goes out by itself.
+  - radiogroup "When it goes out":
+    - radio "Schedule for later" [checked]
+    - text: Schedule for later
+    - radio "Publish now"
+    - text: Publish now
+  - text: Date
+  - textbox "Date"
+  - text: Time
+  - textbox "Time"
+  - group "Quick choices":
+    - button "Tomorrow 9:00 am"
+    - button "Next Monday 9:00 am"
+  - paragraph: Choose a date and a time, or use a quick choice.
+  - paragraph: "Times are in your time zone: Asia/Calcutta (IST)."
+- region "Before you send":
+  - heading "Before you send" [level=3]
+  - text: 1 thing to fix
+  - list "What was checked":
+    - listitem: "Fine: Posting to Triz Academy."
+    - listitem: "Fine: Facebook will accept this post."
+    - listitem:
+      - text: "Fix this: Choose a date and time, or switch to Publish now."
+      - button "Set the time"
+- complementary "Live preview":
+  - heading "Live preview" [level=3]
+  - tablist "Preview by network":
+    - tab "Facebook" [selected]
+  - tabpanel "Facebook":
+    - article "Facebook preview":
+      - paragraph: Triz Academy
+      - paragraph: Just now
+      - paragraph: Hello
+  - paragraph: "This is a preview: each network may crop or cut it a little differently."
+- paragraph:
+  - text: 1 thing to fix before you can send it.
+  - button "Show me"
+- button "Save draft"
+- button "Schedule post" [disabled]
+
+== 3. drag and drop, a wrong file, a MOV on LinkedIn (probe_drop.py)
+after drop, file row says: Photo or video |  | Optional. One photo or one video per post. |  | dropped.jpg |  | 1080×1080 · 34 KB |  | Replace | Remove | Facebook: a J
+after a second drop: Photo or video |  | Optional. One photo or one video per post. |  | second.png |  | 1080×1080 · 46 KB |  | Replace | Remove | Facebook: a JP
+after a wrong file: Choose a JPEG or PNG photo, or an MP4 or MOV video.
+checks: ['Fine:\nPosting to Triz Academy and Triz Academy Ltd.', 'Fix this:\nLinkedIn takes MP4 videos only. Save the video as an MP4 and try again.\nGo to the file', 'Fine:\nFacebook will accept this post.', 'Fine:\nIt goes out on Wed 30 Dec 2026, 9:00 AM IST.']
+C:\Users\MILAN\Downloads\hp_erp\Docs\agentic-crm\_evidence\social-2026-12-29\c2\q2-linkedin-mov-1440.png
+
+== 4. follow-up of 29 Dec 14:20: a refusal that lists every broken rule (scenario_states.py refused_several; the API is answered by page.route, release answers 422 with `violations`)
+   Section 1 above is still true of the browser (a line break travels as "\r\n"); the server now turns it back into "\n" BEFORE it counts, so the screen counts one character per line break and no longer has a line-breaks blocker.
+s-refused-several-1440.png | alert text: Your changes are saved, but it was not sent. 3 things stop it: / Facebook takes videos up to 40 minutes. This one is 40 minutes 30 seconds. / Instagram takes videos up to 15 minutes. This one is 40 minutes 30 seconds. / LinkedIn takes videos up to 30 minutes. This one is 40 minutes 30 seconds. | list items: 3
+s2-refused-several-390.png | the same text and 3 list items at 390 px: the bar grows to about 200 px and reads well, the two buttons stay in reach
+s3-refused-one-1440.png | alert text: Your changes are saved, but it was not sent. Facebook takes videos up to 40 minutes. This one is 40 minutes 30 seconds. | list items: 0 (one rule: the sentence alone, as before)
+The real ApiError of services/core/api-client.ts (buildApiError, readViolations) carried the list from the fixture's JSON to the screen. The only console line is the browser's own note about the 422 answer.

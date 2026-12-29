@@ -1,0 +1,13 @@
+PASS GET a JPEG: 200, image/jpeg 200 image/jpeg
+PASS GET an MP4: 200, video/mp4, accept-ranges, whole file 
+PASS HEAD: 200 with the length and no body 
+PASS Range 0-99: 206 with 100 bytes (what a video element asks first) 
+PASS Range 9000-: 206 with the tail 
+PASS Range -500: the last 500 bytes 
+PASS Range past the end: 416 
+PASS a missing file is 404 
+PASS a path that climbs out of the root is refused 403
+PASS a literal ../ is normalised by the client or refused 404
+PASS POST is refused (405) 
+PASS a request addressed to another host is refused (500) 
+PASS the log lists the requests 

@@ -1,0 +1,5 @@
+request:  POST /api/social/posts/999999/submit   (a post that does not exist)
+answer:   HTTP 404 {'status': 0, 'code': 'not_found', 'message': 'Post not found.'}
+the server log grew by 12551 bytes, 68 lines
+first line of the entry: [2026-12-29 08:39:54] local.ERROR: Post not found. {"exception":"[object] (App\\Domain\\Social\\SocialPostRefused(code: 0): Post not found. at C:/Users/MILAN/Downloads/hp_erp/app/Http/Controllers/Api/Social/SocialPostController.ph
+stack frames in the entry: 62

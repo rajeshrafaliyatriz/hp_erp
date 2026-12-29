@@ -1,0 +1,58 @@
+{
+    "what": "Q1 proof: the publish bases point at the stand-in, media at the local media server, the database is DEV, `live` is dead",
+    "database": {
+        "connection": "mysql",
+        "host": "202.47.117.220",
+        "database": "hp_erp",
+        "server": "10.11.9-MariaDB",
+        "live_connection_points_at": "127.0.0.1:9 (dead on purpose)"
+    },
+    "social_publishing": {
+        "meta_graph_base": "http://127.0.0.1:8200",
+        "linkedin_api_base": "http://127.0.0.1:8200",
+        "disk": "digitalocean",
+        "path": "public/g2g_social",
+        "max_image_kb": 8192,
+        "max_video_kb": 30720,
+        "max_attempts": 3,
+        "video_max_attempts": 4,
+        "container_polls": 3,
+        "container_poll_seconds": 1,
+        "video_polls": 2,
+        "stale_minutes": 30,
+        "require_second_approver": false
+    },
+    "versions": {
+        "meta_graph_version": "v26.0",
+        "linkedin_version": "202610"
+    },
+    "media_disk_digitalocean": {
+        "driver": "local",
+        "root": "D:\\dev\\e2e-social\\media",
+        "url": "http://127.0.0.1:8300",
+        "a_saved_file_would_be_shown_at": "http://127.0.0.1:8300/public/g2g_social/99502/example.jpg"
+    },
+    "runtime": {
+        "app_env": "local",
+        "app_debug": false,
+        "queue": "sync",
+        "cache": "file",
+        "log_channel": "stderr",
+        "mail": "array",
+        "menu_rights_mode": "off",
+        "audit_floor": "off",
+        "timezone": "UTC"
+    },
+    "egress_locks": {
+        "HTTPS_PROXY": "http://127.0.0.1:9",
+        "NO_PROXY": "127.0.0.1,localhost,::1",
+        "probe": {
+            "https_request_to_an_invalid_host": "blocked: went to the dead proxy 127.0.0.1:9 (cURL: 7)",
+            "plain_http_request_to_the_stand_in": "HTTP 200 (bypasses the proxy: NO_PROXY works)"
+        }
+    },
+    "sentinels": {
+        "throwaway_tenant": 99502,
+        "outsider_tenant": 99512
+    }
+}

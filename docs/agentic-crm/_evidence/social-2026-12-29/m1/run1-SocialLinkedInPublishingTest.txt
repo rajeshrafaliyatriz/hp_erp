@@ -1,0 +1,44 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp-merge\phpunit.xml
+
+F............................FF...                                34 / 34 (100%)
+
+Time: 00:15.270, Memory: 94.00 MB
+
+There were 3 failures:
+
+1) Tests\Feature\SocialLinkedInPublishingTest::test_a_text_post_is_sent_with_the_documented_body_headers_and_escaped_words
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Admissions \(2027\) are open: apply \@ acme.edu \#now
++'Admissions \(2027\) are open: apply \@ acme.edu #now
+ Second line'
+
+C:\Users\MILAN\Downloads\hp_erp-merge\tests\Feature\SocialLinkedInPublishingTest.php:216
+
+2) Tests\Feature\SocialLinkedInPublishingTest::test_a_sign_in_without_the_permission_to_post_is_refused_and_leaves_reading_exactly_as_it_was
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'read-token'
++'new-token'
+
+C:\Users\MILAN\Downloads\hp_erp-merge\tests\Feature\SocialLinkedInPublishingTest.php:695
+
+3) Tests\Feature\SocialLinkedInPublishingTest::test_a_sign_in_that_gives_the_permission_writes_only_the_publish_columns
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'read-token'
++'new-token'
+
+C:\Users\MILAN\Downloads\hp_erp-merge\tests\Feature\SocialLinkedInPublishingTest.php:716
+
+FAILURES!
+Tests: 34, Assertions: 176, Failures: 3.

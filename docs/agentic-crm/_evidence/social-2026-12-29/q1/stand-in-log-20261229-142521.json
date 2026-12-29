@@ -1,0 +1,4487 @@
+{
+ "stats": {
+  "host_refusals": 0,
+  "media_refusals": 0,
+  "unhandled": 0,
+  "outside_scenario": 0,
+  "token_in_url_or_body": 0,
+  "started_at": "2026-12-29T08:55:05.491Z",
+  "reset_at": "2026-12-29T08:55:21.423Z",
+  "scenario": null,
+  "entries": 153,
+  "last": 190,
+  "rules_left": 0
+ },
+ "entries": [
+  {
+   "n": 38,
+   "t": "2026-12-29T08:55:24.198Z",
+   "scenario": "A",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-A 142521 Facebook text: admissions are open for 2027."
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 39,
+   "t": "2026-12-29T08:55:24.212Z",
+   "scenario": "A",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5012",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 40,
+   "t": "2026-12-29T08:55:28.561Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/tAx1n8YxoVwBGuC4OCPLeNGY6SLWy8Xkrf8j62Ho.jpg",
+    "caption": "E2E-B1 142521 Facebook photo"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/tAx1n8YxoVwBGuC4OCPLeNGY6SLWy8Xkrf8j62Ho.jpg"
+   },
+   "status": 200,
+   "kind": "fb_photo",
+   "dur_ms": 6
+  },
+  {
+   "n": 41,
+   "t": "2026-12-29T08:55:28.591Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5013",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 42,
+   "t": "2026-12-29T08:55:31.027Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/V07dYoJkVtSEp0lM9Bftt5EOVMIUTFZ2AMQsksZo.png",
+    "caption": "E2E-B1b 142521 Facebook PNG"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/png",
+    "bytes": 7729,
+    "sha256": "161ce93f0dfb6d265ef9804d221e53e4780becf31287ff31e9fdfbdd3729dd31",
+    "url": "/public/g2g_social/99502/V07dYoJkVtSEp0lM9Bftt5EOVMIUTFZ2AMQsksZo.png"
+   },
+   "status": 200,
+   "kind": "fb_photo",
+   "dur_ms": 3
+  },
+  {
+   "n": 43,
+   "t": "2026-12-29T08:55:31.034Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5014",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 44,
+   "t": "2026-12-29T08:55:33.762Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "image_url": "http://127.0.0.1:8300/public/g2g_social/99502/Tjvay3wNQ0Go4K4XDk97vYkwwVz5CZnTI8mErHML.jpg",
+    "caption": "E2E-B2b 142521 Instagram photo"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/Tjvay3wNQ0Go4K4XDk97vYkwwVz5CZnTI8mErHML.jpg"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 5
+  },
+  {
+   "n": 45,
+   "t": "2026-12-29T08:55:33.777Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65195",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 46,
+   "t": "2026-12-29T08:55:33.842Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65195"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 1
+  },
+  {
+   "n": 47,
+   "t": "2026-12-29T08:55:33.844Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/85272",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 48,
+   "t": "2026-12-29T08:55:35.844Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "media_type": "REELS",
+    "video_url": "http://127.0.0.1:8300/public/g2g_social/99502/UOjBvt2MlJtvtqOcwHScIyEV2itFXSyZBJiKds0a.mp4",
+    "caption": "E2E-B3 142521 Instagram reel",
+    "share_to_feed": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/UOjBvt2MlJtvtqOcwHScIyEV2itFXSyZBJiKds0a.mp4"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 2
+  },
+  {
+   "n": 49,
+   "t": "2026-12-29T08:55:35.891Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65221",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 50,
+   "t": "2026-12-29T08:55:36.908Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65221",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 51,
+   "t": "2026-12-29T08:55:39.228Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65221",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 52,
+   "t": "2026-12-29T08:55:39.248Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65221"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 0
+  },
+  {
+   "n": 53,
+   "t": "2026-12-29T08:55:39.250Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/85306",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 54,
+   "t": "2026-12-29T08:55:41.268Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/videos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "file_url": "http://127.0.0.1:8300/public/g2g_social/99502/xvrUflxvSp102sN7kTu5oOPNFv9TXWn4FVX9lB8J.mp4",
+    "description": "E2E-B4 142521 Facebook video",
+    "published": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/xvrUflxvSp102sN7kTu5oOPNFv9TXWn4FVX9lB8J.mp4"
+   },
+   "status": 200,
+   "kind": "fb_video_create",
+   "dur_ms": 2
+  },
+  {
+   "n": 55,
+   "t": "2026-12-29T08:55:41.295Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55209",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 56,
+   "t": "2026-12-29T08:55:42.312Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55209",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 57,
+   "t": "2026-12-29T08:55:45.413Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55209",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 58,
+   "t": "2026-12-29T08:55:45.417Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55209",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 59,
+   "t": "2026-12-29T08:55:47.690Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/videos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "file_url": "http://127.0.0.1:8300/public/g2g_social/99502/GkXSKB5BIBj1lywTwNt1fvZd4AVgHI2U6ULBNZs8.mov",
+    "description": "E2E-B5 142521 mov on facebook and instagram",
+    "published": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/quicktime",
+    "bytes": 4348,
+    "sha256": "ea623b911c6bc3149727eeb049bd3f659088dbbb45ce700ba9c970175798e0d0",
+    "url": "/public/g2g_social/99502/GkXSKB5BIBj1lywTwNt1fvZd4AVgHI2U6ULBNZs8.mov"
+   },
+   "status": 200,
+   "kind": "fb_video_create",
+   "dur_ms": 4
+  },
+  {
+   "n": 60,
+   "t": "2026-12-29T08:55:47.784Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55220",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 61,
+   "t": "2026-12-29T08:55:47.786Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/55220",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 62,
+   "t": "2026-12-29T08:55:48.011Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "media_type": "REELS",
+    "video_url": "http://127.0.0.1:8300/public/g2g_social/99502/GkXSKB5BIBj1lywTwNt1fvZd4AVgHI2U6ULBNZs8.mov",
+    "caption": "E2E-B5 142521 mov on facebook and instagram",
+    "share_to_feed": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/quicktime",
+    "bytes": 4348,
+    "sha256": "ea623b911c6bc3149727eeb049bd3f659088dbbb45ce700ba9c970175798e0d0",
+    "url": "/public/g2g_social/99502/GkXSKB5BIBj1lywTwNt1fvZd4AVgHI2U6ULBNZs8.mov"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 3
+  },
+  {
+   "n": 63,
+   "t": "2026-12-29T08:55:48.055Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65273",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 64,
+   "t": "2026-12-29T08:55:48.170Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65273"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 1
+  },
+  {
+   "n": 65,
+   "t": "2026-12-29T08:55:48.171Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/85374",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 66,
+   "t": "2026-12-29T08:55:49.531Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-B6a 142521 text with a link",
+    "link": "https://www.acme.edu/apply?year=2027&ref=social"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 67,
+   "t": "2026-12-29T08:55:49.534Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5023",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 68,
+   "t": "2026-12-29T08:55:51.160Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/6WY5duzRYG0P1ZH5cjMyASLMGBrnlYV0OGuJnMma.jpg",
+    "caption": "E2E-B6b 142521 photo with a link\n\nhttps://www.acme.edu/apply?year=2027&ref=social"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/6WY5duzRYG0P1ZH5cjMyASLMGBrnlYV0OGuJnMma.jpg"
+   },
+   "status": 200,
+   "kind": "fb_photo",
+   "dur_ms": 4
+  },
+  {
+   "n": 69,
+   "t": "2026-12-29T08:55:51.168Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5024",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 70,
+   "t": "2026-12-29T08:55:52.033Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "image_url": "http://127.0.0.1:8300/public/g2g_social/99502/LSmQHkNvBSEZN9IjyM7sYA3Me6FAj9MhS3ShtFwJ.jpg",
+    "caption": "E2E-B6c 142521 instagram with a link\n\nhttps://www.acme.edu/apply?year=2027&ref=social"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/LSmQHkNvBSEZN9IjyM7sYA3Me6FAj9MhS3ShtFwJ.jpg"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 2
+  },
+  {
+   "n": 71,
+   "t": "2026-12-29T08:55:52.041Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/65325",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 72,
+   "t": "2026-12-29T08:55:52.118Z",
+   "scenario": "B",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65325"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 1
+  },
+  {
+   "n": 73,
+   "t": "2026-12-29T08:55:52.123Z",
+   "scenario": "B",
+   "method": "GET",
+   "path": "/v26.0/85442",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 74,
+   "t": "2026-12-29T08:55:53.160Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-C1 142521 Apply \\(2027\\) \\[now\\] \\#admissions \\@acme \\* 50% \\\\ done \ud83c\udf93 -- \\{a\\|b\\} \\<c\\> x\\_y \\~z\nsecond line",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 1
+  },
+  {
+   "n": 75,
+   "t": "2026-12-29T08:55:54.590Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-C1b 142521 a\\|b\\{c\\}d\\@e\\[f\\]g\\(h\\)i\\<j\\>k\\#l\\\\m\\*n\\_o\\~p",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 76,
+   "t": "2026-12-29T08:55:55.521Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-C2 142521 read this",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "article": {
+      "source": "https://www.acme.edu/admissions?year=2027",
+      "title": "acme.edu"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 77,
+   "t": "2026-12-29T08:55:56.336Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_image_init",
+   "dur_ms": 1
+  },
+  {
+   "n": 78,
+   "t": "2026-12-29T08:55:56.338Z",
+   "scenario": "C",
+   "method": "PUT",
+   "path": "/dms-uploads/img/5030",
+   "query": {
+    "x": "1"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "image/jpeg"
+   },
+   "body": {
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0"
+   },
+   "body_kind": "binary",
+   "status": 201,
+   "kind": "li_image_put",
+   "dur_ms": 1
+  },
+  {
+   "n": 79,
+   "t": "2026-12-29T08:55:56.355Z",
+   "scenario": "C",
+   "method": "GET",
+   "path": "/rest/images/urn%3Ali%3Aimage%3AQ1IMG5030",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 80,
+   "t": "2026-12-29T08:55:56.410Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-C3 142521 picture\n\nhttps://acme.edu/a\\_b",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:image:Q1IMG5030"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 81,
+   "t": "2026-12-29T08:55:58.740Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003",
+     "fileSizeBytes": 9000348,
+     "uploadCaptions": false,
+     "uploadThumbnail": false
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_init",
+   "dur_ms": 1
+  },
+  {
+   "n": 82,
+   "t": "2026-12-29T08:55:58.757Z",
+   "scenario": "C",
+   "method": "PUT",
+   "path": "/dms-uploads/vid/5032",
+   "query": {
+    "part": "0"
+   },
+   "auth": {
+    "present": false,
+    "scheme": null,
+    "fp": null
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/octet-stream"
+   },
+   "body": {
+    "bytes": 4194304,
+    "sha256": "def06997dac0e8b504206476d3f656cbe6269324d2d22231f9afe3aa5eb8824f"
+   },
+   "body_kind": "binary",
+   "status": 200,
+   "kind": "li_video_part",
+   "dur_ms": 13
+  },
+  {
+   "n": 83,
+   "t": "2026-12-29T08:55:58.775Z",
+   "scenario": "C",
+   "method": "PUT",
+   "path": "/dms-uploads/vid/5032",
+   "query": {
+    "part": "1"
+   },
+   "auth": {
+    "present": false,
+    "scheme": null,
+    "fp": null
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/octet-stream"
+   },
+   "body": {
+    "bytes": 4194304,
+    "sha256": "cdb02b1a0ba589dd607139ff36efa2df7c805cebf6f65a8d65b73b379571aab2"
+   },
+   "body_kind": "binary",
+   "status": 200,
+   "kind": "li_video_part",
+   "dur_ms": 13
+  },
+  {
+   "n": 84,
+   "t": "2026-12-29T08:55:58.803Z",
+   "scenario": "C",
+   "method": "PUT",
+   "path": "/dms-uploads/vid/5032",
+   "query": {
+    "part": "2"
+   },
+   "auth": {
+    "present": false,
+    "scheme": null,
+    "fp": null
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/octet-stream"
+   },
+   "body": {
+    "bytes": 611740,
+    "sha256": "1ca736f2908c8b262e711fd5cd264984460cb80d181d1409c12a59981b83ec2c"
+   },
+   "body_kind": "binary",
+   "status": 200,
+   "kind": "li_video_part",
+   "dur_ms": 2
+  },
+  {
+   "n": 85,
+   "t": "2026-12-29T08:55:58.818Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "finalizeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "finalizeUploadRequest": {
+     "video": "urn:li:video:Q1VID5032",
+     "uploadToken": "",
+     "uploadedPartIds": [
+      "def06997dac0e8b5",
+      "cdb02b1a0ba589dd",
+      "1ca736f2908c8b26"
+     ]
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_finalize",
+   "dur_ms": 1
+  },
+  {
+   "n": 86,
+   "t": "2026-12-29T08:55:58.941Z",
+   "scenario": "C",
+   "method": "GET",
+   "path": "/rest/videos/urn%3Ali%3Avideo%3AQ1VID5032",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 87,
+   "t": "2026-12-29T08:55:59.963Z",
+   "scenario": "C",
+   "method": "GET",
+   "path": "/rest/videos/urn%3Ali%3Avideo%3AQ1VID5032",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 88,
+   "t": "2026-12-29T08:56:02.351Z",
+   "scenario": "C",
+   "method": "GET",
+   "path": "/rest/videos/urn%3Ali%3Avideo%3AQ1VID5032",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 89,
+   "t": "2026-12-29T08:56:02.482Z",
+   "scenario": "C",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-C4 142521 video",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:video:Q1VID5032"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 1
+  },
+  {
+   "n": 90,
+   "t": "2026-12-29T08:56:06.021Z",
+   "scenario": "D",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-D1 142521 scheduled in two minutes"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 91,
+   "t": "2026-12-29T08:56:06.027Z",
+   "scenario": "D",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5034",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 92,
+   "t": "2026-12-29T08:56:31.442Z",
+   "scenario": "D",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-D5 142521 approve, then publish now"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 93,
+   "t": "2026-12-29T08:56:31.448Z",
+   "scenario": "D",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5035",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 94,
+   "t": "2026-12-29T08:56:32.783Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/bZZtCOLVRQ00fZM1vgYgzANCUGvhZr2aYgNrqLYg.jpg",
+    "caption": "E2E-E1 142521 one picture, three accounts"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/bZZtCOLVRQ00fZM1vgYgzANCUGvhZr2aYgNrqLYg.jpg"
+   },
+   "status": 200,
+   "kind": "fb_photo",
+   "dur_ms": 2
+  },
+  {
+   "n": 95,
+   "t": "2026-12-29T08:56:32.788Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5036",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 96,
+   "t": "2026-12-29T08:56:33.037Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "image_url": "http://127.0.0.1:8300/public/g2g_social/99502/bZZtCOLVRQ00fZM1vgYgzANCUGvhZr2aYgNrqLYg.jpg",
+    "caption": "E2E-E1 142521 one picture, three accounts"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/bZZtCOLVRQ00fZM1vgYgzANCUGvhZr2aYgNrqLYg.jpg"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 3
+  },
+  {
+   "n": 97,
+   "t": "2026-12-29T08:56:33.107Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/65481",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 98,
+   "t": "2026-12-29T08:56:33.171Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65481"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 0
+  },
+  {
+   "n": 99,
+   "t": "2026-12-29T08:56:33.173Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/85646",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 100,
+   "t": "2026-12-29T08:56:33.321Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_image_init",
+   "dur_ms": 0
+  },
+  {
+   "n": 101,
+   "t": "2026-12-29T08:56:33.323Z",
+   "scenario": "E",
+   "method": "PUT",
+   "path": "/dms-uploads/img/5039",
+   "query": {
+    "x": "1"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "image/jpeg"
+   },
+   "body": {
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0"
+   },
+   "body_kind": "binary",
+   "status": 201,
+   "kind": "li_image_put",
+   "dur_ms": 1
+  },
+  {
+   "n": 102,
+   "t": "2026-12-29T08:56:33.356Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/rest/images/urn%3Ali%3Aimage%3AQ1IMG5039",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 103,
+   "t": "2026-12-29T08:56:33.416Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-E1 142521 one picture, three accounts",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:image:Q1IMG5039"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 104,
+   "t": "2026-12-29T08:56:34.297Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/mqzDmwynPkMdrvsYgkDUKWbYQ8TB4PyDIBQMhxI9.jpg",
+    "caption": "E2 142521 one account will fail"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/mqzDmwynPkMdrvsYgkDUKWbYQ8TB4PyDIBQMhxI9.jpg"
+   },
+   "status": 200,
+   "kind": "fb_photo",
+   "dur_ms": 2
+  },
+  {
+   "n": 105,
+   "t": "2026-12-29T08:56:34.301Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5041",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 106,
+   "t": "2026-12-29T08:56:34.445Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "image_url": "http://127.0.0.1:8300/public/g2g_social/99502/mqzDmwynPkMdrvsYgkDUKWbYQ8TB4PyDIBQMhxI9.jpg",
+    "caption": "E2 142521 one account will fail"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/mqzDmwynPkMdrvsYgkDUKWbYQ8TB4PyDIBQMhxI9.jpg"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 1
+  },
+  {
+   "n": 107,
+   "t": "2026-12-29T08:56:34.533Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/65546",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 108,
+   "t": "2026-12-29T08:56:34.582Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65546"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 0
+  },
+  {
+   "n": 109,
+   "t": "2026-12-29T08:56:34.584Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/v26.0/85731",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 110,
+   "t": "2026-12-29T08:56:34.705Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_image_init",
+   "dur_ms": 0
+  },
+  {
+   "n": 111,
+   "t": "2026-12-29T08:56:34.707Z",
+   "scenario": "E",
+   "method": "PUT",
+   "path": "/dms-uploads/img/5044",
+   "query": {
+    "x": "1"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "image/jpeg"
+   },
+   "body": {
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0"
+   },
+   "body_kind": "binary",
+   "status": 201,
+   "kind": "li_image_put",
+   "dur_ms": 1
+  },
+  {
+   "n": 112,
+   "t": "2026-12-29T08:56:34.809Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/rest/images/urn%3Ali%3Aimage%3AQ1IMG5044",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 113,
+   "t": "2026-12-29T08:56:34.874Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2 142521 one account will fail",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:image:Q1IMG5044"
+     }
+    }
+   },
+   "body_kind": "json",
+   "rule": "li_permission",
+   "status": 403,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 114,
+   "t": "2026-12-29T08:56:35.613Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_image_init",
+   "dur_ms": 0
+  },
+  {
+   "n": 115,
+   "t": "2026-12-29T08:56:35.633Z",
+   "scenario": "E",
+   "method": "PUT",
+   "path": "/dms-uploads/img/5046",
+   "query": {
+    "x": "1"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "image/jpeg"
+   },
+   "body": {
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0"
+   },
+   "body_kind": "binary",
+   "status": 201,
+   "kind": "li_image_put",
+   "dur_ms": 1
+  },
+  {
+   "n": 116,
+   "t": "2026-12-29T08:56:35.648Z",
+   "scenario": "E",
+   "method": "GET",
+   "path": "/rest/images/urn%3Ali%3Aimage%3AQ1IMG5046",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 117,
+   "t": "2026-12-29T08:56:35.773Z",
+   "scenario": "E",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2 142521 one account will fail",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:image:Q1IMG5046"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 118,
+   "t": "2026-12-29T08:56:36.732Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F1 142521 token expired"
+   },
+   "body_kind": "form",
+   "rule": "fb_token_expired",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 119,
+   "t": "2026-12-29T08:56:47.936Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F1 142521 token expired"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 120,
+   "t": "2026-12-29T08:56:47.952Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5049",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 121,
+   "t": "2026-12-29T08:56:50.388Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/photos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "url": "http://127.0.0.1:8300/public/g2g_social/99502/7ansaZM1XYhiei6PQaEhdnMLfL60sKy7uXZIFcaw.jpg",
+    "caption": "E2E-F2 142521 bad picture"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/7ansaZM1XYhiei6PQaEhdnMLfL60sKy7uXZIFcaw.jpg"
+   },
+   "rule": "fb_media_rejected",
+   "status": 400,
+   "kind": "fb_photo",
+   "dur_ms": 3
+  },
+  {
+   "n": 122,
+   "t": "2026-12-29T08:56:52.648Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "media_type": "REELS",
+    "video_url": "http://127.0.0.1:8300/public/g2g_social/99502/k4zXdauiHJRQjSMkV5roNFwaWVapTI4HxbnYcyt6.mp4",
+    "caption": "E2E-F2b 142521 bad reel",
+    "share_to_feed": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/k4zXdauiHJRQjSMkV5roNFwaWVapTI4HxbnYcyt6.mp4"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 1
+  },
+  {
+   "n": 123,
+   "t": "2026-12-29T08:56:52.688Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/65663",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "error",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 124,
+   "t": "2026-12-29T08:56:55.049Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F3 142521 rate limited"
+   },
+   "body_kind": "form",
+   "rule": "fb_rate_limit",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 125,
+   "t": "2026-12-29T08:56:59.164Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F3 142521 rate limited"
+   },
+   "body_kind": "form",
+   "rule": "fb_rate_limit",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 126,
+   "t": "2026-12-29T08:57:02.249Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F3 142521 rate limited"
+   },
+   "body_kind": "form",
+   "rule": "fb_rate_limit",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 127,
+   "t": "2026-12-29T08:57:03.579Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F4a 142521 unclear answer"
+   },
+   "body_kind": "form",
+   "rule": "fb_http500",
+   "status": 500,
+   "kind": "fb_feed",
+   "dur_ms": 1
+  },
+  {
+   "n": 128,
+   "t": "2026-12-29T08:57:03.587Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 2
+  },
+  {
+   "n": 129,
+   "t": "2026-12-29T08:57:09.318Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F4b 142521 unclear answer, not posted"
+   },
+   "body_kind": "form",
+   "rule": "fb_http500",
+   "status": 500,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 130,
+   "t": "2026-12-29T08:57:09.325Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 131,
+   "t": "2026-12-29T08:57:10.847Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F4b 142521 unclear answer, not posted"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 132,
+   "t": "2026-12-29T08:57:10.851Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5057",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 133,
+   "t": "2026-12-29T08:57:12.381Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F5 142521 answer lost, post exists"
+   },
+   "body_kind": "form",
+   "rule": "fb_http500",
+   "status": 500,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 134,
+   "t": "2026-12-29T08:57:12.390Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 1
+  },
+  {
+   "n": 135,
+   "t": "2026-12-29T08:57:14.488Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F6 142521 connection dropped"
+   },
+   "body_kind": "form",
+   "rule": "drop",
+   "status": 0,
+   "dropped": true,
+   "dur_ms": 1
+  },
+  {
+   "n": 136,
+   "t": "2026-12-29T08:57:14.505Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 137,
+   "t": "2026-12-29T08:57:15.634Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F6b 142521 no answer within 30 seconds"
+   },
+   "body_kind": "form",
+   "rule": "timeout",
+   "status": 0,
+   "dropped": true,
+   "dur_ms": 33012
+  },
+  {
+   "n": 138,
+   "t": "2026-12-29T08:57:45.657Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 139,
+   "t": "2026-12-29T08:57:47.208Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F7 142521 fb_policy"
+   },
+   "body_kind": "form",
+   "rule": "fb_policy",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 140,
+   "t": "2026-12-29T08:57:48.148Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F7 142521 fb_duplicate"
+   },
+   "body_kind": "form",
+   "rule": "fb_duplicate",
+   "status": 400,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 141,
+   "t": "2026-12-29T08:57:48.904Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-F7 142521 fb_permission"
+   },
+   "body_kind": "form",
+   "rule": "fb_permission",
+   "status": 403,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 142,
+   "t": "2026-12-29T08:57:49.753Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F7 142521 li\\_duplicate",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "rule": "li_duplicate",
+   "status": 422,
+   "kind": "li_post",
+   "dur_ms": 1
+  },
+  {
+   "n": 143,
+   "t": "2026-12-29T08:57:50.517Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F7 142521 li\\_media\\_rejected",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "rule": "li_media_rejected",
+   "status": 422,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 144,
+   "t": "2026-12-29T08:57:51.325Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F8 142521 Apply \\(2027\\) \\[now\\] \\#admissions \\@acme \\* 50% \\\\ done \ud83c\udf93 -- \\{a\\|b\\} \\<c\\> x\\_y \\~z",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "rule": "li_http500",
+   "status": 500,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 145,
+   "t": "2026-12-29T08:57:51.329Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/rest/posts",
+   "query": {
+    "author": "urn:li:organization:9990000000003",
+    "q": "author",
+    "count": "10",
+    "sortBy": "CREATED"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": "FINDER",
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 146,
+   "t": "2026-12-29T08:57:52.298Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F8b 142521 write conflict",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "rule": "li_conflict",
+   "status": 409,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 147,
+   "t": "2026-12-29T08:57:52.302Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/rest/posts",
+   "query": {
+    "author": "urn:li:organization:9990000000003",
+    "q": "author",
+    "count": "10",
+    "sortBy": "CREATED"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": "FINDER",
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_list",
+   "dur_ms": 1
+  },
+  {
+   "n": 148,
+   "t": "2026-12-29T08:57:54.714Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F9 142521 linkedin token",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false
+   },
+   "body_kind": "json",
+   "rule": "li_token_expired",
+   "status": 401,
+   "kind": "li_post",
+   "dur_ms": 1
+  },
+  {
+   "n": 149,
+   "t": "2026-12-29T08:57:58.207Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003",
+     "fileSizeBytes": 4348,
+     "uploadCaptions": false,
+     "uploadThumbnail": false
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_init",
+   "dur_ms": 0
+  },
+  {
+   "n": 150,
+   "t": "2026-12-29T08:57:58.233Z",
+   "scenario": "F",
+   "method": "PUT",
+   "path": "/dms-uploads/vid/5069",
+   "query": {
+    "part": "0"
+   },
+   "auth": {
+    "present": false,
+    "scheme": null,
+    "fp": null
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/octet-stream"
+   },
+   "body": {
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55"
+   },
+   "body_kind": "binary",
+   "status": 200,
+   "kind": "li_video_part",
+   "dur_ms": 0
+  },
+  {
+   "n": 151,
+   "t": "2026-12-29T08:57:58.249Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "finalizeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "finalizeUploadRequest": {
+     "video": "urn:li:video:Q1VID5069",
+     "uploadToken": "",
+     "uploadedPartIds": [
+      "d5b8709e17757e02"
+     ]
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_finalize",
+   "dur_ms": 0
+  },
+  {
+   "n": 152,
+   "t": "2026-12-29T08:57:58.307Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/rest/videos/urn%3Ali%3Avideo%3AQ1VID5069",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "error",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 153,
+   "t": "2026-12-29T08:58:01.231Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003",
+     "fileSizeBytes": 4348,
+     "uploadCaptions": false,
+     "uploadThumbnail": false
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_init",
+   "dur_ms": 1
+  },
+  {
+   "n": 154,
+   "t": "2026-12-29T08:58:01.237Z",
+   "scenario": "F",
+   "method": "PUT",
+   "path": "/dms-uploads/vid/5070",
+   "query": {
+    "part": "0"
+   },
+   "auth": {
+    "present": false,
+    "scheme": null,
+    "fp": null
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/octet-stream"
+   },
+   "body": {
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55"
+   },
+   "body_kind": "binary",
+   "status": 200,
+   "kind": "li_video_part",
+   "dur_ms": 0
+  },
+  {
+   "n": 155,
+   "t": "2026-12-29T08:58:01.239Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/videos",
+   "query": {
+    "action": "finalizeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "finalizeUploadRequest": {
+     "video": "urn:li:video:Q1VID5070",
+     "uploadToken": "",
+     "uploadedPartIds": [
+      "d5b8709e17757e02"
+     ]
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_video_finalize",
+   "dur_ms": 0
+  },
+  {
+   "n": 156,
+   "t": "2026-12-29T08:58:01.247Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/rest/videos/urn%3Ali%3Avideo%3AQ1VID5070",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 157,
+   "t": "2026-12-29T08:58:01.323Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F10 142521 bad linkedin video",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:video:Q1VID5070"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 0
+  },
+  {
+   "n": 158,
+   "t": "2026-12-29T08:58:03.439Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/videos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "file_url": "http://127.0.0.1:8300/public/g2g_social/99502/U1xy2aCtMlZo3yyyXvdr5XUY9NnAC6PZAQok0Oj1.mp4",
+    "description": "E2E-F11 142521 bad facebook video",
+    "published": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/U1xy2aCtMlZo3yyyXvdr5XUY9NnAC6PZAQok0Oj1.mp4"
+   },
+   "status": 200,
+   "kind": "fb_video_create",
+   "dur_ms": 3
+  },
+  {
+   "n": 159,
+   "t": "2026-12-29T08:58:03.476Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/55792",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "error",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 160,
+   "t": "2026-12-29T08:58:05.658Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/videos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "file_url": "http://127.0.0.1:8300/public/g2g_social/99502/U1xy2aCtMlZo3yyyXvdr5XUY9NnAC6PZAQok0Oj1.mp4",
+    "description": "E2E-F11 142521 bad facebook video",
+    "published": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/U1xy2aCtMlZo3yyyXvdr5XUY9NnAC6PZAQok0Oj1.mp4"
+   },
+   "status": 200,
+   "kind": "fb_video_create",
+   "dur_ms": 2
+  },
+  {
+   "n": 161,
+   "t": "2026-12-29T08:58:05.727Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/55803",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 162,
+   "t": "2026-12-29T08:58:05.729Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/55803",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 163,
+   "t": "2026-12-29T08:58:06.672Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "image_url": "http://127.0.0.1:8300/public/g2g_social/99502/LE97sYpDv4UjxJbpF5qxFXKbgHEfnPX3QIBbuxpT.jpg",
+    "caption": "E2E-F12 142521 daily limit"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "image/jpeg",
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0",
+    "url": "/public/g2g_social/99502/LE97sYpDv4UjxJbpF5qxFXKbgHEfnPX3QIBbuxpT.jpg"
+   },
+   "status": 200,
+   "kind": "ig_container_create",
+   "dur_ms": 2
+  },
+  {
+   "n": 164,
+   "t": "2026-12-29T08:58:06.679Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/65962",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 165,
+   "t": "2026-12-29T08:58:06.751Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65962"
+   },
+   "body_kind": "form",
+   "rule": "ig_daily_limit",
+   "status": 400,
+   "kind": "ig_publish",
+   "dur_ms": 0
+  },
+  {
+   "n": 166,
+   "t": "2026-12-29T08:58:09.410Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/65962",
+   "query": {
+    "fields": "status_code,status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_container_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 167,
+   "t": "2026-12-29T08:58:09.519Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/v26.0/9990000000002/media_publish",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "creation_id": "65962"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "ig_publish",
+   "dur_ms": 1
+  },
+  {
+   "n": 168,
+   "t": "2026-12-29T08:58:09.523Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/v26.0/86292",
+   "query": {
+    "fields": "permalink"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "d1a0d0b874"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "ig_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 169,
+   "t": "2026-12-29T08:58:10.609Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "rule": "li_http500",
+   "status": 500,
+   "kind": "li_image_init",
+   "dur_ms": 1
+  },
+  {
+   "n": 170,
+   "t": "2026-12-29T08:58:13.452Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/images",
+   "query": {
+    "action": "initializeUpload"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "initializeUploadRequest": {
+     "owner": "urn:li:organization:9990000000003"
+    }
+   },
+   "body_kind": "json",
+   "status": 200,
+   "kind": "li_image_init",
+   "dur_ms": 0
+  },
+  {
+   "n": 171,
+   "t": "2026-12-29T08:58:13.458Z",
+   "scenario": "F",
+   "method": "PUT",
+   "path": "/dms-uploads/img/5078",
+   "query": {
+    "x": "1"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "image/jpeg"
+   },
+   "body": {
+    "bytes": 74502,
+    "sha256": "f109fd7bde9be842adc044ffad9690f97a33c0ba8d0ed1a104deb42c4c87bbe0"
+   },
+   "body_kind": "binary",
+   "status": 201,
+   "kind": "li_image_put",
+   "dur_ms": 0
+  },
+  {
+   "n": 172,
+   "t": "2026-12-29T08:58:13.470Z",
+   "scenario": "F",
+   "method": "GET",
+   "path": "/rest/images/urn%3Ali%3Aimage%3AQ1IMG5078",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_asset_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 173,
+   "t": "2026-12-29T08:58:13.535Z",
+   "scenario": "F",
+   "method": "POST",
+   "path": "/rest/posts",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": null,
+    "content-type": "application/json"
+   },
+   "body": {
+    "author": "urn:li:organization:9990000000003",
+    "commentary": "E2E-F13 142521 linkedin picture upload hiccup",
+    "visibility": "PUBLIC",
+    "distribution": {
+     "feedDistribution": "MAIN_FEED",
+     "targetEntities": [],
+     "thirdPartyDistributionChannels": []
+    },
+    "lifecycleState": "PUBLISHED",
+    "isReshareDisabledByAuthor": false,
+    "content": {
+     "media": {
+      "id": "urn:li:image:Q1IMG5078"
+     }
+    }
+   },
+   "body_kind": "json",
+   "status": 201,
+   "kind": "li_post",
+   "dur_ms": 1
+  },
+  {
+   "n": 174,
+   "t": "2026-12-29T08:58:19.426Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 175,
+   "t": "2026-12-29T08:58:24.355Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 1
+  },
+  {
+   "n": 176,
+   "t": "2026-12-29T08:58:29.956Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/rest/posts",
+   "query": {
+    "author": "urn:li:organization:9990000000003",
+    "q": "author",
+    "count": "10",
+    "sortBy": "CREATED"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "1132781762"
+   },
+   "headers": {
+    "linkedin-version": "202610",
+    "x-restli-protocol-version": "2.0.0",
+    "x-restli-method": "FINDER",
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "li_list",
+   "dur_ms": 1
+  },
+  {
+   "n": 177,
+   "t": "2026-12-29T08:58:35.164Z",
+   "scenario": "G",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-G4 142521 worker died before the call"
+   },
+   "body_kind": "form",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 0
+  },
+  {
+   "n": 178,
+   "t": "2026-12-29T08:58:35.171Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5082",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 179,
+   "t": "2026-12-29T08:58:38.498Z",
+   "scenario": "G",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/videos",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "file_url": "http://127.0.0.1:8300/public/g2g_social/99502/Z5hLzwHvLIhLOUB4b6Speq5G0g7bUY7chwm0hJsl.mp4",
+    "description": "E2E-G5 142521 accepted video",
+    "published": "true"
+   },
+   "body_kind": "form",
+   "media_fetch": {
+    "ok": true,
+    "status": 200,
+    "ctype": "video/mp4",
+    "bytes": 4348,
+    "sha256": "d5b8709e17757e025b6ad8ede424703222e592c28cc1ee29197f15ee168b5c55",
+    "url": "/public/g2g_social/99502/Z5hLzwHvLIhLOUB4b6Speq5G0g7bUY7chwm0hJsl.mp4"
+   },
+   "status": 200,
+   "kind": "fb_video_create",
+   "dur_ms": 6
+  },
+  {
+   "n": 180,
+   "t": "2026-12-29T08:58:38.515Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/55913",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 1
+  },
+  {
+   "n": 181,
+   "t": "2026-12-29T08:58:39.533Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/55913",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "rule": "processing",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 182,
+   "t": "2026-12-29T08:58:41.821Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/55913",
+   "query": {
+    "fields": "status"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_video_status",
+   "dur_ms": 0
+  },
+  {
+   "n": 183,
+   "t": "2026-12-29T08:58:41.827Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/55913",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  },
+  {
+   "n": 184,
+   "t": "2026-12-29T08:58:47.822Z",
+   "scenario": "G",
+   "method": "GET",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {
+    "fields": "id,message,created_time,permalink_url,from{id}",
+    "limit": "25"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_list",
+   "dur_ms": 0
+  },
+  {
+   "n": 185,
+   "t": "2026-12-29T09:00:12.260Z",
+   "scenario": "K",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-K2 142521 three workers"
+   },
+   "body_kind": "form",
+   "rule": "slow",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 7002
+  },
+  {
+   "n": 186,
+   "t": "2026-12-29T09:00:19.278Z",
+   "scenario": "K",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5084",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 187,
+   "t": "2026-12-29T09:00:23.091Z",
+   "scenario": "K",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-K3 142521 edit while publishing"
+   },
+   "body_kind": "form",
+   "rule": "slow",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 14003
+  },
+  {
+   "n": 188,
+   "t": "2026-12-29T09:00:37.126Z",
+   "scenario": "K",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5085",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 0
+  },
+  {
+   "n": 189,
+   "t": "2026-12-29T09:00:39.280Z",
+   "scenario": "K",
+   "method": "POST",
+   "path": "/v26.0/9990000000001/feed",
+   "query": {},
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": "application/x-www-form-urlencoded"
+   },
+   "body": {
+    "message": "E2E-K4 142521 publish now against the clock"
+   },
+   "body_kind": "form",
+   "rule": "slow",
+   "status": 200,
+   "kind": "fb_feed",
+   "dur_ms": 6011
+  },
+  {
+   "n": 190,
+   "t": "2026-12-29T09:00:45.294Z",
+   "scenario": "K",
+   "method": "GET",
+   "path": "/v26.0/9990000000001_5086",
+   "query": {
+    "fields": "permalink_url"
+   },
+   "auth": {
+    "present": true,
+    "scheme": "Bearer",
+    "fp": "b0f8580f76"
+   },
+   "headers": {
+    "linkedin-version": null,
+    "x-restli-protocol-version": null,
+    "x-restli-method": null,
+    "content-type": null
+   },
+   "body": null,
+   "body_kind": "empty",
+   "status": 200,
+   "kind": "fb_permalink",
+   "dur_ms": 1
+  }
+ ]
+}

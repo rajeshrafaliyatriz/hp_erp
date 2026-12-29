@@ -72,6 +72,9 @@ return [
         'client_id' => env('LINKEDIN_CLIENT_ID'),
         'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
         'version' => env('LINKEDIN_API_VERSION', '202610'),
+        // What the separate "Enable publishing" sign-in asks LinkedIn for (separated by spaces in LINKEDIN_PUBLISH_SCOPES). w_organization_social posts as the page; r_organization_social lets
+        // the publisher look for a post again after an unclear answer. LinkedIn makes the person agree to all of them or none.
+        'publish_scopes' => array_values(array_filter(array_map('trim', explode(' ', (string) env('LINKEDIN_PUBLISH_SCOPES', 'r_organization_social w_organization_social'))))),
         'redirect_uri' => env('LINKEDIN_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/linkedin/callback'),
     ],
     'meta' => [

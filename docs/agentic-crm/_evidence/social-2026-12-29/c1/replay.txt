@@ -1,0 +1,21 @@
+How the screenshots in this folder were made, so the main session can make them again (Windows, Python 3.13 with Playwright, Edge installed, node on the PATH).
+
+Nothing here talks to a real server or a real account. The browser's calls to /api/social/** are answered by harness.py (an in-memory stand-in for the API), the pictures by the same file,
+and the posts come from fixtures.mjs (34 posts over two months: all eight statuses, one video, one failed with token_expired, one needs_check, 3 accounts: Facebook ready, LinkedIn
+"Expires in 5 days", Instagram "Renew publishing"). The fake token in harness.py is not a token. The dev server on http://localhost:3110 must already be running (it is not started here).
+
+Files (all in this folder, run from this folder):
+  fixtures.mjs   node fixtures.mjs <ISO now>   prints the accounts and posts as JSON (clock times are Asia/Kolkata)
+  harness.py     FakeSocial (the API), sign_in, open_harness
+  scenes.py      python scenes.py <scene[,scene...]> [width] [height]    scenes: month, week, posts, drawer-published, drawer-failed, drawer-needs-check, drawer-publishing,
+                 drawer-scheduled, drawer-pending, drawer-approved, drawer-draft, drawer-draft-writer, drawer-failed-writer, drawer-video, empty, empty-posts, loading, error, denied,
+                 no-ready, calendar-error, truncated, tray, status, more, create, scope, video-publish
+  drag.py        python drag.py ok,refused,past,fixed,writer,week      drag and drop: success + Undo, refused by the server, dropped in the past, a post that cannot be picked up,
+                 a writer and a scheduled post, one hour later in the week view. Prints what happened (chip day, toast text, calls made).
+  keyboard.py    Tab to a chip, Enter, Escape, focus back on the chip; the same for a list row; the status filter by keyboard
+  dark.py        month and failed drawer in the dark theme (localStorage gtg-theme)
+  motion.py      the drawer's entrance animation with and without prefers-reduced-motion
+  mutate.py      the mutation proofs (writes mutation-results.txt when redirected); each one breaks one line, runs the named tests, restores the file and cmp-s it against a copy
+  sample.mp4     a 4-second test video (made with ffmpeg) that the fake API serves for the video posts
+
+Outputs: <scene>-<width>.png, drag-*.png, dark-*.png, keyboard-drawer-focus.png, video-queued-1440.png; tests-output.txt, eslint-output.txt, tsc-output.txt, mutation-results.txt.

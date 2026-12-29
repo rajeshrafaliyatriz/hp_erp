@@ -1,0 +1,13 @@
+# tsc on 2026-12-29T08:39Z, from C:\Users\MILAN\Downloads\g2gv0
+# command: node node_modules/typescript/bin/tsc --noEmit -p .
+# errors per file (the whole project; only files of this track count):
+      6 .next/types/validator.ts
+      1 components/domain/help-guides/help-guide-registry.test.tsx
+      1 components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx
+      2 lib/signals/outreach-filters-companies.test.tsx
+      3 lib/signals/outreach-filters-model.test.ts
+      2 lib/signals/outreach-filters-people.test.tsx
+      3 lib/signals/outreach-model.ts
+      1 lib/signals/signal-parts.test.tsx
+# errors in this track's files (social, calendar-model, workspace-, social-posts):
+none

@@ -1,0 +1,36 @@
+{
+    "seeded_at": "2026-12-29 09:11:46 UTC",
+    "tenant": 99502,
+    "outsider_tenant": 99512,
+    "menu_ids": {
+        "sales": 199,
+        "marketing": 200,
+        "social": 531
+    },
+    "admin_user_id": 843,
+    "admin_profile_id": 277,
+    "rights_ids": [
+        73875,
+        73876,
+        73877
+    ],
+    "connector_ids": {
+        "facebook": 25,
+        "instagram": 26,
+        "linkedin": 27,
+        "facebook_off": 28
+    },
+    "token_ids": [
+        7602,
+        7603,
+        7604
+    ],
+    "created_users": [
+        1776,
+        1777
+    ],
+    "created_profiles": [
+        1100
+    ],
+    "finished": true
+}
