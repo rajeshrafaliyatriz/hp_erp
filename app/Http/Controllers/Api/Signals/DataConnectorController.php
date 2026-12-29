@@ -803,7 +803,7 @@ class DataConnectorController extends Controller
             'last_sync_at' => $connector->last_sync_at?->toIso8601String(),
             'last_successful_sync_at' => $connector->last_successful_sync_at?->toIso8601String(),
             'last_error' => $connector->last_error,
-            // Facebook Page, Instagram and LinkedIn only: the separate publish permission. Never the token.
+            // Facebook Page, Instagram, LinkedIn and YouTube only: the separate publish permission. Never the token.
             'publishing' => in_array($connector->type, \App\Domain\Social\SocialPublishAccess::TYPES, true) ? [
                 'enabled' => $connector->publish_status === 'granted' && (string) $connector->publish_account_id === (string) $connector->external_account_id
                     // LinkedIn permissions run out (60 days); Meta Page tokens carry no date.
