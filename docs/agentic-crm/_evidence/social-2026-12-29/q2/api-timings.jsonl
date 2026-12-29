@@ -1,0 +1,88 @@
+{"t": "14:49:59", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 10811}
+{"t": "14:50:08", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 18442}
+{"t": "14:50:09", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 18920}
+{"t": "14:50:18", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/intelligence/insights", "status": 200, "ms": 27936}
+{"t": "14:50:20", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/automations/health", "status": 200, "ms": 29849}
+{"t": "14:50:21", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/dashboard/hr/filters", "status": 200, "ms": 31653}
+{"t": "14:50:23", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/dashboard/hr/summary", "status": 200, "ms": 32793}
+{"t": "14:50:24", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/dashboard/hr/workforce", "status": 200, "ms": 34075}
+{"t": "14:50:25", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/dashboard/hr/signals", "status": 200, "ms": 35362}
+{"t": "14:50:25", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/automations/health", "status": 200, "ms": 35360}
+{"t": "14:50:26", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 35868}
+{"t": "14:50:28", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/onboarding/next-steps", "status": 200, "ms": 38409}
+{"t": "14:50:28", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 38649}
+{"t": "14:50:29", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/automations", "status": 200, "ms": 39002}
+{"t": "14:50:29", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 39277}
+{"t": "14:50:31", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/intelligence/insights", "status": 200, "ms": 40721}
+{"t": "14:50:31", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 41013}
+{"t": "14:50:31", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/onboarding/next-steps", "status": 200, "ms": 41386}
+{"t": "14:50:50", "persona": "admin", "step": "1.1 admin opens the app (dashboard)", "method": "GET", "path": "/api/platform/automations/health", "status": 200, "ms": 349}
+{"t": "14:52:11", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 1462}
+{"t": "14:52:12", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 1784}
+{"t": "14:52:12", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 1924}
+{"t": "14:52:12", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 2270}
+{"t": "14:52:12", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 2413}
+{"t": "14:52:13", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 2816}
+{"t": "14:52:13", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 2939}
+{"t": "14:52:21", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/ai/modules/resolve", "status": 200, "ms": 9782}
+{"t": "14:52:27", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 2318}
+{"t": "14:52:27", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 2562}
+{"t": "14:52:27", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 262}
+{"t": "14:53:28", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 654}
+{"t": "14:54:28", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 692}
+{"t": "14:55:31", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 2878}
+{"t": "14:55:31", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 3222}
+{"t": "14:55:32", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 3479}
+{"t": "14:55:32", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 4278}
+{"t": "14:55:33", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 4507}
+{"t": "14:55:33", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 4932}
+{"t": "14:55:33", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 5191}
+{"t": "14:55:36", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 1386}
+{"t": "14:55:37", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 2285}
+{"t": "14:55:38", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 965}
+{"t": "14:56:30", "persona": "admin", "step": "start", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 2852}
+{"t": "14:56:30", "persona": "admin", "step": "start", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 3210}
+{"t": "14:56:31", "persona": "admin", "step": "start", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 3528}
+{"t": "14:56:31", "persona": "admin", "step": "start", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 3901}
+{"t": "14:56:31", "persona": "admin", "step": "start", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 4030}
+{"t": "14:56:31", "persona": "admin", "step": "start", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 4336}
+{"t": "14:56:31", "persona": "admin", "step": "start", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 4494}
+{"t": "14:56:37", "persona": "admin", "step": "start", "method": "GET", "path": "/api/ai/modules/resolve", "status": 200, "ms": 6875}
+{"t": "14:56:38", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 429}
+{"t": "14:56:38", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 580}
+{"t": "14:56:39", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 286}
+{"t": "14:56:58", "persona": "admin", "step": "start", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 1810}
+{"t": "14:56:58", "persona": "admin", "step": "start", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 2190}
+{"t": "14:56:58", "persona": "admin", "step": "start", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 2362}
+{"t": "14:56:59", "persona": "admin", "step": "start", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 2762}
+{"t": "14:56:59", "persona": "admin", "step": "start", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 2902}
+{"t": "14:56:59", "persona": "admin", "step": "start", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 3216}
+{"t": "14:56:59", "persona": "admin", "step": "start", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 3344}
+{"t": "14:57:01", "persona": "admin", "step": "start", "method": "GET", "path": "/api/ai/modules/resolve", "status": 200, "ms": 3242}
+{"t": "14:57:02", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 337}
+{"t": "14:57:02", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 557}
+{"t": "14:57:03", "persona": "admin", "step": "start", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 398}
+{"t": "14:57:05", "persona": "admin", "step": "start", "method": "PUT", "path": "/api/account/preferences", "status": 200, "ms": 404}
+{"t": "14:58:05", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 3776}
+{"t": "14:58:06", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 4333}
+{"t": "14:58:07", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 4750}
+{"t": "14:58:08", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 5829}
+{"t": "14:58:08", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 6169}
+{"t": "14:58:09", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 6886}
+{"t": "14:58:09", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 7210}
+{"t": "14:58:15", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/ai/modules/resolve", "status": 200, "ms": 8859}
+{"t": "14:58:16", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 960}
+{"t": "14:58:17", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 1296}
+{"t": "14:58:18", "persona": "admin", "step": "1.1 admin opens the Social Media Publishing address", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 737}
+{"t": "14:58:21", "persona": "admin", "step": "1.3 the sidebar entry (comes from the menu table): open the module panel like a person", "method": "PUT", "path": "/api/account/preferences", "status": 200, "ms": 546}
+{"t": "14:58:51", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 4813}
+{"t": "14:58:52", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 5225}
+{"t": "14:58:52", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/group/me", "status": 200, "ms": 5432}
+{"t": "14:58:53", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 6384}
+{"t": "14:58:54", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/account/me", "status": 200, "ms": 7161}
+{"t": "14:58:55", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/notifications/unread-count", "status": 200, "ms": 8430}
+{"t": "14:58:56", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/platform/me", "status": 200, "ms": 9211}
+{"t": "14:58:58", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 1056}
+{"t": "14:58:58", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/accounts", "status": 200, "ms": 1472}
+{"t": "14:58:59", "persona": "writer", "step": "1.4 writer opens the screen", "method": "GET", "path": "/api/social/calendar", "status": 200, "ms": 624}
+{"t": "14:59:03", "persona": "writer", "step": "1.4 writer opens the screen", "method": "PUT", "path": "/api/account/preferences", "status": 200, "ms": 814}

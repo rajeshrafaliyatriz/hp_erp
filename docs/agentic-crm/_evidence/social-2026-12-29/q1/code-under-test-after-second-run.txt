@@ -1,0 +1,21 @@
+code under test, after-second-run, taken 2026-12-29 14:33:53 (this laptop's clock)
+61d04377185e1cd50bba93820f9a396e9703a316f17eba68a38a1d45a0982cac  11:44:55  app/Console/Commands/PublishDueSocialPosts.php
+cbb19194b11c67b3b30234b47682025f33b571389f7382a4188a0801df956726  11:44:55  app/Domain/Signals/Ingestion/DataConnector.php
+04dcf9b19f26f102523fc9c721396222d6978673b14f535c00d0ae54ca24542a  13:06:59  app/Domain/Social/LinkedInPublisher.php
+c9be171ce56190cb836688efcbfe78193088d0d40dece43f67a377a1be8880b1  12:45:02  app/Domain/Social/MetaPublisher.php
+05b2612d1f58690e4d2484cedfece82790183889f56b396a929d8c34442c773b  12:38:22  app/Domain/Social/Mp4Probe.php
+c2c28add09f511b7f1167b251142536a0f9222567c1ce30ffaba3dc0b9778589  12:44:08  app/Domain/Social/PublishOutcome.php
+7fa2c6a06e27d2c55da79cd13e82ca905949db6753cc2645bf4fc37bacae8e5c  12:39:50  app/Domain/Social/SocialMediaStore.php
+f82a992fd08578b91df0b6d9897bb454e0662905e0542fd30484b25de8f2da9a  14:09:39  app/Domain/Social/SocialPlatforms.php
+cdc4ea7ad77dce2135f3ecb6dcbaa81fef682bdb67d6c7e708a7a42ca182c070  12:16:36  app/Domain/Social/SocialPost.php
+b2849d46bb4461ea003489a86bbbdd7364222e34a4b240bff9622aed93293579  12:28:55  app/Domain/Social/SocialPostRefused.php
+105eb4f272748a58417b23eba168f88637293220a12a1e5f66278c5758429a02  11:44:55  app/Domain/Social/SocialPostTarget.php
+75ad223672fb8a80de6b48adacaea2436a9b442a66ab06fd93f383064ba60114  12:47:37  app/Domain/Social/SocialPublishAccess.php
+91d45ab4f5092a06ff280c8205eca4b860835ec28d06d3777838c92f5f0876a9  13:06:54  app/Domain/Social/SocialPublisher.php
+2e7ec552fff1853436a76b50dcd71bdd3df57bb224f30c0103bac773aa68a895  14:11:25  app/Http/Controllers/Api/Social/SocialPostController.php
+a6e3b115ad2a334540c05bd4f1e36c68076bea286236d9803bd856e16d6291af  12:49:50  config/signals_connectors.php
+8843377d56256cf2527f68c8e8a90a5e0c860b8d31b3d8d93650f318264d7e57  13:21:27  config/social_publishing.php
+9721cb731a49cc2550ce0743ca63a7d40344c41812bd9d87db3c945c0c226750  12:16:00  database/migrations/2027_02_07_090000_extend_social_publishing_for_video_and_calendar.php
+01fe1aa8ccf0f7ec92f4c6927d4c7da761c0b80870e4241776a94b677b0088aa  12:37:59  database/migrations/2027_02_07_090100_move_social_posts_under_marketing.php
+a1045f7e1dc8683df96e6783d4fe1f77d0e26e5104bb6dde7ed4431252a73e86  12:31:23  routes/api.php
+7d3339d2165e6dd1c45625ed77da2adf85079c638218c1ad5e3b1ce59c2df32a  11:44:55  routes/console.php

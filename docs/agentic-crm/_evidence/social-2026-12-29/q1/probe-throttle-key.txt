@@ -1,0 +1,3 @@
+inside 12 s: the writer made 26 writes (answers [200, 201]), the administrator made 10 plan writes (answers [200])
+then the administrator's 11th write of the minute (a create; his own count is 11, the whole address has made 37) was answered HTTP 429 {'message': 'Too Many Attempts.'}
+CONCLUSION: the limit is SHARED by every user behind one address (keyed by IP, not by user)

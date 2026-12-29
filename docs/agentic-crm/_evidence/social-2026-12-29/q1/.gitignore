@@ -1,0 +1,4 @@
+# Q1 rehearsal: the tokens and the throw-away key are never committed (cleanup deletes them).
+*.secret
+# local runtime files
+__pycache__/

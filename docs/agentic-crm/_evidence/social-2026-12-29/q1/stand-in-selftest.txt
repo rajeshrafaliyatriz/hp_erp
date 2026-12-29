@@ -1,0 +1,34 @@
+PASS  LinkedIn: a call without the Linkedin-Version header is refused (400)   [400]
+PASS  LinkedIn: a call without X-Restli-Protocol-Version is refused (400)   [400]
+PASS  LinkedIn: a call without a token is refused (401)   [401]
+PASS  LinkedIn: the finder without X-RestLi-Method: FINDER is refused (400)   [400]
+PASS  LinkedIn: a 5,000,000 byte video is split into 2 parts of 4 MiB at most (first 0-4194303)   [[[0, 4194303], [4194304, 4999999]]]
+PASS  LinkedIn: a video part sent WITH a token is refused (401), as LinkedIn documents   [401 note=token_sent_on_video_part]
+PASS  LinkedIn: a part of the wrong length is refused (400)   [400]
+PASS  LinkedIn: the right part without a token is accepted and answers an ETag   [200 ETag="016d6b4c12fffb54"]
+PASS  LinkedIn: finalising before every part is uploaded is refused (400)   [400]
+PASS  LinkedIn: finalising with ETags that are not the parts' own is refused (400)   [400 note=finalize_etag_mismatch]
+PASS  LinkedIn: finalising with the right ETags in order is accepted   [200]
+PASS  LinkedIn: a post that names a video LinkedIn does not have is refused (400)   [400]
+PASS  LinkedIn: a post with another visibility than the one this module sends is refused (400)   [400]
+PASS  LinkedIn: a post that names the finished video is created (201) with the id in the x-restli-id header and an empty body   [201 id=urn:li:share:5002]
+PASS  LinkedIn: a picture upload WITHOUT a token is refused (401), as LinkedIn documents   [401]
+PASS  LinkedIn: a picture upload with the token is accepted (201)   [201]
+PASS  Graph: a call without a token is refused (400, code 2500)   [400]
+PASS  Graph: a feed post with neither words nor a link is refused (400)   [400]
+PASS  Graph: an Instagram container whose picture cannot be fetched (not the local media server) is made in the ERROR state, and the stand-in refused to fetch it
+PASS  Graph: publishing a container that is not FINISHED is refused (400, code 9007 "not ready")   [400 9007]
+PASS  Graph: Instagram takes JPEG only: a PNG container ends in ERROR (code 2207005)
+PASS  Graph: a JPEG container from the local media server is FINISHED and the stand-in fetched exactly those bytes   [{"ok": true, "status": 200, "ctype": "image/jpeg", "bytes": 206, "sha256": "4ca25d688ed4b8021b61c928d31b5b7c40a390c52e4167c883ee6d6902a271d7]
+PASS  Graph: a FINISHED container publishes (200, an id)   [200]
+PASS  Graph: publishing the same container twice is refused and noted as a duplicate   [400 note=duplicate_publish]
+PASS  Graph: a "video" that is really a picture is refused (400, code 389 "unable to fetch video file")   [400]
+PASS  rule: fb_token_expired answers HTTP 400 with code 190 / subcode 463 exactly once
+PASS  rule: ... and the next call is answered normally (the rule is used up)   [200]
+PASS  rule: create=true loses only the ANSWER: HTTP 500, and the post is on the page
+PASS  rule: without create nothing is made: HTTP 500 and the post is NOT on the page
+PASS  an address the stand-in does not know is answered 404 and counted as unhandled   [404 unhandled=1]
+PASS  a request addressed to graph.facebook.com is refused (500) and counted   [500 refusals=1]
+PASS  no token value is ever stored: the log holds only fingerprints
+
+32 of 32 checks passed

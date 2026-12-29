@@ -14,7 +14,13 @@ use Illuminate\Support\Facades\Storage;
  */
 class YouTubePublisher
 {
-    private const START = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet%2Cstatus';
+    /** Where the upload session is opened: Google's own address unless a stand-in server is being rehearsed against (social_publishing.youtube_upload_base). */
+    private function startUrl(): string
+    {
+        $base = rtrim((string) config('social_publishing.youtube_upload_base'), '/');
+
+        return ($base !== '' ? $base : 'https://www.googleapis.com') . '/upload/youtube/v3/videos?uploadType=resumable&part=snippet%2Cstatus';
+    }
 
     /** The description exactly as it is sent. */
     public function caption(SocialPost $post, string $platform = 'youtube'): string
@@ -29,7 +35,8 @@ class YouTubePublisher
     {
         $size = $this->size($post);
         if ($size === 0) {
-            return PublishOutcome::refused('The stored video could not be read. Upload it again.');
+            // Storage may be down for a moment and no video exists yet, so this is tried again (and given up after the usual attempts), not failed at once.
+            return PublishOutcome::unknown('The stored video could not be read.');
         }
         try {
             $response = Http::withToken($token)->timeout(30)->withOptions(['allow_redirects' => false])
@@ -38,7 +45,7 @@ class YouTubePublisher
                     'snippet' => ['title' => (string) $post->title, 'description' => $this->caption($post)],
                     'status' => ['privacyStatus' => 'public', 'selfDeclaredMadeForKids' => (bool) $post->made_for_kids],
                 ]), 'application/json; charset=UTF-8')
-                ->post(self::START);
+                ->post($this->startUrl());
         } catch (\Throwable) {
             return PublishOutcome::unknown('YouTube could not be reached.');
         }
@@ -157,17 +164,23 @@ class YouTubePublisher
         return max(60, (int) config('social_publishing.youtube_upload_timeout'));
     }
 
+    /** The token and the video go to this address, so it must be Google's own (or, when a stand-in server is rehearsed against, the configured one). */
     private function googleUrl(string $url): bool
     {
-        return preg_match('#^https://([a-z0-9-]+\.)*googleapis\.com/#i', $url) === 1;
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $configured = strtolower((string) parse_url((string) config('social_publishing.youtube_upload_base'), PHP_URL_HOST));
+
+        return preg_match('#^https://([a-z0-9-]+\.)*googleapis\.com/#i', $url) === 1 || ($configured !== '' && $host === $configured);
     }
 
+    /** What an answer that is not a success means, as a PublishOutcome with the plain word the screens act on. */
     private function failure(Response $response): PublishOutcome
     {
         $status = $response->status();
         $why = (string) $response->json('error.errors.0.reason');
         if ($status === 429 || in_array($why, ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded', 'uploadLimitExceeded'], true)) {
-            return PublishOutcome::rateLimited('YouTube upload limit reached.');
+            // YouTube's quota is per day: an hour between looks, not a few minutes.
+            return PublishOutcome::rateLimited('YouTube upload limit reached.', 60);
         }
         if ($status === 401) {
             return PublishOutcome::refused('The publish permission has expired. Enable publishing again for this account.', true);
@@ -175,7 +188,13 @@ class YouTubePublisher
         if (! in_array($status, [400, 403], true)) {
             return PublishOutcome::unknown("YouTube returned an unclear answer (HTTP {$status}).");
         }
+        $code = match (true) {
+            in_array($why, ['invalidTitle', 'invalidDescription', 'invalidTags', 'invalidVideoMetadata', 'invalidCategoryId', 'invalidPublishAt', 'invalidRecordingDetails', 'defaultLanguageNotSet'], true) => PublishOutcome::CONTENT_REJECTED,
+            $status === 403 => PublishOutcome::PERMISSION,
+            in_array($why, ['mediaBodyRequired', 'invalidFilename', 'uploadNotFinished'], true) => PublishOutcome::MEDIA_REJECTED,
+            default => PublishOutcome::OTHER,
+        };
 
-        return PublishOutcome::refused('YouTube refused the video: ' . mb_substr((string) ($response->json('error.message') ?: 'No reason given.'), 0, 300));
+        return PublishOutcome::refused('YouTube refused the video: ' . mb_substr((string) ($response->json('error.message') ?: 'No reason given.'), 0, 300), false, $code);
     }
 }

@@ -1,0 +1,86 @@
+# Mutation proofs, track A, 2026-12-29 08:37. Mutated COPIES are loaded through a PHPUnit bootstrap; app/ is never written.
+# tests: tests/Unit/Social/LinkedInTextTest.php tests/Feature/SocialLinkedInPublishingTest.php tests/Feature/SocialVideoPublishingTest.php tests/Feature/SocialPublishingTest.php
+
+BASELINE (unmodified copies loaded through the bootstrap): OK (112 tests, 478 assertions)
+
+G1a  KILLED  [Tests: 112, Assertions: 477, Failures: 1.]  the guard that stops a second visible call: "publish started" may be written only once (atomic start)
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_worker_that_lost_the_race_to_start_does_not_make_the_visible_call
+G1b  KILLED  [Tests: 112, Assertions: 456, Failures: 9.]  an unclear answer to the visible call is repeated instead of looked up
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_an_unclear_answer_to_the_post_call_finds_the_post_and_never_posts_twice, test_a_post_that_is_not_found_after_an_unclear_answer_waits_for_a_person_and_is_never_sent_again, test_a_write_conflict_is_an_unclear_answer_too, test_an_unclear_answer_to_the_video_upload_is_never_repeated_and_waits_for_a_person, test_an_unclear_answer_is_resolved_by_finding_the_video_on_the_page, test_a_video_found_still_processing_after_an_unclear_answer_is_only_watched, test_a_timeout_that_did_post_is_recognised_and_not_sent_again, test_an_unknown_outcome_waits_for_a_person_and_is_never_retried_by_itself, test_an_unfamiliar_meta_error_is_never_treated_as_not_posted
+      (named test(s) that failed: test_an_unclear_answer_to_the_video_upload_is_never_repeated_and_waits_for_a_person, test_a_post_that_is_not_found_after_an_unclear_answer_waits_for_a_person_and_is_never_sent_again, test_a_write_conflict_is_an_unclear_answer_too)
+G1c  KILLED  [Tests: 112, Assertions: 476, Failures: 4.]  a worker that died after "publish started" is queued to send again instead of being looked up
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_worker_that_died_after_starting_is_looked_up_never_repeated, test_a_worker_that_died_while_watching_an_accepted_video_looks_again_and_sends_nothing, test_a_worker_that_died_after_starting_is_not_repeated, test_a_token_that_cannot_be_decrypted_does_not_leave_a_post_stuck
+      (named test(s) that failed: test_a_worker_that_died_after_starting_is_looked_up_never_repeated, test_a_worker_that_died_after_starting_is_not_repeated)
+R1  KILLED  [Tests: 112, Assertions: 476, Failures: 2.]  Instagram container id not reused (a new container every run)
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_an_instagram_reel_waits_for_its_container_across_runs_and_the_container_is_made_once, test_an_instagram_video_that_never_finishes_fails_as_media_rejected_after_the_video_attempts
+      (named test(s) that failed: test_an_instagram_reel_waits_for_its_container_across_runs_and_the_container_is_made_once)
+R2  KILLED  [Tests: 112, Assertions: 472, Failures: 2.]  LinkedIn picture / video URN not reused (uploaded again every run)
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_video_is_sent_in_the_parts_linkedin_asks_for_finalised_with_their_etags_and_posted_when_available, test_nothing_is_uploaded_twice_when_a_run_stops_between_the_steps
+R3  KILLED  [Tests: 112, Assertions: 467, Failures: 4.]  a Facebook video that was accepted is not left to be only watched (the branch on "publish started" is dropped)
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_facebook_video_is_accepted_once_then_only_watched_until_it_is_live, test_a_video_found_still_processing_after_an_unclear_answer_is_only_watched, test_a_video_that_never_finishes_is_given_to_a_person_not_failed_and_the_wait_is_one_line_of_history, test_a_worker_that_died_while_watching_an_accepted_video_looks_again_and_sends_nothing
+      (named test(s) that failed: test_a_facebook_video_is_accepted_once_then_only_watched_until_it_is_live, test_a_worker_that_died_while_watching_an_accepted_video_looks_again_and_sends_nothing)
+E1  KILLED  [Tests: 112, Assertions: 472, Failures: 2.]  the end date of the permission is not checked
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_permission_that_ended_by_date_is_refused_before_any_call, test_a_permission_that_ended_by_date_is_refused_before_any_call_and_shows_as_expired
+E2  KILLED  [Tests: 112, Assertions: 477, Failures: 1.]  a permission already marked expired is treated as never enabled
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_permission_already_marked_expired_is_refused_as_token_expired_not_as_never_enabled
+S1  KILLED  [Tests: 112, Assertions: 472, Failures: 1.]  the granted scope is not checked (LinkedIn sign-in without w_organization_social is accepted)
+      file: app/Domain/Social/SocialPublishAccess.php
+      caught by: test_a_sign_in_without_the_permission_to_post_is_refused_and_leaves_reading_exactly_as_it_was
+S2  KILLED  [Tests: 112, Assertions: 470, Failures: 1.]  a refresh is attempted never / always (the "shortly before the end" window is dropped)
+      file: app/Domain/Social/SocialPublishAccess.php
+      caught by: test_a_refresh_token_renews_the_permission_shortly_before_it_ends
+T1  KILLED  [Tests: 112, Assertions: 455, Failures: 5.]  escaping leaves round brackets bare
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_every_reserved_character_gets_a_backslash_and_nothing_else_changes, test_all_fifteen_reserved_characters_are_covered, test_a_text_post_is_sent_with_the_documented_body_headers_and_escaped_words
+V1  KILLED  [Tests: 112, Assertions: 472, Failures: 1.]  a Facebook video processing error is treated as "still waiting"
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_facebook_video_that_fails_processing_is_failed_as_media_rejected
+V2  KILLED  [Tests: 112, Assertions: 475, Failures: 1.]  giving up on an accepted video is "failed" instead of "a person looks"
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_video_that_never_finishes_is_given_to_a_person_not_failed_and_the_wait_is_one_line_of_history
+V3  KILLED  [Tests: 112, Assertions: 478, Failures: 1.]  an Instagram video is sent as an image container (no REELS)
+      file: app/Domain/Social/MetaPublisher.php
+      caught by: test_an_instagram_reel_waits_for_its_container_across_runs_and_the_container_is_made_once
+V4  KILLED  [Tests: 112, Assertions: 465, Failures: 1.]  a LinkedIn video part is sent WITH the token (LinkedIn refuses that)
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_a_video_is_sent_in_the_parts_linkedin_asks_for_finalised_with_their_etags_and_posted_when_available
+V5  KILLED  [Tests: 112, Assertions: 473, Failures: 1.]  a LinkedIn picture is sent WITHOUT the token (LinkedIn needs it)
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_a_picture_is_registered_sent_with_the_token_checked_and_then_posted
+C1  KILLED  [Tests: 112, Assertions: 474, Failures: 2.]  the Meta address ignores the configuration
+      file: app/Domain/Social/MetaPublisher.php
+      caught by: test_the_meta_address_comes_from_the_configuration, test_a_video_upload_goes_to_the_configured_address_too
+C2  KILLED  [Tests: 112, Assertions: 476, Failures: 1.]  the LinkedIn address ignores the configuration
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_the_linkedin_address_comes_from_the_configuration
+K1  KILLED  [Tests: 112, Assertions: 478, Failures: 1.]  error_code is written on a host that does not have the column
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_host_without_the_error_code_column_still_publishes_and_fails_without_a_crash
+K2  KILLED  [Tests: 112, Assertions: 475, Failures: 1.]  the daily limit on LinkedIn backs off only the default time
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_the_daily_limit_backs_off_an_hour_at_a_time_then_gives_up_as_rate_limited
+G4  KILLED  [Tests: 112, Assertions: 471, Failures: 1.]  a post whose Facebook video is accepted but still processing is shown as plain "scheduled" (so it could be edited and uploaded twice)
+      file: app/Domain/Social/SocialPublisher.php
+      caught by: test_a_facebook_video_is_accepted_once_then_only_watched_until_it_is_live
+U1  KILLED  [Tests: 112, Assertions: 475, Failures: 1.]  a picture upload refused for the token is not treated as a permission problem
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_a_picture_upload_refused_for_the_token_is_a_renewal_problem
+U2  KILLED  [Tests: 112, Assertions: 473, Failures: 1.]  a 401 from an expired video upload address is taken for the person's permission
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_an_expired_upload_address_is_not_the_persons_permission_and_the_upload_starts_again
+U3  KILLED  [Tests: 112, Assertions: 476, Failures: 1.]  a file that cannot be read from storage fails the target at once instead of being tried again
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_a_file_that_cannot_be_read_from_storage_is_tried_again_not_failed
+U4  KILLED  [Tests: 112, Assertions: 476, Failures: 1.]  a refused status read is taken for "still processing"
+      file: app/Domain/Social/LinkedInPublisher.php
+      caught by: test_a_status_read_that_linkedin_refuses_is_a_permission_problem_not_a_wait
+
+ran 25 mutation(s), killed 25. Real files byte-identical before and after (md5 of 9 files): yes

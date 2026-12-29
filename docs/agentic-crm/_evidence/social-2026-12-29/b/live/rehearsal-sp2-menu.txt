@@ -1,0 +1,26 @@
+label live, connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_02_07_090100_move_social_posts_under_marketing.php
+  tblmenumaster_g2g: named 10 time(s) in the file -> zz_probe_tblmenumaster_g2g
+  tblgroupwise_rights_g2g: named 2 time(s) in the file -> zz_probe_tblgroupwise_rights_g2g
+
+--- BEFORE (the copies)
+  tblmenumaster_g2g: 297 rows, checksum no-timestamps:297:662856889479
+  tblgroupwise_rights_g2g: 7801 rows, checksum no-timestamps:7801:16836722747798
+
+--- AFTER up()
+  tblmenumaster_g2g: 297 rows, checksum no-timestamps:297:666159984265
+  tblgroupwise_rights_g2g: 7801 rows, checksum no-timestamps:7801:16836722747798
+
+rows added by up(): {"tblmenumaster_g2g":0,"tblgroupwise_rights_g2g":0}
+something was written: YES
+second up() changes nothing: YES
+
+--- AFTER down()
+  tblmenumaster_g2g: 297 rows, checksum no-timestamps:297:662856889479
+  tblgroupwise_rights_g2g: 7801 rows, checksum no-timestamps:7801:16836722747798
+down() returns every copy to its starting rows and checksum: YES
+
+scratch copies dropped: YES
+REHEARSAL OK
+

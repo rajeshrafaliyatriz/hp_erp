@@ -1,0 +1,18 @@
+Track C2 tests, final run 2026-12-29 14:27:52 from C:\Users\MILAN\Downloads\g2gv0 (after the coordinator's follow-up: one character per line break, the new duration sentence, every rule of a refusal)
+command per file: node --max-old-space-size=1536 --import tsx --test --test-timeout=60000 <file>   (one file at a time, exit code 0 for every file)
+
+lib/social/content-rules.test.ts  =>  # tests 56 # pass 56 # fail 0
+lib/social/composer-checks.test.ts  =>  # tests 21 # pass 21 # fail 0
+lib/social/composer-state.test.ts  =>  # tests 18 # pass 18 # fail 0
+lib/social/composer-actions.test.ts  =>  # tests 15 # pass 15 # fail 0
+lib/social/composer-dates.test.ts  =>  # tests 9 # pass 9 # fail 0
+lib/social/composer-media.test.ts  =>  # tests 9 # pass 9 # fail 0
+lib/social/composer-preview.test.ts  =>  # tests 10 # pass 10 # fail 0
+lib/social/composer-result.test.ts  =>  # tests 14 # pass 14 # fail 0
+lib/social/composer-storage.test.ts  =>  # tests 4 # pass 4 # fail 0
+lib/social/composer-behavior.test.tsx  =>  # tests 35 # pass 35 # fail 0
+
+Total: 191 tests, 191 pass, 0 fail (156 in the nine logic files, 35 in the jsdom behaviour file).
+Before the follow-up the total was 187: composer-result gained 3 tests (refusalLines and describeRefusal) and the behaviour file gained 1 (every rule of a refusal);
+the tests that locked the old line-break and duration behaviour were rewritten in place (content-rules 56 and composer-checks 21 keep their counts).
+Only the files of this track were run, never the whole suite.

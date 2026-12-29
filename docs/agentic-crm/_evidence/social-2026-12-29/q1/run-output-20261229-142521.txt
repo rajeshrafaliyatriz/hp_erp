@@ -1,0 +1,34 @@
+Q1 scenarios 20261229-142521  tenant 99502  server http://127.0.0.1:8100  stand-in http://127.0.0.1:8200  nonce 142521
+connectors: {"facebook": 17, "instagram": 18, "linkedin": 19, "facebook_off": 20}   media: pic.jpg 74502B, reel.mp4 4348B, li-video.mp4 9000348B
+[A] PASS  Facebook text: one post, one call, history, second release refused  (20 checks, 6s)
+[B] PASS  Facebook image, Instagram image (+PNG refused), Instagram Reel, Facebook video  (75 checks, 25s)
+[C] PASS  LinkedIn text (escaping), link, image, video (parts, finalise, wait, post)  (40 checks, 10s)
+[D] PASS  Scheduling: not before the time, once after, no duplicates; edit, reschedule, unschedule, plan  (38 checks, 29s)
+[E] PASS  Several accounts in one post; one fails; retry sends only that one  (24 checks, 4s)
+[F] PASS  Failure words: token, media, rate limit, unclear answers, resolve, retry  (82 checks, 98s)
+[G] PASS  Interrupted worker: looked up, never re-sent  (26 checks, 34s)
+[H] PASS  Rules and rights, other organisation, calendar, lists and counts, duplicate, delete  (101 checks, 67s)
+[I] PASS  Not enabled and expired connectors  (14 checks, 10s)
+[K] PASS  Beyond the brief: an approval that no longer matches is never sent; three workers at once send once; no edit while publishing  (22 checks, 40s)
+[J] PASS  Safety net: no stray call, no wrong host, no token in a log, no error line  (18 checks, 0s)
+      note: J the stand-in logged 153 platform calls in all
+      note: J the driver made 281 API calls; the Laravel server answered: 200 x152, 201 x74, 403 x10, 404 x8, 409 x10, 422 x27
+      note: J the server log shows 281 request lines (path only: the router never writes a query string, so a token in a URL cannot reach this file)
+      note: J error entries in the Laravel logs by exception class: {"App\\Domain\\Social\\SocialPostRefused": 45}
+      note: J WARNING entries: none
+      note: J OBSERVATION: 45 ordinary refusals (404 / 409 / 422 / 403 answers) were each written to the log as an ERROR with a full stack trace (SocialPostRefused is reported like a crash)
+
+SCENARIO TABLE
+  A  PASS    20 checks  0 failed   Facebook text: one post, one call, history, second release refused
+  B  PASS    75 checks  0 failed   Facebook image, Instagram image (+PNG refused), Instagram Reel, Facebook video
+  C  PASS    40 checks  0 failed   LinkedIn text (escaping), link, image, video (parts, finalise, wait, post)
+  D  PASS    38 checks  0 failed   Scheduling: not before the time, once after, no duplicates; edit, reschedule, unschedule, plan
+  E  PASS    24 checks  0 failed   Several accounts in one post; one fails; retry sends only that one
+  F  PASS    82 checks  0 failed   Failure words: token, media, rate limit, unclear answers, resolve, retry
+  G  PASS    26 checks  0 failed   Interrupted worker: looked up, never re-sent
+  H  PASS   101 checks  0 failed   Rules and rights, other organisation, calendar, lists and counts, duplicate, delete
+  I  PASS    14 checks  0 failed   Not enabled and expired connectors
+  K  PASS    22 checks  0 failed   Beyond the brief: an approval that no longer matches is never sent; three workers at once send once; no edit while publishing
+  J  PASS    18 checks  0 failed   Safety net: no stray call, no wrong host, no token in a log, no error line
+
+checks: 460   failed checks: 0   API calls: 281   throttled (429): 0   stand-in calls: 153

@@ -1,0 +1,247 @@
+# C1's own tests on 2026-12-29T08:37Z, from C:\Users\MILAN\Downloads\g2gv0
+# command: node --max-old-space-size=1536 --import tsx --test lib/social/calendar-model.test.ts lib/social/workspace-filters.test.ts lib/social/workspace-accounts.test.ts lib/social/workspace-actions.test.ts lib/social/workspace-events.test.ts lib/social/workspace-errors.test.ts lib/social/workspace-moves.behavior.test.tsx lib/social-posts.behavior.test.tsx
+# Subtest: who is offered what in the post drawer
+    ok 1 - offers no decision to someone who may not decide, and says the post is waiting
+    ok 2 - offers approve, send back and the one-step schedule to an administrator
+    ok 3 - reads the post fresh when it is opened, because the list carries no content hash
+ok 1 - who is offered what in the post drawer
+# Subtest: approving
+    ok 1 - approves exactly the content that was read when the drawer opened
+    ok 2 - holds back an administrator's own post when a second approver is required, and says why
+    ok 3 - shows the server's own sentence when it refuses, and reads the post again
+ok 2 - approving
+# Subtest: sending a post
+    ok 1 - treats a video that comes back queued as a success, in plain words
+# An update to SocialPostDrawer inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+# An update to SocialWorkspace inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+# An update to SocialWorkspace inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+    ok 2 - keeps watching a post that was handed to the server's clock, and shows it live by itself, and tells the list
+    ok 3 - names the accounts in the question before anything goes public
+ok 3 - sending a post
+# Subtest: an account that did not take the post
+    ok 1 - offers an administrator Retry on the failed account only, never on the one that is live
+    ok 2 - offers a writer no Retry and no link, and says an administrator does it
+    ok 3 - asks for a link before it believes a doubtful post is live, and asks again before it believes it is not
+ok 4 - an account that did not take the post
+# Subtest: the states of the screen
+    ok 1 - shows a screen of its own, not a broken one, to a role that has no access
+    ok 2 - offers Try again when the screen could not load, and does not show a status code
+    ok 3 - says there are no posts yet, and offers to write one
+ok 5 - the states of the screen
+# Subtest: the posts list
+    ok 1 - shows the server's count on every status tab
+    ok 2 - asks the server for one status when a tab is chosen, and for the words typed in the search box
+# An update to SocialWorkspace inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+# An update to SocialWorkspace inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+# An update to SocialWorkspace inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+    ok 3 - shows a failed post's first reason in the row, and offers Clear filters when nothing matches
+ok 6 - the posts list
+# Subtest: starting and leaving the composer
+    ok 1 - opens the composer in place of the screen, hands it the post being edited, and comes back to the drawer
+    ok 2 - starts a new post with no post and no date from the header button
+ok 7 - starting and leaving the composer
+# Subtest: the calendar
+    ok 1 - asks the server for the six weeks on screen and sends the chosen network
+    ok 2 - draws a post as a chip with its words, and opens the drawer when the chip is clicked
+    ok 3 - asks again when the window regains focus, so a published or failed result appears without a reload
+ok 8 - the calendar
+# Subtest: a page that is no longer there
+    ok 1 - goes back to the last page that exists when the page being read has been emptied (the last post of it was deleted)
+ok 9 - a page that is no longer there
+# Subtest: only the newest answer fills the list
+    ok 1 - drops a slow answer to an earlier question that arrives after the answer to a later one
+ok 10 - only the newest answer fills the list
+# Subtest: where the week grid opens
+    ok 1 - opens at 8 am, or an hour before the earliest post when that is earlier, and never before midnight
+ok 11 - where the week grid opens
+# Subtest: the range the calendar shows
+    ok 1 - draws six whole weeks for a month, Monday first, and asks for all of them
+    ok 2 - shows Monday to Sunday for a week
+    ok 3 - keeps the range under the 70 days the server accepts, whatever month it is
+    ok 4 - names the period the way a person says it
+    ok 5 - steps by a month in the month view and by a week in the week view
+    ok 6 - lists the 42 days of the month grid, the first of them a Monday
+    ok 7 - knows a day is over only when all of it is
+ok 12 - the range the calendar shows
+# Subtest: what a click on an empty place does
+    ok 1 - starts a post at 9 am on a future day
+    ok 2 - does nothing on a day that is over
+    ok 3 - starts today at 9 am when 9 am has not come, and later when it has
+    ok 4 - gives up on today when the next sensible time would fall on tomorrow
+    ok 5 - opens a week slot only when it starts after now
+ok 13 - what a click on an empty place does
+# Subtest: which posts can be moved, and where
+    ok 1 - lets anyone move a post nobody has scheduled yet, by changing the date the author wants
+    ok 2 - lets only an administrator move a scheduled post, and by its binding time
+    ok 3 - moves nothing that is being published, live, failed or doubtful, and says why
+    ok 4 - moves nothing that has reached an account, whatever its status says
+    ok 5 - refuses a drop in the past before any call
+    ok 6 - shows a move at once, and keeps the other time fields as the server had them
+ok 14 - which posts can be moved, and where
+# Subtest: how a post looks on the calendar
+    ok 1 - draws posts that are only wanted (draft, waiting, approved) as a dashed outline, and decided ones as a fill
+    ok 2 - never lets a planned post look decided, even if the server sends an odd status
+    ok 3 - leads a time with what it means
+    ok 4 - writes the time on a chip as short as it can: no minutes on the hour, no space before am or pm
+    ok 5 - reads a tooltip to a screen reader as sentences, without doubling a full stop
+    ok 6 - turns a calendar item into an event that sits at its time and can be picked up only when allowed
+    ok 7 - does not let a published post be picked up, and says why in its tooltip
+    ok 8 - freezes the chip of a post whose move is being saved
+    ok 9 - shows only the networks that match the chosen scope
+    ok 10 - reads a video and an image as media, and a text post as none
+    ok 11 - leaves a post with an unreadable time off the calendar instead of drawing it at today
+ok 15 - how a post looks on the calendar
+# Subtest: the phone calendar
+    ok 1 - lists a day's posts earliest first, ties by id
+    ok 2 - gives a day up to three dots and counts the rest
+ok 16 - the phone calendar
+# Subtest: how long until a permission ends
+    ok 1 - rounds up, so "in 1 day" never means "already gone"
+    ok 2 - says nothing for an end that has passed, is missing, or is not a date
+ok 17 - how long until a permission ends
+# Subtest: the health word of an account
+    ok 1 - says Ready for an account that can publish
+    ok 2 - warns, still usable, when the permission ends within the week
+    ok 3 - asks for a renewal when the permission ended or was refused
+    ok 4 - says Not enabled when publishing was never switched on, which is a first-time step and not a renewal
+    ok 5 - names an account by what the network calls it, else by what the connector is called
+ok 18 - the health word of an account
+# Subtest: what needs an administrator's attention
+    ok 1 - lists every account that is not simply ready, in order
+    ok 2 - tells "nothing connected" from "nothing can publish yet"
+ok 19 - what needs an administrator's attention
+# Subtest: what the drawer offers a writer
+    ok 1 - lets a writer send a draft for approval and nothing that decides
+    ok 2 - offers a writer no decision on a post that is waiting, approved or scheduled
+ok 20 - what the drawer offers a writer
+# Subtest: what the drawer offers an administrator
+    ok 1 - offers approve and reject on a waiting post, and the one-step schedule and publish
+    ok 2 - offers the one-step release on a draft instead of a submit
+    ok 3 - offers the plain schedule and publish calls on an approved post
+    ok 4 - offers reschedule, cancel and publish now on a scheduled post, and warns that an edit withdraws the approval
+    ok 5 - offers nothing but a copy once a post is being published or live
+    ok 6 - lets a failed post be edited, but not a post that needs checking (it has reached an account)
+ok 21 - what the drawer offers an administrator
+# Subtest: the second-approver rule
+    ok 1 - holds back approval and release of an administrator's own post, and lets them submit it instead
+    ok 2 - does not hold back someone else's post, or the scheduling of a post that is already approved
+ok 22 - the second-approver rule
+# Subtest: what stops a post before it starts
+    ok 1 - asks for an account first when a draft has none, and offers no step that would be refused
+ok 23 - what stops a post before it starts
+# Subtest: deleting
+    ok 1 - offers delete unless the server said no or the post is locked; an unknown answer is offered and the server decides
+ok 24 - deleting
+# Subtest: one account's delivery track
+    ok 1 - reads Waiting, Publishing, Live in order for an account that is going through
+    ok 2 - turns the last step into Failed or Needs checking, in words as well as colour
+ok 25 - one account's delivery track
+# Subtest: the plain next step for an account that did not publish
+    ok 1 - sends an expired, refused or never-enabled permission to the Connectors screen
+    ok 2 - asks for a new file or new words when the network refused them
+    ok 3 - offers a retry when the network was only busy or gave no reason
+    ok 4 - asks a person to look at the account when the outcome is unknown, never to retry
+ok 26 - the plain next step for an account that did not publish
+# Subtest: the line under an account's track
+    ok 1 - says why an account is waiting, by what the post is
+    ok 2 - says a backing-off account will try again by itself
+ok 27 - the line under an account's track
+# Subtest: a post that waits for the server's clock
+    ok 1 - is queued when it is still scheduled and due now or within the minute
+    ok 2 - says so under the account, and at the top of the next-step panel
+    ok 3 - treats a video that comes back scheduled or publishing as a success, in plain words
+    ok 4 - says Published for what came back published, and keeps the usual words for anything else
+    ok 5 - keeps asking about a post while it is being sent and around the minute it is due, and not about one that is days away
+    ok 6 - tells a read that changed something from one that did not
+ok 28 - a post that waits for the server's clock
+# Subtest: the sentence shown for a failed request
+    ok 1 - shows the server's own sentence whenever it gave one
+    ok 2 - adds the server's detail, where it says what to do about it
+    ok 3 - never shows a status line the API client made up
+    ok 4 - says a lost connection in plain words
+    ok 5 - falls back to the screen's own sentence for something it does not know
+    ok 6 - tells the person every rule a post breaks, not just the first, when the server lists them
+    ok 7 - keeps the server's sentence when the list holds only that one reason
+    ok 8 - knows a screen the role may not open from one action that was refused
+ok 29 - the sentence shown for a failed request
+# Subtest: naming the account an event is about
+    ok 1 - says just the network when only one account of it is on the post
+    ok 2 - adds the account name when two accounts of one network are on the post
+    ok 3 - has a word for an account that is gone from the post
+ok 30 - naming the account an event is about
+# Subtest: the history of a post in plain sentences
+    ok 1 - keeps the server's order, so the newest line is last
+    ok 2 - writes the one-step approval as it happened
+    ok 3 - says a time in the viewer's own zone, not as the server wrote it
+    ok 4 - keeps a reason, and names the account for an account's own events
+    ok 5 - does not invent a person: an event with no author says Someone, and a system event names none
+    ok 6 - has words for every action the server can record
+    ok 7 - shows an unknown action as readable words rather than hiding it
+    ok 8 - has an empty history for a post opened from a list
+ok 31 - the history of a post in plain sentences
+# Subtest: choosing what the workspace shows
+    ok 1 - keeps one scope at a time: the last click wins
+    ok 2 - adds a second choice of the same kind and takes it off again
+    ok 3 - clears the scope without touching the status filter or the search
+    ok 4 - knows what is narrowing each view
+    ok 5 - drops an account that is no longer connected, and changes nothing when all are still there
+ok 32 - choosing what the workspace shows
+# Subtest: which accounts of a post fall inside the scope
+    ok 1 - matches everything when nothing is chosen
+    ok 2 - matches by network or by account, and lists a network once
+ok 33 - which accounts of a post fall inside the scope
+# Subtest: the questions asked of the server
+    ok 1 - sends the calendar range as instants and leaves out every empty filter
+    ok 2 - asks for a page of posts with the tab, the search and the sort
+    ok 3 - gives two filter states that ask the same thing the same key, whatever order the choices were made in
+ok 34 - the questions asked of the server
+# Subtest: dragging a post on the calendar
+    ok 1 - shows the post at its new time and frozen while the server is asked, then says where it is, with an Undo
+    ok 2 - puts the post back and shows the server's own sentence when the server refuses
+    ok 3 - moves a scheduled post with the schedule call, and Undo moves it back with the same call
+    ok 4 - shows the move again, and the server's sentence, when an Undo is refused
+ok 35 - dragging a post on the calendar
+# tests 125
+# suites 35
+# pass 125
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21466.3829

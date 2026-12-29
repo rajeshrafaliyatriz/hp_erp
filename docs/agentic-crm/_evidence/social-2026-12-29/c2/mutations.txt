@@ -1,0 +1,255 @@
+Mutation proofs of Track C2, 2026-12-29 14:22:11
+baseline logic    : {'tests': 156, 'pass': 156, 'fail': 0}, failed=[] (2s)
+baseline behaviour: {'tests': 35, 'pass': 35, 'fail': 0}, failed=[] (14s)
+M01  CAUGHT                 lib/social/content-rules.ts
+      broke: instagram_business: { text: false, image: true, video: true, link: false, max_chars: 2200
+      named test that failed: ['text only is NOT fine on Instagram']
+      all failures (4): ['Facebook 40 minutes and no size limit of its own; Instagram ', 'text only is NOT fine on Instagram', 'a repeated network is judged once', 'says it in the same sentences as the server']
+      file restored byte for byte (cmp): yes
+M02  CAUGHT                 lib/social/content-rules.ts
+      broke: return Array.from(value).length
+      named test that failed: ['trims only what PHP trims and counts characters, not UTF-16 units', 'emoji count once']
+      all failures (3): ['trims only what PHP trims and counts characters, not UTF-16 ', 'counts a line break as ONE character, as the person sees it,', 'emoji count once']
+      file restored byte for byte (cmp): yes
+M03  CAUGHT                 lib/social/content-rules.ts
+      broke: (platform === 'instagram_business' || hasMedia)
+      named test that failed: ['adds the link to the words where the network has no link field, exactly as SocialPlatforms::text()']
+      all failures (2): ['adds the link to the words where the network has no link fie', 'counts the link for Instagram even with no file, and for the']
+      file restored byte for byte (cmp): yes
+M04  CAUGHT                 lib/social/content-rules.ts
+      broke: if (length > rules.max_chars) {
+      named test that failed: ['text of exactly 2,200 is fine on Instagram']
+      all failures (2): ['text of exactly 2,200 is fine on Instagram', 'emoji count once']
+      file restored byte for byte (cmp): yes
+M05  CAUGHT                 lib/social/content-rules.ts
+      broke: else if (!rules.video_types.includes(media.mime ?? '')) {
+      named test that failed: ['a MOV video: LinkedIn takes MP4 only', 'a WebM video is refused everywhere']
+      all failures (8): ['a MOV video: LinkedIn takes MP4 only', 'a WebM video is refused everywhere', 'a video with no recorded type is refused like an image with ', 'only the first video rule that applies is reported (not offe']
+      file restored byte for byte (cmp): yes
+M06  CAUGHT                 lib/social/content-rules.ts
+      broke: (media.sizeBytes ?? 0) > maxMb * MB
+      named test that failed: ['Instagram video of exactly 300 MB is fine']
+      all failures (2): ['Instagram video of exactly 300 MB is fine', 'LinkedIn takes up to 500 MB']
+      file restored byte for byte (cmp): yes
+M07  CAUGHT                 lib/social/content-rules.ts
+      broke:   return value.slice(start, end)\n}
+      named test that failed: ['trims only what PHP trims and counts characters, not UTF-16 units']
+      all failures (1): ['trims only what PHP trims and counts characters, not UTF-16 ']
+      file restored byte for byte (cmp): yes
+M08  CAUGHT                 lib/social/content-rules.ts
+      broke: return value.replace(/\r\n?/g, '\n')
+      named test that failed: ['trims only what PHP trims and counts characters, not UTF-16 units', 'counts a line break as ONE character, as the person sees it, whether it was typed as "\\\\n" or arrived as "\\\\r\\\\n"']
+      all failures (2): ['trims only what PHP trims and counts characters, not UTF-16 ', 'counts a line break as ONE character, as the person sees it,']
+      file restored byte for byte (cmp): yes
+M09  CAUGHT                 lib/social/content-rules.ts
+      broke: return length >= limit * 0.9 ? 'near' : 'ok'
+      named test that failed: ['goes amber at 90 % and red above the limit']
+      all failures (1): ['goes amber at 90 % and red above the limit']
+      file restored byte for byte (cmp): yes
+M10  CAUGHT                 lib/social/content-rules.ts
+      broke: return HOST.test(host) ||
+      named test that failed: ['accepts an empty link and a full web address, and refuses the rest']
+      all failures (1): ['accepts an empty link and a full web address, and refuses th']
+      file restored byte for byte (cmp): yes
+M11  CAUGHT                 lib/social/composer-actions.ts
+      broke: if (!viewer.canDecide || mustHaveSecondApprover(
+      named test that failed: ['submits a new post or a draft for approval', 'submits for approval, and is never offered to schedule or publish']
+      all failures (4): ['submits a new post or a draft for approval', 'saves and resubmits a waiting, approved, scheduled or failed', 'submits for approval, and is never offered to schedule or pu', 'suggests a date that is saved with the post']
+      file restored byte for byte (cmp): yes
+M12  CAUGHT                 lib/social/composer-actions.ts
+      broke: return createdBy === null || contentChanged || (
+      named test that failed: ["changing somebody else's post makes the administrator one of its authors"]
+      all failures (2): ["changing somebody else's post makes the administrator one of", 'a post of their own that somebody else already approved can ']
+      file restored byte for byte (cmp): yes
+M13  CAUGHT                 lib/social/composer-actions.ts
+      broke: if (status === 'failed' && !contentChanged) return none(
+      named test that failed: ['cannot send a failed post that has not been changed (that is Retry on the post), but can once it is']
+      all failures (1): ['cannot send a failed post that has not been changed (that is']
+      file restored byte for byte (cmp): yes
+M14  CAUGHT                 lib/social/composer-state.ts
+      broke: [...form.connectorIds].sort((a, b) => a - b), mediaKey(form)])
+      named test that failed: ['typing, a link, an account or a file changes the content; a date alone does not']
+      all failures (2): ['typing, a link, an account or a file changes the content; a ', 'for an administrator the mode decides whether the time is pa']
+      file restored byte for byte (cmp): yes
+M15  CAUGHT                 lib/social/composer-state.ts
+      broke: removeMedia: !form.picked && !form.saved && hadSavedFile,
+      named test that failed: ['taking the file off a saved post sends removeMedia', 'takes the saved file off only when the post has one and the slot was emptied']
+      all failures (2): ['taking the file off a saved post sends removeMedia', 'takes the saved file off only when the post has one and the ']
+      file restored byte for byte (cmp): yes
+M16  CAUGHT                 lib/social/composer-state.ts
+      broke: || ids.length >= max) return [...ids]
+      named test that failed: ['is chosen and un-chosen one at a time, never past the limit, never when it cannot publish']
+      all failures (1): ['is chosen and un-chosen one at a time, never past the limit,']
+      file restored byte for byte (cmp): yes
+M17  CAUGHT                 lib/social/composer-state.ts
+      broke:   if (!account.ready) {
+      named test that failed: ['an account that cannot publish is shown but cannot be chosen, with its reason', 'an account that cannot publish is disabled with ONE plain sentence']
+      all failures (4): ['an account that cannot publish is shown but cannot be chosen', 'an account that cannot publish is disabled with ONE plain se', 'is chosen and un-chosen one at a time, never past the limit,', 'falls back to what was chosen last time, then to the only ac']
+      file restored byte for byte (cmp): yes
+M18  CAUGHT                 lib/social/composer-checks.ts
+      broke: add({ id: 'media-reading', level: 'blocker',
+      named test that failed: ['a video still being read cannot be sent yet, one that cannot be read is only advice']
+      all failures (1): ['a video still being read cannot be sent yet, one that cannot']
+      file restored byte for byte (cmp): yes
+M19  CAUGHT                 lib/social/composer-checks.ts
+      broke: const decides = viewer.canDecide && !needsOtherApprover
+      named test that failed: ['is stopped by a second approver rule: only Submit for approval, with the reason', 'an administrator who must submit like a writer only suggests a date, so none is needed']
+      all failures (2): ['is stopped by a second approver rule: only Submit for approv', 'an administrator who must submit like a writer only suggests']
+      file restored byte for byte (cmp): yes
+M20  CAUGHT                 lib/social/composer-checks.ts
+      broke: level: 'blocker', target: 'when', text: 'Choose a time in the future.'
+      named test that failed: ['an administrator who schedules needs a time in the future']
+      all failures (1): ['an administrator who schedules needs a time in the future']
+      file restored byte for byte (cmp): yes
+M21  CAUGHT                 lib/social/composer-dates.ts
+      broke: export const MIN_LEAD_MS = 60_000
+      named test that failed: ['wants a time at least a minute away, never the past']
+      all failures (2): ['a time typed before any date goes on today when it is still ', 'wants a time at least a minute away, never the past']
+      file restored byte for byte (cmp): yes
+M22  CAUGHT                 lib/social/composer-dates.ts
+      broke: date: atHour(nextMonday(now), QUICK_HOUR) }
+      named test that failed: ['Tomorrow 9:00 am and Next Monday 9:00 am', 'on a Sunday, tomorrow and next Monday are the same day']
+      all failures (3): ['Tomorrow 9:00 am and Next Monday 9:00 am', 'on a Sunday, tomorrow and next Monday are the same day', 'knows which quick choice a value is']
+      file restored byte for byte (cmp): yes
+M23  CAUGHT                 lib/social/composer-result.ts
+      broke: if (did === 'publish_now' && post.status === 'scheduled') {
+      named test that failed: ['a video sent "now" is queued, not published: the server answers scheduled and the panel says it goes out within a minute', 'a video sent "now" comes back scheduled for this moment: that is a success, said as queued, with the same next steps as a schedule']
+      all failures (2): ['a video sent "now" is queued, not published: the server answ', 'a video sent "now" comes back scheduled for this moment: tha']
+      file restored byte for byte (cmp): yes
+M24  CAUGHT                 lib/social/composer-media.ts
+      broke: if (limit > 0 && file.size > limit * MB) {
+      named test that failed: ['refuses a file over the limit, saying how big it is and what is allowed']
+      all failures (1): ['refuses a file over the limit, saying how big it is and what']
+      file restored byte for byte (cmp): yes
+M25  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const needsSave = current === null || (sends ? changes.content : changes.any)
+      named test that failed: ['offers Update schedule for a scheduled post and says that a change needs approval again']
+      all failures (2): ['"Write another post" starts an empty post with the same acco', 'offers Update schedule for a scheduled post and says that a ']
+      file restored byte for byte (cmp): yes
+M26  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const leave = () => { if (dirty && !outcome) setDialog('leave'); else onClose() }
+      named test that failed: ['asks before leaving with unsaved changes, and not otherwise']
+      all failures (1): ['asks before leaving with unsaved changes, and not otherwise']
+      file restored byte for byte (cmp): yes
+M27  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke:       onSaved(saved)\n
+      named test that failed: ['Save draft keeps the person in the composer and says when it was saved']
+      all failures (3): ['schedules a new post in one step: save, then release with th', 'Save draft keeps the person in the composer and says when it', "shows the server's own sentence when it refuses the send, an"]
+      file restored byte for byte (cmp): yes
+M28  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const canSend = !frozen && !outcome && action.kind !== 'none' && !action.idle && checks.ready
+      named test that failed: ['Instagram with no photo or video: the button is disabled and the line to fix is named']
+      all failures (5): ['Instagram with no photo or video: the button is disabled and', 'words over a limit: the exact sentence, and the button waits', 'a time that has passed is said plainly, and stops the draft ', 'no account and no words: Save draft waits for words, not for']
+      file restored byte for byte (cmp): yes
+M29  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const locked = Boolean(current?.locked) || (status !== null && LOCKED_STATUSES.includes(status))
+      named test that failed: ['a post that has reached an account is shown read-only with the reason, and no way to send']
+      all failures (1): ['a post that has reached an account is shown read-only with t']
+      file restored byte for byte (cmp): yes
+M30  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+      named test that failed: ['guards the browser\'s own "leave this page?" question only while there is something to lose']
+      all failures (1): ['guards the browser\'s own "leave this page?" question only wh']
+      file restored byte for byte (cmp): yes
+M31  CAUGHT                 lib/social/composer-state.ts
+      broke: removedAccounts = post.targets.filter((target) => !exists(target.connector_id))
+      named test that failed: ['an account that is no longer connected is named, and counts as something to save', 'an account that is no longer connected is reported, left out of the form, and counts as a change']
+      all failures (2): ['an account that is no longer connected is named, and counts ', 'an account that is no longer connected is reported, left out']
+      file restored byte for byte (cmp): yes
+M32  CAUGHT                 components/domain/crm/social/social-composer.tsx
+      broke: if (c.action.kind === 'publish_now') {
+      named test that failed: ['publishes now only after a question that names the accounts']
+      all failures (3): ['publishes now only after a question that names the accounts', 'a video sent "now" is queued, not published: the server answ', 'cancelling the question sends nothing']
+      file restored byte for byte (cmp): yes
+M33  CAUGHT                 components/domain/crm/social/social-composer.tsx
+      broke: if (session.propId !== propId) setSession(
+      named test that failed: ['keeps the editor when the post it just created comes back as the `post` prop, and starts a fresh one for any other post']
+      all failures (1): ['keeps the editor when the post it just created comes back as']
+      file restored byte for byte (cmp): yes
+M34  CAUGHT                 lib/social/composer-actions.ts
+      broke: const idle = context.changed === false
+      named test that failed: ['"Update schedule" has nothing to update until something changes (the time counts), but "Publish now" is always possible', 'offers Update schedule for a scheduled post and says that a change needs approval again']
+      all failures (2): ['"Update schedule" has nothing to update until something chan', 'offers Update schedule for a scheduled post and says that a ']
+      file restored byte for byte (cmp): yes
+M35  CAUGHT                 lib/social/composer-checks.ts
+      broke: plain > maxChars && !broken
+      named test that failed: ['a text with many line breaks counts as the person sees it (a line break is one character); only a text that is really too long is stopped by the most a post may hold']
+      all failures (1): ['a text with many line breaks counts as the person sees it (a']
+      file restored byte for byte (cmp): yes
+M36  CAUGHT                 lib/social/composer-dates.ts
+      broke: if (isFarEnough(joinLocal(today, time), now)) return today
+      named test that failed: ['a time typed before any date goes on today when it is still ahead, else on tomorrow']
+      all failures (1): ['a time typed before any date goes on today when it is still ']
+      file restored byte for byte (cmp): yes
+M37  CAUGHT                 lib/social/composer-storage.ts
+      broke: Number.isInteger(value) && value > 0
+      named test that failed: ['reads nothing sensible as nothing']
+      all failures (1): ['reads nothing sensible as nothing']
+      file restored byte for byte (cmp): yes
+M38  CAUGHT                 lib/social/composer-preview.ts
+      broke: if (characters.length <= max) return { shown: text, cut: false }
+      named test that failed: ['leaves a short caption alone']
+      all failures (1): ['leaves a short caption alone']
+      file restored byte for byte (cmp): yes
+M39  CAUGHT                 lib/social/composer-preview.ts
+      broke: if (used + needs <= maxLines) {
+      named test that failed: ['leaves a short text alone']
+      all failures (2): ['leaves a short text alone', 'counts the lines a long paragraph wraps to, and cuts inside ']
+      file restored byte for byte (cmp): yes
+M40  CAUGHT                 lib/social/composer-state.ts
+      broke: export function accountState(account: SocialAccount, now: Date, warnDays = 7): AccountState {
+      named test that failed: ['a ready account is usable, with a warning when its permission ends within a week']
+      all failures (1): ['a ready account is usable, with a warning when its permissio']
+      file restored byte for byte (cmp): yes
+M42  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: const canSend = !frozen && !outcome && action.kind !== 'none' && !action.idle && checks.ready
+      named test that failed: ['offers Update schedule for a scheduled post and says that a change needs approval again']
+      all failures (1): ['offers Update schedule for a scheduled post and says that a ']
+      file restored byte for byte (cmp): yes
+M41  CAUGHT                 lib/social/composer-media.ts
+      broke: (orgMaxVideoMb === undefined || own < orgMaxVideoMb)
+      named test that failed: ["names a network's own size only when it is tighter than the organisation's, because then it is the one that refuses"]
+      all failures (1): ["names a network's own size only when it is tighter than the "]
+      file restored byte for byte (cmp): yes
+M43  CAUGHT                 lib/social/composer-checks.ts
+      broke: const plain = characterCount(phpTrim(normaliseNewlines(form.message)))
+      named test that failed: ['a text with many line breaks counts as the person sees it (a line break is one character); only a text that is really too long is stopped by the most a post may hold']
+      all failures (1): ['a text with many line breaks counts as the person sees it (a']
+      file restored byte for byte (cmp): yes
+M44  CAUGHT                 lib/social/content-rules.ts
+      broke: minutes${rest > 0 ? ` ${rest} seconds` : ''}`
+      named test that failed: ['formats numbers and durations like the server', 'says the minutes and the seconds left over, so a video a little over the limit never reads as equal to it']
+      all failures (2): ['formats numbers and durations like the server', 'says the minutes and the seconds left over, so a video a lit']
+      file restored byte for byte (cmp): yes
+M45  CAUGHT                 lib/social/content-rules.ts
+      broke: if (seconds < 120) return
+      named test that failed: ['formats numbers and durations like the server']
+      all failures (1): ['formats numbers and durations like the server']
+      file restored byte for byte (cmp): yes
+M46  CAUGHT                 lib/social/composer-result.ts
+      broke: return lines.length > 1 ? lines : []
+      named test that failed: ['shows every rule the server lists when it refuses the send, not only the first, and clears them when the person changes something', 'a refusal of one rule, or of anything else, is the sentence alone, as before']
+      all failures (3): ['shows every rule the server lists when it refuses the send, ', 'lists the rules the server names in its own words and order,', 'a refusal of one rule, or of anything else, is the sentence ']
+      file restored byte for byte (cmp): yes
+M47  CAUGHT                 lib/social/composer-result.ts
+      broke: if (sentence !== '' && !lines.includes(sentence)) lines.push(sentence)
+      named test that failed: ['lists the rules the server names in its own words and order, each once, and only when there are at least two']
+      all failures (1): ['lists the rules the server names in its own words and order,']
+      file restored byte for byte (cmp): yes
+M48  CAUGHT                 components/domain/crm/social/social-composer-controller.ts
+      broke: setError(describeRefusal(reason, fallback, { savedFirst, withFile }))
+      named test that failed: ['shows every rule the server lists when it refuses the send, not only the first, and clears them when the person changes something']
+      all failures (1): ['shows every rule the server lists when it refuses the send, ']
+      file restored byte for byte (cmp): yes
+M49  CAUGHT                 components/domain/crm/social/social-composer-actions.tsx
+      broke: {error.lines && error.lines.length > 0 && (
+      named test that failed: ['shows every rule the server lists when it refuses the send, not only the first, and clears them when the person changes something']
+      all failures (1): ['shows every rule the server lists when it refuses the send, ']
+      file restored byte for byte (cmp): yes
+M50  CAUGHT                 lib/social/composer-result.ts
+      broke: `${where.savedFirst ? SAVED_NOT_SENT : fallback} ${lines.length} things stop it:`
+      named test that failed: ['shows every rule the server lists when it refuses the send, not only the first, and clears them when the person changes something', 'says how many things stop the post, then each one; after a save that worked it says the changes are kept']
+      all failures (2): ['shows every rule the server lists when it refuses the send, ', 'says how many things stop the post, then each one; after a s']
+      file restored byte for byte (cmp): yes
+
+caught 50 of 50; not caught: none
