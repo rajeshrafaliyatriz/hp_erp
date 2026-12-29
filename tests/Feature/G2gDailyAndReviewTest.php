@@ -137,6 +137,20 @@ class G2gDailyAndReviewTest extends TestCase
         $this->assertSame(1, $r->runAuto(6)["approved"]);
     }
 
+    public function test_waiting_tasks_are_approved_only_when_asked_and_old_ones_are_never_sent_back(): void
+    {
+        $this->task(1, 'report sent');
+        $this->task(2, '');
+        $r = $this->reviewer();
+        $r::$decided = [];
+        $r->ensureAgent($this->scope(), 'approve completed tasks');
+        $r->setAuto(true, true, $this->scope(), true);
+        $out = $r->runAuto(6);
+
+        $this->assertSame([2, 1, 0, 1], [$out['checked'], $out['approved'], $out['sent_back'], $out['left']]);
+        $this->assertSame([1], array_keys($r::$decided));
+    }
+
     public function test_an_approved_requirement_runs_once_a_day_and_can_be_switched_off(): void
     {
         $asked = 0;
