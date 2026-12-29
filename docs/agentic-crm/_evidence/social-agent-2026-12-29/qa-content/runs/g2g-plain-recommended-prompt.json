@@ -1,0 +1,96 @@
+{
+    "case": "g2g-plain-recommended-prompt",
+    "raw": {
+        "headline": "A reliable org chart for HR teams",
+        "kicker": "G2G HRIT / HRMS Core",
+        "caption": "HR teams at 50–500 employee organisations can keep job titles, reporting lines and employee records in one consistent structure. G2G is built to replace scattered spreadsheets and manual HR administration with a reliable employee directory and org structure. It is designed to give multiple departments and operating locations a foundation for workforce intelligence. The core HR records sit under the capability layer, so reporting relationships stay clear as the organisation grows.",
+        "hashtags": [
+            "#G2G",
+            "#HRIT",
+            "#HRMS",
+            "#EmployeeDirectory",
+            "#OrgStructure",
+            "#HRAdministration"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "An HR manager and a department head reviewing an organisation chart on a laptop in a bright office meeting room, with printed employee files and a notebook on the table, colleagues visible through a glass wall in the background.",
+        "icon": "users",
+        "motif": "laptop",
+        "theme": "blue",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1722,
+                "completion_tokens": 255,
+                "total_tokens": 1977,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 1722
+            },
+            "finish": "stop",
+            "has_reasoning": false,
+            "reasoning_chars": 0,
+            "content_chars": 1085,
+            "model": "deepseek-flash"
+        }
+    ],
+    "validator": "accepted at the first pass",
+    "draft": {
+        "headline": "A reliable org chart for HR teams",
+        "caption": "HR teams at 50–500 employee organisations can keep job titles, reporting lines and employee records in one consistent structure. G2G is built to replace scattered spreadsheets and manual HR administration with a reliable employee directory and org structure. It is designed to give multiple departments and operating locations a foundation for workforce intelligence. The core HR records sit under the capability layer, so reporting relationships stay clear as the organisation grows.",
+        "hashtags": [
+            "#G2G",
+            "#HRIT",
+            "#HRMS",
+            "#EmployeeDirectory",
+            "#OrgStructure",
+            "#HRAdministration"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "An HR manager and a department head reviewing an organisation chart on a laptop in a bright office meeting room, with printed employee files and a notebook on the table, colleagues visible through a glass wall in the background. No text, no letters, no logos, no watermark.",
+        "kicker": "G2G HRIT / HRMS Core",
+        "icon": "users",
+        "motif": "laptop",
+        "theme": "blue",
+        "product": "G2G",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 71,
+        "headline_words": 7,
+        "headline_chars": 33,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [],
+        "in_use_words": [],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#G2G",
+            "#HRIT",
+            "#HRMS",
+            "#EmployeeDirectory",
+            "#OrgStructure",
+            "#HRAdministration"
+        ],
+        "leaked_internal_tokens": [],
+        "non_ascii_letters": false,
+        "first_sentence": "HR teams at 50–500 employee organisations can keep job titles, reporting lines and employee records in one consistent structure.",
+        "system_prompt_echo": false
+    }
+}

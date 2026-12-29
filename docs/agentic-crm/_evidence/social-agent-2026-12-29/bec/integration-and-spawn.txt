@@ -1,0 +1,24 @@
+BE-CORE evidence, 29 Dec 2026. Nothing was published anywhere; no key or token appears below.
+
+1. Real picture chain (card mode, no network) + real video maker + real media store, through AgentRunner::work and accept
+   (a throw-away PHPUnit test written for this run and deleted after it; the model was faked, the picture and the video were REAL: BE-MEDIA's PictureChain and FfmpegVideoMaker)
+   verified (I ran it):
+     status=ready provider=card video_state=ready
+     picture = {"media_mime":"image/jpeg","media_kind":"image","media_size":109079,"media_width":1080,"media_height":1080}
+     video   = {"media_mime":"video/mp4","media_kind":"video","media_size":1370675,"media_width":1080,"media_height":1080,"media_duration_ms":12000}
+     accept {action: submit, attach: video} -> post status=pending_approval, media.kind=video, title = the headline (YouTube needs one), created_by NULL, agent_created event
+     OK (1 test, 8 assertions)
+
+2. The detached start (AgentRunner::spawn) on this Windows machine
+   verified (I ran it): `start /B "" "C:\xampp\php\php.exe" <script>` through Symfony Process::fromShellCommandline.
+     the parent printed "parent exits now" and ended; one second later the child's marker file did not exist yet; five seconds later it contained "done"
+     = the child kept running after its parent ended. (On Linux the same call uses `nohup php artisan ... > /dev/null 2>&1 &`: read in source, not run here.)
+     In PHPUnit the spawn is switched off (app()->runningUnitTests()), and config('social_agent.spawn') = false switches it off anywhere; the clock then starts the worker itself.
+
+3. SchedulerHardeningTest: 4 failures before and after my change (Tests: 12, Failures: 4). They are not mine:
+   kg:ingest-hr-activity is scheduled twice; g2g:graph-outbox-health-alert, social:publish-due, talent:* and audit:* have no entry in the overlap-lock expiry map.
+   I added 'social:agent-tick' => 10 to that map; social:agent-tick is scheduled once.
+
+4. A flake that is not mine (inferred, not proven): SocialPublishingTest::test_a_linkedin_post_with_an_image_is_uploaded_then_published_once failed twice (expected "published", got "scheduled")
+   in runs that took 26 s instead of 10 s, and passed in nine other runs, with the same code. Several PHPUnit suites call Storage::fake('digitalocean'), which empties one shared folder
+   (storage/framework/testing/disks/digitalocean); another session running tests at the same moment would remove the picture the LinkedIn publisher reads. Re-run it alone when it fails.

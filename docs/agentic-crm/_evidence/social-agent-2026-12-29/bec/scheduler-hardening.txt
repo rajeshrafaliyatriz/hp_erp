@@ -1,0 +1,8 @@
+# SchedulerHardeningTest after adding social:agent-tick => 10 (2026-12-29 16:36)
+# Before my change (baseline run, same machine): Tests: 12, Assertions: 82, Failures: 4. The 4 failures are not mine: kg:ingest-hr-activity is scheduled twice, and g2g:graph-outbox-health-alert,
+# social:publish-due, talent:* and audit:* have no entry in the expiry map or are not handled by the held-tasks loop.
+1) Tests\Feature\SchedulerHardeningTest::test_no_command_is_scheduled_twice_and_every_scheduled_command_exists
+2) Tests\Feature\SchedulerHardeningTest::test_every_overlap_lock_has_an_explicit_short_expiry
+3) Tests\Feature\SchedulerHardeningTest::test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held
+4) Tests\Feature\SchedulerHardeningTest::test_the_competency_sweeps_run_daily_at_seven_india_time_and_the_plan_scan_is_scheduled
+Tests: 12, Assertions: 82, Failures: 4.

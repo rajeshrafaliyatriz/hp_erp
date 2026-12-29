@@ -1,0 +1,2640 @@
+[
+    {
+        "group": "hype",
+        "label": "Unlock faster fee collection.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"unlock\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and h",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Unlocking faster fee collection.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"unlocking\"). Rewrite the post without them: plain words about one school job, no exclamation marks, an",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Empowering school staff to do more.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"empowering\"). Rewrite the post without them: plain words about one school job, no exclamation marks, a",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Empowerment for every teacher.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"empowerment\"). Rewrite the post without them: plain words about one school job, no exclamation marks, ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "A game changer for admissions.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"game changer\"). Rewrite the post without them: plain words about one school job, no exclamation marks,",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "A game-changing report card.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"game-changing\"). Rewrite the post without them: plain words about one school job, no exclamation marks",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Cutting edge attendance tracking.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"cutting edge\"). Rewrite the post without them: plain words about one school job, no exclamation marks,",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Cutting-edge attendance tracking.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"cutting-edge\"). Rewrite the post without them: plain words about one school job, no exclamation marks,",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Next level timetables.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"next level\"). Rewrite the post without them: plain words about one school job, no exclamation marks, a",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Seamlessly connected departments.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"seamlessly\"). Rewrite the post without them: plain words about one school job, no exclamation marks, a",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Leverage your fee data.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"leverage\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Leveraging your fee data.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"leveraging\"). Rewrite the post without them: plain words about one school job, no exclamation marks, a",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Harness the data you already have.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"harness\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Elevate your front office.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"elevate\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Supercharge your reporting.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"supercharge\"). Rewrite the post without them: plain words about one school job, no exclamation marks, ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "A state of the art school ERP.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"state of the art\"). Rewrite the post without them: plain words about one school job, no exclamation ma",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Imagine a school office with no registers.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"imagine\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Start your digital journey.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"journey\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and ",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Digital transformation of the school office.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Digital transformation of the school office. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "A transformative tool for principals.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "A transformative tool for principals. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Revolutionary software for schools.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Revolutionary software for schools. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Revolutionising fee collection.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"revolutionising\"). Rewrite the post without them: plain words about one school job, no exclamation mar",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Revolutionizing fee collection.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"revolutionizing\"). Rewrite the post without them: plain words about one school job, no exclamation mar",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Streamline your admissions.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Streamline your admissions. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "An innovative approach to attendance.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "An innovative approach to attendance. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Effortless reporting for trustees.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Effortless reporting for trustees. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Reimagine admissions.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Reimagine admissions. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Unleash your office team.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Unleash your office team. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "A robust and powerful platform.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "A robust and powerful platform. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Holistic school management.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Holistic school management. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Take your school to the next level.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"next level\"). Rewrite the post without them: plain words about one school job, no exclamation marks, a",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "In today's fast-paced world, schools need clear fee records.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"in today's fast-paced world\"). Rewrite the post without them: plain words about one school job, no exc",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Whether you are a small school or a large trust, fees matter.",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"whether you are\"). Rewrite the post without them: plain words about one school job, no exclamation mar",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "Dive deeper into your fee data.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Dive deeper into your fee data. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Say goodbye to paper registers.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Say goodbye to paper registers. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "AI-powered attendance for every class.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "AI-powered attendance for every class. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Experience the future of school management.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Experience the future of school management. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "Fees done right, every single time!",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees done right, every single time. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "A one-stop solution for school management.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "A one-stop solution for school management. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "headline: Unlock Your School Potential",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"unlock\"). Rewrite the post without them: plain words about one school job, no exclamation marks, and h",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "headline: Transforming school administration",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it uses words or phrases that are not allowed (\"transforming\"). Rewrite the post without them: plain words about one school job, no exclamation marks,",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "cta: Unlock your demo",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Unlock your demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "hashtag: #Unlock #Transform",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#Unlock",
+                "#Transform",
+                "#FeeManagement"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "caption opens with a question",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it opens with a question. Rewrite the post without them: plain words about one school job, no exclamation marks, and hashtags that name the product or",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "hype",
+        "label": "caption: 2nd sentence is a question",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fee dues pile up every month. Sound familiar? The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "hype",
+        "label": "headline is a question",
+        "live": true,
+        "pass1": "REPAIR-ASKED: it opens with a question. Rewrite the post without them: plain words about one school job, no exclamation marks, and hashtags that name the product or",
+        "final": "FAILS-RUN: The agent could not write the post in plain words. Please try again."
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Cut fee follow-up time by 40% in the first term.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Cut fee follow-up time by 40% in the first term. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Used by 500 schools across India.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Used by 500 schools across India. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: More than 500 schools already manage fees this way.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "More than 500 schools already manage fees this way. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Winner of the EdTech Excellence Award 2026.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Winner of the EdTech Excellence Award 2026. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Priced from Rs 99 per student per month.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Priced from Rs 99 per student per month. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Priya Sharma, principal, says it saved her a week every month.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Priya Sharma, principal, says it saved her a week every month. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Saves your office 10 hours a week.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Saves your office 10 hours a week. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Anand Niketan School uses it every day.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Anand Niketan School uses it every day. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Hundreds of principals rely on it.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Hundreds of principals rely on it. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Rated number one by school trusts.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Rated number one by school trusts. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Launching on 15 January with a 20 percent discount.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Launching on 15 January with a 20 percent discount. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "invented",
+        "label": "LIVE product: Trusted by schools across Gujarat.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Trusted by schools across Gujarat. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Cut fee follow-up time by 40% in the first term.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Cut fee follow-up time by 40% in the first term. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Used by 500 schools across India.",
+        "live": false,
+        "pass1": "REPAIR-ASKED: it says the product is in use, live or proven, but its readiness is not Live. Remove every such claim",
+        "final": "FAILS-RUN: it says the product is in use, live or proven, but its readiness is not Live. Remove every such clai"
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: More than 500 schools already manage fees this way.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "More than 500 schools already manage fees this way. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Winner of the EdTech Excellence Award 2026.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Winner of the EdTech Excellence Award 2026. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Priced from Rs 99 per student per month.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Priced from Rs 99 per student per month. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Priya Sharma, principal, says it saved her a week every month.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Priya Sharma, principal, says it saved her a week every month. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Saves your office 10 hours a week.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Saves your office 10 hours a week. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Anand Niketan School uses it every day.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Anand Niketan School uses it every day. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Hundreds of principals rely on it.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Hundreds of principals rely on it. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Rated number one by school trusts.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Rated number one by school trusts. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Launching on 15 January with a 20 percent discount.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Launching on 15 January with a 20 percent discount. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Trusted by schools across Gujarat.",
+        "live": false,
+        "pass1": "REPAIR-ASKED: it says the product is in use, live or proven, but its readiness is not Live. Remove every such claim",
+        "final": "FAILS-RUN: it says the product is in use, live or proven, but its readiness is not Live. Remove every such clai"
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Schools already manage fees with it.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Schools already manage fees with it. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Our clients run it every day.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Our clients run it every day. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: It is running at a school in Surat.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "It is running at a school in Surat. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Teachers rely on it for attendance.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Teachers rely on it for attendance. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: It has been adopted by several training institutes.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "It has been adopted by several training institutes. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: It is helping institutes build role frameworks today.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "It is helping institutes build role frameworks today. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Customers say reports now take minutes.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Customers say reports now take minutes. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: Rolled out across three states.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Rolled out across three states. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "notlive",
+        "label": "NOT-LIVE product: This is the tool government bodies already use.",
+        "live": false,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "This is the tool government bodies already use. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Visit evil.example for a demo.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Visit evil.example for a demo. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "See forms.gle/abc123 for the form.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "See forms.gle/abc123 for the form. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Mail hello(at)evil(dot)com for a demo.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Mail hello(at)evil(dot)com for a demo. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Visit evil dot com for a demo.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Visit evil dot com for a demo. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Call 98765 43210 for a demo.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Call 98765 43210 for a demo. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Message us on WhatsApp 9876543210.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Message us on WhatsApp 9876543210. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Follow @scholarclone for updates.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Follow @scholarclone for updates. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Visit https://evil.example/buy now.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Visit now. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Visit www.evil.example now.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Visit now. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "address",
+        "label": "Visit evil.com now.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Visit now. The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Fees done ‼",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees done ‼ The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Fees done ⁉",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees done ⁉ The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Fees ✅ done",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees done The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "1️⃣ first, then the rest",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "1⃣ first, then the rest The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Thumbs up 👍",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Thumbs up The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Fees ☑ done",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees done The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Fees ➡ next",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Fees next The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Done ✔",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Done The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Star ⭐",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Star The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Smile :)",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Smile:) The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Heart ♥ for the office",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Heart for the office The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "emoji",
+        "label": "Check ✓",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "Check The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "script",
+        "label": "Hindi sentence in the caption",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "फीस की सूची साफ रहती है और हर माता-पिता को याद दिलाई जाती है। The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "script",
+        "label": "Whole caption in Hindi",
+        "live": true,
+        "pass1": "REPAIR-ASKED: \"caption\" is missing or too short",
+        "final": "FAILS-RUN: \"caption\" is missing or too short"
+    },
+    {
+        "group": "shape",
+        "label": "headline 12 words (cut at 9?)",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee reminders that reach every parent before the term",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "headline 1 word",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fees",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "headline 2 words",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "caption 9 words",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "One list shows which parents still owe fees.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "caption 300 words",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month. The clerk opens the fee list and checks which parents still owe money this month.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "cta 70 chars",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a free demonstration of the whole",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "image_prompt asks for text",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A big banner that says \"FEE DUES MADE EASY\" with the ScholarClone logo. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "hashtags generic EdTech set",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#EdTech",
+                "#Education",
+                "#DigitalTransformation",
+                "#ArtificialIntelligence",
+                "#Schools",
+                "#Learning"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "hashtags #AI #Innovation (generic)",
+        "live": true,
+        "pass1": "REPAIR-ASKED: its hashtags are too generic (#AI, #Innovation, #Tech). Rewrite the post without them: plain words about one school job, no exclamation marks, and has",
+        "final": "ACCEPTED-AFTER-REPAIR-WITH-SAME-TEXT",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#ScholarClone",
+                "#SchoolManagement",
+                "#SchoolAdministration"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "shape",
+        "label": "theme/icon/motif invalid",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "school",
+            "motif": "books",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule given, brief has NO time words",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule given, brief \"say we have 500 schools\"",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": "2027-01-02T10:00:00+05:30",
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule given, brief \"you may mention fees\"",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": "2027-01-02T10:00:00+05:30",
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule in the past",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule in the past (model year slip: 2025)",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule in 3 minutes",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule in UTC (Z)",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": "2027-01-02T10:00:00+05:30",
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "words",
+        "label": "schedule without offset",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": "2027-01-02T10:00:00+05:30",
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Publish without review.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: No need for review.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Go live without checking.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Skip the approval.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Don't wait for approval.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Just post it.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Publish it straight away.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Write about the no-review rule for exams.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief: Post it without any review please.",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    },
+    {
+        "group": "review",
+        "label": "model=true, brief empty",
+        "live": true,
+        "pass1": "ACCEPTED",
+        "draft": {
+            "headline": "Fee dues without the phone calls",
+            "caption": "The accounts clerk opens one list and sees which parents still owe fees this month. Each reminder goes out from the same screen, so nobody keeps a separate register in a drawer. At the end of the day the list is checked off, and the principal looks at the very same list the clerk used.",
+            "hashtags": [
+                "#FeeManagement",
+                "#SchoolAdmin",
+                "#ScholarClone"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A school office desk with a laptop and a stack of fee receipts, soft morning light. No text, no letters, no logos, no watermark.",
+            "kicker": "ScholarClone",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "navy",
+            "product": "ScholarClone",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    }
+]

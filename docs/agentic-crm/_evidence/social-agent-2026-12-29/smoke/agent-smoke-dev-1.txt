@@ -1,0 +1,43 @@
+tenant 6, administrator user id 28
+products: [{"key":"scholarclone","label":"ScholarClone","live":true},{"key":"enterprise_brain","label":"Enterprise Brain","live":true},{"key":"g2g","label":"G2G","live":false}]
+video: {"available":true,"reason":null}
+
+===== case 1: product scholarclone, picture auto, video no
+phase A 17.1s -> status failed, llm 
+FAILED: llm_bad_json / The agent wrote something it could not use.
+
+===== case 2: product enterprise_brain, picture card, video yes
+phase A 25.0s -> status failed, llm 
+FAILED: llm_bad_json / The agent wrote something it could not use.
+
+  [41;1m ErrorException [49;22m
+
+[39;1m  Array to string conversion[39;22m
+
+  at [32mC:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\8d09326b-a769-4256-9619-a4b42a033709\scratchpad\tools\agent_smoke.php[39m:[32m55[39m
+     51▕ 
+     52▕ $created = ['runs' => [], 'posts' => []];
+     53▕ $files = [];
+     54▕ $collect = function (SocialAgentRun $run) use (&$files) {
+  ➜  55▕     $o = json_decode((string) $run->options, true) ?: [];
+     56▕     array_walk_recursive($o, function ($v, $k) use (&$files) {
+     57▕         if ($k === 'media_path' && is_string($v) && $v !== '') {
+     58▕             $files[] = $v;
+     59▕         }
+
+  [33m1   [39m[39;1mC:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\8d09326b-a769-4256-9619-a4b42a033709\scratchpad\tools\agent_smoke.php[39;22m:[39;1m55[39;22m
+  [90m    Illuminate\Foundation\Bootstrap\HandleExceptions::Illuminate\Foundation\Bootstrap\{closure}("Array to string conversion", "C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\8d09326b-a769-4256-9619-a4b42a033709\scratchpad\tools\agent_smoke.php")[39m
+  [33m2   [39m[39;1mC:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\8d09326b-a769-4256-9619-a4b42a033709\scratchpad\tools\agent_smoke.php[39;22m:[39;1m128[39;22m
+
+[2026-12-29 11:14:59] local.WARNING: DeepSeek answer truncated at max_tokens {"model":"deepseek-flash","max_tokens":900,"usage":{"prompt_tokens":1554,"completion_tokens":900,"total_tokens":2454,"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":914,"model":"deepseek-flash","max_tokens":900,"finish_reason":"length"}} 
+[2026-12-29 11:15:05] local.WARNING: DeepSeek answer truncated at max_tokens {"model":"deepseek-flash","max_tokens":900,"usage":{"prompt_tokens":1587,"completion_tokens":900,"total_tokens":2487,"prompt_cache_hit_tokens":1408,"prompt_cache_miss_tokens":179,"model":"deepseek-flash","max_tokens":900,"finish_reason":"length"}} 
+[2026-12-29 11:15:19] local.WARNING: DeepSeek answer truncated at max_tokens {"model":"deepseek-flash","max_tokens":900,"usage":{"prompt_tokens":1481,"completion_tokens":900,"total_tokens":2381,"prompt_cache_hit_tokens":640,"prompt_cache_miss_tokens":841,"model":"deepseek-flash","max_tokens":900,"finish_reason":"length"}} 
+[2026-12-29 11:15:28] local.WARNING: DeepSeek answer truncated at max_tokens {"model":"deepseek-flash","max_tokens":900,"usage":{"prompt_tokens":1514,"completion_tokens":900,"total_tokens":2414,"prompt_cache_hit_tokens":1280,"prompt_cache_miss_tokens":234,"model":"deepseek-flash","max_tokens":900,"finish_reason":"length"}} 
+[2026-12-29 11:15:33] local.ERROR: Array to string conversion {"exception":"[object] (ErrorException(code: 0): Array to string conversion at C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/8d09326b-a769-4256-9619-a4b42a033709/scratchpad/tools/agent_smoke.php:55)
+[stacktrace]
+#0 C:/Users/MILAN/Downloads/hp_erp/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate/Foundation/Bootstrap/HandleExceptions->handleError(2, 'Array to string...', 'C://Users//MILAN//...', 55)
+#1 C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/8d09326b-a769-4256-9619-a4b42a033709/scratchpad/tools/agent_smoke.php(55): Illuminate/Foundation/Bootstrap/HandleExceptions->Illuminate/Foundation/Bootstrap/{closure}(2, 'Array to string...', 'C://Users//MILAN//...', 55)
+#2 C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/8d09326b-a769-4256-9619-a4b42a033709/scratchpad/tools/agent_smoke.php(128): {closure}(Object(App/Domain/Social/Agent/SocialAgentRun))
+#3 {main}
+"} 
+

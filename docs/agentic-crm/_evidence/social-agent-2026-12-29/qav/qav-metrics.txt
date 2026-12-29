@@ -1,0 +1,58 @@
+== light
+  hint (section sentence): 14px / w400  contrast 4.9:1  box 440x40
+  example link: 14px / w400  contrast 4.9:1  box 440x40
+  "Or start from an example": 12px / w400  contrast 4.9:1  box 440x16
+  picture sources line: 12px / w400  contrast 4.9:1  box 440x16
+  character count: 12px / w400  contrast 4.9:1  box 57x16
+  review option body: 12px / w400  contrast 4.57:1  box 382x32
+  track step note: 14px / w500  contrast 4.9:1  box 171x20
+  track waiting step: 14px / w500  contrast 4.9:1  box 171x20
+  headline hint: 12px / w400  contrast 4.9:1  box 728x16
+  caption count: 12px / w400  contrast 4.9:1  box 728x16
+  picture caption: 14px / w400  contrast 4.9:1  box 288x20
+  What will happen (label): 14px / w500  contrast 17.87:1  box 119x18
+  What will happen (sentence): 14px / w400  contrast 5.13:1  box 468x18
+  primary button: 14px / w500  contrast 5.17:1  box 172x36
+  primary button (form): 14px / w500  contrast 16.35:1  box 145x36
+  Save as draft: 14px / w500  contrast 17.08:1  box 145x36
+  Open in composer: 14px / w500  contrast 17.87:1  box 175x36
+  preview disclaimer: 12px / w400  contrast 4.9:1  box 728x16
+  row label (Products): 12px / w400  contrast 5.13:1  box 88x20
+  row value: 14px / w400  contrast 17.87:1  box 419x20
+  schedule next line: 12px / w400  contrast 5.13:1  box 419x16
+  auto caution line: 12px / w400  contrast 5.72:1  box 419x16
+  accounts caution: 12px / w400  contrast 5.72:1  box 419x16
+  last run meta: 12px / w400  contrast 5.13:1  box 85x16
+  error line (history): 12px / w400  contrast 8.34:1  box 395x32
+  history meta: 12px / w400  contrast 5.13:1  box 133x16
+  Delete button: 14px / w500  contrast 8.34:1  box 99x36
+  drawer description: 14px / w400  contrast 5.13:1  box 483x40
+== dark
+  hint (section sentence): 14px / w400  contrast 9.11:1  box 440x40
+  example link: 14px / w400  contrast 9.11:1  box 440x40
+  "Or start from an example": 12px / w400  contrast 9.11:1  box 440x16
+  picture sources line: 12px / w400  contrast 9.11:1  box 440x16
+  character count: 12px / w400  contrast 9.11:1  box 57x16
+  review option body: 12px / w400  contrast 8.79:1  box 382x32
+  track step note: 14px / w500  contrast 9.11:1  box 171x20
+  track waiting step: 14px / w500  contrast 9.11:1  box 171x20
+  headline hint: 12px / w400  contrast 9.11:1  box 728x16
+  caption count: 12px / w400  contrast 9.11:1  box 728x16
+  picture caption: 14px / w400  contrast 9.11:1  box 288x20
+  What will happen (label): 14px / w500  contrast 18.42:1  box 119x18
+  What will happen (sentence): 14px / w400  contrast 8.76:1  box 468x18
+  primary button: 14px / w500  contrast 4.63:1  box 172x36
+  primary button (form): 14px / w500  contrast 17.04:1  box 145x36
+  Save as draft: 14px / w500  contrast 19.15:1  box 145x36
+  Open in composer: 14px / w500  contrast 18.42:1  box 175x36
+  preview disclaimer: 12px / w400  contrast 9.11:1  box 728x16
+  row label (Products): 12px / w400  contrast 8.76:1  box 88x20
+  row value: 14px / w400  contrast 18.42:1  box 419x20
+  schedule next line: 12px / w400  contrast 8.76:1  box 419x16
+  auto caution line: 12px / w400  contrast 13.51:1  box 419x16
+  accounts caution: 12px / w400  contrast 13.51:1  box 419x16
+  last run meta: 12px / w400  contrast 8.76:1  box 85x16
+  error line (history): 12px / w400  contrast 8.2:1  box 395x32
+  history meta: 12px / w400  contrast 8.76:1  box 133x16
+  Delete button: 14px / w500  contrast 8.2:1  box 99x36
+  drawer description: 14px / w400  contrast 8.76:1  box 483x40

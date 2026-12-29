@@ -1,0 +1,47 @@
+tenant 6, administrator user id 28
+products: [{"key":"scholarclone","label":"ScholarClone","live":true},{"key":"enterprise_brain","label":"Enterprise Brain","live":true},{"key":"g2g","label":"G2G","live":false}]
+video: {"available":true,"reason":null}
+
+===== case 1: product scholarclone, picture auto, video no
+phase A 7.8s -> status picture, llm deepseek
+phase B 1.1s -> status ready, picture card, note Hugging Face is not set up, Cloudflare is not set up, so the card was used.
+headline: One place for admissions, fees and attendance
+kicker: Scholar Core | icon school motif laptop theme navy
+caption: Scholar Core keeps admissions, student records, fees and attendance in one place for the school office. Staff stop copying the same details from registers into spreadsheets. Fee dues and attendance are easier to check when a parent calls. Owners get the numbers they ask for without waiting for three people to compile them. It is the administration side of Scholar One, which also covers learning, staff capability, school insight and career guidance. One connected system instead of separate tools.
+hashtags: #ScholarCore #ScholarOne #SchoolAdmissions #FeeManagement #SchoolERP #SchoolOperations
+cta: Book a demo
+image_prompt: A school office desk with a fee register, a stack of admission forms and a laptop showing a simple dashboard, a staff member sorting papers, warm daylight through a window, no text or logos anywhere in the picture
+schedule_when: NULL
+steps: [{"key":"write","state":"done","note":null},{"key":"picture","state":"done","note":"Hugging Face is not set up, Cloudflare is not set up, so the card was used."},{"key":"video","state":"skipped","note":null},{"key":"ready","state":"done","note":"Ready to check"}]
+picture: {"url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/mnztooMSOgonne48uQaGZK90Em4yLMXrrPu5nYje.jpg","provider":"card","note":"Hugging Face is not set up, Cloudflare is not set up, so the card was used."}
+video: {"state":"off","url":null,"duration_ms":null,"note":null}
+review: {"asked":"review","effective":"review","note":null}
+schedule: {"when":null,"from":null}
+accepted as draft: post 270 status draft, downgraded null
+post row: created_by NULL, agent_run_id 5, media_kind 'image', media 1080x1080 110910 bytes, media_path public/g2g_social/6/mnztooMSOgonne48uQaGZK90Em4yLMXrrPu5nYje.jpg
+stored file exists: yes
+events: agent_created
+
+===== case 2: product enterprise_brain, picture card, video yes
+phase A 4.1s -> status picture, llm deepseek
+phase B 19.1s -> status ready, picture card, note 
+headline: One place for your school's records
+kicker: Enterprise Brain | icon school motif books theme navy
+caption: Enterprise Brain gives a school office one connected view of records that usually sit in separate files. Admissions details, fee dues, attendance sheets and staff notes are pulled together from the systems and spreadsheets you already keep, with each figure traced back to its source. The intelligence layer is proven on real client data in a pilot, and the ingestion engine is built to bring in Excel exports. It is not yet deployed in schools. If your office spends the morning matching records across files, this is worth a look.
+hashtags: #EnterpriseBrain #SchoolOffice #SchoolRecords #AdmissionsData #FeeDues
+cta: Book a demo
+image_prompt: A quiet school office desk in daylight, with a laptop, a stack of admission files, a fee register and an attendance sheet arranged beside it, a chair pulled up and a window in the background. No text, no letters, no logos, no watermark.
+schedule_when: '2027-01-02T10:00:00+05:30'
+steps: [{"key":"write","state":"done","note":null},{"key":"picture","state":"done","note":null},{"key":"video","state":"done","note":null},{"key":"ready","state":"done","note":"Ready to check"}]
+picture: {"url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/yiufE5bX9Y5XEUX4JUPW29EZYCKd1Pi20w5FWkIn.jpg","provider":"card","note":null}
+video: {"state":"ready","url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/dU4cILlNAMewCf3e6qDPhg6O77ARpVgZFU9FoDRc.mp4","duration_ms":12000,"note":null}
+review: {"asked":"review","effective":"review","note":null}
+schedule: {"when":"2027-01-02T10:00:00+05:30","from":"words"}
+accepted as draft: post 271 status draft, downgraded null
+post row: created_by NULL, agent_run_id 6, media_kind 'image', media 1080x1080 115201 bytes, media_path public/g2g_social/6/yiufE5bX9Y5XEUX4JUPW29EZYCKd1Pi20w5FWkIn.jpg
+stored file exists: yes
+events: agent_created
+
+cleanup: removed runs [5,6], posts [270,271]; left behind {"runs":0,"posts":0,"files":0}
+SMOKE OK
+

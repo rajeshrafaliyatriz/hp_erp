@@ -1,0 +1,24 @@
+# Container resolution, artisan commands and the agent routes (2026-12-29 16:41); no database or network touched
+ok      App\Domain\Social\Agent\AgentRunner
+ok      App\Domain\Social\Agent\PostWriter
+ok      App\Domain\Social\Agent\SocialAgentAi
+ok      App\Domain\Social\Agent\ProductContext
+ok      App\Domain\Social\SocialPostWriter
+ok      App\Http\Controllers\Api\Social\SocialAgentController
+ok      App\Http\Controllers\Api\Social\SocialPostController
+ok      App\Console\Commands\SocialAgentWork
+ok      App\Console\Commands\SocialAgentTick
+ok      App\Domain\Social\Agent\Picture\PictureChain
+ok      App\Domain\Social\Agent\Video\FfmpegVideoMaker
+commands: social:publish-due, social:agent-tick, social:agent-work
+GET|HEAD    api/social/agent/options  platformright:/module/crm/marketing/social-posts,view
+GET|HEAD    api/social/agent/runs  platformright:/module/crm/marketing/social-posts,view
+POST        api/social/agent/runs  platformright:/module/crm/marketing/social-posts,add,App\Http\Middleware\ThrottleByTokenOwner:social-agent-run,5,1
+GET|HEAD    api/social/agent/runs/{id}  platformright:/module/crm/marketing/social-posts,view
+POST        api/social/agent/runs/{id}/picture  platformright:/module/crm/marketing/social-posts,add,App\Http\Middleware\ThrottleByTokenOwner:social-agent-run,5,1
+POST        api/social/agent/runs/{id}/accept  platformright:/module/crm/marketing/social-posts,add
+GET|HEAD    api/social/agent/agents  platformright:/module/crm/marketing/social-posts,view
+POST        api/social/agent/agents  platformright:/module/crm/marketing/social-posts,add
+POST        api/social/agent/agents/{id}/run-now  platformright:/module/crm/marketing/social-posts,edit,App\Http\Middleware\ThrottleByTokenOwner:social-agent-run,5,1
+POST        api/social/agent/agents/{id}/status  platformright:/module/crm/marketing/social-posts,edit
+DELETE      api/social/agent/agents/{id}  platformright:/module/crm/marketing/social-posts,delete

@@ -1,0 +1,12 @@
+=== dev -> host 202.47.117.220, database hp_erp; server 10.11.9-MariaDB
+  g2g_social_agents        17 columns, all wanted columns present
+  g2g_social_agent_runs    23 columns, all wanted columns present
+  g2g_social_posts         28 columns, all wanted columns present
+  index g2g_social_agent_run_day       present
+  index g2g_social_agent_run_tenant    present
+  index g2g_social_agent_run_stale     present
+  migrations row: id 862, batch 627
+  g2g_social_agents rows: 0
+  g2g_social_agent_runs rows: 0
+RESULT: parity OK
+

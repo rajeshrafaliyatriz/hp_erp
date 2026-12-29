@@ -1,0 +1,47 @@
+tenant 6, administrator user id 28
+products: [{"key":"scholarclone","label":"ScholarClone","live":true},{"key":"enterprise_brain","label":"Enterprise Brain","live":true},{"key":"g2g","label":"G2G","live":false}]
+video: {"available":true,"reason":null}
+
+===== case 1: product scholarclone, picture auto, video no
+phase A 4.5s -> status picture, llm deepseek
+phase B 0.9s -> status ready, picture card, note Hugging Face is not set up, Cloudflare is not set up, so the card was used.
+headline: One view of the whole school
+kicker: For school owners | icon chart motif laptop theme navy
+caption: Running a school day to day means holding admissions, fees, attendance and staff development in your head at once. Scholar One brings those areas onto one connected platform, so student records, fee position and staff capability sit in one place. Scholar Insight turns that information into a view of what needs attention. You spend less time chasing registers and spreadsheets, and more time on the decisions that shape the school.
+hashtags: #ScholarOne #SchoolOperations #SchoolERP #SchoolLeadership
+cta: Book a demo
+image_prompt: A school owner and an administrator in a quiet school office, reviewing printed attendance registers and fee files spread on a desk, with a laptop showing plain coloured charts, a wall calendar behind them, morning light through a window. No text, no letters, no logos, no watermark.
+schedule_when: NULL
+steps: [{"key":"write","state":"done","note":null},{"key":"picture","state":"done","note":"Hugging Face is not set up, Cloudflare is not set up, so the card was used."},{"key":"video","state":"skipped","note":null},{"key":"ready","state":"done","note":"Ready to check"}]
+picture: {"url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/WaeUjCeWnqzfRiQC0DAO6jRFn2TDp6Dm7lyJ6VYd.jpg","provider":"card","note":"Hugging Face is not set up, Cloudflare is not set up, so the card was used."}
+video: {"state":"off","url":null,"duration_ms":null,"note":null}
+review: {"asked":"review","effective":"review","note":null}
+schedule: {"when":null,"from":null}
+accepted as draft: post 281 status draft, downgraded null
+post row: created_by NULL, agent_run_id 38, media_kind 'image', media 1080x1080 100767 bytes, media_path public/g2g_social/6/WaeUjCeWnqzfRiQC0DAO6jRFn2TDp6Dm7lyJ6VYd.jpg
+stored file exists: yes
+events: agent_created
+
+===== case 2: product enterprise_brain, picture card, video yes
+phase A 9.6s -> status picture, llm deepseek
+phase B 10.8s -> status ready, picture card, note 
+headline: One view of the organisation
+kicker: Enterprise Brain | icon chart motif bars theme navy
+caption: Management teams at growing manufacturers often piece together the state of the business from scattered spreadsheets and a few experienced people. Enterprise Brain is built to bring data from existing systems into one connected picture, with an intelligence layer designed to give verdicts rather than more reports. It is designed to help spot gaps and risks before they cost time.
+hashtags: #EnterpriseBrain #BusinessIntelligence #MSME #DecisionSupport
+cta: Book a demo
+image_prompt: A small group of managers in a bright meeting room around a table, laptops and printed spreadsheets in front of them, a wall-mounted screen showing simple coloured charts, a plant floor visible through a glass wall. No text, no letters, no logos, no watermark.
+schedule_when: '2027-01-02T10:00:00+05:30'
+steps: [{"key":"write","state":"done","note":null},{"key":"picture","state":"done","note":null},{"key":"video","state":"done","note":null},{"key":"ready","state":"done","note":"Ready to check"}]
+picture: {"url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/BFia7OIDkr5DXbkaHfieKkDUjIZRIAO27UHvJSHg.jpg","provider":"card","note":null}
+video: {"state":"ready","url":"http:\/\/127.0.0.1:8000\/storage\/public\/g2g_social\/6\/DR4utbreHXb9nP1WEf54xV05OS8oMwG5TyOEfuI8.mp4","duration_ms":12000,"note":null}
+review: {"asked":"review","effective":"review","note":null}
+schedule: {"when":"2027-01-02T10:00:00+05:30","from":"words"}
+accepted as draft: post 282 status draft, downgraded null
+post row: created_by NULL, agent_run_id 39, media_kind 'image', media 1080x1080 93594 bytes, media_path public/g2g_social/6/BFia7OIDkr5DXbkaHfieKkDUjIZRIAO27UHvJSHg.jpg
+stored file exists: yes
+events: agent_created
+
+cleanup: removed runs [38,39], posts [281,282]; left behind {"runs":0,"posts":0,"files":0}
+SMOKE OK
+
