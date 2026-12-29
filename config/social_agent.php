@@ -28,6 +28,9 @@ return [
        scheduler yet) still finishes the run; the claim lets only one worker run it. */
     'after_response' => filter_var(env('SOCIAL_AGENT_AFTER_RESPONSE', true), FILTER_VALIDATE_BOOLEAN),
 
+    /* The minute clock finishes a stalled run in its own process (at most 2 per minute) instead of starting a detached worker for it. */
+    'tick_inline' => filter_var(env('SOCIAL_AGENT_TICK_INLINE', true), FILTER_VALIDATE_BOOLEAN),
+
     /* Seconds a worker owns a run before the tick may start it again. */
     'claim_seconds' => (int) env('SOCIAL_AGENT_CLAIM_SECONDS', 300),
 

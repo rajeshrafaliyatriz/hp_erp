@@ -516,16 +516,19 @@ final class AgentRunner
     private function resumeStalled(): int
     {
         $lease = max(60, (int) config('social_agent.claim_seconds', 300));
+        $inline = (bool) config('social_agent.tick_inline', true);
         $unclaimed = now()->subSeconds(self::UNCLAIMED_SECONDS)->toDateTimeString();
         $dead = now()->subSeconds($lease)->toDateTimeString();
         $n = 0;
         $runs = SocialAgentRun::whereIn('status', ['picture', 'video'])
             ->where(fn ($q) => $q->where(fn ($u) => $u->whereNull('claim_token')->where('updated_at', '<', $unclaimed))->orWhere(fn ($d) => $d->whereNotNull('claim_token')->where('updated_at', '<', $dead)))
-            ->orderBy('id')->limit(5)->get();
+            ->orderBy('id')->limit($inline ? 2 : 5)->get();
         foreach ($runs as $run) {
             // The dead worker's claim is let go (a new worker claims only an unclaimed run or one whose lease ran out), and the run is not asked about again for a minute.
             DB::table('g2g_social_agent_runs')->where('id', $run->id)->update(['claim_token' => null, 'updated_at' => now()->toDateTimeString()]);
-            if (! $this->spawn((int) $run->id)) {
+            // The clock's own process is the one that is known to run (it just found this run), so it does the work itself: a detached child that never starts leaves no trace (found on live: the
+            // clock "resumed" four runs a minute and nothing happened). A failure is then written on the run and into the ledger output instead of vanishing.
+            if ($inline || ! $this->spawn((int) $run->id)) {
                 $this->work((int) $run->id);
             }
             $n++;
