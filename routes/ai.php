@@ -530,11 +530,11 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::post('/engine/course-automation', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineCourseApprove']);
                 Route::post('/engine/qa/{id}/file', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineFileBugs'])->where('id', 'qa-[a-f0-9]+');
                 Route::get('/task-review', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview']);
-                Route::post('/task-review/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview'])->where('step', 'preview|auto');
+                Route::post('/task-review/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview'])->where('step', 'preview|activate|approve|auto');
                 Route::get('/daily-agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'dailyAgents']);
                 Route::post('/daily-agents/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'dailyAgents'])->where('step', 'add|run|switch');
                 Route::get('/task-mapping', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskMapping']);
-                Route::post('/task-mapping/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskMapping'])->where('step', 'suggest|apply|undo|auto|old');
+                Route::post('/task-mapping/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskMapping'])->where('step', 'suggest|activate|apply|undo|auto|old');
                 Route::get('/task/agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskAgents']);
                 Route::post('/task', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskStart']);
                 foreach (['continue' => 'taskContinue', 'answer' => 'taskAnswer', 'decide' => 'taskDecide', 'resume' => 'taskResume'] as $step => $method) {

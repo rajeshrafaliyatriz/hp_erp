@@ -148,6 +148,7 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', match ($step) {
                 'suggest' => $mapper->suggest($scope),
+                'activate' => $mapper->activate($scope),
                 'apply' => $mapper->apply($v['task_ids'], $scope),
                 'undo' => $mapper->undo($scope),
                 'auto' => $mapper->setAuto((bool) $v['on'], $scope, (bool) ($v['include_old'] ?? false)),
@@ -160,7 +161,8 @@ class ModuleAutomationController extends AiController
     /** The task check agent: status, a preview that writes nothing, and the one approval that switches it on. */
     public function taskReview(Request $request, string $step = 'status')
     {
-        $v = $request->validate(['on' => [$step === 'auto' ? 'required' : 'nullable', 'boolean'], 'send_back' => ['nullable', 'boolean']]);
+        $v = $request->validate(['on' => [$step === 'auto' ? 'required' : 'nullable', 'boolean'], 'send_back' => ['nullable', 'boolean'],
+            'task_ids' => [$step === 'approve' ? 'required' : 'nullable', 'array', 'max:50'], 'task_ids.*' => ['integer', 'min:1']]);
 
         return $this->guarded($request, function ($scope) use ($step, $v) {
             if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
@@ -171,6 +173,8 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', match ($step) {
                 'preview' => $reviewer->preview($scope),
+                'activate' => $reviewer->activate($scope),
+                'approve' => $reviewer->approveChecked($v['task_ids'], $scope),
                 'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope),
                 default => $reviewer->status($scope),
             }];
