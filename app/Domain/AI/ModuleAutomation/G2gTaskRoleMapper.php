@@ -76,7 +76,7 @@ final class G2gTaskRoleMapper
             'not_checked' => $withRole()->whereNotIn('t.id', $this->seen($state))->count(),
             'suggestions' => array_values($state['suggestions']), 'no_match' => count($state['no_match']),
             'can_undo' => count($state['last_saved']),
-            'auto' => (($this->agentRow($inst)->status ?? '') === 'deployed'), 'auto_since' => $state['auto_since'], 'include_old' => (bool) $state['include_old'], 'last_auto' => $state['last_auto'],
+            'active' => ($agent->status ?? '') === 'deployed', 'auto' => ($agent->status ?? '') === 'deployed' && ($state['auto'] ?? true), 'auto_since' => $state['auto_since'], 'include_old' => (bool) $state['include_old'], 'last_auto' => $state['last_auto'],
         ];
     }
 
@@ -97,10 +97,37 @@ final class G2gTaskRoleMapper
         return $this->status($scope);
     }
 
+    /** Makes the agent active so it may act for the person. Automation is a separate yes. @return array<string,mixed> */
+    public function activate(AiRequestScope $scope): array
+    {
+        $inst = $scope->selectedInstituteId;
+        $row = $this->agentRow($inst) ?? throw new InvalidArgumentException('Ask the engine for this agent first.');
+        if ($row->status !== 'deployed') {
+            $this->locked($inst, static function (array $state) {
+                $state['auto'] = false;
+
+                return $state;
+            });
+            DB::table('agentic_agents')->where('id', $row->id)->where('sub_institute_id', $inst)->update(['status' => 'deployed', 'updated_by' => $scope->userId, 'updated_at' => now()]);
+        }
+
+        return $this->status($scope);
+    }
+
+    /** An agent that exists but is not active changes nothing. */
+    private function mustBeActive(int $inst): void
+    {
+        $row = $this->agentRow($inst);
+        if ($row !== null && $row->status !== 'deployed') {
+            throw new InvalidArgumentException('Activate the agent first.');
+        }
+    }
+
     /** The person's yes: link exactly the ticked suggestions. @param list<int> $taskIds @return array<string,mixed> */
     public function apply(array $taskIds, AiRequestScope $scope): array
     {
         $inst = $scope->selectedInstituteId;
+        $this->mustBeActive($inst);
         $saved = 0;
         $this->locked($inst, function (array $state) use ($taskIds, $inst, &$saved) {
             $done = [];
@@ -153,6 +180,7 @@ final class G2gTaskRoleMapper
             $this->locked($inst, static function (array $state) use ($includeOld) {
                 $state['auto_since'] = now()->toDateTimeString();
                 $state['include_old'] = $includeOld;
+                $state['auto'] = true;
 
                 return $state;
             });
@@ -190,6 +218,9 @@ final class G2gTaskRoleMapper
             return $out;
         }
         $state = $this->state($inst);
+        if (($state['auto'] ?? true) === false) {
+            return $out;   // active, but the person has not asked for automation
+        }
         $since = $state['auto_since'] ?? now()->toDateTimeString();   // switched on from agent management: from now
         $started = microtime(true);
         do {

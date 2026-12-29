@@ -123,6 +123,9 @@ class G2gTaskRoleMapperTest extends TestCase
         $m = $this->mapper([['id' => 1, 'role_task_id' => 100, 'confidence' => 'high']]);
         $m->ensureAgent($this->scope(), 'map daily tasks to job role');
         $m->suggest($this->scope());
+        $m->activate($this->scope());
+        $this->assertFalse($m->status($this->scope())['auto']);
+        $this->assertSame(0, $m->runAuto(6)['checked']);   // active is not automation
         $m->apply([], $this->scope());
         $this->assertSame(0, $m->linkOld($this->scope())['saved']);
         $m->setAuto(true, $this->scope(), true);

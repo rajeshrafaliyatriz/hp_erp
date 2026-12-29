@@ -59,7 +59,8 @@ class G2gTaskReviewer
 
         return [
             'agent_name' => $this->agentRow($inst)->name ?? null,
-            'waiting' => $this->open($inst)->count(), 'auto' => ($this->agentRow($inst)->status ?? '') === 'deployed',
+            'waiting' => $this->open($inst)->count(),
+            'active' => ($this->agentRow($inst)->status ?? '') === 'deployed', 'auto' => ($this->agentRow($inst)->status ?? '') === 'deployed' && $state['approver'] !== null,
             'send_back' => $state['send_back'], 'preview' => $state['preview'], 'history' => array_slice($state['history'], 0, 30), 'last_auto' => $state['last_auto'],
         ];
     }
@@ -77,6 +78,32 @@ class G2gTaskReviewer
         return $this->status($scope);
     }
 
+    /** Makes the agent active so it may act for the person. Automation is a separate yes. @return array<string,mixed> */
+    public function activate(AiRequestScope $scope): array
+    {
+        $inst = $scope->selectedInstituteId;
+        $row = $this->agentRow($inst) ?? throw new InvalidArgumentException('Ask the engine for this agent first.');
+        if ($row->status !== 'deployed') {
+            $this->locked($inst, static function (array $state) {
+                $state['approver'] = null;
+
+                return $state;
+            }, true);
+            DB::table('agentic_agents')->where('id', $row->id)->where('sub_institute_id', $inst)->update(['status' => 'deployed', 'updated_by' => $scope->userId, 'updated_at' => now()]);
+        }
+
+        return $this->status($scope);
+    }
+
+    /** An agent that exists but is not active changes nothing. */
+    private function mustBeActive(int $inst): void
+    {
+        $row = $this->agentRow($inst);
+        if ($row !== null && $row->status !== 'deployed') {
+            throw new InvalidArgumentException('Activate the agent first.');
+        }
+    }
+
     /**
      * The person's yes to what the last check showed: exactly those of the ticked tasks it judged "approve", and only while
      * the task is still as it was checked. Everything else stays pending. @param list<int> $taskIds @return array<string,mixed>
@@ -84,6 +111,7 @@ class G2gTaskReviewer
     public function approveChecked(array $taskIds, AiRequestScope $scope): array
     {
         $inst = $scope->selectedInstituteId;
+        $this->mustBeActive($inst);
         $approved = 0;
         $refused = [];
         $this->locked($inst, function (array $state) use ($taskIds, $inst, $scope, &$approved, &$refused) {

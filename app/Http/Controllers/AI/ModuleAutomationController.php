@@ -148,6 +148,7 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', match ($step) {
                 'suggest' => $mapper->suggest($scope),
+                'activate' => $mapper->activate($scope),
                 'apply' => $mapper->apply($v['task_ids'], $scope),
                 'undo' => $mapper->undo($scope),
                 'auto' => $mapper->setAuto((bool) $v['on'], $scope, (bool) ($v['include_old'] ?? false)),
@@ -172,6 +173,7 @@ class ModuleAutomationController extends AiController
 
             return ['Done.', match ($step) {
                 'preview' => $reviewer->preview($scope),
+                'activate' => $reviewer->activate($scope),
                 'approve' => $reviewer->approveChecked($v['task_ids'], $scope),
                 'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope),
                 default => $reviewer->status($scope),

@@ -106,6 +106,14 @@ class G2gDailyAndReviewTest extends TestCase
         $preview = $r->preview($this->scope())["preview"];
         $this->assertStringContainsString("open the file", collect($preview)->firstWhere("task_id", 2)["remark"]);
         DB::table("task")->where("id", 3)->update(["updated_at" => now()->addMinute()]);
+        try {
+            $r->approveChecked([1], $this->scope());
+            $this->fail('an agent that is not active approved a task');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertSame([], $r::$decided);
+        }
+        $this->assertFalse($r->activate($this->scope())['auto']);
+        $this->assertSame(0, $r->runAuto(6)['checked']);
 
         $out = $r->approveChecked([1, 2, 3], $this->scope());
 
