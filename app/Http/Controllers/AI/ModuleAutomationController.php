@@ -162,6 +162,7 @@ class ModuleAutomationController extends AiController
     public function taskReview(Request $request, string $step = 'status')
     {
         $v = $request->validate(['on' => [$step === 'auto' ? 'required' : 'nullable', 'boolean'], 'send_back' => ['nullable', 'boolean'],
+            'include_old' => ['nullable', 'boolean'],
             'task_ids' => [$step === 'approve' ? 'required' : 'nullable', 'array', 'max:50'], 'task_ids.*' => ['integer', 'min:1']]);
 
         return $this->guarded($request, function ($scope) use ($step, $v) {
@@ -175,7 +176,7 @@ class ModuleAutomationController extends AiController
                 'preview' => $reviewer->preview($scope),
                 'activate' => $reviewer->activate($scope),
                 'approve' => $reviewer->approveChecked($v['task_ids'], $scope),
-                'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope),
+                'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope, (bool) ($v['include_old'] ?? false)),
                 default => $reviewer->status($scope),
             }];
         });
