@@ -3,7 +3,10 @@
 namespace App\Domain\Social;
 
 use App\Domain\Signals\Connectors\ConnectorCredentialResolver;
+use App\Domain\Signals\Connectors\ConnectorProviderCatalog;
 use App\Domain\Signals\Connectors\ConnectorProviderReadiness;
+use App\Domain\Signals\Connectors\SocialConnectorTokenManager;
+use App\Support\ColumnExists;
 use App\Domain\Signals\Ingestion\DataConnector;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -11,17 +14,22 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * The publish permission, asked for separately from reading. It writes ONLY the publish_* columns: a refusal or a failure here leaves the read
+ * The publish permission, asked for separately from reading. It writes the publish_* columns only: a refusal or a failure here leaves the read
  * token, the connection status and the sync schedule exactly as they were.
+ *
+ * One exception, on success only: LinkedIn ends every earlier token when a person grants a different set of permissions. So the LinkedIn
+ * sign-in asks for reading AND publishing, and the new token takes over reading (see keepLinkedInReading).
  */
 class SocialPublishAccess
 {
-    public const TYPES = ['facebook_page', 'instagram_business'];
+    public const TYPES = ['facebook_page', 'instagram_business', 'linkedin'];
 
     private const SCOPES = [
         'facebook_page' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'],
         'instagram_business' => ['instagram_basic', 'pages_show_list', 'pages_read_engagement', 'instagram_content_publish'],
     ];
+
+    private const LINKEDIN_PUBLISH_SCOPE = 'w_organization_social';
 
     private const REQUIRED = ['facebook_page' => 'pages_manage_posts', 'instagram_business' => 'instagram_content_publish'];
 
@@ -39,22 +47,27 @@ class SocialPublishAccess
         if (! $connector->external_account_id || $connector->connection_status === 'disconnected') {
             throw new SocialPostRefused(422, 'not_connected', 'Connect the account and choose the Page first.');
         }
+        if ($connector->type === 'linkedin') {
+            $scopes = array_merge(ConnectorProviderCatalog::find('linkedin')['scopes'], [self::LINKEDIN_PUBLISH_SCOPE]);
+
+            return 'https://www.linkedin.com/oauth/v2/authorization?' . http_build_query([
+                'client_id' => $this->credentials->clientId('linkedin', $tenant),
+                'redirect_uri' => $this->readiness->redirectUri('linkedin'),
+                'response_type' => 'code',
+                'state' => $this->state($connector, $userId, 'linkedin', $returnOrigin),
+                'scope' => implode(' ', $scopes),
+            ]);
+        }
         $configId = trim((string) config('social_publishing.login_config_id'));
         if ($configId === '' && $this->credentials->loginConfigId('meta', $tenant, (string) $connector->type) !== null) {
             throw new SocialPostRefused(503, 'publish_config_missing', 'This Meta app uses Facebook Login for Business. Create a Configuration with the publish permissions and set META_PUBLISH_LOGIN_CONFIG_ID on the server.');
         }
 
-        $state = Str::random(48);
-        Cache::put('signals:connector-oauth:' . hash('sha256', $state), [
-            'tenant_id' => $tenant, 'connector_id' => (int) $connector->id, 'user_id' => $userId,
-            'provider' => 'meta', 'purpose' => 'publish', 'return_origin' => $returnOrigin,
-        ], now()->addMinutes(10));
-
         $query = [
             'client_id' => $this->credentials->clientId('meta', $tenant),
             'redirect_uri' => $this->readiness->redirectUri('meta'),
             'response_type' => 'code',
-            'state' => $state,
+            'state' => $this->state($connector, $userId, 'meta', $returnOrigin),
         ] + ($configId !== ''
             ? ['config_id' => $configId, 'override_default_response_type' => 'true']
             : ['scope' => implode(',', self::SCOPES[$connector->type]), 'auth_type' => 'rerequest']);
@@ -62,7 +75,18 @@ class SocialPublishAccess
         return 'https://www.facebook.com/' . config('signals_connectors.meta.graph_version') . '/dialog/oauth?' . http_build_query($query);
     }
 
-    /** The person cancelled or Meta refused. An earlier granted permission is kept. */
+    private function state(DataConnector $connector, int $userId, string $provider, ?string $returnOrigin): string
+    {
+        $state = Str::random(48);
+        Cache::put('signals:connector-oauth:' . hash('sha256', $state), [
+            'tenant_id' => (int) $connector->sub_institute_id, 'connector_id' => (int) $connector->id, 'user_id' => $userId,
+            'provider' => $provider, 'purpose' => 'publish', 'return_origin' => $returnOrigin,
+        ], now()->addMinutes(10));
+
+        return $state;
+    }
+
+    /** The person cancelled or the platform refused. An earlier granted permission is kept. */
     public function declined(DataConnector $connector): void
     {
         $this->note($connector, 'Publish permission was not granted. Reading and signal sync are not affected.');
@@ -71,24 +95,202 @@ class SocialPublishAccess
     /** @return bool true when publishing is now enabled */
     public function complete(DataConnector $connector, string $code, int $userId): bool
     {
+        $linkedin = $connector->type === 'linkedin';
         try {
-            $token = $this->pageToken($connector, $this->userToken($connector, $code));
+            $grant = $linkedin
+                ? $this->linkedInGrant($connector, $code)
+                : ['access_token' => $this->pageToken($connector, $this->userToken($connector, $code))];
         } catch (SocialPostRefused $e) {
             $this->note($connector, $e->getMessage());
 
             return false;
         } catch (\Throwable $e) {
             Log::warning('social.publish_access_failed', ['tenant' => $connector->sub_institute_id, 'connector' => $connector->id, 'exception' => get_class($e)]);
-            $this->note($connector, 'Meta could not be reached. Please try again.');
+            $this->note($connector, ($linkedin ? 'LinkedIn' : 'Meta') . ' could not be reached. Please try again.');
 
             return false;
         }
         $connector->forceFill([
-            'publish_credentials' => ['access_token' => $token], 'publish_status' => 'granted', 'publish_account_id' => $connector->external_account_id,
+            'publish_credentials' => $grant, 'publish_status' => 'granted', 'publish_account_id' => $connector->external_account_id,
             'publish_error' => null, 'publish_connected_at' => now(), 'publish_connected_by' => $userId,
         ])->save();
 
         return true;
+    }
+
+    /**
+     * A LinkedIn read sign-in asks for reading only, which ends the publish token. Say so at once instead of letting a scheduled post fail.
+     */
+    public function afterReadSignIn(DataConnector $connector): void
+    {
+        $token = (string) (((array) $connector->publish_credentials)['access_token'] ?? '');
+        if ($connector->publish_status !== 'granted' || $token === '') {
+            return;
+        }
+        try {
+            if ($this->linkedInProbe($connector, $token) !== 401) {
+                return;
+            }
+        } catch (\Throwable) {
+            return;   // could not tell: publishing finds out and reports it
+        }
+        $connector->forceFill(['publish_status' => 'expired', 'publish_error' => 'Reconnecting ended the publish permission. Enable publishing again.'])->save();
+    }
+
+    /**
+     * What a LinkedIn READ sign-in must ask for. Once somebody in the organisation may publish, a read-only request would end every token
+     * that carries the publish permission, so the same set is asked for again.
+     *
+     * @return list<string>
+     */
+    public function linkedInReadScopes(int $tenant): array
+    {
+        $scopes = ConnectorProviderCatalog::find('linkedin')['scopes'];
+
+        return $this->linkedInPublishers($tenant)?->exists() ? array_merge($scopes, [self::LINKEDIN_PUBLISH_SCOPE]) : $scopes;
+    }
+
+    /** LinkedIn refused the publish scope during a read sign-in: stop asking for it, so the next try can succeed. */
+    public function linkedInScopeRefused(int $tenant): void
+    {
+        $this->linkedInPublishers($tenant)?->update([
+            'publish_status' => 'refused',
+            'publish_error' => 'LinkedIn no longer grants the publish permission to this app. Click Connect again for reading, then check the app products.',
+        ]);
+    }
+
+    private function linkedInPublishers(int $tenant): ?\Illuminate\Database\Eloquent\Builder
+    {
+        return ColumnExists::has('g2g_data_connectors', 'publish_status')
+            ? DataConnector::where('sub_institute_id', $tenant)->where('type', 'linkedin')->where('publish_status', 'granted')
+            : null;
+    }
+
+    /**
+     * Revokes a LinkedIn connector's tokens, except one that another connector of the organisation also uses (one sign-in can serve several).
+     *
+     * @return string the result for the read token, or `shared` when it was left alone
+     */
+    public function revokeLinkedIn(DataConnector $connector, SocialConnectorTokenManager $tokens): string
+    {
+        $values = fn (DataConnector $c) => array_filter([
+            ((array) $c->credentials)['access_token'] ?? null, ((array) $c->credentials)['refresh_token'] ?? null,
+            ((array) $c->publish_credentials)['access_token'] ?? null,
+        ]);
+        $held = DataConnector::where('sub_institute_id', $connector->sub_institute_id)->where('type', 'linkedin')->whereKeyNot($connector->id)
+            ->where('connection_status', '!=', 'disconnected')->get()->flatMap(function (DataConnector $c) use ($values) {
+                try {
+                    return $values($c);
+                } catch (\Throwable) {
+                    return [];
+                }
+            })->all();
+
+        $read = (array) $connector->credentials;
+        $readToken = ($read['refresh_token'] ?? null) ?: ($read['access_token'] ?? null);
+        $result = in_array($readToken, $held, true) ? 'shared' : $tokens->revoke($connector);
+
+        $publish = (string) (((array) $connector->publish_credentials)['access_token'] ?? '');
+        if ($publish !== '' && $publish !== ($read['access_token'] ?? '') && ! in_array($publish, $held, true)) {
+            $copy = clone $connector;
+            $copy->credentials = ['access_token' => $publish];
+            $tokens->revoke($copy);
+        }
+
+        return $result;
+    }
+
+    private function probeOrZero(DataConnector $connector, string $token): int
+    {
+        try {
+            return $this->linkedInProbe($connector, $token);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /** @return array{access_token: string, expires_at?: string} */
+    private function linkedInGrant(DataConnector $connector, string $code): array
+    {
+        $tenant = (int) $connector->sub_institute_id;
+        $response = Http::asForm()->timeout(20)->post('https://www.linkedin.com/oauth/v2/accessToken', [
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'client_id' => $this->credentials->clientId('linkedin', $tenant),
+            'client_secret' => $this->credentials->clientSecret('linkedin', $tenant),
+            'redirect_uri' => $this->readiness->redirectUri('linkedin'),
+        ]);
+        $token = $response->json('access_token');
+        if (! $response->successful() || ! is_string($token) || $token === '') {
+            throw new SocialPostRefused(502, 'exchange_failed', 'LinkedIn did not complete the sign-in. Please try again.');
+        }
+        $grant = ['access_token' => $token];
+        if (is_numeric($response->json('expires_in'))) {
+            $grant['expires_at'] = now()->addSeconds((int) $response->json('expires_in'))->toIso8601String();
+        }
+        // First, whatever else happens: the earlier read token may already be dead.
+        $this->keepLinkedInReading($connector, $grant, $response->json('refresh_token'));
+
+        $granted = preg_split('/[\s,]+/', (string) $response->json('scope', ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($granted !== [] && ! in_array(self::LINKEDIN_PUBLISH_SCOPE, $granted, true)) {
+            throw new SocialPostRefused(403, 'permission_refused', 'LinkedIn did not grant ' . self::LINKEDIN_PUBLISH_SCOPE . '. Reading and signal sync are not affected.');
+        }
+        if ($this->linkedInProbe($connector, $token) === 403) {
+            throw new SocialPostRefused(403, 'account_not_granted', 'The person who signed in does not administer this Page on LinkedIn.');
+        }
+
+        return $grant;
+    }
+
+    /**
+     * Gives the new token to the connectors that read with it: this one, and any other LinkedIn connector of the organisation whose own
+     * token has just stopped working. A connector the new token cannot read (another person's Page) is never touched.
+     */
+    private function keepLinkedInReading(DataConnector $connector, array $grant, mixed $refreshToken): void
+    {
+        $readers = DataConnector::where('sub_institute_id', $connector->sub_institute_id)->where('type', 'linkedin')
+            ->where('connection_status', '!=', 'disconnected')->get();
+        foreach ($readers as $reader) {
+            try {
+                $old = (array) $reader->credentials;
+                $current = (string) ($old['access_token'] ?? '');
+                if ($current === '') {
+                    continue;
+                }
+                $new = $this->probeOrZero($reader, $grant['access_token']);   // 0 = no answer
+                if (in_array($new, [401, 403], true)) {
+                    continue;
+                }
+                // This connector takes the new token unless it is definitely refused. Another one does so only when the new token is
+                // shown to read its Page, or its own token is shown to be dead.
+                if ((int) $reader->id !== (int) $connector->id && $new !== 200 && $this->probeOrZero($reader, $current) !== 401) {
+                    continue;
+                }
+                unset($old['refresh_token'], $old['expires_at']);
+                $reader->credentials = $grant + (is_string($refreshToken) && $refreshToken !== '' ? ['refresh_token' => $refreshToken] : []) + $old;
+                if ($reader->connection_status === 'token_expired') {
+                    $reader->forceFill([
+                        'connection_status' => 'connected', 'last_error' => null,
+                        'next_sync_at' => $reader->schedule_enabled
+                            ? now((string) ($reader->schedule_timezone ?: 'UTC'))->addMinutes((int) ($reader->schedule_interval_minutes ?: 60))
+                            : null,
+                    ]);
+                }
+                $reader->save();
+            } catch (\Throwable $e) {
+                Log::warning('social.linkedin_read_token_kept', ['tenant' => $reader->sub_institute_id, 'connector' => $reader->id, 'exception' => get_class($e)]);
+            }
+        }
+        $connector->refresh();
+    }
+
+    /** The HTTP status of reading one post of the connector's Page with this token. */
+    private function linkedInProbe(DataConnector $connector, string $token): int
+    {
+        return Http::withToken($token)->timeout(20)
+            ->withHeaders(['Linkedin-Version' => (string) config('signals_connectors.linkedin.version'), 'X-Restli-Protocol-Version' => '2.0.0', 'X-RestLi-Method' => 'FINDER'])
+            ->get('https://api.linkedin.com/rest/posts', ['author' => 'urn:li:organization:' . $connector->external_account_id, 'q' => 'author', 'count' => 1])
+            ->status();
     }
 
     private function note(DataConnector $connector, string $message): void

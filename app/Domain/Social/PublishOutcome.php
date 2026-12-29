@@ -3,7 +3,7 @@
 namespace App\Domain\Social;
 
 /**
- * The answer to one call that changes something on Meta.
+ * The answer to one call that changes something on a platform.
  *  ok           done; `id` is the new object.
  *  refused      certainly not done; a person has to fix something.
  *  rate_limited certainly not done; try again later.
@@ -29,9 +29,9 @@ final class PublishOutcome
         return new self('refused', null, $message, $tokenExpired);
     }
 
-    public static function rateLimited(): self
+    public static function rateLimited(string $message = 'Meta rate limit reached.'): self
     {
-        return new self('rate_limited', null, 'Meta rate limit reached.');
+        return new self('rate_limited', null, $message);
     }
 
     public static function unknown(string $message = 'Meta did not give a clear answer.'): self

@@ -18,8 +18,13 @@ class SocialPublisher
 {
     private const LIVE = ['scheduled', 'publishing'];
 
-    public function __construct(private readonly MetaPublisher $meta)
+    public function __construct(private readonly MetaPublisher $meta, private readonly LinkedInPublisher $linkedin)
     {
+    }
+
+    public function platform(string $platform): MetaPublisher|LinkedInPublisher
+    {
+        return $platform === 'linkedin' ? $this->linkedin : $this->meta;
     }
 
     /** @return array{published: int, recovered: int} */
@@ -61,7 +66,7 @@ class SocialPublisher
                 Log::error('social.publish_interrupted', ['tenant' => $fresh->sub_institute_id, 'target' => $target->id, 'exception' => get_class($e)]);
                 $target->refresh();
                 if ($target->status === 'published' || $target->external_post_id) {
-                    continue;   // Meta accepted it and we saved that; a later failure (the log line) must not undo it
+                    continue;   // the platform accepted it and we saved that; a later failure (the log line) must not undo it
                 }
                 $target->publish_started_at
                     ? $this->needsCheck($fresh, $target, 'Publishing was interrupted.')
@@ -109,6 +114,23 @@ class SocialPublisher
             return false;
         }
         $instagram = $target->platform === 'instagram_business';
+        $linkedin = $target->platform === 'linkedin';
+
+        // LinkedIn: the image is uploaded first. It is visible to nobody until the post that uses it is created.
+        if ($linkedin && $post->media_url) {
+            if (! $target->container_id) {
+                $made = $this->linkedin->uploadImage($token, $target->external_account_id, $post);
+                if ($made->kind !== 'ok') {
+                    $made->kind === 'refused' ? $this->refused($post, $target, $connector, $made) : $this->retryLater($post, $target, $made->message, 5);
+
+                    return false;
+                }
+                $target->forceFill(['container_id' => $made->id])->save();
+            }
+            if (! $this->containerReady($post, $target, $token)) {
+                return false;
+            }
+        }
 
         if ($instagram) {
             if (! $target->container_id) {
@@ -134,13 +156,15 @@ class SocialPublisher
         $target->refresh();
         $post->record('publish_started', $userId, null, $target->id);
 
-        $outcome = $instagram
-            ? $this->meta->publishInstagram($token, $target->external_account_id, $target->container_id)
-            : $this->meta->publishFacebook($token, $target->external_account_id, $post);
+        $outcome = match (true) {
+            $linkedin => $this->linkedin->publish($token, $target->external_account_id, $post, $target->container_id),
+            $instagram => $this->meta->publishInstagram($token, $target->external_account_id, $target->container_id),
+            default => $this->meta->publishFacebook($token, $target->external_account_id, $post),
+        };
 
         switch ($outcome->kind) {
             case 'ok':
-                $this->published($post, $target, $outcome->id, $this->meta->permalink($token, $target->platform, $outcome->id));
+                $this->published($post, $target, $outcome->id, $this->platform($target->platform)->permalink($token, $target->platform, $outcome->id));
 
                 return true;
             case 'refused':
@@ -159,8 +183,12 @@ class SocialPublisher
     private function containerReady(SocialPost $post, SocialPostTarget $target, string $token): bool
     {
         $polls = max(1, (int) config('social_publishing.container_polls'));
+        $linkedin = $target->platform === 'linkedin';
+        $name = $linkedin ? 'LinkedIn' : 'Instagram';
         for ($i = 0; $i < $polls; $i++) {
-            $status = $this->meta->containerStatus($token, $target->container_id);
+            $status = $linkedin
+                ? $this->linkedin->imageStatus($token, $target->container_id)
+                : $this->meta->containerStatus($token, $target->container_id);
             if ($status === 'FINISHED') {
                 return true;
             }
@@ -172,7 +200,9 @@ class SocialPublisher
             }
             if (in_array($status, ['ERROR', 'EXPIRED'], true)) {
                 $target->forceFill(['container_id' => null])->save();
-                $this->fail($post, $target, 'Instagram could not process the image. Check it is a JPEG with a supported shape, then retry.');
+                $this->fail($post, $target, $linkedin
+                    ? 'LinkedIn could not process the image. Try a smaller JPEG or PNG, then retry.'
+                    : 'Instagram could not process the image. Check it is a JPEG with a supported shape, then retry.');
 
                 return false;
             }
@@ -180,7 +210,7 @@ class SocialPublisher
                 Sleep::for((int) config('social_publishing.container_poll_seconds'))->seconds();
             }
         }
-        $this->retryLater($post, $target, 'Instagram is still processing the image.', 2);
+        $this->retryLater($post, $target, $name . ' is still processing the image.', 2);
 
         return false;
     }
@@ -190,7 +220,8 @@ class SocialPublisher
     {
         $taken = SocialPostTarget::where('external_account_id', $target->external_account_id)->whereKeyNot($target->id)
             ->whereNotNull('external_post_id')->orderByDesc('id')->limit(100)->pluck('external_post_id')->all();
-        $found = $this->meta->findPost($token, $target->platform, $target->external_account_id, $this->meta->caption($post, $target->platform),
+        $api = $this->platform($target->platform);
+        $found = $api->findPost($token, $target->platform, $target->external_account_id, $api->caption($post, $target->platform),
             $target->publish_started_at ?? $target->claimed_at ?? now(), $taken);
         if ($found) {
             $this->published($post, $target, $found['id'], $found['permalink']);
@@ -250,6 +281,11 @@ class SocialPublisher
         if ($connector->connection_status === 'disconnected' || $connector->publish_status !== 'granted' || $token === ''
             || (string) $connector->publish_account_id !== (string) $target->external_account_id) {
             return [$connector, '', 'Publishing is not enabled for this account. Enable it on the Connectors screen, then retry.'];
+        }
+
+        $expires = ((array) $connector->publish_credentials)['expires_at'] ?? null;
+        if ($expires && strtotime((string) $expires) <= time()) {
+            return [$connector, '', 'The publish permission has expired. Choose “Renew publishing” on the Connectors screen, then retry.'];
         }
 
         return [$connector, $token, null];

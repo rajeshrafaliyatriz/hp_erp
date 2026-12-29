@@ -215,6 +215,8 @@ return [
             'Api\\Me\\MyTalent' => 'talent',
             // The Product Portfolio (products, sub-products, opportunity intelligence) is part of Sales and Marketing: it was filed under Talent by mistake.
             'Api\\Portfolio' => 'crm',
+            // Sales & Marketing > Social Posts.
+            'Api\\Social' => 'crm',
             'Api\\Organization' => 'organization', 'Controllers\\settings' => 'organization', 'Controllers\\school_setup' => 'organization',
             'Api\\Account' => 'auth', 'Controllers\\auth' => 'auth',
             'Controllers\\lms' => 'lms', 'Lms' => 'lms', 'Documents' => 'documents', 'Idms' => 'documents',
