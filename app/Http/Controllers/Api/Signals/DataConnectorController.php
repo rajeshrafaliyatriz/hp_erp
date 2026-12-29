@@ -385,7 +385,9 @@ class DataConnectorController extends Controller
             $connector->forceFill([
                 'connection_status' => 'disconnected', 'disconnected_at' => now(), 'last_error' => null,
                 'credentials' => null, 'sync_enabled' => false, 'schedule_enabled' => false, 'next_sync_at' => null,
-            ])->save();
+            ] + (\App\Support\ColumnExists::has('g2g_data_connectors', 'publish_credentials')
+                ? ['publish_credentials' => null, 'publish_status' => null, 'publish_account_id' => null, 'publish_error' => null]
+                : []))->save();
             $message = \App\Domain\Signals\Connectors\TokenConnectorSetup::handles((string) $connector->type)
                 ? ($connector->type === 'newsletter_inbound'
                     ? 'Disconnected. The webhook address and signing secret were deleted here, so anything still sent to them is refused. Stop the forwarding rule on your side too.'
@@ -798,6 +800,12 @@ class DataConnectorController extends Controller
             'last_sync_at' => $connector->last_sync_at?->toIso8601String(),
             'last_successful_sync_at' => $connector->last_successful_sync_at?->toIso8601String(),
             'last_error' => $connector->last_error,
+            // Facebook Page and Instagram only: the separate publish permission. Never the token.
+            'publishing' => in_array($connector->type, \App\Domain\Social\SocialPublishAccess::TYPES, true) ? [
+                'enabled' => $connector->publish_status === 'granted' && (string) $connector->publish_account_id === (string) $connector->external_account_id,
+                'status' => $connector->publish_status,
+                'error' => $connector->publish_error,
+            ] : null,
             // WhatsApp only: where Meta delivers messages. The address is not a secret; the verify token and app secret are never returned (the verify token is shown once, when connecting).
             'webhook_url' => $connector->type === 'whatsapp_business' ? \App\Domain\Signals\Connectors\WhatsAppInbound::webhookUrl($connector) : null,
             'history' => $history->take(10)->map(fn (DataConnectorSync $sync) => $this->presentSync($sync))->values(),

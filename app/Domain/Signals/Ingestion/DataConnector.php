@@ -12,10 +12,11 @@ class DataConnector extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['credentials'];
+    protected $hidden = ['credentials', 'publish_credentials'];
 
     protected $casts = [
         'credentials' => 'encrypted:array',
+        'publish_credentials' => 'encrypted:array',
         'sync_enabled' => 'boolean',
         'schedule_enabled' => 'boolean',
         'region_scope' => 'array',

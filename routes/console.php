@@ -457,6 +457,18 @@ if ((bool) config('signals.scheduled_research', false)) {
     );
 }
 
+/*
+ * SOCIAL PUBLISHING - posts a person approved and scheduled (see App\Domain\Social\SocialPublisher). Nothing unapproved is ever sent.
+ */
+TaskRunLedger::track(
+    Schedule::command('social:publish-due')
+        ->everyMinute()
+        ->withoutOverlapping(10)
+        ->onOneServer()
+        ->runInBackground(),
+    'social.publish_due'
+);
+
 TaskRunLedger::track(
     Schedule::command('signals:connectors:sync-scheduled')
         ->everyMinute()

@@ -573,6 +573,15 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together.',
         ],
+        'social.publish_due' => [
+            'label' => 'Publish scheduled social posts',
+            'description' => 'Every minute: publishes the Facebook and Instagram posts a person approved and scheduled, when their time comes.',
+            'command' => 'social:publish-due',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together.',
+        ],
         'calendar.fire_reminders' => [
             'label' => 'Fire calendar reminders',
             'description' => 'Every 5 minutes: turns a calendar reminder whose time has come into an in-app notice. It sends no e-mail.',
