@@ -151,6 +151,9 @@ class SocialPostController extends Controller
             if (in_array('instagram_business', $platforms, true) && mb_strlen($this->meta->caption($post, 'instagram_business')) > 2200) {
                 throw new SocialPostRefused(422, 'caption_too_long', 'With the link added, the text is over Instagram\'s 2,200 characters. Shorten it.');
             }
+            if (in_array('linkedin', $platforms, true) && mb_strlen($this->publisher->platform('linkedin')->caption($post, 'linkedin')) > 3000) {
+                throw new SocialPostRefused(422, 'caption_too_long', 'With the link added, the text is over LinkedIn\'s 3,000 characters. Shorten it.');
+            }
             $post->forceFill(['status' => 'pending_approval', 'submitted_by' => $userId, 'submitted_at' => now(), 'decision_note' => null])->save();
             $post->record('submitted', $userId);
         });
@@ -261,8 +264,8 @@ class SocialPostController extends Controller
         if (! in_array($result, ['published', 'not_published'], true)) {
             throw new SocialPostRefused(422, 'bad_result', 'Say whether the post is on the account.');
         }
-        if ($result === 'published' && ! preg_match('#^https://([a-z0-9-]+\.)*(facebook\.com|instagram\.com|fb\.watch)/#i', $link)) {
-            throw new SocialPostRefused(422, 'link_required', 'Paste the link of the post from Facebook or Instagram.');
+        if ($result === 'published' && ! preg_match('#^https://([a-z0-9-]+\.)*(facebook\.com|instagram\.com|fb\.watch|linkedin\.com)/#i', $link)) {
+            throw new SocialPostRefused(422, 'link_required', 'Paste the link of the post from Facebook, Instagram or LinkedIn.');
         }
         if ($result === 'not_published' && ! $request->boolean('confirm')) {
             throw new SocialPostRefused(409, 'confirmation_required', 'If the post is in fact on the account, this will post it a second time. Confirm that you have checked.');
@@ -391,7 +394,7 @@ class SocialPostController extends Controller
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $found = DataConnector::where('sub_institute_id', $tenant)->whereIn('type', SocialPublishAccess::TYPES)->whereIn('id', $ids)->orderBy('id')->get();
         if ($found->count() !== count($ids) || $found->contains(fn (DataConnector $c) => ! $c->external_account_id)) {
-            throw new SocialPostRefused(422, 'bad_account', 'Choose connected Facebook Page or Instagram accounts.');
+            throw new SocialPostRefused(422, 'bad_account', 'Choose connected Facebook Page, Instagram or LinkedIn accounts.');
         }
 
         return $found->unique(fn (DataConnector $c) => $c->type . ':' . $c->external_account_id)->values()->all();
@@ -432,8 +435,11 @@ class SocialPostController extends Controller
 
     private function ready(DataConnector $c): bool
     {
+        $expires = ((array) $c->publish_credentials)['expires_at'] ?? null;
+
         return $c->publish_status === 'granted' && $c->connection_status !== 'disconnected' && $c->external_account_id
-            && (string) $c->publish_account_id === (string) $c->external_account_id;
+            && (string) $c->publish_account_id === (string) $c->external_account_id
+            && (! $expires || strtotime((string) $expires) > time());
     }
 
     private function names(array $ids): array

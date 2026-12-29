@@ -18,11 +18,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
-/** Meta is always faked: nothing here can reach a real account. */
+/** Meta and LinkedIn are always faked: nothing here can reach a real account. */
 class SocialPublishingTest extends TestCase
 {
     private const PAGE = '1111111111';
     private const IG = '2222222222';
+    private const ORG = '3333333333';
+    private const SHARE = 'urn:li:share:7000000000000000001';
 
     private int $admin;
     private int $writer;
@@ -37,6 +39,7 @@ class SocialPublishingTest extends TestCase
             'signals_connectors.meta.app_id' => '123456789012345', 'signals_connectors.meta.app_secret' => str_repeat('a1', 16),
             'signals_connectors.meta.login_config_id' => null, 'social_publishing.login_config_id' => null,
             'social_publishing.require_second_approver' => false,
+            'signals_connectors.linkedin.client_id' => 'abcdefgh12345678', 'signals_connectors.linkedin.client_secret' => 'secret-secret-secret',
         ]);
 
         Schema::create('personal_access_tokens', function ($t) {
@@ -119,7 +122,7 @@ class SocialPublishingTest extends TestCase
 
     private function connector(string $type = 'facebook_page', bool $publishing = true): DataConnector
     {
-        $account = $type === 'facebook_page' ? self::PAGE : self::IG;
+        $account = ['facebook_page' => self::PAGE, 'instagram_business' => self::IG, 'linkedin' => self::ORG][$type];
 
         return DataConnector::create([
             'sub_institute_id' => 1, 'type' => $type, 'name' => $type, 'product_key' => 'p', 'external_account_id' => $account, 'account_name' => 'Acme',
@@ -392,5 +395,118 @@ class SocialPublishingTest extends TestCase
         DB::table('tblgroupwise_rights_g2g')->where('profile_id', 1)->update(['sub_institute_id' => null]);
         $this->as($other)->getJson("/api/social/posts/{$post['id']}")->assertStatus(404);
         $this->as($other)->deleteJson("/api/social/posts/{$post['id']}")->assertStatus(404);
+    }
+
+    public function test_a_linkedin_post_with_an_image_is_uploaded_then_published_once(): void
+    {
+        Http::fake([
+            'api.linkedin.com/rest/images?action=initializeUpload' => Http::response(['value' => ['uploadUrl' => 'https://www.linkedin.com/dms-uploads/x', 'image' => 'urn:li:image:abc']]),
+            'www.linkedin.com/dms-uploads/*' => Http::response('', 201),
+            'api.linkedin.com/rest/images/*' => Http::response(['status' => 'AVAILABLE']),
+            'api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => self::SHARE]),
+        ]);
+        $post = $this->approved($this->connector('linkedin'), ['message' => 'Join us (today) #Admissions', 'image' => UploadedFile::fake()->image('a.png')]);
+        $this->publishNow($post['id'])->assertJsonPath('data.status', 'published')
+            ->assertJsonPath('data.targets.0.permalink', 'https://www.linkedin.com/feed/update/' . self::SHARE . '/');
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame(1, $this->writes() - Http::recorded(fn (HttpRequest $r) => str_contains($r->url(), 'initializeUpload'))->count());
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://api.linkedin.com/rest/posts' && $r['author'] === 'urn:li:organization:' . self::ORG
+            && $r['commentary'] === 'Join us \(today\) #Admissions' && $r['content']['media']['id'] === 'urn:li:image:abc' && $r->hasHeader('Authorization', 'Bearer publish-token'));
+    }
+
+    public function test_an_unclear_linkedin_answer_is_looked_up_and_never_sent_twice(): void
+    {
+        $sent = 0;
+        Http::fake(function (HttpRequest $r) use (&$sent) {
+            if ($r->method() === 'POST') {
+                $sent++;
+
+                return Http::response([], 503);
+            }
+
+            return Http::response(['elements' => [['id' => self::SHARE, 'commentary' => 'Fees \(2027\) are out.', 'createdAt' => now()->getTimestamp() * 1000]]]);
+        });
+        $post = $this->approved($this->connector('linkedin'), ['message' => 'Fees (2027) are out.']);
+        $this->publishNow($post['id'])->assertJsonPath('data.status', 'published');
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame(1, $sent);
+    }
+
+    public function test_a_linkedin_refusal_fails_and_an_expired_permission_sends_nothing(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'ACCESS_DENIED'], 403)]);
+        $connector = $this->connector('linkedin');
+        $this->publishNow($this->approved($connector)['id'])->assertJsonPath('data.status', 'failed');
+        $this->assertSame(1, $this->writes());
+        $connector->forceFill(['publish_credentials' => ['access_token' => 'old', 'expires_at' => now()->subDay()->toIso8601String()]])->save();
+        $this->publishNow($this->approved($connector)['id'])->assertJsonPath('data.status', 'failed');
+        $this->assertSame(1, $this->writes());
+    }
+
+    private function linkedInSignIn(DataConnector $connector, string $answer): \Illuminate\Testing\TestResponse
+    {
+        $url = $this->as($this->admin)->postJson("/api/signals/ingestion/connectors/{$connector->id}/publish-oauth")->assertOk()->json('data.authorization_url');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertSame('r_organization_social w_organization_social', $query['scope']);
+
+        return $this->get("/api/signals/ingestion/connectors/oauth/linkedin/callback?state={$query['state']}{$answer}");
+    }
+
+    public function test_a_refused_linkedin_publish_permission_leaves_reading_untouched(): void
+    {
+        Http::fake();
+        $connector = $this->connector('linkedin', false);
+        $this->linkedInSignIn($connector, '&error=unauthorized_scope_error')->assertRedirectContains('publish_error');
+        $fresh = $connector->fresh();
+        $this->assertSame(['connected', 'read-token', 'refused'], [$fresh->connection_status, $fresh->credentials['access_token'], $fresh->publish_status]);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_granted_linkedin_permission_keeps_reading_alive_without_taking_over_other_pages(): void
+    {
+        $connector = $this->connector('linkedin', false);
+        $other = DataConnector::create(['sub_institute_id' => 1, 'type' => 'linkedin', 'name' => 'other', 'product_key' => 'q', 'external_account_id' => '4444444444',
+            'connection_status' => 'connected', 'credentials' => ['access_token' => 'other-token']]);
+        Http::fake([
+            '*/oauth/v2/accessToken' => Http::response(['access_token' => 'new-token', 'expires_in' => 5184000, 'scope' => 'r_organization_social,w_organization_social']),
+            // The new token reads this Page only; the other connector's own token still works.
+            '*/rest/posts*' => fn (HttpRequest $r) => Http::response([], str_contains($r->url(), self::ORG) || $r->hasHeader('Authorization', 'Bearer other-token') ? 200 : 403),
+        ]);
+        $this->linkedInSignIn($connector, '&code=abc')->assertRedirectContains('publish_success');
+        $fresh = $connector->fresh();
+        $this->assertSame('new-token', $fresh->publish_credentials['access_token']);
+        $this->assertSame('new-token', $fresh->credentials['access_token']);
+        $this->assertSame('other-token', $other->fresh()->credentials['access_token']);
+    }
+
+    public function test_reading_takes_the_new_linkedin_token_even_when_the_check_cannot_be_answered(): void
+    {
+        $connector = $this->connector('linkedin', false);
+        $connector->forceFill(['connection_status' => 'token_expired'])->save();
+        Http::fake([
+            '*/oauth/v2/accessToken' => Http::response(['access_token' => 'new-token', 'scope' => 'r_organization_social,w_organization_social']),
+            '*/rest/posts*' => Http::response([], 429),
+        ]);
+        $this->linkedInSignIn($connector, '&code=abc')->assertRedirectContains('publish_success');
+        $fresh = $connector->fresh();
+        $this->assertSame(['new-token', 'connected'], [$fresh->credentials['access_token'], $fresh->connection_status]);
+    }
+
+    public function test_a_later_read_connect_asks_for_the_same_permissions_and_a_shared_token_is_not_revoked(): void
+    {
+        Http::fake();
+        $publisher = $this->connector('linkedin');
+        $second = DataConnector::create(['sub_institute_id' => 1, 'type' => 'linkedin', 'name' => 'second', 'product_key' => 'q', 'external_account_id' => '4444444444',
+            'connection_status' => 'connected', 'credentials' => ['access_token' => 'read-token']]);
+        $url = $this->as($this->admin)->postJson("/api/signals/ingestion/connectors/{$second->id}/oauth")->assertOk()->json('data.authorization_url');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertSame('r_organization_social w_organization_social', $query['scope']);
+
+        $tokens = app(\App\Domain\Signals\Connectors\SocialConnectorTokenManager::class);
+        $this->assertSame('shared', app(\App\Domain\Social\SocialPublishAccess::class)->revokeLinkedIn($second, $tokens));
+        // Only the publisher's own publish token, which nobody else holds, is sent for revocation.
+        app(\App\Domain\Social\SocialPublishAccess::class)->revokeLinkedIn($publisher, $tokens);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (HttpRequest $r) => $r['token'] === 'publish-token');
     }
 }

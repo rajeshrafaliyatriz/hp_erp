@@ -47,6 +47,10 @@ class SendSiteBaselineScanTest extends TestCase
         'app/Domain/Signals/Connectors/FacebookPageConnector.php',
         'app/Domain/Signals/Connectors/InstagramOfficialConnector.php',
         'app/Domain/Signals/Connectors/TokenConnectorSetup.php',
+        // Sales & Marketing > Social Posts: these call the Graph API to post on the organisation's own Facebook Page / Instagram account, only after a person
+        // approved the post. No message goes to anybody, so there is nothing to route through Communicator.
+        'app/Domain/Social/MetaPublisher.php',
+        'app/Domain/Social/SocialPublishAccess.php',
         'app/Http/Controllers/Api/Organization/DeliveryController.php',
         'app/Http/Controllers/Api/Signals/ConnectorSettingsController.php',
         'app/Http/Controllers/Api/Signals/DataConnectorOAuthController.php',
