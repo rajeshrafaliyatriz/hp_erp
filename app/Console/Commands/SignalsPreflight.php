@@ -141,7 +141,7 @@ class SignalsPreflight extends Command
 
     private function providers(): void
     {
-        $search = SearchProviderFactory::make();
+        $search = SearchProviderFactory::make($this->option('tenant') !== null ? (int) $this->option('tenant') : null);
         $this->add($search !== null && $search->isConfigured() ? 'PASS' : 'WARN', 'search provider', $search !== null && $search->isConfigured() ? 'configured (driver ' . $search->name() . ')' : 'not configured: Generate Signals will refuse with a clear message');
         if ($this->option('tenant') === null) {
             $this->add('PASS', 'AI provider', 'pass --tenant to check an organisation\'s AI configuration');

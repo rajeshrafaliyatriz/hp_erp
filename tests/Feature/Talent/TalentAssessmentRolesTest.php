@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Talent;
 
+use App\Domain\EmployeeRecord\RecordSchema;
 use App\Http\Controllers\Api\Competency\AiAssessmentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\BuildsTalentAssessmentWorld;
 use Tests\TestCase;
 
@@ -258,5 +260,26 @@ class TalentAssessmentRolesTest extends TestCase
         DB::table('jobrole_competency_map')->where('jobrole_id', self::R_ACCOUNTANT)->delete();
         $after = collect($this->asPerson($this->recruiter, 'GET', '/api/talent/assessment/blueprints')[1]['data'])->keyBy('jobrole_id');
         $this->assertSame('none', $after[self::R_ACCOUNTANT]['strategy_today']);
+    }
+
+    public function test_the_templates_list_answers_on_a_host_whose_jobrole_table_has_no_sector_column(): void
+    {
+        // On the live and the dev database `s_user_jobrole` has NO `sector` column (only `s_jobrole` does). The test world gave it one, which hid a 500 on the whole list: the screen read
+        // "No exam templates yet" however many tests a role had (found in a real browser run on a copy of the dev database, 26 Dec 2026).
+        $this->assessmentTemplate(self::R_ACCOUNTANT);
+        Schema::table('s_user_jobrole', fn ($table) => $table->dropColumn('sector'));
+        RecordSchema::flush();
+
+        try {
+            [$status, $body] = $this->asPerson($this->recruiter, 'GET', '/api/talent/assessment/blueprints');
+
+            $this->assertSame(200, $status);
+            $row = collect($body['data'])->firstWhere('jobrole_id', self::R_ACCOUNTANT);
+            $this->assertNotNull($row, 'the template is listed');
+            $this->assertNull($row['sector'], 'a host without the column answers null');
+            $this->assertNotNull($row['jobrole'], 'the role name still comes through');
+        } finally {
+            RecordSchema::flush();
+        }
     }
 }

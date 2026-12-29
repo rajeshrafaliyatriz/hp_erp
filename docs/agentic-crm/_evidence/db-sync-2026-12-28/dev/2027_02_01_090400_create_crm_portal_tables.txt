@@ -1,0 +1,74 @@
+=== 2027_02_01_090400_create_crm_portal_tables on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:31 (this laptop's clock)
+--- BEFORE: crm_portal_accounts
+(no table)
+--- BEFORE: crm_portal_tokens
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090400_create_crm_portal_tables .........................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_portal_accounts' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_portal_accounts` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `contact_id` BIGINT UNSIGNED NOT NULL, `organization_id` BIGINT UNSIGNED NOT NULL, `login_email` VARCHAR(191) NULL DEFAULT NULL, `login_mobile` VARCHAR(30) NULL DEFAULT NULL, `password_hash` VARCHAR(255) NULL DEFAULT NULL, `status` VARCHAR(20) NOT NULL DEFAULT 'invited', `status_reason` VARCHAR(191) NULL DEFAULT NULL, `perm_billing` TINYINT(1) NOT NULL DEFAULT 1, `perm_tickets` TINYINT(1) NOT NULL DEFAULT 1, `is_demo` TINYINT(1) NOT NULL DEFAULT 0, `failed_attempts` INT UNSIGNED NOT NULL DEFAULT 0, `locked_until` TIMESTAMP NULL DEFAULT NULL, `invited_at` TIMESTAMP NULL DEFAULT NULL, `invited_by` BIGINT UNSIGNED NULL DEFAULT NULL, `activated_at` TIMESTAMP NULL DEFAULT NULL, `last_login_at` TIMESTAMP NULL DEFAULT NULL, `password_changed_at` TIMESTAMP NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `crm_pa_contact_unique` (`sub_institute_id`, `contact_id`), UNIQUE KEY `crm_pa_email_unique` (`sub_institute_id`, `login_email`), UNIQUE KEY `crm_pa_mobile_unique` (`sub_institute_id`, `login_mobile`), KEY `crm_pa_email_idx` (`login_email`), KEY `crm_pa_mobile_idx` (`login_mobile`), KEY `crm_pa_org_idx` (`sub_institute_id`, `organization_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_portal_tokens' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_portal_tokens` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `account_id` BIGINT UNSIGNED NOT NULL, `kind` VARCHAR(20) NOT NULL, `token_hash` VARCHAR(64) NOT NULL, `expires_at` TIMESTAMP NULL DEFAULT NULL, `used_at` TIMESTAMP NULL DEFAULT NULL, `last_used_at` TIMESTAMP NULL DEFAULT NULL, `ip` VARCHAR(45) NULL DEFAULT NULL, `user_agent` VARCHAR(191) NULL DEFAULT NULL, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL 
+--- APPLY: exit 0 in 0.7 s
+INFO  Running migrations.  
+
+  2027_02_01_090400_create_crm_portal_tables ........................................................... 653.74ms DONE
+--- AFTER: crm_portal_accounts
+CREATE TABLE `crm_portal_accounts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `contact_id` bigint(20) unsigned NOT NULL,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `login_email` varchar(191) DEFAULT NULL,
+  `login_mobile` varchar(30) DEFAULT NULL,
+  `password_hash` varchar(255) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'invited',
+  `status_reason` varchar(191) DEFAULT NULL,
+  `perm_billing` tinyint(1) NOT NULL DEFAULT 1,
+  `perm_tickets` tinyint(1) NOT NULL DEFAULT 1,
+  `is_demo` tinyint(1) NOT NULL DEFAULT 0,
+  `failed_attempts` int(10) unsigned NOT NULL DEFAULT 0,
+  `locked_until` timestamp NULL DEFAULT NULL,
+  `invited_at` timestamp NULL DEFAULT NULL,
+  `invited_by` bigint(20) unsigned DEFAULT NULL,
+  `activated_at` timestamp NULL DEFAULT NULL,
+  `last_login_at` timestamp NULL DEFAULT NULL,
+  `password_changed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_pa_contact_unique` (`sub_institute_id`,`contact_id`),
+  UNIQUE KEY `crm_pa_email_unique` (`sub_institute_id`,`login_email`),
+  UNIQUE KEY `crm_pa_mobile_unique` (`sub_institute_id`,`login_mobile`),
+  KEY `crm_pa_email_idx` (`login_email`),
+  KEY `crm_pa_mobile_idx` (`login_mobile`),
+  KEY `crm_pa_org_idx` (`sub_institute_id`,`organization_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: crm_portal_tokens
+CREATE TABLE `crm_portal_tokens` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(20) NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `expires_at` timestamp NULL DEFAULT NULL,
+  `used_at` timestamp NULL DEFAULT NULL,
+  `last_used_at` timestamp NULL DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(191) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_pt_hash_unique` (`sub_institute_id`,`token_hash`),
+  KEY `crm_pt_hash_idx` (`token_hash`),
+  KEY `crm_pt_account_idx` (`sub_institute_id`,`account_id`,`kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 853, batch 618
+

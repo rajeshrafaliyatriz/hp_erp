@@ -1,0 +1,33 @@
+=== 2027_02_01_090000_create_crm_product_projects on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:22 (this laptop's clock)
+--- BEFORE: crm_product_projects
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090000_create_crm_product_projects ......................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_product_projects' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_product_projects` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `product_master_id` BIGINT UNSIGNED NOT NULL, `project_id` BIGINT UNSIGNED NOT NULL, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `crm_pp_product_idx` (`sub_institute_id`, `product_master_id`, `project_id`), KEY `crm_pp_project_idx` (`sub_institute_id`, `project_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+
+
+--- APPLY: exit 0 in 0.3 s
+INFO  Running migrations.  
+
+  2027_02_01_090000_create_crm_product_projects ........................................................ 277.86ms DONE
+--- AFTER: crm_product_projects
+CREATE TABLE `crm_product_projects` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `product_master_id` bigint(20) unsigned NOT NULL,
+  `project_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_pp_product_idx` (`sub_institute_id`,`product_master_id`,`project_id`),
+  KEY `crm_pp_project_idx` (`sub_institute_id`,`project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 849, batch 614
+

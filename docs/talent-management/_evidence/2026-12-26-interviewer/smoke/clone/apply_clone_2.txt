@@ -1,0 +1,24 @@
+=== 2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications (run 1)
+   INFO  Running migrations.  
+  2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications .................................... 98.33ms DONE
+=== 2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications (run 2, row removed: must be a no-op on the schema)
+   INFO  Running migrations.  
+  2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications .................................... 95.91ms DONE
+=== 2027_02_04_100000_add_rounds_to_talent_assessments (run 1)
+   INFO  Running migrations.  
+  2027_02_04_100000_add_rounds_to_talent_assessments ................................................... 268.41ms DONE
+=== 2027_02_04_100000_add_rounds_to_talent_assessments (run 2, row removed: must be a no-op on the schema)
+   INFO  Running migrations.  
+  2027_02_04_100000_add_rounds_to_talent_assessments ................................................... 116.91ms DONE
+=== 2027_02_04_110000_create_talent_interview_interviewers (run 1)
+   INFO  Running migrations.  
+  2027_02_04_110000_create_talent_interview_interviewers ................................................ 50.98ms DONE
+=== 2027_02_04_110000_create_talent_interview_interviewers (run 2, row removed: must be a no-op on the schema)
+   INFO  Running migrations.  
+  2027_02_04_110000_create_talent_interview_interviewers ................................................. 3.83ms DONE
+=== 2027_02_04_120000_add_scorecard_and_meeting_columns (run 1)
+   INFO  Running migrations.  
+  2027_02_04_120000_add_scorecard_and_meeting_columns .................................................. 107.22ms DONE
+=== 2027_02_04_120000_add_scorecard_and_meeting_columns (run 2, row removed: must be a no-op on the schema)
+   INFO  Running migrations.  
+  2027_02_04_120000_add_scorecard_and_meeting_columns ................................................... 55.95ms DONE

@@ -141,6 +141,17 @@ class NotificationDispatcher
         'employee.hired',
         'performance.self_review_sent',
         'performance.self_review_passed_on',
+
+        /*
+         * Talent interviewer programme, wave 3 (26 Dec 2026). IN-APP ONLY, like the three above: the two templates are channel `inapp` (migration 2027_02_04_140000), so the e-mail step has
+         * nothing to send. One event per PERSON on a panel; RecipientResolver::interviewPanel() reads the person again, from the roster row the payload names, at delivery. The `talent.` prefix keeps
+         * them out of the seven pinned `recruitment.*` workflow events (Finish9RecruitmentCatalogueTest). A guest interviewer has no account and is e-mailed (InterviewGuestLinks), never listed here.
+         *
+         *   talent.interview_panel_notice  an interviewer was put on an interview, it moved, it was cancelled, or they were taken off it (payload `change`)
+         *   talent.interview_feedback_due  an interviewer's scorecard is waiting (the sweep `talent:interview-sweep`, or HR's "Remind"); read again at delivery, so a person who has submitted since is not told
+         */
+        'talent.interview_panel_notice',
+        'talent.interview_feedback_due',
     ];
 
     /**

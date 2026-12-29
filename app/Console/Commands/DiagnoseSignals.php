@@ -128,10 +128,10 @@ class DiagnoseSignals extends Command
             return 'complete';
         });
 
-        $this->step('Web search (Tavily): one real search', function () {
-            $search = SearchProviderFactory::make();
+        $this->step('Web search (selected provider): one real search', function () use ($tenant) {
+            $search = SearchProviderFactory::make($tenant);
             if ($search === null || ! $search->isConfigured()) {
-                throw new \RuntimeException('No search provider configured. Set SIGNALS_SEARCH_DRIVER=tavily and TAVILY_API_KEY in .env, then php artisan config:clear.');
+                throw new \RuntimeException('The selected search provider is not configured. Choose it under AI & web search connectivity, or set SIGNALS_SEARCH_DRIVER and its settings in .env, then php artisan config:clear.');
             }
             $r = $search->search('company announces expansion', 7, 1);
 

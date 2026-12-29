@@ -1,0 +1,71 @@
+=== 2027_02_03_100000_create_talent_team_roles_and_member_role_id on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 08:04:49 (this laptop's clock)
+--- BEFORE: talent_team_roles
+(no table)
+--- BEFORE: talent_team_members
+CREATE TABLE `talent_team_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `role` varchar(30) DEFAULT 'Recruiter',
+  `active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `ttm_tenant_role_idx` (`sub_institute_id`,`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+rows: 6
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_03_100000_create_talent_team_roles_and_member_role_id ......................................................  
+  â‡‚ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_team_roles' LIMIT 1  
+  â‡‚ CREATE TABLE `talent_team_roles` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `role_key` VARCHAR(40) NOT NULL, `name` VARCHAR(30) NOT NULL, `can_recruit` TINYINT(1) NOT NULL DEFAULT 0, `can_interview` TINYINT(1) NOT NULL DEFAULT 0, `profile_id` BIGINT UNSIGNED NULL DEFAULT NULL, `sort_order` INT NOT NULL DEFAULT 0, `active` TINYINT(1) NOT NULL DEFAULT 1, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `ttr_tenant_key_uq` (`sub_institute_id`, `role_key`), KEY `ttr_tenant_active_idx` (`sub_institute_id`, `active`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+  â‡‚ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_team_members' LIMIT 1  
+
+
+--- APPLY: exit 0 in 1.3 s
+INFO  Running migrations.  
+
+  2027_02_03_100000_create_talent_team_roles_and_member_role_id .............................................. 1s DONE
+--- AFTER: talent_team_roles
+CREATE TABLE `talent_team_roles` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `role_key` varchar(40) NOT NULL,
+  `name` varchar(30) NOT NULL,
+  `can_recruit` tinyint(1) NOT NULL DEFAULT 0,
+  `can_interview` tinyint(1) NOT NULL DEFAULT 0,
+  `profile_id` bigint(20) unsigned DEFAULT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ttr_tenant_key_uq` (`sub_institute_id`,`role_key`),
+  KEY `ttr_tenant_active_idx` (`sub_institute_id`,`active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: talent_team_members
+CREATE TABLE `talent_team_members` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `role` varchar(30) DEFAULT 'Recruiter',
+  `role_id` bigint(20) unsigned DEFAULT NULL,
+  `active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `ttm_tenant_role_idx` (`sub_institute_id`,`role`),
+  KEY `ttm_tenant_role_id_idx` (`sub_institute_id`,`role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+rows: 6
+--- migrations table: row id 826, batch 591

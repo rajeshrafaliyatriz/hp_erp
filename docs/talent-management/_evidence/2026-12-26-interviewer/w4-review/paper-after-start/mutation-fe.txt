@@ -1,0 +1,12 @@
+Mutation proof of the front end of 'the questions come with Start' (28 Dec 2026). Each mutant replaces ONE statement of app/assessment/[token]/page.tsx (F1 to F5) or of the Start screen (F6),
+runs lib/talent/assessment-timer-page.test.tsx (51 tests), and the files are put back byte for byte afterwards. A mutant is CAUGHT when at least one test is red ('# fail' above 0).
+  F1 never asks for the paper after Start      F2 draws an empty paper (the guard removed)    F3 a failed ask is told as a failed Start
+  F4 saved answers are not restored            F5 the questions are not taken into the page    F6 the Start screen counts the questions that came
+
+F1 never asks for the paper: # tests 51 # pass 46 # fail 5
+F2 draws an empty paper: # tests 51 # pass 50 # fail 1
+F3 a failed ask is told as a failed Start: # tests 51 # pass 49 # fail 2
+F4 saved answers not restored: # tests 51 # pass 50 # fail 1
+F5 the questions are not taken into the page: # tests 51 # pass 48 # fail 3
+F6 the Start screen counts the questions that came: # tests 51 # pass 50 # fail 1
+restored byte-for-byte: True

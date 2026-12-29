@@ -1,0 +1,171 @@
+=== 2027_02_01_090500_add_portal_columns_to_crm_tickets on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:33 (this laptop's clock)
+--- BEFORE: crm_tickets
+CREATE TABLE `crm_tickets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `legacy_id` bigint(20) unsigned DEFAULT NULL,
+  `ticket_no` varchar(100) NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `organization_id` bigint(20) unsigned DEFAULT NULL,
+  `contact_id` bigint(20) unsigned DEFAULT NULL,
+  `product_id` bigint(20) unsigned DEFAULT NULL,
+  `asset_id` bigint(20) unsigned DEFAULT NULL,
+  `service_contract_id` bigint(20) unsigned DEFAULT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'Open',
+  `priority` varchar(20) DEFAULT NULL,
+  `severity` varchar(20) DEFAULT NULL,
+  `category` varchar(30) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `solution` text DEFAULT NULL,
+  `first_response_at` timestamp NULL DEFAULT NULL,
+  `sla_escalated_at` timestamp NULL DEFAULT NULL,
+  `hours` decimal(10,2) DEFAULT NULL,
+  `days` decimal(10,2) DEFAULT NULL,
+  `assigned_to` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_tickets_ticket_no_unique` (`ticket_no`),
+  KEY `crm_tickets_legacy_id_index` (`legacy_id`),
+  KEY `crm_tickets_organization_id_index` (`organization_id`),
+  KEY `crm_tickets_contact_id_index` (`contact_id`),
+  KEY `crm_tickets_product_id_index` (`product_id`),
+  KEY `crm_tickets_asset_id_index` (`asset_id`),
+  KEY `crm_tickets_service_contract_id_index` (`service_contract_id`),
+  KEY `crm_tickets_assigned_to_index` (`assigned_to`),
+  KEY `crm_tickets_sub_institute_id_index` (`sub_institute_id`),
+  CONSTRAINT `crm_tickets_asset_id_foreign` FOREIGN KEY (`asset_id`) REFERENCES `crm_assets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_contact_id_foreign` FOREIGN KEY (`contact_id`) REFERENCES `crm_contacts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `crm_organizations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `crm_products` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_service_contract_id_foreign` FOREIGN KEY (`service_contract_id`) REFERENCES `crm_service_contracts` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 44
+--- BEFORE: crm_ticket_comments
+CREATE TABLE `crm_ticket_comments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `ticket_id` bigint(20) unsigned NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `comment` text NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_ticket_comments_ticket_id_index` (`ticket_id`),
+  KEY `crm_ticket_comments_sub_institute_id_index` (`sub_institute_id`),
+  CONSTRAINT `crm_ticket_comments_ticket_id_foreign` FOREIGN KEY (`ticket_id`) REFERENCES `crm_tickets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- BEFORE: crm_ticket_files
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090500_add_portal_columns_to_crm_tickets ................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_tickets' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_ticket_comments' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_ticket_files' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_ticket_files` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `ticket_id` BIGINT UNSIGNED NOT NULL, `comment_id` BIGINT UNSIGNED NULL DEFAULT NULL, `contact_id` BIGINT UNSIGNED NULL DEFAULT NULL, `uploaded_by` BIGINT UNSIGNED NULL DEFAULT NULL, `file_name` VARCHAR(191) NOT NULL, `mime_type` VARCHAR(191) NULL DEFAULT NULL, `size` BIGINT UNSIGNED NULL DEFAULT NULL, `storage_path` VARCHAR(500) NOT NULL, `checksum_sha256` VARCHAR(64) NULL DEFAULT NULL, `visibility` VARCHAR(10) NOT NULL DEFAULT 'internal', `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, `deleted_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `crm_tf_ticket_idx` (`sub_institute_id`, `ticket_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+
+
+--- APPLY: exit 0 in 1.3 s
+INFO  Running migrations.  
+
+  2027_02_01_090500_add_portal_columns_to_crm_tickets ........................................................ 1s DONE
+--- AFTER: crm_tickets
+CREATE TABLE `crm_tickets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `legacy_id` bigint(20) unsigned DEFAULT NULL,
+  `ticket_no` varchar(100) NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `organization_id` bigint(20) unsigned DEFAULT NULL,
+  `contact_id` bigint(20) unsigned DEFAULT NULL,
+  `product_id` bigint(20) unsigned DEFAULT NULL,
+  `asset_id` bigint(20) unsigned DEFAULT NULL,
+  `service_contract_id` bigint(20) unsigned DEFAULT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'Open',
+  `priority` varchar(20) DEFAULT NULL,
+  `severity` varchar(20) DEFAULT NULL,
+  `category` varchar(30) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `solution` text DEFAULT NULL,
+  `first_response_at` timestamp NULL DEFAULT NULL,
+  `sla_escalated_at` timestamp NULL DEFAULT NULL,
+  `hours` decimal(10,2) DEFAULT NULL,
+  `days` decimal(10,2) DEFAULT NULL,
+  `assigned_to` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `customer_product_id` bigint(20) unsigned DEFAULT NULL,
+  `source` varchar(20) DEFAULT NULL,
+  `portal_visible` tinyint(1) NOT NULL DEFAULT 0,
+  `last_customer_reply_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_tickets_ticket_no_unique` (`ticket_no`),
+  KEY `crm_tickets_legacy_id_index` (`legacy_id`),
+  KEY `crm_tickets_organization_id_index` (`organization_id`),
+  KEY `crm_tickets_contact_id_index` (`contact_id`),
+  KEY `crm_tickets_product_id_index` (`product_id`),
+  KEY `crm_tickets_asset_id_index` (`asset_id`),
+  KEY `crm_tickets_service_contract_id_index` (`service_contract_id`),
+  KEY `crm_tickets_assigned_to_index` (`assigned_to`),
+  KEY `crm_tickets_sub_institute_id_index` (`sub_institute_id`),
+  KEY `crm_tickets_portal_idx` (`sub_institute_id`,`organization_id`),
+  CONSTRAINT `crm_tickets_asset_id_foreign` FOREIGN KEY (`asset_id`) REFERENCES `crm_assets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_contact_id_foreign` FOREIGN KEY (`contact_id`) REFERENCES `crm_contacts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_organization_id_foreign` FOREIGN KEY (`organization_id`) REFERENCES `crm_organizations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `crm_products` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `crm_tickets_service_contract_id_foreign` FOREIGN KEY (`service_contract_id`) REFERENCES `crm_service_contracts` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 44
+--- AFTER: crm_ticket_comments
+CREATE TABLE `crm_ticket_comments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `ticket_id` bigint(20) unsigned NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `comment` text NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `visibility` varchar(10) NOT NULL DEFAULT 'internal',
+  `contact_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_ticket_comments_ticket_id_index` (`ticket_id`),
+  KEY `crm_ticket_comments_sub_institute_id_index` (`sub_institute_id`),
+  CONSTRAINT `crm_ticket_comments_ticket_id_foreign` FOREIGN KEY (`ticket_id`) REFERENCES `crm_tickets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: crm_ticket_files
+CREATE TABLE `crm_ticket_files` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `ticket_id` bigint(20) unsigned NOT NULL,
+  `comment_id` bigint(20) unsigned DEFAULT NULL,
+  `contact_id` bigint(20) unsigned DEFAULT NULL,
+  `uploaded_by` bigint(20) unsigned DEFAULT NULL,
+  `file_name` varchar(191) NOT NULL,
+  `mime_type` varchar(191) DEFAULT NULL,
+  `size` bigint(20) unsigned DEFAULT NULL,
+  `storage_path` varchar(500) NOT NULL,
+  `checksum_sha256` varchar(64) DEFAULT NULL,
+  `visibility` varchar(10) NOT NULL DEFAULT 'internal',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_tf_ticket_idx` (`sub_institute_id`,`ticket_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 854, batch 619
+

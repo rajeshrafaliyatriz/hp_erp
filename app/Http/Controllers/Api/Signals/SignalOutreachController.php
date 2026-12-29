@@ -237,10 +237,10 @@ class SignalOutreachController extends Controller
         if (! $this->directory->company($t, $id)) {
             return $this->notFound('Company not found.');
         }
-        $search = EnrichSignalContactsJob::isAvailable();
+        $search = EnrichSignalContactsJob::isAvailable($t);
         $reads = EnrichSignalContactsJob::canReadWebsites();
         if (! $search && ! $reads) {
-            return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
+            return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => 'Contact search is not set up: the selected web search provider is not configured.'], 422);
         }
         $people = fn (): int => DB::table('g2g_signal_contacts')->where('sub_institute_id', $t)->where('company_id', $id)->whereNull('deleted_at')->count();
         $before = $people();
@@ -274,6 +274,7 @@ class SignalOutreachController extends Controller
         if ($stop) {
             return $stop;
         }
+        $t = $identity['sub_institute_id'];
         $web = $request->boolean('web_search');
         $v = Validator::make($request->all(), [
             'company_ids' => ($web ? 'required|array|min:1|max:20' : 'sometimes|array|max:500'), 'company_ids.*' => 'integer|min:1', 'web_search' => 'sometimes|boolean',
@@ -281,11 +282,10 @@ class SignalOutreachController extends Controller
         if ($v->fails()) {
             return $this->invalid($v);
         }
-        if ($web ? ! EnrichSignalContactsJob::isAvailable() : ! EnrichSignalContactsJob::canReadWebsites()) {
+        if ($web ? ! EnrichSignalContactsJob::isAvailable($t) : ! EnrichSignalContactsJob::canReadWebsites()) {
             return response()->json(['status' => 0, 'code' => 'not_set_up', 'message' => $web
-                ? 'Contact search is not set up: no web-search provider key is configured.' : 'Reading company websites is switched off on this server.'], 422);
+                ? 'Contact search is not set up: the selected web search provider is not configured.' : 'Reading company websites is switched off on this server.'], 422);
         }
-        $t = $identity['sub_institute_id'];
         $ids = array_map('intval', (array) $request->input('company_ids', []));
         $query = DB::table('g2g_companies as c')->where('c.sub_institute_id', $t)->whereNull('c.deleted_at');
         if ($ids !== []) {

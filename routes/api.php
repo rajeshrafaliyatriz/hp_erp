@@ -285,15 +285,17 @@ Route::post('/offer-response/{token}', [OfferResponseController::class, 'respond
 | and 10/min would start rejecting saves mid-sitting and lose their work.
 | Submit stays tight - it is once per sitting by definition.
 */
+// Each of the three has its OWN throttle name (the third parameter): an unnamed `throttle:N,M` keys a visitor with no login on the address alone, so the three counted in ONE bucket and
+// the strictest limit (submit, 10) refused a candidate at Submit after about ten page loads and autosaves in a minute (found 26 Dec 2026, Talent interviewer programme, wave 2). The limits are unchanged.
 Route::get('/candidate-assessment/{token}', [CandidateAssessmentResponseController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:20,1');
+    ->middleware('throttle:20,1,candidate-assessment-open');
 Route::post('/candidate-assessment/{token}/answer', [CandidateAssessmentResponseController::class, 'saveAnswer'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:120,1');
+    ->middleware('throttle:120,1,candidate-assessment-answer');
 Route::post('/candidate-assessment/{token}/submit', [CandidateAssessmentResponseController::class, 'submit'])
     ->where('token', '[A-Za-z0-9]{64}')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:10,1,candidate-assessment-submit');
 
 Route::post('/send-otp', [signupOtpController::class, 'sendOtp']);
 Route::post('/verify-otp', [signupOtpController::class, 'verifyOtp']);
@@ -3967,6 +3969,33 @@ Route::post('/signals/webhooks/newsletter/{id}/{token}', [\App\Http\Controllers\
 // controller (an unknown connector and a wrong token answer the same 401). It stores the delivery and queues the import; it never runs a model.
 Route::post('/signals/ai-delivery', [\App\Http\Controllers\Api\Signals\AiDeliveryController::class, 'receive'])
     ->middleware('throttle:60,1')->name('signals.ai-delivery');
+/*
+ * Social publishing (Sales & Marketing > Social Posts). Screen rights come from the menu row; approving, scheduling, publishing and enabling
+ * the publish permission are for administrators only.
+ */
+Route::prefix('social')->middleware('api.token')->group(function () {
+    $social = \App\Http\Controllers\Api\Social\SocialPostController::class;
+    $link = '/module/crm/marketing/social-posts';
+    Route::get('accounts', [$social, 'accounts'])->middleware("platformright:{$link},view");
+    Route::get('posts', [$social, 'index'])->middleware("platformright:{$link},view");
+    Route::get('posts/{id}', [$social, 'show'])->whereNumber('id')->middleware("platformright:{$link},view");
+    Route::post('posts', [$social, 'store'])->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
+    Route::post('posts/{id}', [$social, 'update'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
+    Route::delete('posts/{id}', [$social, 'destroy'])->whereNumber('id')->middleware("platformright:{$link},delete");
+    Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
+        Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
+        Route::post('posts/{id}/approve-schedule', [$social, 'approveSchedule'])->whereNumber('id');
+        Route::post('posts/{id}/reject', [$social, 'reject'])->whereNumber('id');
+        Route::post('posts/{id}/schedule', [$social, 'schedule'])->whereNumber('id');
+        Route::post('posts/{id}/unschedule', [$social, 'unschedule'])->whereNumber('id');
+        Route::post('posts/{id}/publish', [$social, 'publishNow'])->whereNumber('id');
+        Route::post('posts/{id}/targets/{targetId}/retry', [$social, 'retry'])->whereNumber(['id', 'targetId']);
+        Route::post('posts/{id}/targets/{targetId}/resolve', [$social, 'resolve'])->whereNumber(['id', 'targetId']);
+    });
+});
+Route::post('/signals/ingestion/connectors/{id}/publish-oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'startPublishing'])
+    ->whereNumber('id')->middleware(['api.token', 'profile:admin', 'throttle:10,1']);
 Route::prefix('signals')->middleware('api.token')->group(function () {
     $opp = \App\Http\Controllers\Api\Signals\OpportunityController::class;
     $ing = \App\Http\Controllers\Api\Signals\IngestionController::class;
@@ -4108,6 +4137,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     // Connector Settings: the provider application credentials, entered in the app by an administrator (encrypted per organisation; the server
     // environment keeps working as the fallback). Admin only. No response ever carries a secret.
     Route::middleware('profile:admin')->group(function () {
+        // Which web search provider the organisation uses (and its SearXNG address): admin only, like the connector credentials.
+        Route::put('/providers/search', [\App\Http\Controllers\Api\Signals\ProviderController::class, 'updateSearch'])->middleware('throttle:20,1,search-provider');
         $settings = \App\Http\Controllers\Api\Signals\ConnectorSettingsController::class;
         Route::get('/ingestion/connector-settings', [$settings, 'index']);
         Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');

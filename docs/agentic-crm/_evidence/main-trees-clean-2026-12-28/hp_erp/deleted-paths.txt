@@ -1,0 +1,16 @@
+app/Domain/Gtm/Agents/CustomerSuccessAgent.php
+app/Domain/Gtm/Customers/CustomerHealth.php
+app/Domain/Gtm/Customers/CustomerService.php
+app/Domain/Gtm/Monitoring/MonitoringService.php
+app/Domain/Intelligence/Detectors/Commercial/CustomerRenewalDetector.php
+app/Domain/Intelligence/Detectors/Cross/RenewalInvoiceOverlapDetector.php
+app/Http/Controllers/Api/Crm/CrmOutreachApprovalController.php
+app/Http/Controllers/Api/Gtm/CustomerController.php
+app/Http/Controllers/Api/Gtm/MonitoringController.php
+app/Http/Controllers/Api/Gtm/RenewalController.php
+tests/Feature/Fields/FieldGtmRenewalTest.php
+tests/Integration/Gtm/customers.php
+tests/Integration/Gtm/forecast.php
+tests/Integration/Gtm/monitoring.php
+tests/Unit/Gtm/CustomerHealthTest.php
+tests/Unit/Intelligence/Commercial/CustomerRenewalDetectorTest.php

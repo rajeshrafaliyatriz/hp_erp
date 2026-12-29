@@ -2123,6 +2123,10 @@ if($type=="API"){
 
     public function monthlyPayrollPdf(Request $request,$id, $month, $year,$pdfType='')
     {
+        // The React screens fetch this with a Bearer header (`type=API`) and read a refusal as JSON. The Blade screens, and monthlyPayrollStore (`storeDoc`),
+        // keep exactly what they always got: null, or a redirect.
+        $wantsJson = $request->input('type') === 'API' && $pdfType !== 'storeDoc';
+
 
         $sub_institute_id = $this->payrollTenantId($request);
         $syear = $request->get('syear');
@@ -2155,6 +2159,10 @@ if($type=="API"){
                 'month'            => $month,
                 'year'             => $year,
             ]);
+
+            if ($wantsJson) {
+                return $this->payslipRefusal(409, 'There is no salary structure on record for this employee, so a payslip cannot be produced.');
+            }
 
             return null;
         }
@@ -2294,13 +2302,38 @@ if ($pdfType == 'storeDoc') {
         'checksum_sha256' => $stored['checksum_sha256'],
     ];
 } else {
-    // Download PDF directly
-    return $dompdf->stream('salary.pdf');
+    /*
+     * A RESPONSE, not `$dompdf->stream('salary.pdf')`.
+     *
+     * stream() writes its own headers and the PDF straight to PHP's output and returns nothing, so Laravel never held a Response for the payslip and its
+     * middleware could not touch it: the server logged 200 and the browser (the React app on another origin) discarded the answer with "No
+     * 'Access-Control-Allow-Origin' header is present" - surfaced as "Failed to fetch" on the Payslip button. A Response goes through the stack, where
+     * HandleCors adds the header. CrmQuoteController met the same thing and does the same: ONE serialisation (Cpdf::output() is not safe to call twice).
+     * It stays an attachment, as stream() was.
+     */
+    $pdfContent = $dompdf->output();
+
+    return response($pdfContent, 200, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'attachment; filename="salary.pdf"',
+        'Content-Length' => (string) strlen($pdfContent),
+    ]);
 }
 
         } else if($pdfType!='storeDoc'){
+            // An API caller is told, in the server's own words; `redirect()->back()` sent a fetch to whatever page it came from and saved that as the "PDF".
+            if ($wantsJson) {
+                return $this->payslipRefusal(404, 'No payslip has been generated for this employee for ' . $month . ' ' . $year . '.');
+            }
+
             return redirect()->back();
         }
+    }
+
+    /** The answer an API caller reads when there is no payslip to hand over: JSON, so getBlob's error builder can show the sentence. */
+    private function payslipRefusal(int $status, string $message): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['status_code' => 0, 'message' => $message], $status);
     }
 
     public function displaywords($num){

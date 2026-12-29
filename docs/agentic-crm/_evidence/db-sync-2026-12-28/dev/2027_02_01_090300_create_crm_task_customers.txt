@@ -1,0 +1,33 @@
+=== 2027_02_01_090300_create_crm_task_customers on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:30 (this laptop's clock)
+--- BEFORE: crm_task_customers
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090300_create_crm_task_customers ........................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_task_customers' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_task_customers` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `task_id` BIGINT UNSIGNED NOT NULL, `organization_id` BIGINT UNSIGNED NOT NULL, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `crm_tc_task_unique` (`sub_institute_id`, `task_id`), KEY `crm_tc_org_idx` (`sub_institute_id`, `organization_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+
+
+--- APPLY: exit 0 in 0.5 s
+INFO  Running migrations.  
+
+  2027_02_01_090300_create_crm_task_customers .......................................................... 452.42ms DONE
+--- AFTER: crm_task_customers
+CREATE TABLE `crm_task_customers` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `task_id` bigint(20) unsigned NOT NULL,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crm_tc_task_unique` (`sub_institute_id`,`task_id`),
+  KEY `crm_tc_org_idx` (`sub_institute_id`,`organization_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 852, batch 617
+

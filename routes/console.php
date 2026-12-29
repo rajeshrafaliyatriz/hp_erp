@@ -181,6 +181,24 @@ TaskRunLedger::track(
 );
 
 /*
+ * OUTBOX HEALTH ALERT — added 2026-12-28 after `LaravelScheduler_hp_erp` sat
+ * Disabled for ~67 hours with nothing noticing: every existing health signal
+ * (this included, before today) only ever logged. Deliberately no
+ * ->runInBackground() here at all — it's a fast read-only check, so there is
+ * nothing for the Windows pipe-inheritance freeze (see TaskRunLedger's own
+ * docblock) to ever block on, by construction rather than by the Windows-only
+ * guard every other entry here needs.
+ */
+TaskRunLedger::track(
+    Schedule::command('g2g:graph-outbox-health-alert')
+        ->everyFiveMinutes()
+        ->when(fn () => SchedulerGuards::graphOutboxReady())
+        ->withoutOverlapping(10)
+        ->onOneServer(),
+    'g2g.graph-outbox-health-alert'
+);
+
+/*
  * POLL ENTERPRISE BRAIN'S hpbrain_* TOUCHPOINTS INTO THE G2G KNOWLEDGE GRAPH.
  *
  * Unlike g2g:graph-drain above, this is NOT an outbox drain: hp_erp does not
@@ -451,6 +469,18 @@ if ((bool) config('signals.scheduled_research', false)) {
     );
 }
 
+/*
+ * SOCIAL PUBLISHING - posts a person approved and scheduled (see App\Domain\Social\SocialPublisher). Nothing unapproved is ever sent.
+ */
+TaskRunLedger::track(
+    Schedule::command('social:publish-due')
+        ->everyMinute()
+        ->withoutOverlapping(10)
+        ->onOneServer()
+        ->runInBackground(),
+    'social.publish_due'
+);
+
 TaskRunLedger::track(
     Schedule::command('signals:connectors:sync-scheduled')
         ->everyMinute()
@@ -692,4 +722,42 @@ TaskRunLedger::track(
         ->withoutOverlapping(10)
         ->onOneServer(),
     'audit.spool_drain'
+);
+
+/*
+ * INTERVIEW SCORECARD REMINDERS (Talent interviewer programme, wave 3, 26 Dec 2026, slice S6).
+ *
+ * Every 15 minutes, for each organisation: the interviewers who still owe a scorecard (App\Services\Talent\InterviewFeedbackState, the one definition of "pending") are reminded when one is due. The first
+ * reminder is due 60 minutes after the interview ended, the next ones every 24 hours, at most 7, and only between 08:00 and 20:00 on the ORGANISATION's own clock (config/talent_interviews.php, read through
+ * InterviewPolicy). A person with an account gets the event `talent.interview_feedback_due` (events:react writes the in-app notice); an outside guest gets an e-mail, and only while e-mail is open for the
+ * organisation. It also clears a guest's old access 30 days after it ended. It SETTLES NO INTERVIEW (in the new path nobody does) and it is idempotent: two runs in one quarter-hour send once.
+ * A host that has not run the interview migrations has nothing to do, and the command says so and ends, so there is no table guard here. `--dry-run` writes and sends nothing.
+ * The overlap lock expires after 10 minutes, before the next quarter-hour (a lock left behind by a killed run must not block the next one).
+ */
+TaskRunLedger::track(
+    Schedule::command('talent:interview-sweep')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'talent.interview_sweep'
+);
+
+/*
+ * TIMED TESTS NOBODY HANDED IN (Talent interviewer programme, wave 4, 26 Dec 2026, slice S7b).
+ *
+ * Every 15 minutes: a test a candidate STARTED, whose deadline passed more than 5 minutes ago and that was not handed in (the browser died, the candidate walked away) is handed in and decided exactly as
+ * the candidate's own Submit would (App\Services\Talent\AssessmentHandIn): the answers saved before the deadline count, an answer that needs a person still waits for one, what follows a clear pass runs as
+ * for any hand-in, and nobody is rejected. It writes nothing else (no flag, no notice, no e-mail). A test that was only INVITED (never started), an untimed test and one that was running before the
+ * server timer existed (it has no deadline) are never touched. It is idempotent, one organisation's tests never reach another's, and a failure on one test does not stop the others. A host that has not
+ * run the rounds migration has no deadline column, and the command says it has nothing to do and ends, so there is no table guard here. `--dry-run` writes nothing.
+ * The overlap lock expires after 30 minutes, the house rule for a fifteen-minute job (a lock left behind by a killed run must not block the runs of the next half hour).
+ */
+TaskRunLedger::track(
+    Schedule::command('talent:assessment-sweep')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'talent.assessment_sweep'
 );

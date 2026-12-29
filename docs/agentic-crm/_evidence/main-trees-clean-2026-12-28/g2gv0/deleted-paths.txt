@@ -1,0 +1,10 @@
+components/domain/crm/consent-list-view.tsx
+components/domain/gtm/customers-agent.tsx
+components/domain/gtm/customers-detail.tsx
+components/domain/gtm/customers-renewals.tsx
+components/domain/gtm/customers-view.tsx
+components/domain/gtm/deals-view.tsx
+components/domain/gtm/monitoring-view.tsx
+lib/gtm/renewal-custom-fields.test.tsx
+services/gtm/customers.ts
+services/gtm/monitoring.ts

@@ -10,6 +10,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\DB;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\feedback\TalentEvaluationForm;
+use App\Domain\EmployeeRecord\RecordSchema;
 
 class InterviewController extends Controller
 {
@@ -179,8 +180,12 @@ class InterviewController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($evaluation, $decided, $candidateId, $decision, $request, $subInstituteId) {
-            if ($evaluation) {
+        DB::transaction(function () use ($evaluation, $interview, $decided, $candidateId, $decision, $request, $subInstituteId) {
+            if (RecordSchema::hasColumn('talent_evaluation_form', 'participant_id')) {
+                // A host that keeps scorecards with an author: the decision is NOT written onto somebody's scorecard (it used to overwrite the latest feedback row's `status` and `notes`, which
+                // would now be an interviewer's own record, and it wrote words the column's list does not have). It has a row of its own.
+                $this->writeDecisionRow($interview, (int) $candidateId, (string) $decision, $request, (int) $subInstituteId);
+            } elseif ($evaluation) {
                 $updateData = ['status' => $decision];
                 if ($request->has('notes')) {
                     $updateData['notes'] = $request->notes;
@@ -215,5 +220,59 @@ class InterviewController extends Controller
                 'decision'     => $decision,
             ],
         ], 200);
+    }
+
+    /**
+     * Where a hiring decision is kept on a host that has the scorecard columns (Talent interviewer programme, wave 2, slice S4): ONE decision row per interview, a feedback row with NO
+     * participant (so it is nobody's scorecard and can never be counted as one) whose `recommendation` says `decision:hired` / `decision:rejected` / `decision:under_review` /
+     * `decision:completed` and whose `notes` hold what the manager wrote. A second decision on the same interview changes this row; nothing else is touched.
+     *
+     * Its `status` is a word the column's list has (draft, submitted, approved, rejected, Hired): `Under Review` and `Completed` are NOT members of that list, so on the non-strict live server
+     * they were stored as an empty string. Hired stays Hired, Rejected is `rejected`, Under Review is `draft` and Completed is `submitted`; the decision itself is in `recommendation`.
+     */
+    private function writeDecisionRow(?object $interview, int $candidateId, string $decision, Request $request, int $tenant): void
+    {
+        $word = match ($decision) {
+            'Hired' => 'Hired',
+            'Rejected' => 'rejected',
+            'Under Review' => 'draft',
+            default => 'submitted',
+        };
+        $marker = 'decision:' . strtolower(str_replace(' ', '_', $decision));
+        $interviewId = $interview !== null ? (int) $interview->id : null;
+        $hasInterviewColumn = RecordSchema::hasColumn('talent_evaluation_form', 'interview_id');
+
+        $existing = DB::table('talent_evaluation_form')
+            ->where('sub_institute_id', $tenant)
+            ->where('candidate_id', $candidateId)
+            ->whereNull('participant_id')
+            ->where('recommendation', 'like', 'decision:%')
+            ->when($hasInterviewColumn && $interviewId !== null, fn ($query) => $query->where('interview_id', $interviewId))
+            ->whereNull('deleted_at')
+            ->orderByDesc('id')
+            ->value('id');
+
+        $values = ['status' => $word, 'recommendation' => $marker, 'updated_at' => now()];
+
+        if ($request->has('notes')) {
+            $values['notes'] = $request->notes;
+        }
+
+        if ($existing !== null) {
+            DB::table('talent_evaluation_form')->where('id', $existing)->where('sub_institute_id', $tenant)->update($values);
+
+            return;
+        }
+
+        DB::table('talent_evaluation_form')->insert($values + [
+            'job_id' => (int) ($interview->job_id ?? 0),
+            'candidate_id' => $candidateId,
+            'panel_id' => (int) ($interview->panel_id ?? 0),
+            'participant_id' => null,
+            'entered_by' => $this->apiUserId($request),
+            'evaluation_criteria' => '[]',
+            'sub_institute_id' => $tenant,
+            'created_at' => now(),
+        ] + ($hasInterviewColumn ? ['interview_id' => $interviewId] : []));
     }
 }

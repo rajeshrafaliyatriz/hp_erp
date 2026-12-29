@@ -41,7 +41,7 @@ class EnrichSignalContactsJob implements ShouldQueue
     }
 
     /** Contact research is switched on and a web-search provider is configured (otherwise nothing is searched, and the screen says so). */
-    public static function isAvailable(): bool
+    public static function isAvailable(?int $tenantId = null): bool
     {
         try {
             // Automated tests never reach a real search provider by accident: a credential in the environment must not be spent by a test that merely
@@ -50,7 +50,7 @@ class EnrichSignalContactsJob implements ShouldQueue
                 return false;
             }
 
-            return (bool) config('signals_connectors.contact_research.enabled', true) && SearchProviderFactory::make()?->isConfigured() === true;
+            return (bool) config('signals_connectors.contact_research.enabled', true) && SearchProviderFactory::make($tenantId)?->isConfigured() === true;
         } catch (\Throwable) {
             return false;
         }
@@ -75,7 +75,7 @@ class EnrichSignalContactsJob implements ShouldQueue
     public static function dispatchFor(int $tenantId, int $opportunityId, bool $force = false): bool
     {
         try {
-            if (! static::isAvailable()) {
+            if (! static::isAvailable($tenantId)) {
                 return false;
             }
             // After the signal's own transaction commits (the importer saves signals inside one): the job must never run, or hold anything open, while a signal is being saved.
@@ -93,7 +93,7 @@ class EnrichSignalContactsJob implements ShouldQueue
     public static function dispatchForCompany(int $tenantId, int $companyId, bool $webSearch): bool
     {
         try {
-            if ($webSearch ? ! static::isAvailable() : ! static::canReadWebsites()) {
+            if ($webSearch ? ! static::isAvailable($tenantId) : ! static::canReadWebsites()) {
                 return false;
             }
             $job = new static($tenantId, 0, $webSearch);
@@ -196,7 +196,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         if (! $this->force && $last !== null) {
             return;   // this organisation was searched recently
         }
-        $provider = SearchProviderFactory::make();
+        $provider = SearchProviderFactory::make($this->tenantId);
         if ($provider !== null && ! $provider->isConfigured()) {
             $provider = null;
         }

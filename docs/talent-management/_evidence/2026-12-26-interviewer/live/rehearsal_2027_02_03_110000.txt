@@ -1,0 +1,135 @@
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_02_03_110000_add_candidate_assessment_competency_scores.php
+  SCORES: talent_candidate_competency_scores (created by the migration) -> zz_probe_talent_candidate_competency_scores
+  SITTINGS: talent_candidate_assessments (read for its structure) -> zz_probe_talent_candidate_assessments
+
+--- BEFORE (scratch)
+[zz_probe_talent_candidate_competency_scores]
+(no table)
+[zz_probe_talent_candidate_assessments]
+CREATE TABLE `zz_probe_talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- AFTER up()
+[zz_probe_talent_candidate_competency_scores]
+CREATE TABLE `zz_probe_talent_candidate_competency_scores` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `candidate_assessment_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `jobrole_id` bigint(20) unsigned DEFAULT NULL,
+  `competency_id` bigint(20) unsigned NOT NULL,
+  `competency_name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `required_level` tinyint(3) unsigned DEFAULT NULL,
+  `is_mandatory` tinyint(1) NOT NULL DEFAULT '0',
+  `score_percent` decimal(5,2) DEFAULT NULL,
+  `level` tinyint(3) unsigned DEFAULT NULL,
+  `measured_items` int(10) unsigned NOT NULL DEFAULT '0',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tccs_assessment_competency_uq` (`candidate_assessment_id`,`competency_id`),
+  KEY `tccs_tenant_application_idx` (`sub_institute_id`,`application_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+[zz_probe_talent_candidate_assessments]
+CREATE TABLE `zz_probe_talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `fit_percent` decimal(5,2) DEFAULT NULL,
+  `strategy` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+structure changed by up(): YES
+second up() changes nothing: YES
+
+--- AFTER down()
+[zz_probe_talent_candidate_competency_scores]
+(no table)
+[zz_probe_talent_candidate_assessments]
+CREATE TABLE `zz_probe_talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+down() returns every scratch table to its starting state: YES
+
+scratch tables dropped: YES
+REHEARSAL OK

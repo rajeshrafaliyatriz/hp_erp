@@ -381,11 +381,15 @@ class DataConnectorController extends Controller
 
             // Ask the provider to revoke first (the token is needed for that), then remove the local copy whatever the answer was:
             // a provider that cannot be reached must never leave a usable token stored here.
-            $revocation = app(SocialConnectorTokenManager::class)->revoke($connector);
+            $revocation = $connector->type === 'linkedin'
+                ? app(\App\Domain\Social\SocialPublishAccess::class)->revokeLinkedIn($connector, app(SocialConnectorTokenManager::class))
+                : app(SocialConnectorTokenManager::class)->revoke($connector);
             $connector->forceFill([
                 'connection_status' => 'disconnected', 'disconnected_at' => now(), 'last_error' => null,
                 'credentials' => null, 'sync_enabled' => false, 'schedule_enabled' => false, 'next_sync_at' => null,
-            ])->save();
+            ] + (\App\Support\ColumnExists::has('g2g_data_connectors', 'publish_credentials')
+                ? ['publish_credentials' => null, 'publish_status' => null, 'publish_account_id' => null, 'publish_error' => null]
+                : []))->save();
             $message = \App\Domain\Signals\Connectors\TokenConnectorSetup::handles((string) $connector->type)
                 ? ($connector->type === 'newsletter_inbound'
                     ? 'Disconnected. The webhook address and signing secret were deleted here, so anything still sent to them is refused. Stop the forwarding rule on your side too.'
@@ -394,6 +398,7 @@ class DataConnectorController extends Controller
                     : 'Disconnected and the saved token and app secret were deleted here. Messages are no longer accepted for this connector; remove the webhook in the Meta app and, to invalidate the token, revoke it in Meta Business settings.'))
                 : match ($revocation) {
                 'revoked' => 'Disconnected. The platform confirmed the authorization was revoked.',
+                'shared' => 'Disconnected here. The LinkedIn authorization was not revoked because another connector uses it.',
                 'failed' => 'Disconnected here and the saved authorization was deleted, but the platform could not be asked to revoke it. Remove this app in your account settings on the platform to be sure.',
                 'not_supported' => 'Disconnected here and the saved authorization was deleted. This platform is not asked to revoke it: remove the app in your account settings on the platform.',
                 default => 'Disconnected.',
@@ -798,6 +803,14 @@ class DataConnectorController extends Controller
             'last_sync_at' => $connector->last_sync_at?->toIso8601String(),
             'last_successful_sync_at' => $connector->last_successful_sync_at?->toIso8601String(),
             'last_error' => $connector->last_error,
+            // Facebook Page, Instagram, LinkedIn and YouTube only: the separate publish permission. Never the token.
+            'publishing' => in_array($connector->type, \App\Domain\Social\SocialPublishAccess::TYPES, true) ? [
+                'enabled' => $connector->publish_status === 'granted' && (string) $connector->publish_account_id === (string) $connector->external_account_id
+                    // LinkedIn permissions run out (60 days); Meta Page tokens carry no date.
+                    && (empty(((array) $connector->publish_credentials)['expires_at']) || strtotime((string) ((array) $connector->publish_credentials)['expires_at']) > time()),
+                'status' => $connector->publish_status,
+                'error' => $connector->publish_error,
+            ] : null,
             // WhatsApp only: where Meta delivers messages. The address is not a secret; the verify token and app secret are never returned (the verify token is shown once, when connecting).
             'webhook_url' => $connector->type === 'whatsapp_business' ? \App\Domain\Signals\Connectors\WhatsAppInbound::webhookUrl($connector) : null,
             'history' => $history->take(10)->map(fn (DataConnectorSync $sync) => $this->presentSync($sync))->values(),
