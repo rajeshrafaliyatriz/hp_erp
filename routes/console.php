@@ -169,6 +169,24 @@ TaskRunLedger::track(
 );
 
 /*
+ * OUTBOX HEALTH ALERT — added 2026-12-28 after `LaravelScheduler_hp_erp` sat
+ * Disabled for ~67 hours with nothing noticing: every existing health signal
+ * (this included, before today) only ever logged. Deliberately no
+ * ->runInBackground() here at all — it's a fast read-only check, so there is
+ * nothing for the Windows pipe-inheritance freeze (see TaskRunLedger's own
+ * docblock) to ever block on, by construction rather than by the Windows-only
+ * guard every other entry here needs.
+ */
+TaskRunLedger::track(
+    Schedule::command('g2g:graph-outbox-health-alert')
+        ->everyFiveMinutes()
+        ->when(fn () => SchedulerGuards::graphOutboxReady())
+        ->withoutOverlapping(10)
+        ->onOneServer(),
+    'g2g.graph-outbox-health-alert'
+);
+
+/*
  * POLL ENTERPRISE BRAIN'S hpbrain_* TOUCHPOINTS INTO THE G2G KNOWLEDGE GRAPH.
  *
  * Unlike g2g:graph-drain above, this is NOT an outbox drain: hp_erp does not
