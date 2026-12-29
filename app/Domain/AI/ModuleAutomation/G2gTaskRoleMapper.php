@@ -177,10 +177,11 @@ final class G2gTaskRoleMapper
         $row = $this->agentRow($inst) ?? throw new InvalidArgumentException('Ask the engine for this agent first.');
         DB::table('agentic_agents')->where('id', $row->id)->where('sub_institute_id', $inst)->update(['status' => $on ? 'deployed' : 'paused', 'updated_by' => $scope->userId, 'updated_at' => now()]);
         if ($on) {
-            $this->locked($inst, static function (array $state) use ($includeOld) {
+            $this->locked($inst, static function (array $state) use ($includeOld, $inst) {
                 $state['auto_since'] = now()->toDateTimeString();
                 $state['include_old'] = $includeOld;
                 $state['auto'] = true;
+                \Illuminate\Support\Facades\Cache::forget('task_agents_spawn:' . $inst);   // the first run starts now, not in 5 minutes
 
                 return $state;
             });
