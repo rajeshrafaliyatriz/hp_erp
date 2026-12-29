@@ -10,6 +10,7 @@ use App\Domain\AI\Support\AiNotConfiguredException;
 use App\Domain\AI\Support\AiQuotaExceededException;
 use App\Domain\Signals\AiFailureClassifier;
 use App\Domain\Signals\Opportunities\SearchProviderFactory;
+use App\Domain\Signals\Search\SearchSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,6 @@ class ProviderStatus
                 'provider_label' => $this->providers->label($config->provider),
                 'model' => $config->model,
                 'credential_source' => $config->source,
-                'key_masked' => $configured ? 'Configured' : null,
                 'key_masked' => $configured ? self::mask($config->apiKey) : null,
                 'configured' => $configured,
                 'last_test' => $this->lastCheck($tenantId, 'ai', $configured),
@@ -58,24 +58,79 @@ class ProviderStatus
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The organisation's ACTIVE web search provider, plus one card per provider it can choose. The server's own SearXNG address is never
+     * returned, only whether there is one; a saved token is only ever reported as saved.
+     *
+     * @return array<string, mixed>
+     */
     public function search(int $tenantId): array
     {
-        $driver = strtolower((string) config('signals.web_search.driver'));
-        $provider = SearchProviderFactory::make();
-        $configured = $provider !== null && $provider->isConfigured();
-        $rawKey = $provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider
-            ? $provider->key()
-            : (string) config("signals.web_search.{$driver}.api_key");
+        $settings = app(SearchSettings::class)->for($tenantId);
+        $driver = $settings['driver'];
+        $active = $this->describe($tenantId, $driver, $settings['searxng']);
+
+        $cards = [];
+        foreach (['tavily' => 'Hosted search API built for research. Uses the API keys set on the server.', 'searxng' => 'Self-hosted metasearch engine. Uses the instance address configured here or on the server.'] as $id => $description) {
+            $cards[] = ['id' => $id, 'name' => SearchProviderFactory::label($id), 'description' => $description, 'selected' => $driver === $id]
+                + $this->describe($tenantId, $id, $settings['searxng']);
+        }
+
+        $own = $settings['searxng'];
 
         return [
             'driver' => $driver !== '' ? $driver : 'none',
-            'env_keys' => ['tavily' => 'TAVILY_API_KEY', 'brave' => 'BRAVE_SEARCH_API_KEY'][$driver] ?? 'TAVILY_API_KEY',
-            'key_masked' => $configured ? 'Configured' : null,
-            'key_masked' => $configured ? self::mask($rawKey) : null,
-            'configured' => $configured,
-            'last_test' => $this->lastCheck($tenantId, 'search', $configured),
+            'label' => SearchProviderFactory::label($driver),
+            'source' => $settings['source'],
+            'env_keys' => ['tavily' => 'TAVILY_API_KEY', 'brave' => 'BRAVE_SEARCH_API_KEY'][$driver] ?? null,
+            'key_masked' => $active['key_masked'],
+            'configured' => $active['configured'],
+            'last_test' => $active['last_test'],
+            'providers' => $cards,
+            'searxng_settings' => [
+                'base_url' => (string) $own['base_url'],
+                'server_default_available' => trim((string) config('signals.web_search.searxng.url', '')) !== '',
+                'token_saved' => trim((string) $own['token']) !== '',
+                'timeout' => (int) $own['timeout'],
+                'connect_timeout' => (int) $own['connect_timeout'],
+                'language' => (string) $own['language'],
+                'results' => (int) $own['results'],
+                'safesearch' => (int) $own['safesearch'],
+                'time_range' => (string) $own['time_range'],
+                'engines' => (string) $own['engines'],
+            ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $searxng
+     * @return array{configured: bool, key_masked: ?string, last_test: ?array<string, mixed>}
+     */
+    private function describe(int $tenantId, string $driver, array $searxng): array
+    {
+        $provider = SearchProviderFactory::forDriver($driver, $searxng);
+        $configured = $provider !== null && $provider->isConfigured();
+        $key = $provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider
+            ? $provider->key()
+            : ($driver === 'brave' ? (string) config('signals.web_search.brave_key') : '');
+
+        return [
+            'configured' => $configured,
+            'key_masked' => $configured && $key !== '' ? self::mask($key) : null,
+            'last_test' => $driver === '' ? null : $this->lastCheck($tenantId, 'search:' . $driver, $configured, $this->fingerprint($driver, $searxng)),
+        ];
+    }
+
+    /** Changes whenever what a test proved has changed, so an earlier success never vouches for new settings. */
+    private function fingerprint(string $driver, array $searxng): string
+    {
+        $parts = match ($driver) {
+            'searxng' => [$searxng, config('signals.web_search.searxng.url'), config('signals.web_search.searxng.token')],
+            'brave' => [config('signals.web_search.brave_key')],
+            default => [config('signals.web_search.tavily_key'), config('signals.web_search.tavily_keys')],
+        };
+
+        return hash('sha256', $driver . '|' . json_encode($parts));
     }
 
     /**
@@ -142,32 +197,41 @@ class ProviderStatus
         return $this->remember($tenantId, 'ai', $result + ['latency_ms' => (int) round((microtime(true) - $started) * 1000)], $userId);
     }
 
-    /** @return array<string, mixed> */
-    public function testSearch(int $tenantId, ?int $userId): array
+    /**
+     * A real request to one provider with the saved settings: by default the active one. Passing proves it is reachable, answers, the answer
+     * parses, and at least one result is usable.
+     *
+     * @return array<string, mixed>
+     */
+    public function testSearch(int $tenantId, ?int $userId, ?string $driver = null): array
     {
         $started = microtime(true);
-        $provider = SearchProviderFactory::make();
-        $driver = strtolower((string) config('signals.web_search.driver')) ?: 'none';
+        $settings = app(SearchSettings::class)->for($tenantId);
+        $driver = $driver ?? $settings['driver'];
+        $provider = SearchProviderFactory::forDriver($driver, $settings['searxng']);
+        $label = SearchProviderFactory::label($driver);
 
         if ($provider === null) {
-            $result = ['ok' => false, 'category' => 'not_configured', 'message' => 'No web search provider is selected. Set SIGNALS_SEARCH_DRIVER (tavily or brave) in the backend environment.', 'driver' => $driver, 'results' => 0];
+            $result = ['ok' => false, 'category' => 'not_configured', 'message' => 'No web search provider is selected. Choose Tavily or SearXNG.', 'driver' => $driver !== '' ? $driver : 'none', 'results' => 0];
         } elseif (! $provider->isConfigured()) {
-            $result = ['ok' => false, 'category' => 'not_configured', 'message' => "The {$provider->name()} API key is missing. Set it in the backend environment (never in source code).", 'driver' => $provider->name(), 'results' => 0];
+            $result = ['ok' => false, 'category' => 'not_configured', 'message' => $driver === 'searxng'
+                ? 'SearXNG has no base URL. Enter one, or ask a server administrator to set SIGNALS_SEARXNG_URL.'
+                : "The {$label} API key is missing. Set it in the backend environment (never in source code).", 'driver' => $driver, 'results' => 0];
         } else {
             try {
                 $found = $provider->search('technology industry news', 30, 3);
                 $valid = array_values(array_filter($found, fn ($r) => preg_match('#^https?://#i', $r['url'] ?? '') && trim($r['title'] ?? '') !== ''));
 
                 $result = $valid !== []
-                    ? ['ok' => true, 'category' => 'ok', 'message' => 'A real search request returned valid results.', 'driver' => $provider->name(), 'results' => count($valid), 'sample_domain' => parse_url($valid[0]['url'], PHP_URL_HOST)]
-                    : ['ok' => false, 'category' => 'no_results', 'message' => 'The search provider accepted the request but returned no usable results.', 'driver' => $provider->name(), 'results' => 0];
+                    ? ['ok' => true, 'category' => 'ok', 'message' => 'A real search request returned valid results.', 'driver' => $driver, 'results' => count($valid), 'sample_domain' => parse_url($valid[0]['url'], PHP_URL_HOST)]
+                    : ['ok' => false, 'category' => 'no_results', 'message' => 'The search provider accepted the request but returned no usable results.', 'driver' => $driver, 'results' => 0];
             } catch (\Throwable $e) {
                 [$category, $message] = self::searchFailure($e->getMessage());
-                $result = ['ok' => false, 'category' => $category, 'message' => $message, 'driver' => $provider->name(), 'results' => 0];
+                $result = ['ok' => false, 'category' => $category, 'message' => $message, 'driver' => $driver, 'results' => 0];
             }
         }
 
-        return $this->remember($tenantId, 'search', $result + ['latency_ms' => (int) round((microtime(true) - $started) * 1000)], $userId);
+        return $this->remember($tenantId, 'search:' . ($driver !== '' ? $driver : 'none'), $result + ['latency_ms' => (int) round((microtime(true) - $started) * 1000)], $userId, $this->fingerprint($driver, $settings['searxng']));
     }
 
     /**
@@ -179,6 +243,23 @@ class ProviderStatus
     public static function searchFailure(?string $error): array
     {
         $http = $error && preg_match('/HTTP (\d{3})/', $error, $m) ? (int) $m[1] : null;
+
+        // SearXNG's own failures (its adapter's fixed wording; never the server's text).
+        if ($error !== null && str_starts_with($error, 'SearXNG')) {
+            $why = match (true) {
+                $http === 401 => ['research_invalid_credentials', 'SearXNG (or the proxy in front of it) rejected the token.'],
+                $http === 403 => ['research_provider_failed', 'SearXNG refused the request. Check that "json" is enabled under search.formats, and any access rule in front of it.'],
+                str_starts_with($error, 'SearXNG address refused:') => ['research_provider_failed', $error],
+                str_contains($error, 'did not return JSON') => ['research_provider_failed', 'SearXNG did not return JSON. Enable "json" under search.formats in its settings.yml.'],
+                str_contains($error, 'could not connect') => ['research_provider_failed', 'SearXNG could not be reached: the connection failed or timed out.'],
+                str_contains($error, 'engines did not respond') => ['research_provider_failed', $error . '. Check or disable those engines in SearXNG.'],
+                str_contains($error, 'larger than allowed') => ['research_provider_failed', 'SearXNG returned an answer larger than allowed.'],
+                default => null,
+            };
+            if ($why !== null) {
+                return $why;
+            }
+        }
 
         return match (true) {
             in_array($http, [401, 403], true) => ['research_invalid_credentials', 'The web search provider rejected its API key. An administrator must update it.'],
@@ -202,7 +283,7 @@ class ProviderStatus
     }
 
     /** @return array<string, mixed>|null */
-    private function lastCheck(int $tenantId, string $kind, bool $isConfigured = false): ?array
+    private function lastCheck(int $tenantId, string $kind, bool $isConfigured = false, ?string $fingerprint = null): ?array
     {
         $check = Cache::get($this->cacheKey($tenantId, $kind));
         if (! is_array($check)) {
@@ -216,6 +297,12 @@ class ProviderStatus
             return null;
         }
 
+        // A test of earlier settings says nothing about the present ones.
+        if ($fingerprint !== null && ($check['fingerprint'] ?? null) !== $fingerprint) {
+            return null;
+        }
+        unset($check['fingerprint']);
+
         return $check;
     }
 
@@ -223,14 +310,14 @@ class ProviderStatus
      * @param  array<string, mixed>  $result
      * @return array<string, mixed>
      */
-    private function remember(int $tenantId, string $kind, array $result, ?int $userId): array
+    private function remember(int $tenantId, string $kind, array $result, ?int $userId, ?string $fingerprint = null): array
     {
-        $previous = $this->lastCheck($tenantId, $kind);
+        $previous = $this->lastCheck($tenantId, $kind, false, $fingerprint);
         $result['tested_at'] = now()->toIso8601String();
         // Keep the last SUCCESS visible even after a later failure: "last proven working".
         $result['last_success_at'] = $result['ok'] ? $result['tested_at'] : ($previous['last_success_at'] ?? null);
 
-        Cache::forever($this->cacheKey($tenantId, $kind), $result);
+        Cache::forever($this->cacheKey($tenantId, $kind), $fingerprint === null ? $result : $result + ['fingerprint' => $fingerprint]);
 
         return $result;
     }

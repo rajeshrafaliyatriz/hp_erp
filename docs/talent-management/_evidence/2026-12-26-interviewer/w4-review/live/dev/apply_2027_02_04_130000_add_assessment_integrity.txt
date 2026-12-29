@@ -1,0 +1,103 @@
+=== 2027_02_04_130000_add_assessment_integrity on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 08:05:01 (this laptop's clock)
+--- BEFORE: talent_candidate_assessments
+CREATE TABLE `talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `fit_percent` decimal(5,2) DEFAULT NULL,
+  `strategy` varchar(20) DEFAULT NULL,
+  `round_no` smallint(5) unsigned DEFAULT NULL,
+  `attempt_no` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `superseded_at` datetime DEFAULT NULL,
+  `pass_percent` decimal(5,2) DEFAULT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  `time_limit_minutes` smallint(5) unsigned DEFAULT NULL,
+  `deadline_at` datetime DEFAULT NULL,
+  `question_order` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  UNIQUE KEY `tca_round_attempt_uq` (`sub_institute_id`,`application_id`,`round_no`,`attempt_no`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_04_130000_add_assessment_integrity .........................................................................  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_candidate_assessments' AND COLUMN_NAME = 'focus_losses' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_candidate_assessments' AND COLUMN_NAME = 'pastes' LIMIT 1  
+  â‡‚ ALTER TABLE `talent_candidate_assessments` ADD COLUMN `focus_losses` SMALLINT UNSIGNED NOT NULL DEFAULT 0, ADD COLUMN `pastes` SMALLINT UNSIGNED NOT NULL DEFAULT 0  
+
+
+--- APPLY: exit 0 in 0.2 s
+INFO  Running migrations.  
+
+  2027_02_04_130000_add_assessment_integrity ............................................................ 88.63ms DONE
+--- AFTER: talent_candidate_assessments
+CREATE TABLE `talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `fit_percent` decimal(5,2) DEFAULT NULL,
+  `strategy` varchar(20) DEFAULT NULL,
+  `round_no` smallint(5) unsigned DEFAULT NULL,
+  `attempt_no` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `superseded_at` datetime DEFAULT NULL,
+  `pass_percent` decimal(5,2) DEFAULT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  `time_limit_minutes` smallint(5) unsigned DEFAULT NULL,
+  `deadline_at` datetime DEFAULT NULL,
+  `question_order` text DEFAULT NULL,
+  `focus_losses` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `pastes` smallint(5) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  UNIQUE KEY `tca_round_attempt_uq` (`sub_institute_id`,`application_id`,`round_no`,`attempt_no`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 832, batch 597

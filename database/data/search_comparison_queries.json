@@ -1,0 +1,13 @@
+[
+  {"id": "expansion", "query": "school announces new campus expansion India", "topic": "news", "days": 30},
+  {"id": "projects", "query": "company wins new contract project India 2026", "topic": "news", "days": 30},
+  {"id": "education", "query": "university launches new programme India", "topic": "news", "days": 30},
+  {"id": "tender", "query": "school ERP software tender India", "topic": "general", "days": 45},
+  {"id": "procurement", "query": "request for proposal learning management system India", "topic": "general", "days": 90},
+  {"id": "hiring", "query": "company hiring drive new facility Gujarat", "topic": "news", "days": 30},
+  {"id": "partnership", "query": "education technology partnership announcement India", "topic": "news", "days": 30},
+  {"id": "adoption", "query": "school adopts digital classroom technology India", "topic": "news", "days": 60},
+  {"id": "infrastructure", "query": "new manufacturing plant infrastructure investment Gujarat", "topic": "news", "days": 30},
+  {"id": "funding", "query": "edtech startup raises funding India", "topic": "news", "days": 30},
+  {"id": "need", "query": "schools struggle with manual fee collection and attendance", "topic": "general", "days": 365}
+]

@@ -318,6 +318,31 @@ class PackBuilderTest extends TestCase
         $this->assertSame(1, $this->exclusion($draft, 'tasks', 'task text is empty')['count']);
     }
 
+    public function test_a_skill_listed_again_for_a_role_at_another_level_is_one_link_at_the_highest_level(): void
+    {
+        $this->retail();
+        // The catalogue lists Negotiation for the Buyer at 4 (above), and again at 6 and 2 under other codes; a word for a level never beats a number.
+        foreach ([['6', 'C-6'], ['2', 'C-2']] as [$level, $code]) {
+            DB::table('s_jobrole_skills')->insert(['sector' => 'Retail', 'track' => 'x', 'jobrole' => 'Buyer', 'skill' => 'Negotiation', 'type' => 'S', 'proficiency_level' => $level, 'skill_code' => $code]);
+        }
+        DB::table('s_jobrole_skills')->insert(['sector' => 'Retail', 'track' => 'x', 'jobrole' => 'Store Manager', 'skill' => 'Stock Control', 'type' => 'S', 'proficiency_level' => '3', 'skill_code' => 'C-3']);
+
+        $draft = (new PackBuilder())->build('Retail');
+        $ref = fn (string $name) => collect($draft['roles'])->firstWhere('jobrole', $name)['ref'];
+        $buyer = collect($draft['role_skills'])->where('role_ref', $ref('Buyer'))->where('skill', 'Negotiation');
+        $this->assertCount(1, $buyer, 'one link per role and skill, not one per level');
+        $this->assertSame('6', $buyer->first()['proficiency_level']);
+        $this->assertSame('C-6', $buyer->first()['skill_code'], 'the row that won brings its own code');
+
+        $manager = collect($draft['role_skills'])->where('role_ref', $ref('Store Manager'))->where('skill', 'Stock Control');
+        $this->assertCount(1, $manager);
+        $this->assertSame('3', $manager->first()['proficiency_level'], 'a number beats a word');
+        $this->assertStringNotContainsString('word for a level', implode(' ', $draft['report']['notes']), 'no link carries a word for a level any more');
+
+        $pairs = collect($draft['role_skills'])->map(fn ($l) => $l['role_ref'] . '|' . strtolower(trim($l['skill'])));
+        $this->assertSame($pairs->count(), $pairs->unique()->count(), 'no role holds a skill twice');
+    }
+
     public function test_role_skill_links_are_matched_by_title_deduplicated_and_a_word_for_a_level_is_noted_not_guessed(): void
     {
         $this->retail();
@@ -327,7 +352,7 @@ class PackBuilderTest extends TestCase
         $this->assertCount(2, $manager, 'the repeated Customer Service at level 3 is one link');
         $this->assertSame('Advanced', $manager->firstWhere('skill', 'Stock Control')['proficiency_level']);
 
-        $this->assertNotNull($this->exclusion($draft, 'role_skills', 'same skill and level'));
+        $this->assertNotNull($this->exclusion($draft, 'role_skills', 'same skill already linked'));
         $this->assertNotNull($this->exclusion($draft, 'role_skills', 'no role of this name'));
         $this->assertNotNull($this->exclusion($draft, 'role_skills', 'skill name is empty'));
 

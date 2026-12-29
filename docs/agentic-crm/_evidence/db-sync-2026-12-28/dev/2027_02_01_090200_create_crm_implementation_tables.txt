@@ -1,0 +1,89 @@
+=== 2027_02_01_090200_create_crm_implementation_tables on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:26 (this laptop's clock)
+--- BEFORE: crm_implementation_steps
+(no table)
+--- BEFORE: crm_implementation_items
+(no table)
+--- BEFORE: crm_customer_updates
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_01_090200_create_crm_implementation_tables .................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_implementation_steps' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_implementation_steps` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `product_master_id` BIGINT UNSIGNED NOT NULL, `title` VARCHAR(191) NOT NULL, `customer_label` VARCHAR(191) NULL DEFAULT NULL, `offset_days` INT UNSIGNED NULL DEFAULT NULL, `sort_order` INT UNSIGNED NOT NULL DEFAULT 0, `customer_visible` TINYINT(1) NOT NULL DEFAULT 1, `needs_customer` TINYINT(1) NOT NULL DEFAULT 0, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, `deleted_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `crm_is_product_idx` (`sub_institute_id`, `product_master_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'crm_implementation_items' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ CREATE TABLE `crm_implementation_items` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `customer_product_id` BIGINT UNSIGNED NOT NULL, `kind` VARCHAR(20) NOT NULL DEFAULT 'step', `title` VARCHAR(191) NOT NULL, `customer_label` VARCHAR(191) NULL DEFAULT NULL, `customer_note` VARCHAR(1000) NULL DEFAULT NULL, `customer_visible` TINYINT(1) NOT NULL DEFAULT 0, `needs_customer` TINYINT(1) NOT NULL DEFAULT 0, `state` VARCHAR(20) NOT NULL DEFAULT 'upcoming', `task_id` BIGINT UNSIGNED NULL DEFAULT NULL, `milestone_id` BIGINT UNSIGNED NULL DEFAULT NULL, `due_date` DATE NULL DEFAULT NULL, `done_at` TIMESTAMP NULL DEFAULT NULL, `sort_order` INT UNSIGNED NOT NULL DEFAULT 0, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `updated_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, `deleted_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), KEY `crm_ii_product_idx` (`sub_institute_id`, `customer_product_id`), KEY `crm_ii_task_idx` (`sub_institute_id`, `task_id`) ) ENGINE=InnoDB DEFAULT C
+--- APPLY: exit 0 in 1.7 s
+INFO  Running migrations.  
+
+  2027_02_01_090200_create_crm_implementation_tables ......................................................... 1s DONE
+--- AFTER: crm_implementation_steps
+CREATE TABLE `crm_implementation_steps` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `product_master_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) NOT NULL,
+  `customer_label` varchar(191) DEFAULT NULL,
+  `offset_days` int(10) unsigned DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `customer_visible` tinyint(1) NOT NULL DEFAULT 1,
+  `needs_customer` tinyint(1) NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_is_product_idx` (`sub_institute_id`,`product_master_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: crm_implementation_items
+CREATE TABLE `crm_implementation_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `customer_product_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'step',
+  `title` varchar(191) NOT NULL,
+  `customer_label` varchar(191) DEFAULT NULL,
+  `customer_note` varchar(1000) DEFAULT NULL,
+  `customer_visible` tinyint(1) NOT NULL DEFAULT 0,
+  `needs_customer` tinyint(1) NOT NULL DEFAULT 0,
+  `state` varchar(20) NOT NULL DEFAULT 'upcoming',
+  `task_id` bigint(20) unsigned DEFAULT NULL,
+  `milestone_id` bigint(20) unsigned DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `done_at` timestamp NULL DEFAULT NULL,
+  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_ii_product_idx` (`sub_institute_id`,`customer_product_id`),
+  KEY `crm_ii_task_idx` (`sub_institute_id`,`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: crm_customer_updates
+CREATE TABLE `crm_customer_updates` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `organization_id` bigint(20) unsigned NOT NULL,
+  `customer_product_id` bigint(20) unsigned DEFAULT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'update',
+  `title` varchar(191) NOT NULL,
+  `body` text NOT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `author_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crm_cu_org_idx` (`sub_institute_id`,`organization_id`,`published_at`),
+  KEY `crm_cu_product_idx` (`sub_institute_id`,`customer_product_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 851, batch 616
+

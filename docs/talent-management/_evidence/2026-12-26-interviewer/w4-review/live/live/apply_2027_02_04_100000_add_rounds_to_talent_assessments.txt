@@ -1,0 +1,152 @@
+=== 2027_02_04_100000_add_rounds_to_talent_assessments on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-28 08:04:01 (this laptop's clock)
+--- BEFORE: talent_assessment_blueprints
+CREATE TABLE `talent_assessment_blueprints` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `test_types` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'aptitude',
+  `question_count` smallint(5) unsigned NOT NULL DEFAULT '10',
+  `total_marks` smallint(5) unsigned NOT NULL DEFAULT '100',
+  `qualification_marks` smallint(5) unsigned NOT NULL DEFAULT '40',
+  `time_limit_minutes` smallint(5) unsigned DEFAULT '30',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tab_tenant_jobrole_unique` (`sub_institute_id`,`jobrole_id`),
+  KEY `tab_tenant_active_idx` (`sub_institute_id`,`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- BEFORE: talent_candidate_assessments
+CREATE TABLE `talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `fit_percent` decimal(5,2) DEFAULT NULL,
+  `strategy` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_04_100000_add_rounds_to_talent_assessments .................................................................  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'round_no' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'kind' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'pass_percent' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'weight' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'auto_advance' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'valid_days' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'paper_test_id' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND COLUMN_NAME = 'paper_strategy' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND INDEX_NAME = 'tab_tenant_jobrole_unique' LIMIT 1  
+  â‡‚ SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_assessment_blueprints' AND INDEX_NAME = 'tab_tenant_jobrole_round_unique' LIMIT 1  
+  â‡‚ ALTER TABLE `talent_assessment_blueprints` ADD COLUMN `round_no` SMALLINT UNSIGNED NOT NULL DEFAULT 1, ADD COLUMN `kind` VARCHAR(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, ADD COLUMN `pass_percent` DECIMAL(5,2) NULL DEFAULT NULL, ADD COLUMN `weight` DECIMAL(5,2) NOT NULL DEFAULT 1.00, ADD COLUMN `auto_advance` TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN `valid_days` SMALLINT UNSIGNED NOT NULL DEFAULT 7, ADD COLUMN `paper_test_id` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `paper_strategy` VARCHAR(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL, ADD UNIQUE KEY `tab_tenant_jobrole_ro
+--- APPLY: exit 0 in 1.8 s
+INFO  Running migrations.  
+
+  2027_02_04_100000_add_rounds_to_talent_assessments ......................................................... 1s DONE
+--- AFTER: talent_assessment_blueprints
+CREATE TABLE `talent_assessment_blueprints` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `jobrole_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `test_types` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'aptitude',
+  `question_count` smallint(5) unsigned NOT NULL DEFAULT '10',
+  `total_marks` smallint(5) unsigned NOT NULL DEFAULT '100',
+  `qualification_marks` smallint(5) unsigned NOT NULL DEFAULT '40',
+  `time_limit_minutes` smallint(5) unsigned DEFAULT '30',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `round_no` smallint(5) unsigned NOT NULL DEFAULT '1',
+  `kind` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `pass_percent` decimal(5,2) DEFAULT NULL,
+  `weight` decimal(5,2) NOT NULL DEFAULT '1.00',
+  `auto_advance` tinyint(1) NOT NULL DEFAULT '1',
+  `valid_days` smallint(5) unsigned NOT NULL DEFAULT '7',
+  `paper_test_id` bigint(20) unsigned DEFAULT NULL,
+  `paper_strategy` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tab_tenant_jobrole_round_unique` (`sub_institute_id`,`jobrole_id`,`round_no`),
+  KEY `tab_tenant_active_idx` (`sub_institute_id`,`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: talent_candidate_assessments
+CREATE TABLE `talent_candidate_assessments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `application_id` bigint(20) unsigned NOT NULL,
+  `candidate_id` bigint(20) unsigned DEFAULT NULL,
+  `blueprint_id` bigint(20) unsigned DEFAULT NULL,
+  `test_id` bigint(20) unsigned DEFAULT NULL,
+  `attempt_id` bigint(20) unsigned DEFAULT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `token_expires_at` datetime DEFAULT NULL,
+  `token_used_at` datetime DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'invited',
+  `score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `percent` decimal(5,2) DEFAULT NULL,
+  `qualified` tinyint(1) DEFAULT NULL,
+  `invited_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `graded_at` datetime DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `fit_percent` decimal(5,2) DEFAULT NULL,
+  `strategy` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `round_no` smallint(5) unsigned DEFAULT NULL,
+  `attempt_no` smallint(5) unsigned NOT NULL DEFAULT '1',
+  `superseded_at` datetime DEFAULT NULL,
+  `pass_percent` decimal(5,2) DEFAULT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  `time_limit_minutes` smallint(5) unsigned DEFAULT NULL,
+  `deadline_at` datetime DEFAULT NULL,
+  `question_order` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tca_token_unique` (`token_hash`),
+  UNIQUE KEY `tca_round_attempt_uq` (`sub_institute_id`,`application_id`,`round_no`,`attempt_no`),
+  KEY `tca_tenant_application_idx` (`sub_institute_id`,`application_id`),
+  KEY `tca_attempt_idx` (`attempt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 796, batch 605

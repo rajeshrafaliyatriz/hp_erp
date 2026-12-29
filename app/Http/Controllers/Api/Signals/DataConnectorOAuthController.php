@@ -64,6 +64,9 @@ class DataConnectorOAuthController extends Controller
         $state = Str::random(48);
         // X requires PKCE (S256). The verifier stays in this server-side cache entry and is never sent to the browser; only its SHA-256 challenge is.
         $codeVerifier = $provider === 'x' ? rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=') : null;
+        $linkedInScopes = $provider === 'linkedin'
+            ? app(\App\Domain\Social\SocialPublishAccess::class)->linkedInReadScopes((int) $connector->sub_institute_id)
+            : [];
         Cache::put('signals:connector-oauth:' . hash('sha256', $state), [
             'tenant_id' => (int) $connector->sub_institute_id,
             'connector_id' => (int) $connector->id,
@@ -86,7 +89,7 @@ class DataConnectorOAuthController extends Controller
                 'include_granted_scopes' => 'true',
             ]),
             'linkedin' => 'https://www.linkedin.com/oauth/v2/authorization?' . http_build_query($query + [
-                'scope' => implode(' ', ConnectorProviderCatalog::find('linkedin')['scopes']),
+                'scope' => implode(' ', $linkedInScopes),
             ]),
             'x' => 'https://x.com/i/oauth2/authorize?' . http_build_query($query + [
                 'scope' => implode(' ', ConnectorProviderCatalog::find('x_account')['scopes']),
@@ -125,6 +128,26 @@ class DataConnectorOAuthController extends Controller
         return ['scope' => implode(',', ConnectorProviderCatalog::find($connectorType)['scopes'] ?? [])];
     }
 
+    /** Starts the sign-in that asks for the permission to publish (administrators; see SocialPublishAccess). */
+    public function startPublishing(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasTable('g2g_social_posts')) {
+            return response()->json(['status' => 0, 'message' => 'Social publishing database tables are not migrated yet.'], 503);
+        }
+        $connector = DataConnector::where('sub_institute_id', $identity['sub_institute_id'])
+            ->whereIn('type', \App\Domain\Social\SocialPublishAccess::TYPES)->find($id);
+        if (! $connector) {
+            return response()->json(['status' => 0, 'message' => 'Connector not found.'], 404);
+        }
+        $url = app(\App\Domain\Social\SocialPublishAccess::class)->authorizationUrl($connector, (int) $identity['user_id'], $this->requestOrigin($request));
+
+        return response()->json(['status' => 1, 'data' => ['authorization_url' => $url]]);
+    }
+
     public function callback(Request $request, string $provider)
     {
         $state = trim((string) $request->query('state'));
@@ -144,6 +167,21 @@ class DataConnectorOAuthController extends Controller
             ->first();
         if (! $connector) {
             return $this->returnToFrontend('error', (int) $context['connector_id'], 'connector_missing');
+        }
+        // The separate publish permission: handled entirely on its own, so nothing below can touch the read token or the connection status.
+        if (($context['purpose'] ?? null) === 'publish') {
+            $access = app(\App\Domain\Social\SocialPublishAccess::class);
+            if ($request->filled('error') || ! $request->filled('code')) {
+                $access->declined($connector);
+                $granted = false;
+            } else {
+                $granted = $access->complete($connector, (string) $request->query('code'), (int) $context['user_id']);
+            }
+
+            return $this->returnToFrontend($granted ? 'publish_success' : 'publish_error', (int) $connector->id);
+        }
+        if ($provider === 'linkedin' && str_contains((string) $request->query('error'), 'scope')) {
+            app(\App\Domain\Social\SocialPublishAccess::class)->linkedInScopeRefused((int) $connector->sub_institute_id);
         }
         if ($request->filled('error')) {
             // The user declined or the provider refused. An existing working connection is left untouched.
@@ -199,6 +237,10 @@ class DataConnectorOAuthController extends Controller
             Log::warning('signals.connector_oauth_failed', ['tenant' => $connector->sub_institute_id, 'connector' => $connector->id, 'exception' => get_class($e), 'reason' => $e instanceof \Illuminate\Http\Client\ConnectionException ? \Illuminate\Support\Str::limit((string) preg_replace('/\?\S*/', '?…', $e->getMessage()), 200) : null]);
 
             return $this->returnToFrontend('error', (int) $connector->id, 'exchange_failed');
+        }
+
+        if ($provider === 'linkedin') {
+            app(\App\Domain\Social\SocialPublishAccess::class)->afterReadSignIn($connector->refresh());
         }
 
         // Meta/LinkedIn still need an account choice; only report a finished connection when it really is one.

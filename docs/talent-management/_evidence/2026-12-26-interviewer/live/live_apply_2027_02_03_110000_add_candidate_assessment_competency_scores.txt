@@ -1,0 +1,59 @@
+=== 2027_02_03_110000_add_candidate_assessment_competency_scores.php on live, 2026-12-26 13:03 IST
+--- BEFORE: talent_candidate_assessments
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  application_id | bigint(20) unsigned | null=NO
+  candidate_id | bigint(20) unsigned | null=YES
+  blueprint_id | bigint(20) unsigned | null=YES
+  test_id | bigint(20) unsigned | null=YES
+  attempt_id | bigint(20) unsigned | null=YES
+  token_hash | char(64) | null=YES
+  token_expires_at | datetime | null=YES
+  token_used_at | datetime | null=YES
+  status | varchar(20) | null=NO
+  score | decimal(8,2) | null=YES
+  max_score | decimal(8,2) | null=YES
+  percent | decimal(5,2) | null=YES
+  qualified | tinyint(1) | null=YES
+  invited_at | datetime | null=YES
+  submitted_at | datetime | null=YES
+  graded_at | datetime | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+--- DRY RUN (--pretend) SKIPPED: this migration reads the host's column type, which --pretend cannot answer. The scratch-table rehearsal on the same host replaces it: rehearsal_2027_02_03_110000_add_candidate_assessment_competency_scores.txt
+--- APPLY: exit 0
+   INFO  Running migrations.  
+  2027_02_03_110000_add_candidate_assessment_competency_scores ......................................... 237.66ms DONE
+--- AFTER: talent_candidate_assessments
+connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  id | bigint(20) unsigned | null=NO
+  sub_institute_id | bigint(20) unsigned | null=NO
+  application_id | bigint(20) unsigned | null=NO
+  candidate_id | bigint(20) unsigned | null=YES
+  blueprint_id | bigint(20) unsigned | null=YES
+  test_id | bigint(20) unsigned | null=YES
+  attempt_id | bigint(20) unsigned | null=YES
+  token_hash | char(64) | null=YES
+  token_expires_at | datetime | null=YES
+  token_used_at | datetime | null=YES
+  status | varchar(20) | null=NO
+  score | decimal(8,2) | null=YES
+  max_score | decimal(8,2) | null=YES
+  percent | decimal(5,2) | null=YES
+  qualified | tinyint(1) | null=YES
+  invited_at | datetime | null=YES
+  submitted_at | datetime | null=YES
+  graded_at | datetime | null=YES
+  created_by | bigint(20) unsigned | null=YES
+  updated_by | bigint(20) unsigned | null=YES
+  created_at | timestamp | null=YES
+  updated_at | timestamp | null=YES
+  deleted_at | timestamp | null=YES
+  fit_percent | decimal(5,2) | null=YES
+  strategy | varchar(20) | null=YES

@@ -30,6 +30,7 @@ API: [API-CONTRACT.md](API-CONTRACT.md).
 * **Same name is not the same thing.** Departments, skills and KASBA items are a flat vocabulary, so a live row with the same name is reused. A job role or competency with the same name or code is left alone and listed; a role that carries the pack role's catalogue id is that role and is linked.
 * **Both id and text links are written**, because the product finds a role's tasks by the role's name, its department by id and text, and the job-opening list by the organisation's industry.
 * **Nothing is written twice.** Every component names the other thing that could already hold the same content (a person, `capability:taxonomy-seed`, an earlier run) and checks for it: see [AUDIT-2026-12-26-WHAT-WAS-MISSING.md](AUDIT-2026-12-26-WHAT-WAS-MISSING.md). Frameworks and the scale rows have no unique key in the product, so the applier is the only guard.
+* **The links are part of the pack.** A role knows its department, its tasks and its skills; a competency knows its KASBA items, its category and its framework; a role knows which competencies it requires, at which level. Each is its own table of the pack and arrives count for count: [AUDIT-2026-12-28-MAPPINGS.md](AUDIT-2026-12-28-MAPPINGS.md). A role holds a skill once, at its highest level.
 * **Pack content is never edited in place.** Change a curation file or the cleaning rules, rebuild, publish the new version.
 
 ## Adding or changing a competency set for an industry
@@ -42,7 +43,7 @@ API: [API-CONTRACT.md](API-CONTRACT.md).
 
 * The catalogue's Knowledge/Ability statements (`s_skill_map_k_a`, legacy) are not copied; knowledge and ability come from KASBA items.
 * Per-competency level text is copied only when a curation file carries it (neither shipped file does); a competency without it shows the organisation's scale.
-* Competency groups, categories, frameworks and the role requirements exist only for the industries that have a curation file (IT and Healthcare).
+* Competency groups, categories, frameworks and the role requirements exist only for the industries that have a curation file (IT and Healthcare). Thin: IT requires a competency of 9 of its 152 roles (the 22 requirements tenant 6 holds); Healthcare of 179 of 193 (1,548, built by pattern on the role titles, not reviewed).
 * Manufacturing, Business Management, Government, Marketing and STEM have no catalogue K/A rows, and Carbon Services has no usable roles (its department is "None"): that pack is empty.
 * A pack applies to one organisation at a time; there is no bulk apply.
 * The Healthcare competencies were written by Claude on the owner's instruction without a clinical review. They are generic descriptors, not clinical protocols.

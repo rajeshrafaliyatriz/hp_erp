@@ -213,7 +213,9 @@ class ClosureBe5AssessmentLinkTest extends TestCase
         $this->assertCount(2, $this->theAnswers());
 
         [, $resumed] = $this->press('show');
-        $this->assertSame([null, 'Income earned but not yet received.'], array_column($resumed['data']['questions'], 'answer'), 'the saved text answer comes back on resume (the multiple-choice pick lives in selected_option)');
+        // CHANGED ON PURPOSE (interviewer programme, wave 2, 26 Dec 2026): the multiple-choice pick comes back too. It used to come back empty (show() read `answer_text` only, and a pick lives in
+        // `selected_option`), so a candidate who closed the tab and reopened the link saw their pick gone.
+        $this->assertSame(['Cash', 'Income earned but not yet received.'], array_column($resumed['data']['questions'], 'answer'), 'the saved pick and the saved text answer both come back on resume');
 
         [$submitCode, $submitted] = $this->press('submit');
         $this->assertSame(200, $submitCode, json_encode($submitted));

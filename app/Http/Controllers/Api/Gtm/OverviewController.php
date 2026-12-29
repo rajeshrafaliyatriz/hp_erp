@@ -44,7 +44,7 @@ class OverviewController extends Controller
 
         $scored = DB::table('gtm_accounts')->where('sub_institute_id', $t)->whereNull('deleted_at')->whereNotNull('icp_fit_score');
 
-        $search = SearchProviderFactory::make();
+        $search = SearchProviderFactory::make((int) $t);
         $deals = $this->dealsBlock($t);
 
         return response()->json(['status' => 1, 'data' => [

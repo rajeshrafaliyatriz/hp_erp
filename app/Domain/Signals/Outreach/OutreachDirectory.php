@@ -75,7 +75,7 @@ final class OutreachDirectory
 
         $found = collect($people['data'])->where('source', 'found')->count();
         $last = SignalContactStore::lastSearch($tenant, $id);
-        $searchOn = \App\Jobs\EnrichSignalContactsJob::isAvailable();
+        $searchOn = \App\Jobs\EnrichSignalContactsJob::isAvailable($tenant);
 
         return $company + [
             'signals' => $signals,

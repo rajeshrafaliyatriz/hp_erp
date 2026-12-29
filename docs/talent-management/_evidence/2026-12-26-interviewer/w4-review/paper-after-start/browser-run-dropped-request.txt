@@ -1,0 +1,11 @@
+Start screen drawn: true
+=== AFTER THE DROPPED REQUEST ===
+{"startScreen":true,"error":"The test has started, but the questions could not be loaded. Check your connection and press Start again. The time keeps running.","role":"alert","buttonEnabled":true,"questionsDrawn":0}
+requests dropped by the browser: 1
+=== AFTER THE SECOND PRESS ===
+Start screen gone: true ; questions drawn: true ; countdown: 19:54 (it must be under 20:00: the clock was started by the FIRST press and not restarted)
+API calls (no query): GET http://127.0.0.1:8000/api/candidate-assessment/<token> 200
+  POST http://127.0.0.1:8000/api/candidate-assessment/<token>/start 200
+  POST http://127.0.0.1:8000/api/candidate-assessment/<token>/start 200
+  GET http://127.0.0.1:8000/api/candidate-assessment/<token> 200
+requests that failed in the browser: GET http://127.0.0.1:8000/api/candidate-assessment/<token> net::ERR_CONNECTION_FAILED

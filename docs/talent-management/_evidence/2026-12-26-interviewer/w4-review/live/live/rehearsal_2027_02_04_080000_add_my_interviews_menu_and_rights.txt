@@ -1,0 +1,26 @@
+label live, connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+migration: 2027_02_04_080000_add_my_interviews_menu_and_rights.php
+  tblmenumaster_g2g: named 9 time(s) in the file -> zz_probe_tblmenumaster_g2g
+  tblgroupwise_rights_g2g: named 8 time(s) in the file -> zz_probe_tblgroupwise_rights_g2g
+
+--- BEFORE (the copies)
+  tblmenumaster_g2g: 294 rows, checksum 1879486661
+  tblgroupwise_rights_g2g: 7720 rows, checksum 1226497573
+
+--- AFTER up()
+  tblmenumaster_g2g: 295 rows, checksum 2648236673
+  tblgroupwise_rights_g2g: 7774 rows, checksum 1297861558
+
+rows added by up(): {"tblmenumaster_g2g":1,"tblgroupwise_rights_g2g":54}
+something was written: YES
+second up() changes nothing: YES
+
+--- AFTER down()
+  tblmenumaster_g2g: 294 rows, checksum 1879486661
+  tblgroupwise_rights_g2g: 7720 rows, checksum 1226497573
+down() returns every copy to its starting rows and checksum: YES
+
+scratch copies dropped: YES
+REHEARSAL OK
+

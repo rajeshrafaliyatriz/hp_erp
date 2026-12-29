@@ -1,0 +1,78 @@
+=== 2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-28 10:48:08 (this laptop's clock)
+--- BEFORE: talent_interview_schedules
+CREATE TABLE `talent_interview_schedules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `panel_id` bigint(20) unsigned DEFAULT NULL,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `applicant_id` bigint(20) unsigned NOT NULL,
+  `round_no` tinyint(4) DEFAULT 1,
+  `interview_date` datetime DEFAULT NULL,
+  `interviewer_id` longtext DEFAULT NULL,
+  `status` enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected') DEFAULT 'Scheduled',
+  `rating` decimal(3,2) DEFAULT NULL,
+  `feedback` text DEFAULT NULL,
+  `time` time DEFAULT NULL,
+  `location` varchar(50) DEFAULT NULL,
+  `duration` int(11) DEFAULT NULL,
+  `additional_notes` longtext DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `mode` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `meeting_link` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `instructions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `idx_applicant_id` (`applicant_id`),
+  CONSTRAINT `fk_interview_applicant` FOREIGN KEY (`applicant_id`) REFERENCES `talent_job_applications` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_interview_job` FOREIGN KEY (`job_id`) REFERENCES `talent_job_postings` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC
+rows: 144
+--- WOULD DO (--pretend) could not be shown: RuntimeException
+--- APPLY: exit 0 in 0.6 s
+INFO  Running migrations.  
+
+  2027_01_29_110000_add_cancel_columns_and_cancelled_status_to_talent_interview_schedules .............. 575.05ms DONE
+--- AFTER: talent_interview_schedules
+CREATE TABLE `talent_interview_schedules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `panel_id` bigint(20) unsigned DEFAULT NULL,
+  `job_id` bigint(20) unsigned NOT NULL,
+  `applicant_id` bigint(20) unsigned NOT NULL,
+  `round_no` tinyint(4) DEFAULT 1,
+  `interview_date` datetime DEFAULT NULL,
+  `interviewer_id` longtext DEFAULT NULL,
+  `status` enum('Scheduled','Completed','Under Review','Pending Review','Rejected','Selected','Cancelled') DEFAULT 'Scheduled',
+  `rating` decimal(3,2) DEFAULT NULL,
+  `feedback` text DEFAULT NULL,
+  `time` time DEFAULT NULL,
+  `location` varchar(50) DEFAULT NULL,
+  `duration` int(11) DEFAULT NULL,
+  `additional_notes` longtext DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `mode` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `meeting_link` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `instructions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cancel_reason` varchar(500) DEFAULT NULL,
+  `cancelled_by` bigint(20) unsigned DEFAULT NULL,
+  `cancelled_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_id` (`job_id`),
+  KEY `idx_applicant_id` (`applicant_id`),
+  CONSTRAINT `fk_interview_applicant` FOREIGN KEY (`applicant_id`) REFERENCES `talent_job_applications` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_interview_job` FOREIGN KEY (`job_id`) REFERENCES `talent_job_postings` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC
+rows: 144
+--- migrations table: row id 842, batch 607
+

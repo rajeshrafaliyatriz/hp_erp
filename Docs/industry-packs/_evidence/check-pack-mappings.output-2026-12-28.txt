@@ -1,0 +1,84 @@
+latest published packs: 43 (versions 2,3)
+
+A. ORPHANS: a mapping row that points at something the pack does not hold (every figure must be 0)
+   role <-> skill: role missing                                   0
+   role <-> skill: skill missing                                  0
+   task -> role: role missing                                     0
+   role -> department: department missing                         0
+   competency <-> KASBA item: competency missing                  0
+   competency <-> KASBA item: item_ref points at no pack item     0
+   role requirement: role missing                                 0
+   role requirement: competency missing                           0
+   framework member: framework missing                            0
+   framework member: competency missing                           0
+   framework -> role: role missing                                0
+   competency -> category: category missing                       0
+   category -> group: group missing                               0
+
+B. DUPLICATES inside a pack (every figure must be 0)
+   same role + skill linked twice                                 0
+   same role + competency required twice                          0
+   same competency + KASBA item twice                             0
+   a competency in more than one framework                        0
+   same task twice in one role                                    0
+   same role name twice                                           0
+   same skill title twice                                         0
+
+C. COVERAGE per industry (only industries with something to say about competencies are shown for C2)
+   industry                            roles  w/task w/skill rs-links |  comp w/item  items   reqs  w/req    fw fwmem   cat
+   Accountancy                            46      46      46     1085 |     0      0      0      0      0     0     0     0
+   Aerospace                              98      98      98     3165 |     0      0      0      0      0     0     0     0
+   Agrifood                               49      49      49      679 |     0      0      0      0      0     0     0     0
+   Air Transport                          82      82      82     1823 |     0      0      0      0      0     0     0     0
+   Arts                                   48      48      48      190 |     0      0      0      0      0     0     0     0
+   BioPharmaceuticals Manufacturing       26      26      26      591 |     0      0      0      0      0     0     0     0
+   Built Environment                     141     141     141     2535 |     0      0      0      0      0     0     0     0
+   Business Management and Administra     76      76      76     1039 |     0      0      0      0      0     0     0     0
+   Carbon Services and Trading             0       0       0        0 |     0      0      0      0      0     0     0     0
+   Design                                 25      25      25      565 |     0      0      0      0      0     0     0     0
+   Education                             116     116     116     2089 |     0      0      0      0      0     0     0     0
+   Electronics                            28      28      28      554 |     0      0      0      0      0     0     0     0
+   Energy and Chemicals                   52      52      52     1228 |     0      0      0      0      0     0     0     0
+   Energy and Power                      105     105     105     2222 |     0      0      0      0      0     0     0     0
+   Engineering Services                   35      35      35     1052 |     0      0      0      0      0     0     0     0
+   Environmental Services                 28      28      28      487 |     0      0      0      0      0     0     0     0
+   Financial Services                    186     186     186     2769 |     0      0      0      0      0     0     0     0
+   Food Manufacturing                     22      22      22      650 |     0      0      0      0      0     0     0     0
+   Food Services                          30      30      30     1142 |     0      0      0      0      0     0     0     0
+   Government and Public Administrati     46      46      46      413 |     0      0      0      0      0     0     0     0
+   Healthcare                            193     193     193     3534 |    16     16    108   1548    179     4    16    14
+   Hotel and Accommodation Services       37      37      37      808 |     0      0      0      0      0     0     0     0
+   Human Resource                         70      70      70     1181 |     0      0      0      0      0     0     0     0
+   Information Technology                152     152     152     3279 |    28     28     80     22      9    10    28    10
+   Intellectual Property                  11      11      11      257 |     0      0      0      0      0     0     0     0
+   Landscape                              17      17      17      398 |     0      0      0      0      0     0     0     0
+   Logistics                             125     125     125     1590 |     0      0      0      0      0     0     0     0
+   Manufacturing                         149     149     149     1479 |     0      0      0      0      0     0     0     0
+   Marine and Offshore                    29      29      29      893 |     0      0      0      0      0     0     0     0
+   Marketing                              30      30      30      374 |     0      0      0      0      0     0     0     0
+   Media                                 153     153     153     1355 |     0      0      0      0      0     0     0     0
+   Precision Engineering                  15      15      15      565 |     0      0      0      0      0     0     0     0
+   Public Transport                       87      87      87     2066 |     0      0      0      0      0     0     0     0
+   Retail                                 24      24      24     1336 |     0      0      0      0      0     0     0     0
+   Science, Technology, Engineering a     77      77      77     1340 |     0      0      0      0      0     0     0     0
+   Sea Transport                          85      85      85     1408 |     0      0      0      0      0     0     0     0
+   Security                               53      53      53      701 |     0      0      0      0      0     0     0     0
+   Social Service                         63      63      63     1144 |     0      0      0      0      0     0     0     0
+   Tourism                               116     116     116     1908 |     0      0      0      0      0     0     0     0
+   Trade Associations and Chambers        22      22      22      837 |     0      0      0      0      0     0     0     0
+   Training and Adult Education           89      89      89     1518 |     0      0      0      0      0     0     0     0
+   Wholesale Trade                        42      42      42     1058 |     0      0      0      0      0     0     0     0
+   Workplace Safety and Health            11      11      11      235 |     0      0      0      0      0     0     0     0
+
+D. WHAT A PACK HOLDS THAT NOTHING USES (information, not an error)
+   skills no role links to                                        0
+   KASBA items no competency uses                                 0
+   competencies with no KASBA item                                0
+   competencies no role requires                                  6
+   competencies in no framework                                   0
+   competencies with no category                                  0
+   roles with no department                                       0
+   departments with no role                                       0
+   role-skill links with no proficiency level                     0
+   competency level texts (per competency)                        0
+   role requirements with no required level                       0
