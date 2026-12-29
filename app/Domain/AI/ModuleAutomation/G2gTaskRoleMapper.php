@@ -66,7 +66,10 @@ final class G2gTaskRoleMapper
         $unlinked = $live()->where(fn ($w) => $w->whereNull('t.jobrole_task_id')->orWhere('t.jobrole_task_id', 0))->count();
         $mappable = $withRole()->count();
 
+        $agent = $this->agentRow($inst);
+
         return [
+            'agent_name' => $agent->name ?? null,
             'total' => $live()->count(), 'linked' => $live()->where('t.jobrole_task_id', '>', 0)->count(),
             'unlinked' => $unlinked, 'without_role' => $unlinked - $mappable,
             'not_checked' => $withRole()->whereNotIn('t.id', $this->seen($state))->count(),
@@ -183,7 +186,17 @@ final class G2gTaskRoleMapper
         $since = $state['auto_since'] ?? now()->toDateTimeString();   // switched on from agent management: from now
         $started = microtime(true);
         do {
-            $r = $this->pass($inst, (int) $agent->created_by, $state['include_old'] ? null : $since, $since);
+            try {
+                $r = $this->pass($inst, (int) $agent->created_by, $state['include_old'] ? null : $since, $since);
+            } catch (\Throwable $e) {
+                // The person must see why nothing moved; what was already saved stays, and the next run tries again.
+                $this->locked($inst, static function (array $s) use ($out, $e) {
+                    $s['last_auto'] = ['at' => now()->toDateTimeString(), 'error' => mb_substr($e->getMessage(), 0, 250)] + $out;
+
+                    return $s;
+                });
+                throw $e;
+            }
             $out = ['checked' => $out['checked'] + $r['checked'], 'linked' => $out['linked'] + $r['linked'], 'waiting' => $r['waiting']];
         } while ($state['include_old'] && $r['checked'] > 0 && microtime(true) - $started < $seconds);
         $this->locked($inst, static function (array $s) use ($out) {

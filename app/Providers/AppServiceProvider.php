@@ -195,6 +195,11 @@ class AppServiceProvider extends ServiceProvider
                 } catch (\Throwable) {
                     // the nudge is a convenience; a failure here must never reach the person
                 }
+                try {
+                    app(\App\Domain\AI\ModuleAutomation\G2gTaskAgentsNudge::class)->run();
+                } catch (\Throwable) {
+                    // same: switched-on task agents, never the person's problem
+                }
             });
         }
     }

@@ -58,6 +58,7 @@ class G2gTaskReviewer
         $state = $this->state($inst);
 
         return [
+            'agent_name' => $this->agentRow($inst)->name ?? null,
             'waiting' => $this->open($inst)->count(), 'auto' => ($this->agentRow($inst)->status ?? '') === 'deployed',
             'send_back' => $state['send_back'], 'preview' => $state['preview'], 'history' => array_slice($state['history'], 0, 30), 'last_auto' => $state['last_auto'],
         ];
