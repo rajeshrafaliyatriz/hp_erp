@@ -1,0 +1,117 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\AI\ModuleAutomation\G2gDailyAgents;
+use App\Domain\AI\ModuleAutomation\G2gInternalApi;
+use App\Domain\AI\ModuleAutomation\G2gTaskAgent;
+use App\Domain\AI\ModuleAutomation\G2gTaskReviewer;
+use App\Domain\AI\ModuleAutomation\G2gToolCatalogue;
+use App\Services\Ai\AiRequestScope;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/** Completed tasks checked and daily requirements run. The app's approval method is replaced; in-memory sqlite only. */
+class G2gDailyAndReviewTest extends TestCase
+{
+    private string $root;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertSame(':memory:', (string) DB::connection()->getDatabaseName(), 'Refusing to run: not the in-memory test database.');
+        $this->root = sys_get_temp_dir() . '/g2g_daily_' . bin2hex(random_bytes(6));
+        Schema::create('agentic_agents', function ($t) {
+            $t->increments('id'); foreach (['sub_institute_id', 'created_by', 'updated_by', 'max_tokens'] as $c) { $t->integer($c)->nullable(); }
+            foreach (['origin', 'name', 'module', 'sub_module', 'role', 'model', 'status'] as $c) { $t->string($c)->nullable(); }
+            $t->float('temperature')->nullable(); foreach (['description', 'system_prompt', 'tools', 'config_schema'] as $c) { $t->text($c)->nullable(); }
+            $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('task', function ($t) {
+            $t->increments('id'); $t->integer('sub_institute_id'); $t->integer('task_allocated_to'); $t->string('task_title'); $t->text('task_description')->nullable();
+            $t->string('status'); $t->string('approve_status')->nullable(); $t->text('reply')->nullable(); $t->text('completion_remark')->nullable(); $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('tbluser', function ($t) { $t->increments('id'); $t->integer('sub_institute_id'); $t->string('first_name')->nullable(); $t->string('last_name')->nullable(); });
+    }
+
+    private function scope(): AiRequestScope
+    {
+        return new AiRequestScope(5, 'administrator', 6, [6], 3, null, false, false);
+    }
+
+    private function task(int $id, string $reply, string $status = 'COMPLETED'): void
+    {
+        DB::table('task')->insert(['id' => $id, 'sub_institute_id' => 6, 'task_allocated_to' => 1, 'task_title' => "task {$id}", 'status' => $status, 'reply' => $reply, 'updated_at' => now()]);
+    }
+
+    private function reviewer(): G2gTaskReviewer
+    {
+        $approveAll = static fn () => ['results' => array_map(static fn ($i) => ['id' => $i, 'decision' => 'approve', 'remark' => 'ok'], range(1, 9))];
+
+        return new class($this->root, $approveAll) extends G2gTaskReviewer {
+            public static array $decided = [];
+
+            protected function decide(int $inst, int $approver, int $taskId, string $decision, string $remark): array
+            {
+                self::$decided[$taskId] = [$decision, $approver];
+
+                return [200, ['message' => 'ok']];
+            }
+        };
+    }
+
+    public function test_only_work_completed_after_switching_on_is_decided_and_empty_work_is_never_approved(): void
+    {
+        $this->task(1, 'old, done');
+        $r = $this->reviewer();
+        $r::$decided = [];
+        $r->ensureAgent($this->scope(), 'approve completed tasks');
+        $this->assertSame(1, count($r->preview($this->scope())['preview']));
+        $this->assertSame([], $r::$decided);
+        $this->assertSame(0, $r->runAuto(6)['checked']);   // not switched on
+
+        $r->setAuto(true, true, $this->scope());
+        $this->task(2, 'sent the report to the client');
+        $this->task(3, '');
+        $this->task(4, 'half', 'IN PROGRESS');
+        $out = $r->runAuto(6);
+
+        $this->assertSame([2, 1, 1], [$out['checked'], $out['approved'], $out['sent_back']]);
+        $this->assertSame(['approve', 5], $r::$decided[2]);
+        $this->assertSame('reject', $r::$decided[3][0]);   // the model said approve; nothing was written, so code says no
+        $this->assertSame(0, $r->runAuto(6)['checked']);   // never twice
+    }
+
+    public function test_unclear_work_waits_for_a_person_unless_sending_back_was_approved(): void
+    {
+        $r = $this->reviewer();
+        $r::$decided = [];
+        $r->ensureAgent($this->scope(), 'approve completed tasks');
+        $r->setAuto(true, false, $this->scope());
+        $this->task(1, '');
+        $this->assertSame(1, $r->runAuto(6)['left']);
+        $this->assertSame([], $r::$decided);
+    }
+
+    public function test_an_approved_requirement_runs_once_a_day_and_can_be_switched_off(): void
+    {
+        $asked = 0;
+        $agent = new G2gTaskAgent(new G2gToolCatalogue(), new G2gInternalApi(), $this->root . '/t', function () use (&$asked) {
+            $asked++;
+
+            return ['action' => 'finish', 'answer' => 'Three are pending.'];
+        });
+        $daily = new G2gDailyAgents($agent, $this->root);
+        $list = $daily->add($this->scope(), 'Every day tell me the pending tasks');
+        $daily->add($this->scope(), 'every day tell me the pending tasks');
+        $this->assertCount(1, $daily->list($this->scope())['agents']);
+
+        $this->assertSame(1, $daily->runDue(6));
+        $this->assertSame(0, $daily->runDue(6));
+        $this->assertSame('Three are pending.', $daily->list($this->scope())['agents'][0]['answer']);
+        $this->assertSame(1, $asked);
+        $daily->setOn($list['agents'][0]['id'], false, $this->scope());
+        $this->assertSame([], $daily->enabledInstitutes());
+    }
+}

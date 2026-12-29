@@ -17,7 +17,9 @@ final class G2gJobRoleGrounding
     /** "make an agent from a job role" / "which job roles are ready for an agent". */
     public static function wantsRoleAgent(string $text): bool
     {
-        return preg_match('/\bagents?\b/i', $text) === 1 && preg_match('/job\s*roles?|\broles?\b/i', $text) === 1 && preg_match('/\b(make|create|build|generate|design|develop|list|ready)\b/i', $text) === 1;
+        // The job role must be what the agent is made FROM, not just a word somewhere in the requirement.
+        return preg_match('/\b(make|create|build|generate|design|develop|list|ready|which)\b/i', $text) === 1
+            && preg_match('/\bagents?\s+(from|for|of|out\s+of|based\s+on)\b[^.]{0,40}\broles?\b|\broles?[\s-]+(based\s+)?agents?\b|\b(job\s*)?roles?\b[^.]{0,40}\b(ready|become|into)\b[^.]{0,20}\bagents?\b/i', $text) === 1;
     }
 
     /** "do / complete / carry out the tasks of ..."  as opposed to "make a course", "list" or "show". */

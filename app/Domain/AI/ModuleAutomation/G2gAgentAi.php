@@ -67,7 +67,7 @@ class G2gAgentAi
     private function geminiModels(): array
     {
         $first = (string) config('ai.agent_builder_model', 'gemini-3.1-flash-lite');
-        $more = array_map('trim', explode(',', (string) config('ai.agent_builder_models', 'gemini-2.5-flash-lite,gemini-2.5-flash')));
+        $more = array_map('trim', explode(',', (string) config('ai.agent_builder_models', 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest')));
 
         return array_values(array_unique(array_filter(array_merge([$first], $more))));
     }
@@ -109,7 +109,7 @@ class G2gAgentAi
                     }
                     $last = $e;
                     self::$trace[] = ['provider' => 'gemini', 'model' => $model, 'failed' => mb_substr($e->getMessage(), 0, 160)];
-                    if (preg_match('/429|quota|rate.?limit|exhausted/i', $e->getMessage()) === 1) {
+                    if (preg_match('/429|quota|rate.?limit|exhausted|no longer available|HTTP 404/i', $e->getMessage()) === 1) {
                         \Illuminate\Support\Facades\Cache::put('g2g_ai_dead:' . $model, true, now()->addMinutes(30));
                     }
                 }

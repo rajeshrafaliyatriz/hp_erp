@@ -84,7 +84,7 @@ final class G2gAgentChooser
     /** @return list<string> */
     private function words(string $text): array
     {
-        preg_match_all('/\p{L}{4,}/u', mb_strtolower($text), $m);
+        preg_match_all('/[\p{L}\p{M}]{4,}/u', mb_strtolower($text), $m);
 
         return array_values(array_unique(array_diff($m[0], self::STOP)));
     }

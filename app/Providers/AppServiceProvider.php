@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
                 qa: $app->make($ns . 'G2gQaTester'),
                 changes: $app->make($ns . 'G2gChangeService'),
                 tasks: $app->make($ns . 'G2gTaskAgent'),
+                intent: $app->make($ns . 'G2gIntent'),
             );
         });
 
@@ -193,6 +194,11 @@ class AppServiceProvider extends ServiceProvider
                     app(\App\Services\Lms\Builder\G2gAutopilotNudge::class)->run();
                 } catch (\Throwable) {
                     // the nudge is a convenience; a failure here must never reach the person
+                }
+                try {
+                    app(\App\Domain\AI\ModuleAutomation\G2gTaskAgentsNudge::class)->run();
+                } catch (\Throwable) {
+                    // same: switched-on task agents, never the person's problem
                 }
             });
         }

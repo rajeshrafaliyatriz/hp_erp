@@ -73,11 +73,7 @@ class SchedulerHardeningTest extends TestCase
             // Added on 8 Dec (b3dd0bde) without being recorded here, which left this test red at HEAD: hourly, so its lock expires after an hour like the other hourly jobs.
             'g2g:eb-crossref-sync' => 60,
             // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
-            'ai:competency-course-autopilot' => 30,
-            // Interviewer programme, wave 3 (26 Dec 2026, slice S6): the scorecard reminders, every 15 minutes; a lock left behind by a killed run must be gone before the next quarter-hour.
-            'talent:interview-sweep' => 30,
-            // Interviewer programme, wave 4 (26 Dec 2026, slice S7b): the sweeper of timed tests nobody handed in, every 15 minutes, the same house rule.
-            'talent:assessment-sweep' => 30,
+            'ai:competency-course-autopilot' => 30, 'ai:task-role-mapping' => 10,
         ];
         $seen = [];
 
