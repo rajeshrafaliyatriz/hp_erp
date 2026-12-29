@@ -61,7 +61,7 @@ class G2gTaskReviewer
             'agent_name' => $this->agentRow($inst)->name ?? null,
             'waiting' => $this->open($inst)->count(),
             'active' => ($this->agentRow($inst)->status ?? '') === 'deployed', 'auto' => ($this->agentRow($inst)->status ?? '') === 'deployed' && $state['approver'] !== null,
-            'send_back' => $state['send_back'], 'preview' => $state['preview'], 'history' => array_slice($state['history'], 0, 30), 'last_auto' => $state['last_auto'],
+            'send_back' => $state['send_back'], 'include_old' => (bool) $state['include_old'], 'preview' => $state['preview'], 'history' => array_slice($state['history'], 0, 30), 'last_auto' => $state['last_auto'],
         ];
     }
 
@@ -118,7 +118,7 @@ class G2gTaskReviewer
             $ids = array_flip(array_map('intval', $taskIds));
             $left = [];
             foreach ($state['preview'] as $d) {
-                if (! isset($ids[$d['task_id']]) || $d['decision'] !== 'approve') {
+                if (! isset($ids[$d['task_id']]) || $d['decision'] !== 'approve' || ! self::saysWhatWasDone((string) ($d['written'] ?? ''))) {
                     $left[] = $d;
 
                     continue;
@@ -149,19 +149,26 @@ class G2gTaskReviewer
     }
 
     /** The one approval: from now on it decides by itself. @return array<string,mixed> */
-    public function setAuto(bool $on, bool $sendBack, AiRequestScope $scope): array
+    public function setAuto(bool $on, bool $sendBack, AiRequestScope $scope, bool $includeOld = false): array
     {
         $inst = $scope->selectedInstituteId;
         $row = $this->agentRow($inst) ?? throw new InvalidArgumentException('Ask the engine for this agent first.');
         DB::table('agentic_agents')->where('id', $row->id)->where('sub_institute_id', $inst)
             ->update(['status' => $on ? 'deployed' : 'paused', 'updated_by' => $scope->userId, 'updated_at' => now()]);
         if ($on) {
-            $this->locked($inst, function (array $state) use ($inst, $scope, $sendBack) {
-                // What is already completed today is the backlog: never decided without a person.
+            $this->locked($inst, function (array $state) use ($inst, $scope, $sendBack, $includeOld) {
+                // What is already completed today is the backlog: decided only when the person says so for it too.
+                $backlog = DB::table('task')->where('sub_institute_id', $inst)->whereRaw("UPPER(status) = 'COMPLETED'")->pluck('id')->map(static fn ($v) => (int) $v)->all();
                 $checked = array_column($state['preview'], 'version', 'task_id');
-                $state['seen'] = $checked + $state['seen'];
-                $state['baseline'] = DB::table('task')->where('sub_institute_id', $inst)->whereRaw("UPPER(status) = 'COMPLETED'")->pluck('id')->map(static fn ($v) => (int) $v)
-                    ->reject(static fn (int $id) => isset($checked[$id]))->values()->all();
+                if ($includeOld) {
+                    [$state['baseline'], $state['seen'], $state['preview']] = [[], [], []];
+                } else {
+                    $state['seen'] = $checked + $state['seen'];
+                    $state['baseline'] = array_values(array_filter($backlog, static fn (int $id) => ! isset($checked[$id])));
+                }
+                $state['backlog'] = $backlog;
+                $state['include_old'] = $includeOld;
+                \Illuminate\Support\Facades\Cache::forget('task_agents_spawn:' . $inst);   // the first run starts now, not in 5 minutes
                 $state['send_back'] = $sendBack;
                 $state['approver'] = $scope->userId;
 
@@ -186,31 +193,47 @@ class G2gTaskReviewer
         if (($this->agentRow($inst)->status ?? '') !== 'deployed') {
             return $out;
         }
-        $this->locked($inst, function (array $state) use ($inst, &$out) {
-            // Switched on from agent management there is no approver and no baseline yet: nothing is decided.
-            if ($state['approver'] === null) {
-                return $state;
-            }
-            $query = $this->open($inst)->whereNotIn('t.id', $state['baseline'])->orderBy('t.id');
-            foreach ($this->judge($inst, (int) $state['approver'], $query, $state['seen']) as $d) {
-                $out['checked']++;
-                $state['seen'][$d['task_id']] = $d['version'];
-                if ($d['decision'] !== 'approve' && ! $state['send_back']) {
-                    $out['left']++;
-                    $outcome = 'left for a person';
-                } else {
-                    [$code, $body] = $this->decide($inst, (int) $state['approver'], $d['task_id'], $d['decision'] === 'approve' ? 'approve' : 'reject', $d['remark']);
-                    $ok = $code === 200;
-                    $out[$d['decision'] === 'approve' ? 'approved' : 'sent_back'] += $ok ? 1 : 0;
-                    $outcome = (string) ($body['message'] ?? ($ok ? 'done' : 'refused'));
-                }
-                array_unshift($state['history'], ['at' => now()->toDateTimeString(), 'task' => $d['task'], 'employee' => $d['employee'], 'decision' => $d['decision'], 'remark' => $d['remark'], 'outcome' => $outcome]);
-            }
-            $state['history'] = array_slice($state['history'], 0, 200);
-            $state['last_auto'] = ['at' => now()->toDateTimeString()] + $out;
+        $started = microtime(true);
+        do {
+            $checked = 0;
+            try {
+                $this->locked($inst, function (array $state) use ($inst, &$out, &$checked) {
+                    // Switched on from agent management there is no approver and no baseline yet: nothing is decided.
+                    if ($state['approver'] === null) {
+                        return $state;
+                    }
+                    $old = array_flip($state['backlog']);
+                    $query = $this->open($inst)->whereNotIn('t.id', $state['baseline'])->orderByDesc('t.id');
+                    foreach ($this->judge($inst, (int) $state['approver'], $query, $state['seen']) as $d) {
+                        $checked++;
+                        $out['checked']++;
+                        $state['seen'][$d['task_id']] = $d['version'];
+                        // Old work that is unclear stays pending: hundreds of tasks must not be sent back at once.
+                        if ($d['decision'] !== 'approve' && (! $state['send_back'] || isset($old[$d['task_id']]))) {
+                            $out['left']++;
+                            $outcome = 'left for a person';
+                        } else {
+                            [$code, $body] = $this->decide($inst, (int) $state['approver'], $d['task_id'], $d['decision'] === 'approve' ? 'approve' : 'reject', $d['remark']);
+                            $ok = $code === 200;
+                            $out[$d['decision'] === 'approve' ? 'approved' : 'sent_back'] += $ok ? 1 : 0;
+                            $outcome = (string) ($body['message'] ?? ($ok ? 'done' : 'refused'));
+                        }
+                        array_unshift($state['history'], ['at' => now()->toDateTimeString(), 'task' => $d['task'], 'employee' => $d['employee'], 'decision' => $d['decision'], 'remark' => $d['remark'], 'outcome' => $outcome]);
+                    }
+                    $state['history'] = array_slice($state['history'], 0, 200);
+                    $state['last_auto'] = ['at' => now()->toDateTimeString()] + $out;
 
-            return $state;
-        });
+                    return $state;
+                });
+            } catch (\Throwable $e) {
+                $this->locked($inst, static function (array $state) use ($out, $e) {
+                    $state['last_auto'] = ['at' => now()->toDateTimeString(), 'error' => mb_substr($e->getMessage(), 0, 250)] + $out;
+
+                    return $state;
+                }, true);
+                throw $e;
+            }
+        } while ($checked > 0 && $this->state($inst)['include_old'] && microtime(true) - $started < 150 && ($this->agentRow($inst)->status ?? '') === 'deployed');
 
         return $out;
     }
@@ -262,7 +285,10 @@ class G2gTaskReviewer
             $decision = ($r['decision'] ?? '') === 'approve' ? 'approve' : 'unclear';
             // Code, not the model: a completion with nothing written is never approved.
             $remark = mb_substr(trim(strip_tags((string) ($r['remark'] ?? ''))), 0, 500);
-            if (self::written($t) === '') {
+            if (! self::saysWhatWasDone(self::written($t))) {
+                if ($decision === 'approve' || $remark === '') {
+                    $remark = 'Please write what was actually done; the note does not say it.';
+                }
                 $decision = 'unclear';
                 if (trim((string) $t->task_attachment) !== '') {
                     $remark = 'Only a file is attached and nothing is written. A person has to open the file.';
@@ -274,6 +300,21 @@ class G2gTaskReviewer
         }
 
         return $out;
+    }
+
+    /**
+     * Whether the note says anything about the work. "Completed", "done", "resolved" or a full stop only repeat that it was
+     * closed: at least three other words are needed. Code decides this, not the model.
+     */
+    private static function saysWhatWasDone(string $written): bool
+    {
+        if (preg_match('/\b(in progress|pending|not (yet )?(done|completed?))\b/iu', $written) === 1) {
+            return false;
+        }
+        preg_match_all('/[\p{L}\p{M}\p{N}]{2,}/u', mb_strtolower($written), $m);
+        $filler = ['done', 'complete', 'completed', 'comppleted', 'completion', 'resolved', 'resolves', 'finished', 'closed', 'ok', 'okay', 'yes', 'task', 'tasks', 'work', 'all', 'the', 'is', 'was', 'it', 'this', 'has', 'been', 'and', 'successfully'];
+
+        return count(array_diff($m[0], $filler)) >= 3;
     }
 
     private static function written(object $task): string
@@ -313,7 +354,7 @@ class G2gTaskReviewer
         $f = $this->file($inst);
         $data = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
 
-        return (is_array($data) ? $data : []) + ['approver' => null, 'send_back' => false, 'baseline' => [], 'seen' => [], 'preview' => [], 'history' => [], 'last_auto' => null];
+        return (is_array($data) ? $data : []) + ['approver' => null, 'send_back' => false, 'include_old' => false, 'backlog' => [], 'baseline' => [], 'seen' => [], 'preview' => [], 'history' => [], 'last_auto' => null];
     }
 
     private function locked(int $inst, \Closure $work, bool $wait = false): void
