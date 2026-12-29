@@ -118,7 +118,7 @@ class G2gTaskReviewer
             $ids = array_flip(array_map('intval', $taskIds));
             $left = [];
             foreach ($state['preview'] as $d) {
-                if (! isset($ids[$d['task_id']]) || $d['decision'] !== 'approve') {
+                if (! isset($ids[$d['task_id']]) || $d['decision'] !== 'approve' || ! self::saysWhatWasDone((string) ($d['written'] ?? ''))) {
                     $left[] = $d;
 
                     continue;
@@ -285,7 +285,10 @@ class G2gTaskReviewer
             $decision = ($r['decision'] ?? '') === 'approve' ? 'approve' : 'unclear';
             // Code, not the model: a completion with nothing written is never approved.
             $remark = mb_substr(trim(strip_tags((string) ($r['remark'] ?? ''))), 0, 500);
-            if (self::written($t) === '') {
+            if (! self::saysWhatWasDone(self::written($t))) {
+                if ($decision === 'approve' || $remark === '') {
+                    $remark = 'Please write what was actually done; the note does not say it.';
+                }
                 $decision = 'unclear';
                 if (trim((string) $t->task_attachment) !== '') {
                     $remark = 'Only a file is attached and nothing is written. A person has to open the file.';
@@ -297,6 +300,21 @@ class G2gTaskReviewer
         }
 
         return $out;
+    }
+
+    /**
+     * Whether the note says anything about the work. "Completed", "done", "resolved" or a full stop only repeat that it was
+     * closed: at least three other words are needed. Code decides this, not the model.
+     */
+    private static function saysWhatWasDone(string $written): bool
+    {
+        if (preg_match('/\b(in progress|pending|not (yet )?(done|completed?))\b/iu', $written) === 1) {
+            return false;
+        }
+        preg_match_all('/[\p{L}\p{M}\p{N}]{2,}/u', mb_strtolower($written), $m);
+        $filler = ['done', 'complete', 'completed', 'comppleted', 'completion', 'resolved', 'resolves', 'finished', 'closed', 'ok', 'okay', 'yes', 'task', 'tasks', 'work', 'all', 'the', 'is', 'was', 'it', 'this', 'has', 'been', 'and', 'successfully'];
+
+        return count(array_diff($m[0], $filler)) >= 3;
     }
 
     private static function written(object $task): string

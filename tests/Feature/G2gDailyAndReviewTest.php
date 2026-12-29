@@ -63,7 +63,7 @@ class G2gDailyAndReviewTest extends TestCase
 
     public function test_only_work_completed_after_switching_on_is_decided_and_empty_work_is_never_approved(): void
     {
-        $this->task(1, 'old, done');
+        $this->task(1, 'old report sent to client');
         $r = $this->reviewer();
         $r::$decided = [];
         $r->ensureAgent($this->scope(), 'approve completed tasks');
@@ -96,9 +96,9 @@ class G2gDailyAndReviewTest extends TestCase
 
     public function test_one_yes_approves_only_what_the_check_found_clear_and_unchanged(): void
     {
-        $this->task(1, "report sent");
+        $this->task(1, "sent the report to client");
         $this->task(2, "");
-        $this->task(3, "done");
+        $this->task(3, "updated the fee receipt layout");
         DB::table("task")->where("id", 2)->update(["task_attachment" => "proof.png"]);
         $r = $this->reviewer();
         $r::$decided = [];
@@ -132,14 +132,14 @@ class G2gDailyAndReviewTest extends TestCase
         $r->preview($this->scope());
         $r->setAuto(true, false, $this->scope());
         $this->assertSame(0, $r->runAuto(6)["checked"]);
-        DB::table("task")->where("id", 1)->update(["reply" => "now written", "updated_at" => now()->addMinute()]);
+        DB::table("task")->where("id", 1)->update(["reply" => "fixed the login screen error", "updated_at" => now()->addMinute()]);
 
         $this->assertSame(1, $r->runAuto(6)["approved"]);
     }
 
     public function test_waiting_tasks_are_approved_only_when_asked_and_old_ones_are_never_sent_back(): void
     {
-        $this->task(1, 'report sent');
+        $this->task(1, 'sent the report to client');
         $this->task(2, '');
         $r = $this->reviewer();
         $r::$decided = [];
@@ -149,6 +149,18 @@ class G2gDailyAndReviewTest extends TestCase
 
         $this->assertSame([2, 1, 0, 1], [$out['checked'], $out['approved'], $out['sent_back'], $out['left']]);
         $this->assertSame([1], array_keys($r::$decided));
+    }
+
+    public function test_a_bare_done_is_never_approved_even_when_the_model_says_yes(): void
+    {
+        foreach ([1 => 'completed', 2 => 'Done.', 3 => '.', 4 => 'in progress', 5 => 'setup done', 6 => 'Added the export button on fees report'] as $id => $note) {
+            $this->task($id, $note);
+        }
+        $r = $this->reviewer();
+        $r->ensureAgent($this->scope(), 'approve completed tasks');
+        $clear = array_column(array_filter($r->preview($this->scope())['preview'], static fn ($p) => $p['decision'] === 'approve'), 'task_id');
+
+        $this->assertSame([6], array_values($clear));
     }
 
     public function test_an_approved_requirement_runs_once_a_day_and_can_be_switched_off(): void
