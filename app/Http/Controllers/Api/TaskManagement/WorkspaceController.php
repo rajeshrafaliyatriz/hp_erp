@@ -686,6 +686,18 @@ class WorkspaceController extends Controller
     }
 
     /**
+     * The same decision for the task check agent, which runs on the server with no request: the context is the administrator who switched
+     * it on. Not routed. Every rule of decideTask() holds.
+     *
+     * @param array{user_id:int,sub_institute_id:int,department_id:int,syear:string} $context
+     * @return array{0:int,1:array<string,mixed>}
+     */
+    public function decideForAgent(array $context, int $id, string $decision, ?string $remarks): array
+    {
+        return $this->decideTask($context, $id, $decision, $remarks);
+    }
+
+    /**
      * One decision on one task, shared by the single route and the bulk one. Returns [HTTP status, JSON body]; every 200 carries `data.outcome` and `data.task` (the row re-read after the write,
      * in the list's own shape) so a screen can settle that row without reloading the list.
      *

@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
                 qa: $app->make($ns . 'G2gQaTester'),
                 changes: $app->make($ns . 'G2gChangeService'),
                 tasks: $app->make($ns . 'G2gTaskAgent'),
+                intent: $app->make($ns . 'G2gIntent'),
             );
         });
 

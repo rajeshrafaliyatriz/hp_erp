@@ -5,6 +5,7 @@ namespace App\Domain\AI\ModuleAutomation;
 use App\Domain\AI\Orchestration\CentralAgentRegistry;
 use App\Services\Ai\AiRequestScope;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -42,6 +43,7 @@ final class G2gEngine
         private readonly ?G2gQaTester $qa = null,
         private readonly ?G2gChangeService $changes = null,
         private readonly ?G2gTaskAgent $tasks = null,
+        private readonly ?G2gIntent $intent = null,
     ) {
     }
 
@@ -64,21 +66,35 @@ final class G2gEngine
                 throw new InvalidArgumentException('Tell me what you need (at least 10 characters).');
             }
 
+            // What does the person MEAN? The model reads the whole requirement; the wording rules below decide only when it cannot say.
+            $route = $this->intent?->of($requirement, $inst, $scope->userId);
+            $is = static fn (string $name, bool $byWords): bool => $route === null ? $byWords : $route === $name;
+
             // Is this "test the application and report bugs"? That is the QA tester's job, not a count of a table.
-            if ($this->qa !== null && G2gQaTester::isRequirement($requirement)) {
+            if ($this->qa !== null && $is('qa_test', G2gQaTester::isRequirement($requirement))) {
                 return $this->qaReport($started, $requirement, $module, $scope);
             }
 
             // 0. Is this "make my courses from my data" (competencies, skills, ...)? That is work for the course autopilot, not a report.
-            if (in_array($module, ['', 'competency', 'skills', 'skill', 'lms', 'jobrole'], true) && $this->courses !== null) {
+            if ($is('courses', in_array($module, ['', 'competency', 'skills', 'skill', 'lms', 'jobrole'], true)) && $this->courses !== null) {
                 $course = $this->courses->decide($requirement, $answers, $scope, $this->llm);
                 if ($course !== null) {
                     return $this->courseReport($started, $course, $scope);
                 }
             }
 
+            // "Check completed tasks and approve them": its own agent, because it decides on employees' work through the app's approval rules.
+            if ($is('task_review', G2gTaskReviewer::wantsReview($requirement))) {
+                return $this->reviewReport($started, $requirement, $scope);
+            }
+
+            // "Link the daily tasks to job role responsibilities": that is its own agent, not an agent made from one job role.
+            if ($is('task_mapping', G2gTaskRoleMapper::wantsMapping($requirement))) {
+                return $this->mappingReport($started, $requirement, $scope);
+            }
+
             // "Make an agent from a job role": list the roles that already have the data and the tools, and let the person pick one.
-            if (G2gJobRoleGrounding::wantsRoleAgent($requirement)) {
+            if ($is('role_agent', G2gJobRoleGrounding::wantsRoleAgent($requirement))) {
                 $list = app(G2gRoleAgentBuilder::class)->candidates($scope, $requirement);
                 $steps[] = $this->step('Find the job roles', $list['total'] . ' job role(s)' . ($list['department'] ? ' in ' . $list['department'] : '') . ' checked for data (description, tasks, skills) and tools.', true);
                 $steps[] = $this->step('Check what is ready', $list['ready'] . ' of them have everything an agent needs. Pick one and the agent is built from it; nothing else has to be typed.', true);
@@ -87,7 +103,7 @@ final class G2gEngine
             }
 
             // "Do the tasks of the job role X": each recorded task is worked on and reported as completed / partly done / not done, with the reason.
-            if (G2gJobRoleGrounding::wantsTasksDone($requirement)) {
+            if ($is('role_tasks', G2gJobRoleGrounding::wantsTasksDone($requirement))) {
                 $found = G2gJobRoleGrounding::ground($requirement, $inst)['role'];
                 if ($found !== null) {
                     $view = app(G2gRoleTaskDoer::class)->start($scope, $found['id']);
@@ -101,6 +117,14 @@ final class G2gEngine
             // The person chose an agent that already exists: the work is given to it.
             if ($useAgent !== null && $useAgent !== '') {
                 return $this->workWithChosen($started, $useAgent, $requirement, $module, $scope);
+            }
+
+            // A question, or one piece of work to do now: it is answered straight away. The agent that did it is saved for next time.
+            if ($route === 'question' && $this->tasks !== null) {
+                $task = $this->tasks->start(G2gJobRoleGrounding::ground($requirement, $inst)['requirement'], $scope);
+                $steps[] = $this->step('Understand the requirement', 'You want an answer or one piece of work, so it is started now. It reads only your organisation\'s data and asks before any change.', true);
+
+                return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);
             }
 
             // Before anything is started: the agents that already fit this requirement are shown first, and the person says whether to use one
@@ -117,7 +141,7 @@ final class G2gEngine
             // Making one course, content or assessment has its own screen and agent (the AI's own routes are not task tools).
             // Everything else is work for the general task agent, which uses the application's APIs.
             if ($this->tasks !== null) {
-                if (preg_match('/\b(create|make|generate|build)\b.{0,40}\b(course|assessment|quiz|question paper)s?\b/i', $requirement) === 1) {
+                if ($is('one_course_or_assessment', preg_match('/\b(create|make|generate|build)\b.{0,40}\b(course|assessment|quiz|question paper)s?\b/i', $requirement) === 1)) {
                     $key = preg_match('/assessment|quiz|question paper/i', $requirement) === 1 ? 'g2g:assessment_generation' : 'g2g:course_builder';
 
                     return $this->useExisting($started, $module, $requirement, ['agent_key' => $key, 'name' => $key === 'g2g:course_builder' ? 'Course Builder Agent' : 'Assessment Agent', 'purpose' => ''], '', $steps, $scope);
@@ -362,6 +386,44 @@ final class G2gEngine
             'course_automation' => $p,
             'permission' => "Switch it on? Each course is a DRAFT that only you can publish. It takes about {$p['todo']} cycles of 5 minutes (more if the AI model's daily limit is reached).",
         ]);
+    }
+
+    /** @return array<string,mixed> the agent is saved; nothing is approved here */
+    private function reviewReport(float $started, string $requirement, AiRequestScope $scope): array
+    {
+        if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+            throw new InvalidArgumentException('Only an administrator can set up the task check agent.');
+        }
+        $reviewer = app(G2gTaskReviewer::class);
+        $agent = $reviewer->ensureAgent($scope, $requirement);
+        $s = $reviewer->status($scope);
+        $steps = [
+            $this->step('Understand the requirement', 'You want completed tasks checked: clear ones approved, unclear ones sent back with a remark.', true),
+            $this->step('Find the data', "{$s['waiting']} completed task(s) are not approved yet.", true),
+            $this->step('Make the agent', '"' . $agent['name'] . '" is saved in your agents list. It has not approved anything.', true),
+        ];
+
+        return $this->report($started, 'task_review', 'First press "Check now" to see what it would do. Then switch it on.', 'task-management', $steps,
+            [['key' => 'agentic:' . $agent['id'], 'name' => $agent['name'], 'origin' => $agent['already_existed'] ? 'existing' : 'new', 'job' => 'Approves clear completed tasks and asks about unclear ones.']], ['task_review' => $s]);
+    }
+
+    /** @return array<string,mixed> the agent is saved and the real counts are shown; no task is changed here */
+    private function mappingReport(float $started, string $requirement, AiRequestScope $scope): array
+    {
+        if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+            throw new InvalidArgumentException('Only an administrator can set up the task mapping agent.');
+        }
+        $mapper = app(G2gTaskRoleMapper::class);
+        $agent = $mapper->ensureAgent($scope, $requirement);
+        $s = $mapper->status($scope);
+        $steps = [
+            $this->step('Understand the requirement', 'You want the daily tasks people add in the calendar linked to the official tasks of their job role.', true),
+            $this->step('Find the data', "{$s['total']} tasks: {$s['linked']} already linked, {$s['unlinked']} not linked ({$s['without_role']} of these belong to people with no job role tasks).", $s['total'] > 0),
+            $this->step('Make the agent', ($agent['already_existed'] ? 'The agent "' . $agent['name'] . '" is already saved for your organisation.' : 'The agent "' . $agent['name'] . '" is saved in your agents list.') . ' No task has been changed.', true),
+        ];
+
+        return $this->report($started, 'task_mapping', 'Check the suggested links below, then switch the agent on for new tasks.', 'task-management', $steps,
+            [['key' => 'agentic:' . $agent['id'], 'name' => $agent['name'], 'origin' => $agent['already_existed'] ? 'existing' : 'new', 'job' => 'Links daily tasks to job role tasks.']], ['task_mapping' => $s]);
     }
 
     /** @return array<string,mixed> */

@@ -30,9 +30,16 @@ final class G2gRequirementAgent
             throw new InvalidArgumentException('Tell me what the agent should do (at least 10 characters).');
         }
         $name = self::nameFor($requirement);
-        $existing = DB::table('agentic_agents')->where('sub_institute_id', $inst)->where('role', self::ROLE)->where('name', $name)->whereNull('deleted_at')->first(['id', 'status']);
-        if ($existing !== null) {
-            return $this->view((int) $existing->id, $name, $requirement, (string) $existing->status, true);
+        // A stored agent is used again only for the SAME requirement: two different requests can share their first words.
+        $taken = [];
+        foreach (DB::table('agentic_agents')->where('sub_institute_id', $inst)->where('role', self::ROLE)->whereNull('deleted_at')->get(['id', 'name', 'status', 'config_schema']) as $row) {
+            if (self::same((string) (json_decode((string) $row->config_schema, true)['requirement'] ?? ''), mb_substr($requirement, 0, 1400))) {
+                return $this->view((int) $row->id, (string) $row->name, $requirement, (string) $row->status, true);
+            }
+            $taken[] = mb_strtolower((string) $row->name);
+        }
+        for ($n = 2, $base = $name; in_array(mb_strtolower($name), $taken, true); $n++) {
+            $name = "{$base} {$n}";
         }
         $prompt = "You are \"{$name}\", an agent of this organisation. Your job: " . mb_substr($requirement, 0, 1200) . "\n\n"
             . 'Rules: use only the organisation\'s real data that the application gives you; never invent facts, numbers or names; if the data is not there, say so plainly and say what is missing; '
@@ -49,10 +56,18 @@ final class G2gRequirementAgent
         return $this->view($id, $name, $requirement, 'draft', false);
     }
 
+    /** The same words, whatever the capitals, spaces or closing punctuation. */
+    private static function same(string $a, string $b): bool
+    {
+        $plain = static fn (string $t) => trim((string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', mb_strtolower($t)));
+
+        return $plain($a) !== '' && $plain($a) === $plain($b);
+    }
+
     /** A short readable name from the main words of the requirement. */
     public static function nameFor(string $requirement): string
     {
-        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($requirement), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^\p{L}\p{M}\p{N}]+/u', mb_strtolower($requirement), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $keep = [];
         foreach ($words as $w) {
             if (mb_strlen($w) > 2 && ! in_array($w, self::STOP, true) && ! in_array($w, $keep, true)) {

@@ -592,6 +592,16 @@ return [
             'estate_reason' => 'One pass covers every organisation that switched it on; each course is created inside its own organisation.',
         ],
 
+        'task.role_mapping' => [
+            'label' => 'Task agents (job role mapping, completed task check, daily runs)',
+            'description' => 'Every 5 minutes, only for organisations whose administrator switched an agent on: links new tasks to job role tasks; approves or sends back tasks completed since then, as that administrator; runs each daily requirement once a day (read only). It does nothing for other organisations.',
+            'command' => 'ai:task-role-mapping',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation that switched it on; each task is linked inside its own organisation.',
+        ],
+
         'documents.purge_trash' => [
             'label' => 'Purge document trash',
             'description' => 'Daily: permanently deletes document-library rows and files that have been in the trash for longer than the retention period. HELD by default (see scheduler_hold below): '

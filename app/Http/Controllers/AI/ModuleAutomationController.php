@@ -131,6 +131,79 @@ class ModuleAutomationController extends AiController
         });
     }
 
+    /** The task to job role mapping agent: status, next suggestions, save the ticked links, undo, on/off. */
+    public function taskMapping(Request $request, string $step = 'status')
+    {
+        $v = $request->validate([
+            'task_ids' => [$step === 'apply' ? 'required' : 'nullable', 'array', 'max:200'], 'task_ids.*' => ['integer', 'min:1'],
+            'on' => [$step === 'auto' ? 'required' : 'nullable', 'boolean'], 'include_old' => ['nullable', 'boolean'],
+        ]);
+
+        return $this->guarded($request, function ($scope) use ($step, $v) {
+            if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+                throw new \InvalidArgumentException('Only an administrator can use the task mapping agent.');
+            }
+            @set_time_limit(240);
+            $mapper = app(\App\Domain\AI\ModuleAutomation\G2gTaskRoleMapper::class);
+
+            return ['Done.', match ($step) {
+                'suggest' => $mapper->suggest($scope),
+                'apply' => $mapper->apply($v['task_ids'], $scope),
+                'undo' => $mapper->undo($scope),
+                'auto' => $mapper->setAuto((bool) $v['on'], $scope, (bool) ($v['include_old'] ?? false)),
+                'old' => $mapper->linkOld($scope),
+                default => $mapper->status($scope),
+            }];
+        });
+    }
+
+    /** The task check agent: status, a preview that writes nothing, and the one approval that switches it on. */
+    public function taskReview(Request $request, string $step = 'status')
+    {
+        $v = $request->validate(['on' => [$step === 'auto' ? 'required' : 'nullable', 'boolean'], 'send_back' => ['nullable', 'boolean']]);
+
+        return $this->guarded($request, function ($scope) use ($step, $v) {
+            if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+                throw new \InvalidArgumentException('Only an administrator can use the task check agent.');
+            }
+            @set_time_limit(240);
+            $reviewer = app(\App\Domain\AI\ModuleAutomation\G2gTaskReviewer::class);
+
+            return ['Done.', match ($step) {
+                'preview' => $reviewer->preview($scope),
+                'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope),
+                default => $reviewer->status($scope),
+            }];
+        });
+    }
+
+    /** "Run this every day": list, add (the person's approval), run now, on or off. */
+    public function dailyAgents(Request $request, string $step = 'list')
+    {
+        $v = $request->validate([
+            'requirement' => [$step === 'add' ? 'required' : 'nullable', 'string', 'max:1400'],
+            'id' => [in_array($step, ['run', 'switch'], true) ? 'required' : 'nullable', 'integer', 'min:1'],
+            'on' => [$step === 'switch' ? 'required' : 'nullable', 'boolean'],
+        ]);
+
+        return $this->guarded($request, function ($scope) use ($step, $v) {
+            if (! \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope)) {
+                throw new \InvalidArgumentException('Only an administrator can set up daily agents.');
+            }
+            @set_time_limit(240);
+            $daily = app(\App\Domain\AI\ModuleAutomation\G2gDailyAgents::class);
+            if ($step === 'run') {
+                $daily->runDue($scope->selectedInstituteId, (int) $v['id']);
+            }
+
+            return ['Done.', match ($step) {
+                'add' => $daily->add($scope, $v['requirement']),
+                'switch' => $daily->setOn((int) $v['id'], (bool) $v['on'], $scope),
+                default => $daily->list($scope),
+            }];
+        });
+    }
+
     /** The agents this organisation can use again. */
     public function taskAgents(Request $request)
     {

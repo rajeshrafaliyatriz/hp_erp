@@ -33,11 +33,12 @@ final class G2gTaskAgent
         private readonly G2gInternalApi $api,
         private readonly ?string $root = null,
         private readonly mixed $llm = null,
+        private readonly G2gDataReader $data = new G2gDataReader(),
     ) {
     }
 
     /** @return array<string,mixed> */
-    public function start(string $requirement, AiRequestScope $scope, ?string $agentId = null): array
+    public function start(string $requirement, AiRequestScope $scope, ?string $agentId = null, bool $dataOnly = false): array
     {
         $requirement = trim($requirement);
         if (mb_strlen($requirement) < 3) {
@@ -49,7 +50,12 @@ final class G2gTaskAgent
             'status' => 'working', 'plan' => [], 'tools' => $saved['tools'] ?? [], 'log' => [], 'history' => [], 'questions' => [], 'pending' => null,
             'answer' => '', 'calls' => 0, 'limit' => self::CALLS_PER_ROUND, 'changed' => 0, 'verified' => true,
             'agent' => $saved === null ? null : ['id' => $saved['id'], 'name' => $saved['name'], 'origin' => 'existing'],
+            'chosen' => $saved !== null,
         ];
+        // Data only: no application tool at all, so nothing can be changed or sent (used by the daily runs).
+        if ($dataOnly) {
+            $run = $this->dataOnly($run, $scope, 'Reading your data.');
+        }
         $this->save($scope->selectedInstituteId, $run);
 
         return $this->view($run);
@@ -62,7 +68,7 @@ final class G2gTaskAgent
             $started = microtime(true);
             while ($run['status'] === 'working' && microtime(true) - $started < self::SECONDS_PER_REQUEST) {
                 try {
-                    $run = $run['tools'] === [] ? $this->chooseTools($run, $scope) : $this->turn($run, $scope, $token);
+                    $run = $run['tools'] === [] && empty($run['chosen']) ? $this->chooseTools($run, $scope) : $this->turn($run, $scope, $token);
                 } catch (Throwable $e) {
                     // The run keeps everything it already did, so "continue" carries on from here.
                     $run['status'] = 'paused';
@@ -174,6 +180,7 @@ final class G2gTaskAgent
         $saved = $this->savedAgent($scope->selectedInstituteId, (string) ($first['agent_id'] ?? ''));
         if ($saved !== null) {
             $run['tools'] = $saved['tools'];
+            $run['chosen'] = true;
             $run['agent'] = ['id' => $saved['id'], 'name' => $saved['name'], 'origin' => 'existing'];
             $run['log'][] = ['text' => "Using the agent you already have: {$saved['name']}", 'ok' => true];
 
@@ -183,7 +190,7 @@ final class G2gTaskAgent
         $chosen = array_values(array_intersect(array_map('strval', (array) ($first['modules'] ?? [])), array_keys($this->catalogue->modules())));
         $list = $this->catalogue->candidates($chosen, $run['requirement'] . ' ' . (string) ($first['english'] ?? ''));
         if ($list === []) {
-            return $this->end($run, 'cannot', 'I could not find any part of this application that can do that. Say which screen or module you mean.');
+            return $this->dataOnly($run, $scope, 'No screen of the application fits, so the data itself is read.');
         }
         $numbered = [];
         foreach ($list as $i => $key) {
@@ -202,11 +209,60 @@ final class G2gTaskAgent
         }
         $run['tools'] = array_values(array_unique($run['tools']));
         if ($run['tools'] === []) {
-            return $this->end($run, 'cannot', 'This application has no function for that.');
+            return $this->dataOnly($run, $scope, 'No screen of the application fits, so the data itself is read.');
         }
         $run['plan'] = array_slice(array_values(array_filter(array_map(fn ($s) => $this->plain($s), (array) ($second['plan'] ?? [])))), 0, 10);
         $run['agent'] = ['id' => null, 'name' => $this->plain($second['name'] ?? '') ?: 'New agent', 'origin' => 'new'];
         $run['log'][] = ['text' => 'Built an agent with ' . count($run['tools']) . ' tools from this application.', 'ok' => true];
+
+        return $run;
+    }
+
+    /** No screen API fits: the work goes on with the organisation's data (read-only, administrators). @param array<string,mixed> $run @return array<string,mixed> */
+    private function dataOnly(array $run, AiRequestScope $scope, string $why): array
+    {
+        if (! $this->mayReadData($scope)) {
+            return $this->end($run, 'cannot', 'No screen of the application that you may use can do that. An administrator can ask for it, or name the screen you mean.');
+        }
+        $run['chosen'] = true;
+        $run['agent'] = ['id' => null, 'name' => 'Data helper', 'origin' => 'new'];
+        $run['log'][] = ['text' => $why, 'ok' => true];
+
+        return $run;
+    }
+
+    /** Reading tables goes around the screens' own permissions, so it is for administrators only. */
+    private function mayReadData(AiRequestScope $scope): bool
+    {
+        return \App\Services\Lms\Builder\G2gCompetencyAutopilot::mayManage($scope);
+    }
+
+    /** One look at the data, written into the history the model reads. @param array<string,mixed> $run @param array<string,mixed> $ai @return array<string,mixed> */
+    private function look(array $run, array $ai, AiRequestScope $scope): array
+    {
+        $action = (string) $ai['action'];
+        if (! $this->mayReadData($scope)) {
+            $run['history'][] = ['error' => 'Reading the data directly is not allowed for this person. Use the tools.'];
+
+            return $run;
+        }
+        $inst = $scope->selectedInstituteId;
+        $table = $this->plain($ai['table'] ?? '');
+        try {
+            $result = match ($action) {
+                'find_tables' => ['tables' => $this->data->find($this->plain($ai['words'] ?? ''))],
+                'describe' => $this->data->describe($table, $inst),
+                default => $this->data->read($ai, $inst),
+            };
+        } catch (Throwable $e) {
+            $result = ['error' => 'The data could not be read: ' . mb_substr($e->getMessage(), 0, 200)];
+        }
+        $run['history'][] = [$action => $action === 'find_tables' ? $this->plain($ai['words'] ?? '') : array_diff_key($ai, ['action' => 1]), 'result' => mb_substr((string) json_encode($result, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 0, 4000)];
+        $found = $result['matching'] ?? $result['records_in_this_organisation'] ?? (isset($result['tables']) ? count($result['tables']) . ' table(s)' : null);
+        $run['log'][] = ['text' => ($action === 'find_tables' ? 'Looked for where this is kept' : "Read your data: {$table}") . ($found === null ? '' : " ({$found} found)"), 'ok' => ! isset($result['error'])];
+        if ($run['changed'] > 0 && $action === 'data') {
+            $run['verified'] = true;
+        }
 
         return $run;
     }
@@ -231,7 +287,13 @@ final class G2gTaskAgent
                 . ' {"action":"call","tool":0,"path":{},"query":{},"body":{},"say":"what this does, one plain sentence with the values"}'
                 . ' | {"action":"ask","questions":[{"question":"","options":[""]}]}'
                 . ' | {"action":"finish","answer":""}'
-                . ' | {"action":"cannot","reason":""}.'
+                . ' | {"action":"cannot","reason":""}'
+                . ' | {"action":"find_tables","words":""} | {"action":"describe","table":""}'
+                . ' | {"action":"data","table":"","columns":[""],"where":[{"column":"","op":"=|!=|>|>=|<|<=|like|empty|not_empty","value":""}],"group_by":"","order_by":"","desc":true}.'
+                . ' find_tables, describe and data read this organisation\'s own records directly (read-only, already limited to this organisation). Use them for questions the numbered tools do not answer well: find_tables, then describe, then data.'
+                . ' Name people and things by their name, not by an id: look the name up. People are in table tbluser (id, first_name, last_name, allocated_standards = their job role id); a task\'s owner is task.task_allocated_to = tbluser.id. Say how records with an empty value were counted.'
+                . ' An empty or failed tool result does NOT mean the data does not exist: before you say something is missing, look with find_tables and data.'
+                . ' A "cannot", and any part you could not do, must give the real reason in simple words: what you looked at, what was not there, and what the person can do about it.'
                 . ' Never invent an id, name, date or value: look it up with a GET, or ask the person. "path" fills the {placeholders} of the route.'
                 . ' A change (POST, PUT, PATCH, DELETE) is shown to the person for permission; after it, check it with a GET before you finish.'
                 . ' Never repeat a change that already succeeded. In "answer" give only facts seen in the results, with exact numbers, and say so if a list was cut.'
@@ -244,6 +306,11 @@ final class G2gTaskAgent
         switch ((string) ($ai['action'] ?? '')) {
             case 'call':
                 return $this->useTool($run, $ai, $scope, $token);
+
+            case 'find_tables':
+            case 'describe':
+            case 'data':
+                return $this->look($run, $ai, $scope);
 
             case 'ask':
                 foreach (array_slice((array) ($ai['questions'] ?? []), 0, 3) as $q) {
@@ -269,10 +336,20 @@ final class G2gTaskAgent
                 return $this->keepAgent($run, $scope);
 
             case 'cannot':
+                $seenSomething = false;
+                foreach ($run['history'] as $h) {
+                    $seenSomething = $seenSomething || isset($h['data']) || isset($h['describe']) || isset($h['changed']) || isset($h['person_refused']) || (isset($h['looked']) && ($h['http'] ?? 500) < 400);
+                }
+                if (! $seenSomething && $this->mayReadData($scope) && ! in_array(['look_first' => true], $run['history'], true)) {
+                    $run['history'][] = ['look_first' => true, 'note' => 'Not accepted yet: nothing has been read. A screen tool that fails is no reason to stop. Use find_tables, describe and data, then answer.'];
+
+                    return $run;
+                }
+
                 return $this->end($run, 'cannot', $this->text($ai['reason'] ?? '') ?: 'This cannot be done with what the application offers.');
 
             default:
-                $run['history'][] = ['error' => 'Reply with one of the four actions.'];
+                $run['history'][] = ['error' => 'Reply with one of the listed actions.'];
 
                 return $run;
         }

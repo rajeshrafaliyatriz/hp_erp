@@ -94,6 +94,18 @@ TaskRunLedger::track(
 );
 
 /*
+ * TASK TO JOB ROLE MAPPING AGENT: every 5 minutes, only for organisations that switched the agent on, and only tasks added since then.
+ */
+TaskRunLedger::track(
+    Schedule::command('ai:task-role-mapping')
+        ->everyFiveMinutes()
+        ->withoutOverlapping(10)
+        ->onOneServer()
+        ->runInBackground(),
+    'task.role_mapping'
+);
+
+/*
 |--------------------------------------------------------------------------
 | MOVED HERE FROM app/Console/Kernel.php ON 2026-08-31, BECAUSE THAT FILE'S
 | schedule() HAS NEVER RUN.
