@@ -25,6 +25,8 @@ class SocialPublishingTest extends TestCase
     private const IG = '2222222222';
     private const ORG = '3333333333';
     private const SHARE = 'urn:li:share:7000000000000000001';
+    private const CHANNEL = 'UCacme000000000000000000';
+    private const SESSION = 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=s1';
 
     private int $admin;
     private int $writer;
@@ -40,6 +42,7 @@ class SocialPublishingTest extends TestCase
             'signals_connectors.meta.login_config_id' => null, 'social_publishing.login_config_id' => null,
             'social_publishing.require_second_approver' => false,
             'signals_connectors.linkedin.client_id' => 'abcdefgh12345678', 'signals_connectors.linkedin.client_secret' => 'secret-secret-secret',
+            'signals_connectors.google.client_id' => '123456789012-abc.apps.googleusercontent.com', 'signals_connectors.google.client_secret' => 'GOCSPX-abcdefghijklmnop',
         ]);
 
         Schema::create('personal_access_tokens', function ($t) {
@@ -95,7 +98,8 @@ class SocialPublishingTest extends TestCase
         ]);
         DB::table('tblmenumaster_g2g')->insert(['menu_name' => 'Sales & Marketing', 'access_link' => '/module/crm']);
         foreach (['2026_11_04_120000_create_g2g_data_connector_tables', '2026_11_04_140000_extend_g2g_data_connectors_for_social_sync',
-            '2027_02_06_090000_create_g2g_social_publishing_tables', '2027_02_06_090100_add_social_posts_menu_entry'] as $migration) {
+            '2027_02_06_090000_create_g2g_social_publishing_tables', '2027_02_06_090100_add_social_posts_menu_entry',
+            '2027_02_06_090200_add_youtube_to_social_publishing'] as $migration) {
             (require base_path("database/migrations/{$migration}.php"))->up();
         }
         // An employee who may write posts but not decide on them.
@@ -508,5 +512,187 @@ class SocialPublishingTest extends TestCase
         app(\App\Domain\Social\SocialPublishAccess::class)->revokeLinkedIn($publisher, $tokens);
         Http::assertSentCount(1);
         Http::assertSent(fn (HttpRequest $r) => $r['token'] === 'publish-token');
+    }
+
+    private function channel(string $expires = '+1 hour'): DataConnector
+    {
+        return DataConnector::create([
+            'sub_institute_id' => 1, 'type' => 'youtube', 'name' => 'youtube', 'product_key' => 'p', 'external_account_id' => self::CHANNEL, 'account_name' => 'Acme TV',
+            'connection_status' => 'connected', 'credentials' => ['access_token' => 'read-token', 'refresh_token' => 'read-refresh'],
+            'publish_status' => 'granted', 'publish_account_id' => self::CHANNEL,
+            'publish_credentials' => ['access_token' => 'yt-token', 'refresh_token' => 'yt-refresh', 'access_expires_at' => now()->modify($expires)->toIso8601String()],
+        ]);
+    }
+
+    private function video(array $extra = []): array
+    {
+        return $extra + ['title' => 'Open day', 'video' => UploadedFile::fake()->createWithContent('a.mp4', str_repeat('v', 2000))->mimeType('video/mp4')];
+    }
+
+    private function approveSchedule(array $post, ?string $at = null)
+    {
+        return $this->as($this->admin)->postJson("/api/social/posts/{$post['id']}/approve-schedule", ['content_hash' => $post['content_hash'], 'scheduled_for' => $at]);
+    }
+
+    /** `$uploads` / `$statuses` are answered in order. */
+    private function fakeYouTube(array $uploads, array $statuses = []): \ArrayObject
+    {
+        $log = new \ArrayObject();
+        Http::fake(function (HttpRequest $r) use (&$uploads, &$statuses, $log) {
+            if (str_contains($r->url(), 'uploadType=resumable')) {
+                $log[] = ['start', $r->data()];
+
+                return Http::response('', 200, ['Location' => self::SESSION]);
+            }
+            if (str_starts_with($r->header('Content-Range')[0] ?? '', 'bytes */')) {
+                $log[] = ['status', null];
+
+                return array_shift($statuses);
+            }
+            if ($r->url() === self::SESSION) {
+                $log[] = ['upload', [strlen($r->body()), $r->header('Content-Range')[0] ?? null, $r->header('Authorization')[0]]];
+
+                return array_shift($uploads);
+            }
+
+            return Http::response(['access_token' => 'renewed', 'expires_in' => 3600]);
+        });
+
+        return $log;
+    }
+
+    private function count_(\ArrayObject $log, string $kind): int
+    {
+        return count(array_filter($log->getArrayCopy(), fn ($row) => $row[0] === $kind));
+    }
+
+    public function test_a_youtube_video_is_approved_in_one_step_and_uploaded_once_in_the_background(): void
+    {
+        $log = $this->fakeYouTube([Http::response(['id' => 'vid12345'], 201)]);
+        $post = $this->draft($this->channel('-1 minute'), $this->video(['made_for_kids' => '1']));
+        $this->assertSame(['video', null, 'Open day', true], [$post['media_type'], $post['image_url'], $post['title'], $post['made_for_kids']]);
+        $this->assertNotNull($post['video_url']);
+        $this->approveSchedule($post)->assertOk()->assertJsonPath('data.status', 'scheduled');
+        Http::assertNothingSent();
+        app(SocialPublisher::class)->publishDue();
+        app(SocialPublisher::class)->publishDue();
+        $data = $this->as($this->admin)->getJson("/api/social/posts/{$post['id']}")->json('data');
+        $this->assertSame('published', $data['status']);
+        $this->assertSame('https://www.youtube.com/watch?v=vid12345', $data['targets'][0]['permalink']);
+        foreach (['submitted', 'approved', 'publish_now', 'published'] as $action) {
+            $this->assertContains($action, array_column($data['events'], 'action'));
+        }
+        $this->assertSame([1, 1], [$this->count_($log, 'start'), $this->count_($log, 'upload')]);
+        $this->assertTrue($log[0][1]['status']['selfDeclaredMadeForKids']);
+        $this->assertSame([2000, null, 'Bearer renewed'], $log[1][1]);
+        $this->assertSame('read-token', DataConnector::first()->credentials['access_token']);
+        $this->assertStringNotContainsString('upload_id', (string) json_encode($data));
+    }
+
+    public function test_an_interrupted_upload_is_continued_in_the_same_session_and_cannot_be_edited(): void
+    {
+        $log = $this->fakeYouTube(
+            [Http::response([], 503), Http::response(['id' => 'vid12345'], 201)],
+            [Http::response('', 308, ['Range' => 'bytes=0-499']), Http::response('', 308, ['Range' => 'bytes=0-499'])],
+        );
+        $connector = $this->channel();
+        $post = $this->draft($connector, $this->video());
+        $this->approveSchedule($post)->assertOk();
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame('publishing', SocialPost::find($post['id'])->status);
+        $this->as($this->writer)->postJson("/api/social/posts/{$post['id']}", ['message' => 'Changed.', 'title' => 'x', 'connector_ids' => [$connector->id]])->assertStatus(409);
+        $this->travel(3)->minutes();
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame('published', SocialPost::find($post['id'])->status);
+        $this->assertSame(1, $this->count_($log, 'start'));
+        $uploads = array_values(array_filter($log->getArrayCopy(), fn ($row) => $row[0] === 'upload'));
+        $this->assertSame([1500, 'bytes 500-1999/2000'], array_slice($uploads[1][1], 0, 2));
+    }
+
+    public function test_an_upload_that_youtube_cannot_account_for_waits_for_a_person(): void
+    {
+        $log = $this->fakeYouTube([Http::response([], 500)], [Http::response([], 404)]);
+        $post = $this->draft($this->channel(), $this->video());
+        $this->approveSchedule($post)->assertOk();
+        app(SocialPublisher::class)->publishDue();
+        $this->travel(2)->hours();
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame('needs_check', SocialPost::find($post['id'])->status);
+        $this->assertSame([1, 1], [$this->count_($log, 'start'), $this->count_($log, 'upload')]);
+    }
+
+    public function test_a_dead_video_worker_is_looked_up_only_after_the_upload_time_limit(): void
+    {
+        $log = $this->fakeYouTube([], [Http::response(['id' => 'vid12345'], 200)]);
+        $post = $this->draft($this->channel(), $this->video());
+        $this->approveSchedule($post, now()->addDay()->toIso8601String())->assertOk();
+        SocialPost::find($post['id'])->forceFill(['status' => 'publishing', 'scheduled_for' => now()])->save();
+        SocialPostTarget::where('post_id', $post['id'])->update(['status' => 'publishing', 'claim_token' => 'old', 'claimed_at' => now(), 'publish_started_at' => now(), 'upload_url' => self::SESSION]);
+        $this->travel(30)->minutes();
+        app(SocialPublisher::class)->publishDue();
+        Http::assertNothingSent();
+        $this->travel(2)->hours();
+        app(SocialPublisher::class)->publishDue();
+        $this->travel(5)->minutes();
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame('published', SocialPost::find($post['id'])->status);
+        $this->assertSame([0, 0], [$this->count_($log, 'start'), $this->count_($log, 'upload')]);
+    }
+
+    public function test_video_and_youtube_rules_are_checked_at_submit(): void
+    {
+        $submit = fn (array $post) => $this->as($this->writer)->postJson("/api/social/posts/{$post['id']}/submit")->assertStatus(422)->json('code');
+        $this->assertSame('video_youtube_only', $submit($this->draft($this->connector(), $this->video())));
+        $channel = $this->channel();
+        $this->assertSame('youtube_needs_video', $submit($this->draft($channel)));
+        $this->assertSame('title_required', $submit($this->draft($channel, $this->video(['title' => '']))));
+        $this->as($this->writer)->post('/api/social/posts', $this->video(['title' => 'a<b', 'message' => 'm']), ['Accept' => 'application/json'])->assertStatus(422);
+        $this->as($this->writer)->post('/api/social/posts', $this->video(['message' => 'm', 'image' => UploadedFile::fake()->image('a.jpg')]), ['Accept' => 'application/json'])->assertStatus(422);
+    }
+
+    public function test_approve_schedule_keeps_the_approval_rules(): void
+    {
+        $post = $this->draft($this->connector());
+        $this->as($this->writer)->postJson("/api/social/posts/{$post['id']}/approve-schedule", ['content_hash' => $post['content_hash']])->assertStatus(403);
+        $this->approveSchedule(['content_hash' => 'stale'] + $post)->assertStatus(409);
+        $this->assertSame('draft', SocialPost::find($post['id'])->status);
+        $this->assertSame(0, DB::table('g2g_social_post_events')->where('action', 'submitted')->count());
+        $at = now()->addDays(3)->startOfSecond();
+        $this->approveSchedule($post, $at->toIso8601String())->assertOk()->assertJsonPath('data.status', 'scheduled');
+        $day = $at->toDateString();
+        $this->assertSame(1, $this->as($this->admin)->getJson("/api/social/posts?from={$day}&to={$day}")->json('data.total'));
+        $this->assertSame(0, $this->as($this->admin)->getJson('/api/social/posts?to=' . now()->toDateString())->json('data.total'));
+    }
+
+    public function test_the_hash_of_a_post_without_video_fields_is_unchanged(): void
+    {
+        $post = $this->draft($this->connector());
+        $this->assertSame(hash('sha256', (string) json_encode(['Admissions are open.', '', '', ['facebook_page:' . self::PAGE]])), $post['content_hash']);
+    }
+
+    public function test_the_youtube_permission_is_a_separate_grant_for_the_same_channel_only(): void
+    {
+        $connector = $this->channel();
+        $connector->forceFill(['publish_status' => null, 'publish_account_id' => null, 'publish_credentials' => null])->save();
+        $channel = 'UCsomebodyelse';
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'new', 'refresh_token' => 'new-refresh', 'expires_in' => 3600,
+                'scope' => 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly']),
+            '*/youtube/v3/channels*' => function () use (&$channel) {
+                return Http::response(['items' => [['id' => $channel]]]);
+            },
+        ]);
+        foreach ([['publish_error', null], ['publish_success', 'granted']] as [$result, $status]) {
+            $url = $this->as($this->admin)->postJson("/api/signals/ingestion/connectors/{$connector->id}/publish-oauth")->assertOk()->json('data.authorization_url');
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $this->assertStringContainsString('youtube.upload', $query['scope']);
+            $this->assertSame('offline', $query['access_type']);
+            $this->get("/api/signals/ingestion/connectors/oauth/youtube/callback?state={$query['state']}&code=abc")->assertRedirectContains($result);
+            $fresh = $connector->fresh();
+            $this->assertSame(['read-token', 'read-refresh'], [$fresh->credentials['access_token'], $fresh->credentials['refresh_token']]);
+            $this->assertSame($status ?? 'refused', $fresh->publish_status);
+            $channel = self::CHANNEL;
+        }
+        $this->assertSame('new-refresh', $connector->fresh()->publish_credentials['refresh_token']);
     }
 }

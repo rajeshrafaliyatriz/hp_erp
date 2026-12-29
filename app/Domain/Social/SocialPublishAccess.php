@@ -22,7 +22,9 @@ use Illuminate\Support\Str;
  */
 class SocialPublishAccess
 {
-    public const TYPES = ['facebook_page', 'instagram_business', 'linkedin'];
+    public const TYPES = ['facebook_page', 'instagram_business', 'linkedin', 'youtube'];
+
+    private const YOUTUBE_SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
 
     private const SCOPES = [
         'facebook_page' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'],
@@ -46,6 +48,18 @@ class SocialPublishAccess
         }
         if (! $connector->external_account_id || $connector->connection_status === 'disconnected') {
             throw new SocialPostRefused(422, 'not_connected', 'Connect the account and choose the Page first.');
+        }
+        if ($connector->type === 'youtube') {
+            // A separate grant: no include_granted_scopes, and the token is kept apart from the one signal sync reads with.
+            return 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
+                'client_id' => $this->credentials->clientId('youtube', $tenant),
+                'redirect_uri' => $this->readiness->redirectUri('youtube'),
+                'response_type' => 'code',
+                'state' => $this->state($connector, $userId, 'youtube', $returnOrigin),
+                'scope' => implode(' ', self::YOUTUBE_SCOPES),
+                'access_type' => 'offline',
+                'prompt' => 'consent',
+            ]);
         }
         if ($connector->type === 'linkedin') {
             $scopes = array_merge(ConnectorProviderCatalog::find('linkedin')['scopes'], [self::LINKEDIN_PUBLISH_SCOPE]);
@@ -95,18 +109,20 @@ class SocialPublishAccess
     /** @return bool true when publishing is now enabled */
     public function complete(DataConnector $connector, string $code, int $userId): bool
     {
-        $linkedin = $connector->type === 'linkedin';
+        $platform = match ($connector->type) { 'linkedin' => 'LinkedIn', 'youtube' => 'Google', default => 'Meta' };
         try {
-            $grant = $linkedin
-                ? $this->linkedInGrant($connector, $code)
-                : ['access_token' => $this->pageToken($connector, $this->userToken($connector, $code))];
+            $grant = match ($connector->type) {
+                'linkedin' => $this->linkedInGrant($connector, $code),
+                'youtube' => $this->youTubeGrant($connector, $code),
+                default => ['access_token' => $this->pageToken($connector, $this->userToken($connector, $code))],
+            };
         } catch (SocialPostRefused $e) {
             $this->note($connector, $e->getMessage());
 
             return false;
         } catch (\Throwable $e) {
             Log::warning('social.publish_access_failed', ['tenant' => $connector->sub_institute_id, 'connector' => $connector->id, 'exception' => get_class($e)]);
-            $this->note($connector, ($linkedin ? 'LinkedIn' : 'Meta') . ' could not be reached. Please try again.');
+            $this->note($connector, $platform . ' could not be reached. Please try again.');
 
             return false;
         }
@@ -116,6 +132,83 @@ class SocialPublishAccess
         ])->save();
 
         return true;
+    }
+
+    /**
+     * A working YouTube access token, renewed from the refresh token when it is about to run out (Google's last an hour).
+     *
+     * @return array{0: string, 1: ?string, 2: bool} token, problem, and whether the problem may pass by itself
+     */
+    public function youTubeToken(DataConnector $connector): array
+    {
+        $grant = (array) $connector->publish_credentials;
+        if (strtotime((string) ($grant['access_expires_at'] ?? '')) > time() + 600) {
+            return [(string) $grant['access_token'], null, false];
+        }
+        $tenant = (int) $connector->sub_institute_id;
+        try {
+            $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+                'grant_type' => 'refresh_token',
+                'refresh_token' => (string) ($grant['refresh_token'] ?? ''),
+                'client_id' => $this->credentials->clientId('youtube', $tenant),
+                'client_secret' => $this->credentials->clientSecret('youtube', $tenant),
+            ]);
+        } catch (\Throwable) {
+            return ['', 'Google could not be reached to renew the publish permission.', true];
+        }
+        if ($response->json('error') === 'invalid_grant') {
+            $message = 'The publish permission has ended. Choose “Renew publishing” on the Connectors screen, then retry.';
+            $connector->forceFill(['publish_status' => 'expired', 'publish_error' => $message])->save();
+
+            return ['', $message, false];
+        }
+        $token = $response->json('access_token');
+        if (! $response->successful() || ! is_string($token) || $token === '') {
+            return ['', 'Google did not renew the publish permission.', true];
+        }
+        // Somebody may have disconnected meanwhile: never write a token back onto a connector that no longer has the permission.
+        $fresh = $connector->fresh();
+        if (! $fresh || $fresh->publish_status !== 'granted') {
+            return ['', 'Publishing is not enabled for this account.', false];
+        }
+        $fresh->forceFill(['publish_credentials' => ['access_token' => $token, 'access_expires_at' => $this->expiry($response->json('expires_in'))] + $grant])->save();
+
+        return [$token, null, false];
+    }
+
+    /** Deliberately not `expires_at`: that means the PERMISSION ends then, and this is only the hourly access token. */
+    private function expiry(mixed $seconds): string
+    {
+        return now()->addSeconds(is_numeric($seconds) ? (int) $seconds : 3600)->toIso8601String();
+    }
+
+    /** @return array{access_token: string, refresh_token: string, access_expires_at: string} */
+    private function youTubeGrant(DataConnector $connector, string $code): array
+    {
+        $tenant = (int) $connector->sub_institute_id;
+        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'client_id' => $this->credentials->clientId('youtube', $tenant),
+            'client_secret' => $this->credentials->clientSecret('youtube', $tenant),
+            'redirect_uri' => $this->readiness->redirectUri('youtube'),
+        ]);
+        $token = $response->json('access_token');
+        $refresh = $response->json('refresh_token');
+        if (! $response->successful() || ! is_string($token) || $token === '' || ! is_string($refresh) || $refresh === '') {
+            throw new SocialPostRefused(502, 'exchange_failed', 'Google did not complete the sign-in. Please try again.');
+        }
+        // Google lets a person untick single permissions.
+        $granted = preg_split('/\s+/', (string) $response->json('scope', ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (array_diff(self::YOUTUBE_SCOPES, $granted) !== []) {
+            throw new SocialPostRefused(403, 'permission_refused', 'Google did not grant the permission to upload. Tick every box on the Google screen. Reading and signal sync are not affected.');
+        }
+        $channels = Http::withToken($token)->timeout(20)->get('https://www.googleapis.com/youtube/v3/channels', ['part' => 'id', 'mine' => 'true']);
+        if (! $channels->successful() || ! collect((array) $channels->json('items', []))->pluck('id')->contains((string) $connector->external_account_id)) {
+            throw new SocialPostRefused(403, 'account_not_granted', 'The channel signed in is not the connected channel. Try again and choose the right one.');
+        }
+
+        return ['access_token' => $token, 'refresh_token' => $refresh, 'access_expires_at' => $this->expiry($response->json('expires_in'))];
     }
 
     /**

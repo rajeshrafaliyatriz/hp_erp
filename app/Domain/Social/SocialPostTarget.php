@@ -12,7 +12,7 @@ class SocialPostTarget extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['claim_token'];
+    protected $hidden = ['claim_token', 'upload_url'];
 
     protected $casts = [
         'claimed_at' => 'datetime', 'publish_started_at' => 'datetime', 'next_attempt_at' => 'datetime', 'published_at' => 'datetime', 'attempts' => 'integer',

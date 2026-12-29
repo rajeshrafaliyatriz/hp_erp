@@ -3985,6 +3985,7 @@ Route::prefix('social')->middleware('api.token')->group(function () {
     Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
     Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
         Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
+        Route::post('posts/{id}/approve-schedule', [$social, 'approveSchedule'])->whereNumber('id');
         Route::post('posts/{id}/reject', [$social, 'reject'])->whereNumber('id');
         Route::post('posts/{id}/schedule', [$social, 'schedule'])->whereNumber('id');
         Route::post('posts/{id}/unschedule', [$social, 'unschedule'])->whereNumber('id');

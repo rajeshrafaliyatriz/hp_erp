@@ -6,6 +6,10 @@ return [
     'path' => env('SOCIAL_MEDIA_PATH', 'public/g2g_social'),
     'max_image_kb' => (int) env('SOCIAL_MAX_IMAGE_KB', 8192),
 
+    'max_video_mb' => (int) env('SOCIAL_MAX_VIDEO_MB', 200),
+    // Longest one video upload to YouTube may take, in seconds.
+    'youtube_upload_timeout' => (int) env('SOCIAL_YOUTUBE_UPLOAD_TIMEOUT', 3600),
+
     // true = the person who wrote a post cannot approve it.
     'require_second_approver' => filter_var(env('SOCIAL_REQUIRE_SECOND_APPROVER', false), FILTER_VALIDATE_BOOLEAN),
 

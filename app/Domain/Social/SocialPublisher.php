@@ -13,18 +13,27 @@ use Illuminate\Support\Str;
  *  - only a post a person approved AND scheduled (or told to publish now), whose content still equals what was approved;
  *  - one worker per target (claimed under a lock on the post row);
  *  - "publish started" is written before the call that makes the post visible, and from then on the call is never repeated by itself.
+ *    A YouTube upload is the one thing that can be continued: only into the same upload session, which can make one video at most.
  */
 class SocialPublisher
 {
     private const LIVE = ['scheduled', 'publishing'];
 
-    public function __construct(private readonly MetaPublisher $meta, private readonly LinkedInPublisher $linkedin)
-    {
+    public function __construct(
+        private readonly MetaPublisher $meta,
+        private readonly LinkedInPublisher $linkedin,
+        private readonly YouTubePublisher $youtube,
+        private readonly SocialPublishAccess $grants,
+    ) {
     }
 
-    public function platform(string $platform): MetaPublisher|LinkedInPublisher
+    public function platform(string $platform): MetaPublisher|LinkedInPublisher|YouTubePublisher
     {
-        return $platform === 'linkedin' ? $this->linkedin : $this->meta;
+        return match ($platform) {
+            'linkedin' => $this->linkedin,
+            'youtube' => $this->youtube,
+            default => $this->meta,
+        };
     }
 
     /** @return array{published: int, recovered: int} */
@@ -36,7 +45,9 @@ class SocialPublisher
         $due = SocialPost::whereIn('status', self::LIVE)->whereNotNull('scheduled_for')->where('scheduled_for', '<=', now())
             ->whereHas('targets', fn ($q) => $q->where('status', 'pending')
                 ->where(fn ($w) => $w->whereNull('next_attempt_at')->orWhere('next_attempt_at', '<=', now())))
-            ->orderBy('scheduled_for')->limit(25)->get();
+            ->orderBy('scheduled_for')->limit(25)->get()
+            // A video upload can take a long time: everything else due goes first.
+            ->sortBy(fn (SocialPost $p) => str_starts_with((string) $p->media_mime, 'video/') ? 1 : 0);
         foreach ($due as $post) {
             try {
                 $published += $this->publish($post, null);
@@ -107,11 +118,21 @@ class SocialPublisher
 
     private function send(SocialPost $post, SocialPostTarget $target, ?int $userId): bool
     {
-        [$connector, $token, $problem] = $this->access($target);
+        [$connector, $token, $problem, $passing] = $this->access($target);
         if ($problem !== null) {
-            $this->fail($post, $target, $problem);
+            match (true) {
+                // An upload is already under way: it must not be marked as certainly not posted.
+                $target->publish_started_at !== null => $passing
+                    ? $this->resumeLater($post, $target, $problem, false)
+                    : $this->needsCheck($post, $target, $problem),
+                $passing => $this->retryLater($post, $target, $problem, 5),
+                default => $this->fail($post, $target, $problem),
+            };
 
             return false;
+        }
+        if ($target->platform === 'youtube') {
+            return $this->sendVideo($post, $target, $connector, $token, $userId);
         }
         $instagram = $target->platform === 'instagram_business';
         $linkedin = $target->platform === 'linkedin';
@@ -180,6 +201,97 @@ class SocialPublisher
         }
     }
 
+    /** Open a session (nothing visible), then send the file into it. An upload already under way is asked about first, never started over. */
+    private function sendVideo(SocialPost $post, SocialPostTarget $target, DataConnector $connector, string $token, ?int $userId): bool
+    {
+        $offset = 0;
+        if ($target->upload_url) {
+            $state = $this->youtube->status($token, $target->upload_url, $post);
+            if ($state['state'] === 'done') {
+                $this->videoPublished($post, $target, $token, $state['id']);
+
+                return true;
+            }
+            if ($state['state'] !== 'incomplete') {
+                if ($target->publish_started_at) {
+                    $state['state'] === 'gone'
+                        ? $this->needsCheck($post, $target, 'The upload session ended before YouTube confirmed the video.')
+                        : $this->resumeLater($post, $target, 'YouTube could not say how far the upload got.', false);
+                } else {
+                    // Not a byte was sent, so there is no video and a new session is safe.
+                    $target->forceFill(['upload_url' => null])->save();
+                    $this->retryLater($post, $target, 'The upload could not be continued.', 2);
+                }
+
+                return false;
+            }
+            $offset = $state['offset'];
+        } elseif ($target->publish_started_at) {
+            $this->needsCheck($post, $target, 'Publishing was interrupted.');
+
+            return false;
+        } else {
+            $made = $this->youtube->startUpload($token, $post);
+            if ($made->kind !== 'ok') {
+                $made->kind === 'refused'
+                    ? $this->refused($post, $target, $connector, $made)
+                    : $this->retryLater($post, $target, $made->message, $made->kind === 'rate_limited' ? 60 : 5);
+
+                return false;
+            }
+            $target->forceFill(['upload_url' => $made->id])->save();
+        }
+
+        // Written before the bytes leave. Only the worker that still holds the claim goes on.
+        $held = SocialPostTarget::whereKey($target->id)->where('status', 'publishing')->where('claim_token', $target->claim_token)
+            ->update(['publish_started_at' => $target->publish_started_at ?? now(), 'updated_at' => now()]);
+        if ($held !== 1) {
+            return false;
+        }
+        $target->refresh();
+        $post->record('publish_started', $userId, $offset > 0 ? 'Upload continued.' : null, $target->id);
+
+        $outcome = $this->youtube->upload($token, $target->upload_url, $post, $offset);
+        if ($outcome->kind === 'ok') {
+            $this->videoPublished($post, $target, $token, $outcome->id);
+
+            return true;
+        }
+        if ($outcome->kind === 'refused') {
+            $this->refused($post, $target, $connector, $outcome);
+
+            return false;
+        }
+        $state = $this->youtube->status($token, $target->upload_url, $post);
+        match ($state['state']) {
+            'done' => $this->videoPublished($post, $target, $token, $state['id']),
+            'incomplete' => $this->resumeLater($post, $target, $outcome->message, true),
+            'gone' => $this->needsCheck($post, $target, $outcome->message),
+            default => $this->resumeLater($post, $target, $outcome->message, false),
+        };
+
+        return $state['state'] === 'done';
+    }
+
+    private function videoPublished(SocialPost $post, SocialPostTarget $target, string $token, string $videoId): void
+    {
+        $this->published($post, $target, $videoId, $this->youtube->permalink($token, 'youtube', $videoId));
+    }
+
+    /** Keeps the session and the "started" mark, so the next run asks and continues. `$certain` = there is certainly no video yet. */
+    private function resumeLater(SocialPost $post, SocialPostTarget $target, ?string $why, bool $certain): void
+    {
+        if ($target->attempts >= (int) config('social_publishing.max_attempts')) {
+            $certain
+                ? $this->fail($post, $target, $why . ' Gave up after ' . $target->attempts . ' attempts.')
+                : $this->needsCheck($post, $target, $why);
+
+            return;
+        }
+        $target->forceFill(['status' => 'pending', 'next_attempt_at' => now()->addMinutes(2), 'error' => mb_substr((string) $why, 0, 500)])->save();
+        $post->record('retry_later', null, $why, $target->id);
+    }
+
     private function containerReady(SocialPost $post, SocialPostTarget $target, string $token): bool
     {
         $polls = max(1, (int) config('social_publishing.container_polls'));
@@ -238,7 +350,12 @@ class SocialPublisher
     {
         $stale = SocialPostTarget::where('status', 'publishing')
             ->where('claimed_at', '<', now()->subMinutes(max(5, (int) config('social_publishing.stale_minutes'))))->get();
+        // A video upload may rightly take far longer than any other publish.
+        $videoLimit = now()->subSeconds((int) config('social_publishing.youtube_upload_timeout') + 600);
         foreach ($stale as $target) {
+            if ($target->platform === 'youtube' && $target->publish_started_at && $target->claimed_at > $videoLimit) {
+                continue;
+            }
             // A new claim token locks out the old worker, should it still be alive.
             $taken = SocialPostTarget::whereKey($target->id)->where('status', 'publishing')->where('claim_token', $target->claim_token)
                 ->update(['claim_token' => Str::random(40), 'claimed_at' => now(), 'updated_at' => now()]);
@@ -251,10 +368,15 @@ class SocialPublisher
                 if (! $target->publish_started_at) {
                     $this->retryLater($post, $target, 'Publishing was interrupted before anything was posted.', 0);
                 } else {
-                    [, $token, $problem] = $this->access($target);
-                    $problem === null
-                        ? $this->reconcile($post, $target, $token, 'Publishing was interrupted.')
-                        : $this->needsCheck($post, $target, 'Publishing was interrupted.');
+                    [, $token, $problem, $passing] = $this->access($target);
+                    if ($target->platform === 'youtube' && $target->upload_url && ($problem === null || $passing)) {
+                        // Back to the queue with its session: the next run asks what arrived and continues.
+                        $this->resumeLater($post, $target, 'Publishing was interrupted.', false);
+                    } elseif ($problem === null && $target->platform !== 'youtube') {
+                        $this->reconcile($post, $target, $token, 'Publishing was interrupted.');
+                    } else {
+                        $this->needsCheck($post, $target, 'Publishing was interrupted.');
+                    }
                 }
             } catch (\Throwable $e) {
                 // For example a stored token that can no longer be decrypted: hand it to a person rather than leave it stuck.
@@ -267,28 +389,33 @@ class SocialPublisher
         return $stale->count();
     }
 
-    /** @return array{0: ?DataConnector, 1: string, 2: ?string} connector, token, problem */
+    /** @return array{0: ?DataConnector, 1: string, 2: ?string, 3: bool} connector, token, problem, whether the problem may pass by itself */
     private function access(SocialPostTarget $target): array
     {
         $connector = DataConnector::where('sub_institute_id', $target->sub_institute_id)->find($target->connector_id);
         if (! $connector) {
-            return [null, '', 'The connected account was removed.'];
+            return [null, '', 'The connected account was removed.', false];
         }
         if ((string) $connector->external_account_id !== (string) $target->external_account_id) {
-            return [$connector, '', 'The connector now points at a different account than the one approved.'];
+            return [$connector, '', 'The connector now points at a different account than the one approved.', false];
         }
         $token = (string) (((array) $connector->publish_credentials)['access_token'] ?? '');
         if ($connector->connection_status === 'disconnected' || $connector->publish_status !== 'granted' || $token === ''
             || (string) $connector->publish_account_id !== (string) $target->external_account_id) {
-            return [$connector, '', 'Publishing is not enabled for this account. Enable it on the Connectors screen, then retry.'];
+            return [$connector, '', 'Publishing is not enabled for this account. Enable it on the Connectors screen, then retry.', false];
         }
 
         $expires = ((array) $connector->publish_credentials)['expires_at'] ?? null;
         if ($expires && strtotime((string) $expires) <= time()) {
-            return [$connector, '', 'The publish permission has expired. Choose “Renew publishing” on the Connectors screen, then retry.'];
+            return [$connector, '', 'The publish permission has expired. Choose “Renew publishing” on the Connectors screen, then retry.', false];
+        }
+        if ($target->platform === 'youtube') {
+            [$token, $problem, $passing] = $this->grants->youTubeToken($connector);
+
+            return [$connector, $token, $problem, $passing];
         }
 
-        return [$connector, $token, null];
+        return [$connector, $token, null, false];
     }
 
     private function published(SocialPost $post, SocialPostTarget $target, string $externalId, ?string $permalink): void
@@ -344,7 +471,8 @@ class SocialPublisher
             }
             $status = match (true) {
                 in_array('publishing', $states, true) => 'publishing',
-                in_array('pending', $states, true) => count(array_unique($states)) === 1 ? 'scheduled' : 'publishing',
+                in_array('pending', $states, true) => count(array_unique($states)) === 1
+                    && ! $post->targets()->whereNotNull('publish_started_at')->exists() ? 'scheduled' : 'publishing',
                 in_array('needs_check', $states, true) => 'needs_check',
                 in_array('failed', $states, true) => 'failed',
                 default => 'published',
