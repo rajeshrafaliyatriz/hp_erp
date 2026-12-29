@@ -74,6 +74,8 @@ class SchedulerHardeningTest extends TestCase
             'g2g:eb-crossref-sync' => 60,
             // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
             'ai:competency-course-autopilot' => 30, 'ai:task-role-mapping' => 10,
+            // Social agent clock (29 Dec 2026): one bounded pass inside its own minute, like social:publish-due.
+            'social:agent-tick' => 10,
         ];
         $seen = [];
 

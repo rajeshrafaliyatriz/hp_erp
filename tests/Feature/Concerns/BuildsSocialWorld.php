@@ -113,6 +113,7 @@ trait BuildsSocialWorld
             '2027_02_06_090000_create_g2g_social_publishing_tables', '2027_02_06_090100_add_social_posts_menu_entry',
             '2027_02_06_090200_add_youtube_to_social_publishing',
             '2027_02_07_090000_extend_social_publishing_for_video_and_calendar',
+            '2027_02_08_090000_create_g2g_social_agent_tables',
         ] as $migration) {
             (require base_path("database/migrations/{$migration}.php"))->up();
         }

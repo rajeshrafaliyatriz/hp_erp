@@ -1,0 +1,56 @@
+# The five existing social suites (2026-12-29 17:10)
+=== SocialPublishingTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+....................................                              36 / 36 (100%)
+
+Time: 00:15.106, Memory: 110.00 MB
+
+OK (36 tests, 252 assertions)
+=== SocialCalendarApiTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+...................                                               19 / 19 (100%)
+
+Time: 00:13.665, Memory: 112.00 MB
+
+OK (19 tests, 222 assertions)
+=== SocialLinkedInPublishingTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+..................................                                34 / 34 (100%)
+
+Time: 00:18.915, Memory: 108.00 MB
+
+OK (34 tests, 193 assertions)
+=== SocialYouTubeApiTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+.......                                                             7 / 7 (100%)
+
+Time: 00:03.287, Memory: 96.00 MB
+
+OK (7 tests, 81 assertions)
+=== SocialVideoPublishingTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+...........................                                       27 / 27 (100%)
+
+Time: 00:18.338, Memory: 100.00 MB
+
+OK (27 tests, 105 assertions)

@@ -1,0 +1,118 @@
+{
+    "case": "minimal",
+    "product": "enterprise_brain",
+    "live_flag": true,
+    "brief_raw": "",
+    "brief_after_clean": "",
+    "now": "2026-12-29T16:55:56+05:30",
+    "earlier_count": 0,
+    "facts_chars": 3326,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "Connected intelligence across your scattered systems",
+        "caption": "Enterprise Brain gives management one connected view of business information that sits scattered across ERP, CRM, HRMS, databases, spreadsheets and documents. It is an AI-powered enterprise intelligence platform, live with a client, that turns data from diverse organisational and external sources into connected, contextual and actionable intelligence. Teams can understand their business, spot opportunities and risks, and make better decisions. The intelligence layer is proven on real client data in a pilot, installed above existing ERP and HR systems. For growing Indian SMEs and mid-market enterprises.",
+        "hashtags": [
+            "#EnterpriseBrain",
+            "#EnterpriseIntelligence",
+            "#DataConsolidation",
+            "#BusinessDecisions",
+            "#SMEIndia"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "A bright office meeting room with a large screen showing connected nodes and charts, two managers standing and discussing, a laptop and printed spreadsheets on the table, natural daylight through windows. No text, no letters, no logos, no watermark.",
+        "kicker": "Enterprise Brain",
+        "icon": "chart",
+        "motif": "laptop",
+        "theme": "navy",
+        "product": "Enterprise Brain",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 86,
+        "headline_words": 6,
+        "headline_chars": 52,
+        "banned_stems": [],
+        "extra_hype": [
+            "ai-powered"
+        ],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [
+            "live",
+            "proven"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#EnterpriseBrain",
+            "#EnterpriseIntelligence",
+            "#DataConsolidation",
+            "#BusinessDecisions",
+            "#SMEIndia"
+        ],
+        "leaked_internal_tokens": [
+            "gives"
+        ],
+        "non_ascii_letters": false,
+        "first_sentence": "Enterprise Brain gives management one connected view of business information that sits scattered across ERP, CRM, HRMS, databases, spreadsheets and documents.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1449,
+                "completion_tokens": 250,
+                "total_tokens": 1699,
+                "prompt_tokens_details": {
+                    "cached_tokens": 512
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 512,
+                "prompt_cache_miss_tokens": 937
+            },
+            "finish": "stop",
+            "has_reasoning": false,
+            "reasoning_chars": 0,
+            "content_chars": 1194,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "Connected intelligence across your scattered systems",
+            "kicker": "Enterprise Brain",
+            "caption": "Enterprise Brain gives management one connected view of business information that sits scattered across ERP, CRM, HRMS, databases, spreadsheets and documents. It is an AI-powered enterprise intelligence platform, live with a client, that turns data from diverse organisational and external sources into connected, contextual and actionable intelligence. Teams can understand their business, spot opportunities and risks, and make better decisions. The intelligence layer is proven on real client data in a pilot, installed above existing ERP and HR systems. For growing Indian SMEs and mid-market enterprises.",
+            "hashtags": [
+                "#EnterpriseBrain",
+                "#EnterpriseIntelligence",
+                "#DataConsolidation",
+                "#BusinessDecisions",
+                "#SMEIndia"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A bright office meeting room with a large screen showing connected nodes and charts, two managers standing and discussing, a laptop and printed spreadsheets on the table, natural daylight through windows",
+            "icon": "chart",
+            "motif": "laptop",
+            "theme": "navy",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        2541
+    ],
+    "facts_seen_chars": 3326,
+    "facts_lost_chars": 0,
+    "rule_line_seen": true
+}

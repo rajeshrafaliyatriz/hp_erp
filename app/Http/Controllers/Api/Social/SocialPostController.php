@@ -8,6 +8,7 @@ use App\Domain\Social\SocialPlatforms;
 use App\Domain\Social\SocialPost;
 use App\Domain\Social\SocialPostRefused;
 use App\Domain\Social\SocialPostTarget;
+use App\Domain\Social\SocialPostWriter;
 use App\Domain\Social\SocialPublishAccess;
 use App\Domain\Social\SocialPublisher;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
@@ -42,7 +43,7 @@ class SocialPostController extends Controller
         'media_kind' => null, 'media_size' => null, 'media_width' => null, 'media_height' => null, 'media_duration_ms' => null,
     ];
 
-    public function __construct(private readonly SocialPublisher $publisher, private readonly SocialMediaStore $media)
+    public function __construct(private readonly SocialPublisher $publisher, private readonly SocialMediaStore $media, private readonly SocialPostWriter $writer)
     {
     }
 
@@ -150,18 +151,9 @@ class SocialPostController extends Controller
         $data = $this->validated($request);
         $connectors = $this->connectors($tenant, $data['connector_ids']);
         $media = $this->newMedia($request, $tenant);
-        $planned = $this->instant($data['planned_for'] ?? null);
 
-        $post = DB::transaction(function () use ($tenant, $userId, $data, $connectors, $media, $planned) {
-            $post = SocialPost::create($media + $this->videoFields($data) + [
-                'sub_institute_id' => $tenant, 'message' => $data['message'], 'link_url' => $data['link_url'] ?? null, 'planned_for' => $planned,
-                'status' => 'draft', 'created_by' => $userId,
-            ]);
-            $this->setTargets($post, $connectors);
-            $post->record('created', $userId);
-
-            return $post;
-        });
+        // The write itself (the post, its accounts, its first history row) is SocialPostWriter's, shared with the social agent.
+        $post = $this->writer->createDraft($tenant, $userId, $data + ['media' => $media], $connectors);
 
         return $this->respond($post, true, 201);
     }
@@ -231,15 +223,7 @@ class SocialPostController extends Controller
             throw new SocialPostRefused(422, 'bad_time', 'Choose a valid date and time.');
         }
         $planned = $this->instant($request->input('planned_for'));
-        $post = $this->locked($tenant, $id, function (SocialPost $post) use ($planned, $userId) {
-            $this->expect($post, self::PLANNABLE, 'A scheduled post is moved with its schedule.');
-            $this->editable($post);
-            if ($this->sameInstant($post->planned_for, $planned)) {
-                return;
-            }
-            $post->forceFill(['planned_for' => $planned])->save();
-            $post->record('planned', $userId, $planned?->toIso8601String() ?? 'cleared');
-        });
+        $post = $this->writer->plan($this->find($tenant, $id), $planned, $userId);
 
         return $this->respond($post, true);
     }
@@ -247,16 +231,7 @@ class SocialPostController extends Controller
     public function submit(Request $request, int $id): JsonResponse
     {
         [$tenant, $userId] = $this->identity($request);
-        $post = $this->locked($tenant, $id, function (SocialPost $post) use ($userId) {
-            $this->expect($post, ['draft'], 'Only a draft can be submitted for approval.');
-            $platforms = $post->targets()->pluck('platform')->all();
-            if ($platforms === []) {
-                throw new SocialPostRefused(422, 'no_account', 'Choose at least one account.');
-            }
-            $this->assertPlatformRules($post, $platforms);
-            $post->forceFill(['status' => 'pending_approval', 'submitted_by' => $userId, 'submitted_at' => now(), 'decision_note' => null])->save();
-            $post->record('submitted', $userId);
-        });
+        $post = $this->writer->submit($this->find($tenant, $id), $userId);
 
         return $this->respond($post, true);
     }
@@ -343,36 +318,13 @@ class SocialPostController extends Controller
     {
         [$tenant, $userId] = $this->identity($request);
         $when = $request->input('when');
-        $at = $when === 'now' ? null : $this->futureTime($when);
-        $seen = trim((string) $request->input('content_hash'));
-        $strict = $request->boolean('strict_hash');
-        $post = $this->locked($tenant, $id, function (SocialPost $post) use ($userId, $at, $seen, $strict) {
-            $this->expect($post, [...self::PLANNABLE, 'scheduled'], 'This post cannot be scheduled any more.');
-            $this->editable($post);
-            $platforms = $post->targets()->pluck('platform')->all();
-            if ($platforms === []) {
-                throw new SocialPostRefused(422, 'no_account', 'Choose at least one account.');
-            }
-            $this->assertPlatformRules($post, $platforms);
-            $this->assertAccountsReady($post);
-            if (in_array($post->status, ['draft', 'pending_approval'], true)) {
-                $this->assertNotOwnPost($post, $userId);
-                // Approving what somebody else wrote needs proof that it was read: the hash of the content the approver was shown (a draft written and released by the same person needs none).
-                $this->assertSeen($post, $seen, $post->status === 'pending_approval' || $strict);
-                if ($post->status === 'draft') {
-                    $post->forceFill(['status' => 'pending_approval', 'submitted_by' => $userId, 'submitted_at' => now(), 'decision_note' => null])->save();
-                    $post->record('submitted', $userId);
-                }
-                $post->forceFill(['status' => 'approved', 'approved_by' => $userId, 'approved_at' => now(), 'approved_hash' => $post->contentHash()])->save();
-                $post->record('approved', $userId, 'Approved while scheduling.');
-            } else {
-                $this->assertStillApproved($post);
-            }
-            $post->forceFill(['status' => 'scheduled', 'scheduled_for' => $at ?? now()])->save();
-            $at ? $post->record('scheduled', $userId, $at->toIso8601String()) : $post->record('publish_now', $userId);
-        });
+        $at = $when === 'now' ? null : $this->futureTime($when);   // a bad time is refused before the post is looked up, as before
+        // The steps themselves (submit, approve, schedule or publish now, one locked transaction, the same checks and history) are SocialPostWriter::release.
+        $post = $this->writer->release(
+            $this->find($tenant, $id), $userId, $at ?? 'now', trim((string) $request->input('content_hash')), $request->boolean('strict_hash')
+        );
 
-        return $at ? $this->respond($post, true) : $this->publishAndRespond($post, $userId);
+        return $this->respond($post, true);
     }
 
     /** The one-step call of the first YouTube release, kept so nothing that uses it breaks: it is `release` with the approver's hash always required and `scheduled_for` empty meaning now. */
@@ -476,94 +428,44 @@ class SocialPostController extends Controller
         return SocialPost::where('sub_institute_id', $tenant)->find($id) ?? throw new SocialPostRefused(404, 'not_found', 'Post not found.');
     }
 
+    // The rules below live once, in SocialPostWriter (shared with the social agent); these are only the controller's short names for them.
+
     /** Runs a change while holding the post row, so it cannot race the publisher or a second click. */
     private function locked(int $tenant, int $id, callable $change): SocialPost
     {
-        return DB::transaction(function () use ($tenant, $id, $change) {
-            $post = SocialPost::where('sub_institute_id', $tenant)->lockForUpdate()->find($id)
-                ?? throw new SocialPostRefused(404, 'not_found', 'Post not found.');
-            $change($post);
-
-            return $post;
-        });
+        return $this->writer->locked($tenant, $id, $change);
     }
 
     private function expect(SocialPost $post, array $statuses, string $message): void
     {
-        if (! in_array($post->status, $statuses, true)) {
-            throw new SocialPostRefused(409, 'wrong_status', $message);
-        }
+        $this->writer->expect($post, $statuses, $message);
     }
 
     private function editable(SocialPost $post): void
     {
-        // A waiting target that has started is a half-sent upload: changing the post would send the video a second time.
-        if ($post->status === 'publishing' || $post->targets()->where(fn ($q) => $q->whereIn('status', ['publishing', 'published', 'needs_check'])
-            ->orWhereNotNull('publish_started_at'))->exists()) {
-            throw new SocialPostRefused(409, 'locked', 'A post that is being published, or has reached an account, cannot be changed or deleted.');
-        }
+        $this->writer->editable($post);
     }
 
     private function assertStillApproved(SocialPost $post): void
     {
-        if (! $post->approved_hash || ! hash_equals($post->approved_hash, $post->contentHash())) {
-            throw new SocialPostRefused(409, 'content_changed', 'The content differs from what was approved. Submit it for approval again.');
-        }
+        $this->writer->assertStillApproved($post);
     }
 
     /** When a second approver is required, nobody approves what they wrote or edited themselves. */
     private function assertNotOwnPost(SocialPost $post, int $userId): void
     {
-        $authored = DB::table('g2g_social_post_events')->where('post_id', $post->id)->whereIn('action', ['created', 'edited', 'submitted'])
-            ->where('user_id', $userId)->exists();
-        if (config('social_publishing.require_second_approver') && ($authored || $userId === (int) $post->created_by)) {
-            throw new SocialPostRefused(403, 'second_approver_required', 'A different administrator must approve a post you wrote.');
-        }
-    }
-
-    /** Everything a chosen platform would refuse about this post, said before anything is sent. */
-    private function assertPlatformRules(SocialPost $post, array $platforms): void
-    {
-        $violations = SocialPlatforms::violations($post, $platforms);
-        if ($violations !== []) {
-            throw new SocialPostRefused(422, $violations[0]['code'], $violations[0]['message'], ['violations' => $violations]);
-        }
+        $this->writer->assertNotOwnPost($post, $userId);
     }
 
     /** Every chosen account (or just the one) must be able to publish right now. */
     private function assertAccountsReady(SocialPost $post, ?SocialPostTarget $only = null): void
     {
-        $targets = $only ? collect([$only]) : $post->targets()->get();
-        $connectors = DataConnector::where('sub_institute_id', $post->sub_institute_id)->whereIn('id', $targets->pluck('connector_id'))->get()->keyBy('id');
-        $notReady = $targets->filter(function (SocialPostTarget $t) use ($connectors) {
-            $c = $connectors->get($t->connector_id);
-
-            return ! $c || ! $this->ready($c) || (string) $c->external_account_id !== (string) $t->external_account_id;
-        });
-        if ($notReady->isNotEmpty()) {
-            throw new SocialPostRefused(422, 'account_not_ready', 'Publishing is not switched on, or has ended, for: '
-                . $notReady->map(fn (SocialPostTarget $t) => SocialPlatforms::label((string) $t->platform) . ' ' . ($t->account_name ?: ''))->map('trim')->implode(', ')
-                . '. An administrator turns it on (or renews it) on the Connectors screen, then try again.', ['accounts' => $notReady->pluck('connector_id')->values()->all()]);
-        }
-    }
-
-    private function assertSeen(SocialPost $post, string $seen, bool $required): void
-    {
-        if ($seen === '') {
-            if ($required) {
-                throw new SocialPostRefused(422, 'hash_required', 'Open the post and read it before you approve it.');
-            }
-
-            return;
-        }
-        if (! hash_equals($post->contentHash(), $seen)) {
-            throw new SocialPostRefused(409, 'content_changed', 'This post changed since you opened it. Read it again before approving.');
-        }
+        $this->writer->assertAccountsReady($post, $only);
     }
 
     private function noApproval(): array
     {
-        return ['submitted_by' => null, 'submitted_at' => null, 'approved_by' => null, 'approved_at' => null, 'approved_hash' => null, 'scheduled_for' => null];
+        return $this->writer->noApproval();
     }
 
     private function target(SocialPost $post, int $targetId, string $status, string $message): SocialPostTarget
@@ -584,14 +486,8 @@ class SocialPostController extends Controller
 
     private function publishAndRespond(SocialPost $post, int $userId): JsonResponse
     {
-        // A video can take minutes to send (a LinkedIn video goes up in as many as fifty parts), which must not hold a web request open past a gateway's time limit. It is already
-        // scheduled for this moment, so the server's clock (every minute) sends it and the answer says "scheduled". Images and text go out inside the request as before.
-        if ($post->mediaKind() !== 'video') {
-            ignore_user_abort(true);   // closing the browser must not cut a publish in half
-            $this->publisher->publish($post, $userId);
-        }
-
-        return $this->respond($post->fresh(), true);
+        // A video goes out by the server's clock (every minute), never inside the request; images and text go out here. SocialPostWriter::sendNow holds that rule.
+        return $this->respond($this->writer->sendNow($post, $userId), true);
     }
 
     private function validated(Request $request): array
@@ -638,25 +534,12 @@ class SocialPostController extends Controller
     /** @return list<DataConnector> one per real account */
     private function connectors(int $tenant, array $ids): array
     {
-        $ids = array_values(array_unique(array_map('intval', $ids)));
-        $found = DataConnector::where('sub_institute_id', $tenant)->whereIn('type', SocialPublishAccess::TYPES)->whereIn('id', $ids)->orderBy('id')->get();
-        if ($found->count() !== count($ids) || $found->contains(fn (DataConnector $c) => ! $c->external_account_id)) {
-            throw new SocialPostRefused(422, 'bad_account', 'Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts.');
-        }
-
-        return $found->unique(fn (DataConnector $c) => $c->type . ':' . $c->external_account_id)->values()->all();
+        return $this->writer->connectors($tenant, $ids);
     }
 
     private function setTargets(SocialPost $post, array $connectors): void
     {
-        // Targets are all pending or failed here (see editable), so replacing them loses nothing that reached a platform.
-        $post->targets()->delete();
-        foreach ($connectors as $c) {
-            SocialPostTarget::create([
-                'sub_institute_id' => $post->sub_institute_id, 'post_id' => $post->id, 'connector_id' => $c->id, 'platform' => $c->type,
-                'external_account_id' => $c->external_account_id, 'account_name' => $c->account_name ?: $c->name, 'status' => 'pending',
-            ]);
-        }
+        $this->writer->setTargets($post, $connectors);
     }
 
     /** The filters the list and the calendar share: platform, account, and (list only) words and a time range. */
@@ -710,50 +593,23 @@ class SocialPostController extends Controller
     /** A time the person gave, as an instant in the application's zone; null when it is empty or not a time. */
     private function instant(mixed $value): ?Carbon
     {
-        if ($value instanceof \DateTimeInterface) {
-            return Carbon::instance($value)->setTimezone(config('app.timezone'));
-        }
-        if (! is_string($value) || trim($value) === '') {
-            return null;
-        }
-        try {
-            return Carbon::parse($value, config('app.timezone'))->setTimezone(config('app.timezone'));
-        } catch (\Throwable) {
-            return null;
-        }
+        return $this->writer->instant($value);
     }
 
     private function futureTime(mixed $value): Carbon
     {
-        $at = $this->instant($value);
-        if ($at === null || $at->lte(now())) {
-            throw new SocialPostRefused(422, 'bad_time', 'Choose a time in the future.');
-        }
-
-        return $at;
+        return $this->writer->futureTime($value);
     }
 
     private function sameInstant(mixed $a, ?Carbon $b): bool
     {
-        $a = $this->instant($a);
-
-        return ($a === null && $b === null) || ($a !== null && $b !== null && $a->equalTo($b));
+        return $this->writer->sameInstant($a, $b);
     }
 
-    /** YouTube's two extra fields. A host that has not run the YouTube migration has no such columns: a post that does not use them is saved as before, one that does is refused clearly. */
+    /** YouTube's two extra fields (see SocialPostWriter::videoFields). */
     private function videoFields(array $data): array
     {
-        $title = (string) ($data['title'] ?? '');
-        $kids = (bool) ($data['made_for_kids'] ?? false);
-        if (! ColumnExists::has('g2g_social_posts', 'title')) {
-            if ($title !== '' || $kids) {
-                throw new SocialPostRefused(503, 'not_migrated', 'The YouTube columns are not migrated yet.');
-            }
-
-            return [];
-        }
-
-        return ['title' => $title !== '' ? $title : null, 'made_for_kids' => $kids];
+        return $this->writer->videoFields($data);
     }
 
     /** A YouTube target that is reset forgets the upload session it had: the next send starts a new one (nothing of the old one reached the channel, or a person said so). */
@@ -764,10 +620,7 @@ class SocialPostController extends Controller
 
     private function ready(DataConnector $c): bool
     {
-        $expires = $this->instant($c->publish_expires_at);
-
-        return $c->publish_status === 'granted' && $c->connection_status !== 'disconnected' && $c->external_account_id
-            && (string) $c->publish_account_id === (string) $c->external_account_id && ($expires === null || $expires->isFuture());
+        return $this->writer->ready($c);
     }
 
     /** Publishing was switched on once and now needs an administrator again: it ended, was refused, the account was disconnected or changed, or it ends within days. */
@@ -800,18 +653,29 @@ class SocialPostController extends Controller
 
     private function respond(SocialPost $post, bool $withEvents, int $status = 200): JsonResponse
     {
+        return response()->json(['status' => 1, 'data' => $this->shape($post, $withEvents)], $status);
+    }
+
+    /** The post as the screens read it (what `show` answers), for the social agent's accept call: one shape, one place. */
+    public function shapeFor(SocialPost $post): array
+    {
+        return $this->shape($post, true);
+    }
+
+    private function shape(SocialPost $post, bool $withEvents): array
+    {
         $post->load('targets');
         $events = $withEvents
             ? DB::table('g2g_social_post_events')->where('sub_institute_id', $post->sub_institute_id)->where('post_id', $post->id)->orderBy('id')->get()
             : collect();
         $names = $this->names($events->pluck('user_id')->merge([$post->created_by, $post->approved_by])->all());
 
-        return response()->json(['status' => 1, 'data' => $this->present($post, $names, true) + [
+        return $this->present($post, $names, true) + [
             'events' => $events->map(fn ($e) => [
                 'action' => $e->action, 'detail' => $e->detail, 'by' => $e->user_id ? ($names[(int) $e->user_id] ?? null) : null,
                 'at' => Carbon::parse($e->created_at, config('app.timezone'))->toIso8601String(), 'target_id' => $e->target_id ? (int) $e->target_id : null,
             ])->values(),
-        ]], $status);
+        ];
     }
 
     /**

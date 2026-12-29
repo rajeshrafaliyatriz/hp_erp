@@ -1,0 +1,47 @@
+{
+    "seeded_at": "2026-12-29 11:11:44 UTC",
+    "tenant": 99502,
+    "outsider_tenant": 99512,
+    "menu_ids": {
+        "sales": 199,
+        "marketing": 200,
+        "social": 531
+    },
+    "admin_user_id": 843,
+    "admin_profile_id": 277,
+    "employee_user_id_preexisting": 844,
+    "rights_ids": [
+        73878,
+        73879,
+        73880
+    ],
+    "connector_ids": {
+        "facebook": 29,
+        "instagram": 30,
+        "facebook_off": 31,
+        "foreign": 32
+    },
+    "token_ids": [
+        7605,
+        7606,
+        7607
+    ],
+    "created_users": [
+        1778,
+        1779
+    ],
+    "created_profiles": [
+        1101
+    ],
+    "product_ids": [
+        5,
+        6,
+        7
+    ],
+    "offer_ids": [
+        65,
+        66,
+        67
+    ],
+    "finished": true
+}

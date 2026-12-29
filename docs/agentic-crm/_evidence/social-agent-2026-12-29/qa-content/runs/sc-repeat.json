@@ -1,0 +1,113 @@
+{
+    "case": "sc-repeat",
+    "product": "scholarclone",
+    "live_flag": true,
+    "brief_raw": "",
+    "brief_after_clean": "",
+    "now": "2026-12-29T16:47:08+05:30",
+    "earlier_count": 2,
+    "facts_chars": 5798,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "Attendance recorded once, visible to the class teacher",
+        "caption": "Scholar Core records student attendance for the school office, so the class teacher does not re-enter the same register on paper and in a spreadsheet. Attendance is marked in one place and the record sits with the student's other details. Office staff can look up a student's attendance without searching through registers. Scholar Core is live with client schools.",
+        "hashtags": [
+            "#ScholarCore",
+            "#SchoolAttendance",
+            "#SchoolERP",
+            "#ClassTeacher",
+            "#SchoolOffice"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "A class teacher at a desk in a school staff room marking attendance on a laptop, with a paper attendance register and a pen set aside beside it, morning light through a window, other desks and notice boards softly out of focus behind her. No text, no letters, no logos, no watermark.",
+        "kicker": "Scholar Core",
+        "icon": "calendar",
+        "motif": "laptop",
+        "theme": "blue",
+        "product": "ScholarClone",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 59,
+        "headline_words": 8,
+        "headline_chars": 54,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [
+            "live"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#ScholarCore",
+            "#SchoolAttendance",
+            "#SchoolERP",
+            "#ClassTeacher",
+            "#SchoolOffice"
+        ],
+        "leaked_internal_tokens": [],
+        "non_ascii_letters": false,
+        "first_sentence": "Scholar Core records student attendance for the school office, so the class teacher does not re-enter the same register on paper and in a spreadsheet.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1646,
+                "completion_tokens": 235,
+                "total_tokens": 1881,
+                "prompt_tokens_details": {
+                    "cached_tokens": 512
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 512,
+                "prompt_cache_miss_tokens": 1134
+            },
+            "finish": "stop",
+            "has_reasoning": false,
+            "reasoning_chars": 0,
+            "content_chars": 991,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "Attendance recorded once, visible to the class teacher",
+            "kicker": "Scholar Core",
+            "caption": "Scholar Core records student attendance for the school office, so the class teacher does not re-enter the same register on paper and in a spreadsheet. Attendance is marked in one place and the record sits with the student's other details. Office staff can look up a student's attendance without searching through registers. Scholar Core is live with client schools.",
+            "hashtags": [
+                "#ScholarCore",
+                "#SchoolAttendance",
+                "#SchoolERP",
+                "#ClassTeacher",
+                "#SchoolOffice"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A class teacher at a desk in a school staff room marking attendance on a laptop, with a paper attendance register and a pen set aside beside it, morning light through a window, other desks and notice boards softly out of focus behind her.",
+            "icon": "calendar",
+            "motif": "laptop",
+            "theme": "blue",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        3823
+    ],
+    "facts_seen_chars": 4000,
+    "facts_lost_chars": 1798,
+    "rule_line_seen": false
+}

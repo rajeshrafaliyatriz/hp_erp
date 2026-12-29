@@ -1,0 +1,356 @@
+{
+    "cleanup": "DONE: every tenant-scoped count equals the picture before the seed",
+    "database": {
+        "connection": "mysql",
+        "host": "202.47.117.220",
+        "database": "hp_erp",
+        "server": "10.11.9-MariaDB",
+        "live_connection_points_at": "127.0.0.1:9 (dead on purpose)"
+    },
+    "removed_rows": {
+        "g2g_social_post_events": 19,
+        "g2g_social_post_targets": 9,
+        "g2g_social_posts": 9,
+        "g2g_social_agent_runs": 31,
+        "g2g_data_connectors": 4,
+        "g2g_signal_products": 3,
+        "g2g_product_offers": 3,
+        "ai_usage_events": 35,
+        "personal_access_tokens": 3,
+        "tblgroupwise_rights_g2g": 3,
+        "tbluser": 2,
+        "tbluserprofilemaster": 1
+    },
+    "removed_rows_pointing_at_the_throwaway_users": [],
+    "swept_after_the_seed": [],
+    "leftover_not_removed": [],
+    "media_files_removed": 33,
+    "agent_temp_files_removed": 0,
+    "tenant_scoped_before_after": [
+        {
+            "table": "academic_year",
+            "tenant": 99502,
+            "before": 1,
+            "after": 1,
+            "equal": true
+        },
+        {
+            "table": "ai_usage_events",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "ai_usage_events",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_audit_log",
+            "tenant": 99502,
+            "before": 2,
+            "after": 2,
+            "equal": true
+        },
+        {
+            "table": "g2g_data_connectors",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_data_connectors",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_event",
+            "tenant": 99502,
+            "before": 2,
+            "after": 2,
+            "equal": true
+        },
+        {
+            "table": "g2g_field_org_state",
+            "tenant": 99502,
+            "before": 1,
+            "after": 1,
+            "equal": true
+        },
+        {
+            "table": "g2g_graph_outbox",
+            "tenant": 99502,
+            "before": 5,
+            "after": 5,
+            "equal": true
+        },
+        {
+            "table": "g2g_product_offers",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_product_offers",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_signal_products",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_signal_products",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_agent_runs",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_agent_runs",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_agents",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_agents",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_post_events",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_post_events",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_post_targets",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_post_targets",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_posts",
+            "tenant": 99502,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "g2g_social_posts",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "tblcustom_fields",
+            "tenant": 99502,
+            "before": 1,
+            "after": 1,
+            "equal": true
+        },
+        {
+            "table": "tblgroupwise_rights_g2g",
+            "tenant": 99502,
+            "before": 385,
+            "after": 385,
+            "equal": true
+        },
+        {
+            "table": "tblgroupwise_rights_g2g",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "tbluser",
+            "tenant": 99502,
+            "before": 2,
+            "after": 2,
+            "equal": true
+        },
+        {
+            "table": "tbluser",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "tbluserprofilemaster",
+            "tenant": 99502,
+            "before": 2,
+            "after": 2,
+            "equal": true
+        },
+        {
+            "table": "tbluserprofilemaster",
+            "tenant": 99512,
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "rights_rows_of_tenant_profiles",
+            "tenant": "both",
+            "before": 385,
+            "after": 385,
+            "equal": true
+        },
+        {
+            "table": "tokens_of_tenant_users",
+            "tenant": "both",
+            "before": 2,
+            "after": 2,
+            "equal": true
+        },
+        {
+            "table": "agent_temp_files",
+            "tenant": "both",
+            "before": 0,
+            "after": 0,
+            "equal": true
+        },
+        {
+            "table": "media_files",
+            "tenant": "both",
+            "before": 0,
+            "after": 0,
+            "equal": true
+        }
+    ],
+    "global_totals_of_touched_tables": [
+        {
+            "table": "tbluser",
+            "global_rows_before": 555,
+            "global_rows_after": 555,
+            "note": "equal"
+        },
+        {
+            "table": "tbluserprofilemaster",
+            "global_rows_before": 147,
+            "global_rows_after": 147,
+            "note": "equal"
+        },
+        {
+            "table": "tblgroupwise_rights_g2g",
+            "global_rows_before": 12270,
+            "global_rows_after": 12270,
+            "note": "equal"
+        },
+        {
+            "table": "personal_access_tokens",
+            "global_rows_before": 132,
+            "global_rows_after": 132,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_data_connectors",
+            "global_rows_before": 3,
+            "global_rows_after": 3,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_social_posts",
+            "global_rows_before": 0,
+            "global_rows_after": 0,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_social_post_targets",
+            "global_rows_before": 0,
+            "global_rows_after": 0,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_social_post_events",
+            "global_rows_before": 0,
+            "global_rows_after": 0,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_social_agents",
+            "global_rows_before": 0,
+            "global_rows_after": 0,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_social_agent_runs",
+            "global_rows_before": 0,
+            "global_rows_after": 2,
+            "note": "differs (shared database: other sessions write too; the tenant-scoped rows above are the proof)"
+        },
+        {
+            "table": "g2g_signal_products",
+            "global_rows_before": 1,
+            "global_rows_after": 1,
+            "note": "equal"
+        },
+        {
+            "table": "g2g_product_offers",
+            "global_rows_before": 57,
+            "global_rows_after": 57,
+            "note": "equal"
+        },
+        {
+            "table": "ai_usage_events",
+            "global_rows_before": 1463,
+            "global_rows_after": 1523,
+            "note": "differs (shared database: other sessions write too; the tenant-scoped rows above are the proof)"
+        },
+        {
+            "table": "g2g_graph_outbox",
+            "global_rows_before": 4862,
+            "global_rows_after": 4862,
+            "note": "equal"
+        }
+    ],
+    "differences": []
+}

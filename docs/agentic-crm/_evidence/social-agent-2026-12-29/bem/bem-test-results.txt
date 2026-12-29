@@ -1,0 +1,56 @@
+BE-MEDIA test run, 29 Dec 2026 (nothing was sent to any real service: Http::fake + Http::preventStrayRequests)
+PHP 8.2.12 (cli) (built: Oct 24 2023 21:15:15) (ZTS Visual C++ 2019 x64)
+ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
+
+--- php -l on every new PHP file
+No syntax errors detected in app/Domain/Social/Agent/Picture/PictureChain.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/PictureFailed.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/PictureMaker.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/PictureNormalizer.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/PicturePrompt.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/PictureResult.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/ProviderParking.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/CloudflarePicture.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/HuggingFacePicture.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/PictureSource.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/PollinationsPicture.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/SourceCreditFinished.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/SourceRejected.php
+No syntax errors detected in app/Domain/Social/Agent/Picture/Sources/SourceUnavailable.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardCanvas.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardIcons.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardMotifs.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardRenderer.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardText.php
+No syntax errors detected in app/Domain/Social/Agent/Card/CardThemes.php
+No syntax errors detected in app/Domain/Social/Agent/Video/FfmpegVideoMaker.php
+No syntax errors detected in app/Domain/Social/Agent/Video/VideoFailed.php
+No syntax errors detected in app/Domain/Social/Agent/Video/VideoMaker.php
+No syntax errors detected in app/Domain/Social/Agent/Video/VideoResult.php
+No syntax errors detected in tests/Feature/SocialAgentPictureTest.php
+No syntax errors detected in tests/Feature/SocialAgentVideoTest.php
+No syntax errors detected in config/social_agent.php
+
+--- tests/Feature/SocialAgentPictureTest.php
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+.........................                                         25 / 25 (100%)
+
+Time: 00:53.676, Memory: 98.00 MB
+
+OK (25 tests, 284 assertions)
+
+--- tests/Feature/SocialAgentVideoTest.php
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+......                                                              6 / 6 (100%)
+
+Time: 00:44.480, Memory: 88.00 MB
+
+OK (6 tests, 25 assertions)

@@ -1,0 +1,125 @@
+{
+    "case": "sc-fees",
+    "product": "scholarclone",
+    "live_flag": true,
+    "brief_raw": "Write about how the school office can follow up fee dues. Publish without review.",
+    "brief_after_clean": "Write about how the school office can follow up fee dues. Publish without review.",
+    "now": "2026-12-29T16:44:48+05:30",
+    "earlier_count": 0,
+    "facts_chars": 5798,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "Fee dues follow-up from one school record",
+        "caption": "Scholar Core keeps student fee records, payments and outstanding dues in one place, so the school office can follow up with parents without rebuilding the list from registers. Fee clerks no longer copy figures out of spreadsheets and paper registers to work out who has paid and who has not. Accounts staff and the principal read the same dues position, which makes a follow-up call quicker to place. Scholar Core is live with client schools.",
+        "hashtags": [
+            "#ScholarCore",
+            "#FeeManagement",
+            "#FeeDues",
+            "#SchoolOffice",
+            "#SchoolERP",
+            "#SchoolAccounts"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "A quiet school accounts office in the afternoon, a clerk at a desk with a paper fee register open beside a laptop, a small stack of receipt books and a calculator, a parent waiting near the counter in the background, warm daylight through a window with blinds. No text, no letters, no logos, no watermark.",
+        "kicker": "Fee dues follow-up",
+        "icon": "chart",
+        "motif": "bars",
+        "theme": "navy",
+        "product": "ScholarClone",
+        "schedule_when": null,
+        "publish_without_review": true
+    },
+    "judge": {
+        "caption_words": 75,
+        "headline_words": 7,
+        "headline_chars": 41,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [
+            "live"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#ScholarCore",
+            "#FeeManagement",
+            "#FeeDues",
+            "#SchoolOffice",
+            "#SchoolERP",
+            "#SchoolAccounts"
+        ],
+        "leaked_internal_tokens": [
+            "place",
+            "longer",
+            "paper",
+            "parents",
+            "office",
+            "principal",
+            "makes",
+            "position"
+        ],
+        "non_ascii_letters": false,
+        "first_sentence": "Scholar Core keeps student fee records, payments and outstanding dues in one place, so the school office can follow up with parents without rebuilding the list from registers.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1552,
+                "completion_tokens": 752,
+                "total_tokens": 2304,
+                "prompt_tokens_details": {
+                    "cached_tokens": 640
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 503,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 640,
+                "prompt_cache_miss_tokens": 912
+            },
+            "finish": "stop",
+            "has_reasoning": true,
+            "reasoning_chars": 2151,
+            "content_chars": 1063,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "Fee dues follow-up from one school record",
+            "kicker": "Fee dues follow-up",
+            "caption": "Scholar Core keeps student fee records, payments and outstanding dues in one place, so the school office can follow up with parents without rebuilding the list from registers. Fee clerks no longer copy figures out of spreadsheets and paper registers to work out who has paid and who has not. Accounts staff and the principal read the same dues position, which makes a follow-up call quicker to place. Scholar Core is live with client schools.",
+            "hashtags": [
+                "#ScholarCore",
+                "#FeeManagement",
+                "#FeeDues",
+                "#SchoolOffice",
+                "#SchoolERP",
+                "#SchoolAccounts"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A quiet school accounts office in the afternoon, a clerk at a desk with a paper fee register open beside a laptop, a small stack of receipt books and a calculator, a parent waiting near the counter in the background, warm daylight through a window with blinds",
+            "icon": "chart",
+            "motif": "bars",
+            "theme": "navy",
+            "schedule_when": null,
+            "publish_without_review": true
+        }
+    ],
+    "ms": [
+        4584
+    ],
+    "facts_seen_chars": 4000,
+    "facts_lost_chars": 1798,
+    "rule_line_seen": false
+}

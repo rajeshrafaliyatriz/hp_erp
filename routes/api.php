@@ -3986,6 +3986,20 @@ Route::prefix('social')->middleware('api.token')->group(function () {
     Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
     Route::post('posts/{id}/plan', [$social, 'plan'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
     Route::post('posts/{id}/duplicate', [$social, 'duplicate'])->whereNumber('id')->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
+    // The social agent (docs/agentic-crm/briefs/SOCIAL-AGENT-CONTRACT.md): it writes the post and makes the picture; who may publish without review is decided in code (AgentRunner::accept).
+    $agent = \App\Http\Controllers\Api\Social\SocialAgentController::class;
+    $agentRate = \App\Http\Middleware\ThrottleByTokenOwner::class . ':social-agent-run,5,1';
+    Route::get('agent/options', [$agent, 'options'])->middleware("platformright:{$link},view");
+    Route::get('agent/runs', [$agent, 'runs'])->middleware("platformright:{$link},view");
+    Route::post('agent/runs', [$agent, 'createRun'])->middleware(["platformright:{$link},add", $agentRate]);
+    Route::get('agent/runs/{id}', [$agent, 'showRun'])->whereNumber('id')->middleware("platformright:{$link},view");
+    Route::post('agent/runs/{id}/picture', [$agent, 'redoPicture'])->whereNumber('id')->middleware(["platformright:{$link},add", $agentRate]);
+    Route::post('agent/runs/{id}/accept', [$agent, 'acceptRun'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::get('agent/agents', [$agent, 'agents'])->middleware("platformright:{$link},view");
+    Route::post('agent/agents', [$agent, 'createAgent'])->middleware("platformright:{$link},add");
+    Route::post('agent/agents/{id}/run-now', [$agent, 'runNow'])->whereNumber('id')->middleware(["platformright:{$link},edit", $agentRate]);
+    Route::post('agent/agents/{id}/status', [$agent, 'setStatus'])->whereNumber('id')->middleware("platformright:{$link},edit");
+    Route::delete('agent/agents/{id}', [$agent, 'deleteAgent'])->whereNumber('id')->middleware("platformright:{$link},delete");
     Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
         Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
         Route::post('posts/{id}/approve-schedule', [$social, 'approveSchedule'])->whereNumber('id');

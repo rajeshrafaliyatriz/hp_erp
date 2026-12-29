@@ -481,6 +481,19 @@ TaskRunLedger::track(
     'social.publish_due'
 );
 
+/*
+ * SOCIAL AGENT - the clock of the agent that writes social posts (see App\Domain\Social\Agent\AgentRunner::tick): it starts a stalled picture again, ends a run that never finished,
+ * and prepares the post of each daily agent whose time is near. It publishes nothing: a post leaves only through social:publish-due, after it was approved and scheduled.
+ */
+TaskRunLedger::track(
+    Schedule::command('social:agent-tick')
+        ->everyMinute()
+        ->withoutOverlapping(10)
+        ->onOneServer()
+        ->runInBackground(),
+    'social.agent_tick'
+);
+
 TaskRunLedger::track(
     Schedule::command('signals:connectors:sync-scheduled')
         ->everyMinute()

@@ -1,0 +1,23 @@
+# php -l on every new or edited PHP file (2026-12-29 17:09)
+No syntax errors detected in app/Domain/Social/SocialPostWriter.php
+No syntax errors detected in app/Http/Controllers/Api/Social/SocialPostController.php
+No syntax errors detected in app/Http/Controllers/Api/Social/SocialAgentController.php
+No syntax errors detected in app/Console/Commands/SocialAgentWork.php
+No syntax errors detected in app/Console/Commands/SocialAgentTick.php
+No syntax errors detected in app/Domain/Social/Agent/AgentFailure.php
+No syntax errors detected in app/Domain/Social/Agent/SocialAgentAi.php
+No syntax errors detected in app/Domain/Social/Agent/SocialAgent.php
+No syntax errors detected in app/Domain/Social/Agent/SocialAgentRun.php
+No syntax errors detected in app/Domain/Social/Agent/AgentResources.php
+No syntax errors detected in app/Domain/Social/Agent/AgentRunner.php
+No syntax errors detected in app/Domain/Social/Agent/HashtagList.php
+No syntax errors detected in app/Domain/Social/Agent/PersonText.php
+No syntax errors detected in routes/api.php
+No syntax errors detected in routes/console.php
+No syntax errors detected in config/platform_services.php
+No syntax errors detected in tests/Feature/SocialAgentApiTest.php
+No syntax errors detected in tests/Feature/SocialAgentMinimalInputTest.php
+No syntax errors detected in tests/Feature/SocialAgentRightsTest.php
+No syntax errors detected in tests/Feature/Concerns/BuildsAgentWorld.php
+No syntax errors detected in tests/Feature/SchedulerHardeningTest.php
+No syntax errors detected in tests/Feature/Concerns/BuildsSocialWorld.php

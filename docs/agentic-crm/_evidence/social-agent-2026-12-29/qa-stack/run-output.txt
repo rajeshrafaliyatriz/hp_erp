@@ -1,0 +1,421 @@
+
+##### QA-STACK run 2026-12-29 16:56:45  scenarios ['S1', 'S2', 'S3', 'S4', 'S4B', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10']
+
+=== S1 options
+  > admin GET /api/social/agent/options -> 200 (3.0s) {"status": 1, "data": {"enabled": true, "products": [{"key": "qasfeedesk", "label": "QAS Fee Desk", "summary": "Tracks unpaid fee invoices and sends reminders to parents before the due date.", "live":
+    [PASS] admin GET agent/options is 200 (got 200)
+    [PASS] enabled (got True)
+    [PASS] products are exactly the tenant portfolio (3 custom products) (got ['qasfeedesk', 'qasreports', 'qastimetable'])
+    [PASS] the Live product has live=true (got True)
+    [PASS] an in-development product has live=false (got False)
+    [PASS] every product has one plain summary line
+    [PASS] video availability reported: {'available': True, 'reason': None}
+    [PASS] picture providers listed (got ['huggingface', 'cloudflare', 'pollinations'])
+    [PASS] all three providers configured (dummy keys)
+    [PASS] administrator: can_publish_without_review true (got True)
+    [PASS] timezone (got 'Asia/Kolkata')
+    [PASS] runs_left_today = 196
+    [PASS] three examples (got 3)
+    [PASS] every example is built from a real product name
+    [PASS] admin example 3 offers "publish it without review"
+  > writer GET /api/social/agent/options -> 200 (1.2s) {"status": 1, "data": {"enabled": true, "products": [{"key": "qasfeedesk", "label": "QAS Fee Desk", "summary": "Tracks unpaid fee invoices and sends reminders to parents before the due date.", "live":
+    [PASS] Employee-profile user: can_publish_without_review false (got False)
+    [PASS] the employee is not offered "publish without review" in the examples
+  > outsider GET /api/social/agent/options -> 200 (0.5s) {"status": 1, "data": {"enabled": true, "products": [], "video": {"available": true, "reason": null}, "picture": {"providers": [{"key": "huggingface", "label": "Hugging Face", "configured": true}, {"k
+    [PASS] another organisation sees none of this tenant's products (got [])
+    [PASS] another organisation's examples are empty (got [])
+=== S1 PASS: 19/19 checks passed (5s)
+
+=== S2 run, phase A, detached worker, the clock
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "auto", "video": false, "review": "revie -> 201 (2.1s) {"status": 1, "data": {"id": 9, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for sc
+    [PASS] POST agent/runs is 201 (got 201)
+    [PASS] phase A ends in status picture (got 'picture')
+    [PASS] draft saved: headline, caption, 3+ hashtags, cta, image_prompt
+    [PASS] written by DeepSeek (got 'deepseek')
+    [PASS] steps after phase A (write done, picture waiting, video skipped, ready waiting) (got ['done', 'waiting', 'skipped', 'waiting'])
+    [PASS] review effective = review (got 'review')
+    [PASS] no words about a time -> schedule null (got {'when': None, 'from': None})
+    [PASS] product key (got 'qasfeedesk')
+    [PASS] database row: draft + options saved in phase A
+  . run 9 -> ready (provider huggingface, note None, error None)
+    [PASS] THE DETACHED WORKER really started: the run reached `ready` on its own (no tick, no manual start) (got 'ready')
+    [PASS] picture from Hugging Face (first source) (got 'huggingface')
+    [PASS] steps when ready (got ['done', 'done', 'skipped', 'done'])
+    [PASS] the preview url serves a JPEG (131481 bytes) from the local media disk
+    [PASS] stored picture is a 1080x1080 JPEG
+    [PASS] run row: claimed by a worker, image_provider set, finished_at set
+    [PASS] exactly one Hugging Face request (got 1)
+    [PASS] DeepSeek balance guard called once (GET /user/balance) (got 1)
+    [PASS] exactly one DeepSeek chat call (got 1)
+    [PASS] no temp picture left in the agent temp folder
+    [PASS] every key the app sent to the stand-in is the DUMMY key (no real key left the app)
+  -- tick: resume
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "revie -> 201 (1.6s) {"status": 1, "data": {"id": 10, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for s
+  . run 10 -> ready (provider card, note None, error None)
+    [PASS] second run ready by its own worker (got 'ready')
+  $ artisan social:agent-tick (APP_ENV=testing: spawn disabled, the tick works in its own process) -> exit 0: Ended 0 interrupted, resumed 3, started 0 daily.
+    [PASS] tick output says it resumed the stalled run: 'Ended 0 interrupted, resumed 3, started 0 daily.'
+    [PASS] with the spawn disabled the TICK completed the stalled run (status ready) (got 'ready')
+    [PASS] no temp file left after the tick-made picture
+  -- tick: end an interrupted run
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "revie -> 201 (1.7s) {"status": 1, "data": {"id": 11, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for s
+  . run 11 -> ready (provider card, note None, error None)
+  $ artisan social:agent-tick (a run last touched 20 minutes ago) -> exit 0: Ended 1 interrupted, resumed 0, started 0 daily.
+    [PASS] a run that never finished is ended by the tick (failed) (got 'failed')
+    [PASS] error_code interrupted (got 'interrupted')
+    [PASS] one plain sentence: 'The agent was interrupted before it finished. Please start it again.'
+  > writer GET /api/social/agent/runs/11 -> 200 (1.6s) {"status": 1, "data": {"id": 11, "status": "failed", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for sc
+    [PASS] the API shows the same error
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": true, "review": "review -> 201 (2.5s) {"status": 1, "data": {"id": 12, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for s
+    [PASS] a run with video=true is accepted (got True)
+=== S2 PASS: 29/29 checks passed (45s)
+
+=== S3 picture chain
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Fee dues post, HF out of credit", "picture_mode": "auto", "video": false, "review": "review"} -> 201 (2.3s) {"status": 1, "data": {"id": 13, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Fee dues post, HF out of credit", "draf
+  . run 13 -> ready (provider cloudflare, note None, error None)
+    [PASS] HF 402 -> run still reaches ready (got 'ready')
+    [PASS] HF 402 then Cloudflare ok: picture from cloudflare (got 'cloudflare')
+    [PASS] one HF request (the 402) (got 1)
+    [PASS] one Cloudflare request (got 1)
+    [PASS] Cloudflare body is only {prompt, steps} (a `seed` is refused by the real service) (got ['prompt', 'steps'])
+    [PASS] Cloudflare model in the path (got '@cf/black-forest-labs/flux-1-schnell')
+    [PASS] Hugging Face is parked after the credit message ('credit')
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Fee dues post, second run while HF is resting", "picture_mode": "auto", "video": false, "review": "review"} -> 201 (1.7s) {"status": 1, "data": {"id": 14, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Fee dues post, second run while HF is r
+  . run 14 -> ready (provider cloudflare, note None, error None)
+    [PASS] second run: cloudflare again (got 'cloudflare')
+    [PASS] THE CREDIT-FINISHED SOURCE IS NOT CONTACTED AGAIN (0 new HF requests) (got 0)
+    [PASS] Cloudflare asked once (got 1)
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Fee dues post, every picture service down", "picture_mode": "auto", "video": false, "review": "review"} -> 201 (2.0s) {"status": 1, "data": {"id": 15, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Fee dues post, every picture service do
+  . run 15 -> ready (provider card, note 'Hugging Face credit is finished, Cloudflare credit is finished, Pollinations did not answer, so the card was used.', error None)
+    [PASS] all AI sources fail in auto mode -> run is still ready (got 'ready')
+    [PASS] the designed card was used (got 'card')
+    [PASS] plain note says why: 'Hugging Face credit is finished, Cloudflare credit is finished, Pollinations did not answer, so the card was used.'
+    [PASS] HF still resting (0 requests) (got 0)
+    [PASS] Cloudflare asked once (429, then parked until UTC midnight) (got 1)
+    [PASS] Pollinations asked once (failed) (got 1)
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Fee dues post, photo only", "picture_mode": "photo", "video": false, "review": "review"} -> 201 (2.0s) {"status": 1, "data": {"id": 16, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Fee dues post, photo only", "draft": {"
+  . run 16 -> failed (provider None, note None, error {'code': 'picture_failed', 'message': 'No picture could be made: Hugging Face credit is finished, Cloudflare credit is finished, Pollinations did not answer.'})
+    [PASS] photo mode with every source down -> failed (got 'failed')
+    [PASS] error code picture_failed (got 'picture_failed')
+    [PASS] plain sentence: 'No picture could be made: Hugging Face credit is finished, Cloudflare credit is finished, Pollinations did not answer.'
+    [PASS] the picture step shows failed
+    [PASS] the draft survives the failure (so a new picture can be tried)
+  > writer POST /api/social/agent/runs/16/picture {"mode": "card"} -> 200 (0.9s) {"status": 1, "data": {"id": 16, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Fee dues post, photo only", "draft": {"
+    [PASS] POST runs/{id}/picture {mode: card} is 200 (got 200)
+    [PASS] back to picture (got 'picture')
+  . run 16 -> ready (provider card, note None, error None)
+    [PASS] newPicture as a card works: ready (got 'ready')
+    [PASS] provider card (got 'card')
+    [PASS] error cleared (got None)
+=== S3 PASS: 26/26 checks passed (53s)
+
+=== S4 accept: draft, submit, release, downgrades
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post about fee dues. Accept as a draft.", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.6s) {"status": 1, "data": {"id": 17, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post about fee dues. Accept as 
+  . run 17 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/runs/17/accept {"action": "draft"} -> 200 (0.5s) {"status": 1, "data": {"post": {"id": 272, "message": "QAS Fee Desk helps the school office follow up fee dues without chasing parents one by one. The accountant sees every unpaid invoice in one list,
+    [PASS] accept as draft is 200 (got 200)
+    [PASS] post status draft (got 'draft')
+    [PASS] no downgrade (got None)
+    [PASS] post.agent_run_id = the run id (got 17)
+    [PASS] post.created_by is NULL (the agent wrote it) (got None)
+    [PASS] post carries the stored picture (media_path / kind / url)
+    [PASS] first event is agent_created (got 'agent_created')
+    [PASS] the message is the agent's words
+    [PASS] hashtags are part of the message
+  > admin POST /api/social/agent/runs/17/accept {"action": "draft"} -> 409 (0.5s) {"status": 0, "code": "already_accepted", "message": "This post was already created."}
+    [PASS] HTTP 409 (got 409)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "already_accepted", "message": "This post was already created."}
+    [PASS] refusal code (got 'already_accepted')
+    [PASS] run is done and points at the post
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Accept as submit", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.2s) {"status": 1, "data": {"id": 18, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Accept as submit", "draft": {"headline"
+  . run 18 -> ready (provider card, note None, error None)
+  > writer POST /api/social/agent/runs/18/accept {"action": "submit", "connector_ids": []} -> 422 (0.5s) {"status": 0, "code": "no_account", "message": "Choose at least one account."}
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "no_account", "message": "Choose at least one account."}
+    [PASS] refusal code (got 'no_account')
+  > writer POST /api/social/agent/runs/18/accept {"action": "submit", "caption": "Hi", "connector_ids": [29]} -> 422 (0.4s) {"status": 0, "code": "caption_empty", "message": "The post needs some words."}
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "caption_empty", "message": "The post needs some words."}
+    [PASS] refusal code (got 'caption_empty')
+  > writer POST /api/social/agent/runs/18/accept {"action": "submit", "connector_ids": [32]} -> 422 (0.5s) {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+    [PASS] a connector of another organisation is refused in words: {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+  > writer POST /api/social/agent/runs/18/accept {"action": "submit", "connector_ids": [29], "caption": "QAS Fee Desk keeps every unpaid fee invoice in one list, so the office sees dues at a glance." -> 200 (1.0s) {"status": 1, "data": {"post": {"id": 273, "message": "QAS Fee Desk keeps every unpaid fee invoice in one list, so the office sees dues at a glance.\n\n#QASFeeDesk #FeeManagement #SchoolOffice", "link
+    [PASS] accept as submit with an account is 200 (got 200)
+    [PASS] submit -> waiting for approval (got 'pending_approval')
+    [PASS] no downgrade for a submit (got None)
+    [PASS] the person's edited caption is used
+    [PASS] one target for the one account (got 1)
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Accept as release by an employee", "picture_mode": "card", "video": false, "review": "review"} -> 201 (2.1s) {"status": 1, "data": {"id": 19, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Accept as release by an employee", "dra
+  . run 19 -> ready (provider card, note None, error None)
+  > writer POST /api/social/agent/runs/19/accept {"action": "release", "when": "2026-12-30T11:00:00+05:30", "connector_ids": [29]} -> 200 (1.1s) {"status": 1, "data": {"post": {"id": 274, "message": "QAS Fee Desk helps the school office follow up fee dues without chasing parents one by one. The accountant sees every unpaid invoice in one list,
+    [PASS] release by the employee is answered 200 (got 200)
+    [PASS] downgraded to submit (got 'submit')
+    [PASS] plain reason names the administrator: 'Only an administrator can publish without review, so the post was sent for approval.'
+    [PASS] the post waits for approval (got 'pending_approval')
+    [PASS] planned_for = the chosen time (2026-12-30 05:30:00 UTC)
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Accept as release by the administrator", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.6s) {"status": 1, "data": {"id": 20, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Accept as release by the administrator"
+  . run 20 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/runs/20/accept {"action": "release", "when": "2026-12-30T11:00:00+05:30", "connector_ids": [29, 30]} -> 200 (0.6s) {"status": 1, "data": {"post": {"id": 275, "message": "QAS Fee Desk helps the school office follow up fee dues without chasing parents one by one. The accountant sees every unpaid invoice in one list,
+    [PASS] release by the administrator is 200 (got 200)
+    [PASS] no downgrade (got None)
+    [PASS] a future release is SCHEDULED (not published) (got 'scheduled')
+    [PASS] scheduled_for = tomorrow 11:00 IST (2026-12-30 05:30:00 UTC)
+    [PASS] two targets (facebook, instagram) (got 2)
+    [PASS] no target is published: ['pending', 'pending']
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Accept as release to an account that cannot publish", "picture_mode": "card", "video": false, "review": "revie -> 201 (5.6s) {"status": 1, "data": {"id": 21, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Accept as release to an account that ca
+  . run 21 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/runs/21/accept {"action": "release", "when": "2026-12-30T11:00:00+05:30", "connector_ids": [31]} -> 200 (0.8s) {"status": 1, "data": {"post": {"id": 276, "message": "QAS Fee Desk helps the school office follow up fee dues without chasing parents one by one. The accountant sees every unpaid invoice in one list,
+    [PASS] an account without publishing switched on: downgraded to submit (got 'submit')
+    [PASS] reason: 'Publishing is not switched on for every chosen account, so the post was sent for approval.'
+    [PASS] NOTHING WAS PUBLISHED: 0 calls to any social platform (got 0)
+=== S4 PASS: 39/39 checks passed (37s)
+
+=== S5 schedule words and publish-without-review words
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post about QAS Fee Desk for school owners and post it on 2 Jan at 10 am", "picture_mode": "card", "vid -> 201 (7.5s) {"status": 1, "data": {"id": 22, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post about QAS Fee Desk for sch
+    [PASS] the brief names 2 Jan 10 am -> schedule.when resolved (got '2027-01-02T10:00:00+05:30')
+    [PASS] schedule.from = words (got 'words')
+    [PASS] draft.schedule_when matches (got '2027-01-02T10:00:00+05:30')
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post about QAS Fee Desk and post it tomorrow at 9 am", "picture_mode": "card", "video": false, "review -> 201 (1.7s) {"status": 1, "data": {"id": 23, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post about QAS Fee Desk and pos
+    [PASS] tomorrow at 9 am resolves against the current time (got '2026-12-30T09:00:00+05:30')
+    [PASS] from = words (got 'words')
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post and post it on 2 Jan at 10 am", "picture_mode": "card", "video": false, "review": "review", "when -> 201 (1.9s) {"status": 1, "data": {"id": 24, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post and post it on 2 Jan at 10
+    [PASS] a time chosen in the picker wins: from = picker (got 'picker')
+    [PASS] picker time kept: 2027-01-01T10:00:00+00:00
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "revie -> 201 (1.1s) {"status": 1, "data": {"id": 25, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a short post about fee dues for s
+    [PASS] no time words -> no time invented (got {'when': None, 'from': None})
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post about QAS Fee Desk and publish it without review", "picture_mode": "card", "video": false, "revie -> 201 (2.0s) {"status": 1, "data": {"id": 26, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post about QAS Fee Desk and pub
+    [PASS] administrator: "publish without review" is honoured (asked auto, effective auto) (got {'asked': 'auto', 'effective': 'auto', 'note': None})
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a post about QAS Fee Desk and publish it without review", "picture_mode": "card", "video": false, "revie -> 201 (1.7s) {"status": 1, "data": {"id": 27, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Write a post about QAS Fee Desk and pub
+    [PASS] employee: asked auto (got 'auto')
+    [PASS] employee: effective review (NOT honoured) (got 'review')
+    [PASS] plain note: 'Only an administrator can publish without review, so this post will wait for approval.'
+=== S5 PASS: 12/12 checks passed (63s)
+
+=== S6 daily agents and the clock
+  > writer POST /api/social/agent/agents {"name": "QAS writer agent", "run_time": "09:30", "approval": "auto", "picture_mode": "card"} -> 422 (0.2s) {"status": 0, "code": "auto_needs_admin", "message": "Only an administrator can let an agent publish without review."}
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "auto_needs_admin", "message": "Only an administrator can let an agent publish without review."}
+    [PASS] refusal code (got 'auto_needs_admin')
+  > writer POST /api/social/agent/agents {"name": "QAS writer review agent", "product_keys": ["qasfeedesk"], "connector_ids": [29], "run_time": "09:30", "approval": "review", "picture_mode":  -> 201 (0.5s) {"status": 1, "data": {"id": 1, "name": "QAS writer review agent", "status": "active", "product_keys": ["qasfeedesk"], "connector_ids": [29], "run_time": "09:30", "timezone": "Asia/Kolkata", "weekdays
+    [PASS] an employee may create a review agent (201) (got 201)
+    [PASS] Agent shape: {"id": 1, "name": "QAS writer review agent", "status": "active", "product_keys": ["qasfeedesk"], "connector_ids": [29], "run_time": "09:30", "timezone": "Asia/Kolkata", "weekdays": "1111111", "approval": "review", "picture_mode": "card", "video": false, "brief
+  > admin POST /api/social/agent/agents {"name": "QAS admin auto agent", "product_keys": ["qasfeedesk", "qastimetable"], "connector_ids": [29], "run_time": "10:00", "approval": "auto", "pict -> 201 (0.5s) {"status": 1, "data": {"id": 2, "name": "QAS admin auto agent", "status": "active", "product_keys": ["qasfeedesk", "qastimetable"], "connector_ids": [29], "run_time": "10:00", "timezone": "Asia/Kolkat
+    [PASS] the administrator may create an auto agent (201) (got 201)
+    [PASS] approval auto stored (got 'auto')
+  > writer POST /api/social/agent/agents {"name": "QAS bad agent", "run_time": "25:99", "approval": "review"} -> 422 (0.2s) {"status": 0, "code": "invalid", "message": "The run time field format is invalid."}
+    [PASS] bad run_time: 422 with one plain sentence ({"status": 0, "code": "invalid", "message": "The run time field format is invalid."})
+  > writer POST /api/social/agent/agents {"name": "QAS bad agent", "run_time": "09:30", "approval": "review", "weekdays": "0000000"} -> 422 (0.2s) {"status": 0, "code": "no_days", "message": "Choose at least one day."}
+    [PASS] no weekday: 422 with one plain sentence ({"status": 0, "code": "no_days", "message": "Choose at least one day."})
+  > writer POST /api/social/agent/agents {"name": "QAS bad agent", "run_time": "09:30", "approval": "review", "timezone": "Mars/Base"} -> 422 (0.2s) {"status": 0, "code": "bad_timezone", "message": "Choose a valid time zone."}
+    [PASS] bad timezone: 422 with one plain sentence ({"status": 0, "code": "bad_timezone", "message": "Choose a valid time zone."})
+  > writer POST /api/social/agent/agents {"name": "QAS bad agent", "run_time": "09:30", "approval": "review", "product_keys": ["nope"]} -> 422 (0.5s) {"status": 0, "code": "bad_product", "message": "Choose products from the Product Portfolio."}
+    [PASS] unknown product: 422 with one plain sentence ({"status": 0, "code": "bad_product", "message": "Choose products from the Product Portfolio."})
+  > writer POST /api/social/agent/agents {"name": "QAS bad agent", "run_time": "09:30", "approval": "review", "connector_ids": [32]} -> 422 (0.2s) {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+    [PASS] foreign connector: 422 with one plain sentence ({"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts)
+  > writer GET /api/social/agent/agents -> 200 (0.2s) {"status": 1, "data": {"agents": [{"id": 2, "name": "QAS admin auto agent", "status": "active", "product_keys": ["qasfeedesk", "qastimetable"], "connector_ids": [29], "run_time": "10:00", "timezone": 
+    [PASS] GET agents lists the two agents (got 2)
+  > writer POST /api/social/agent/agents/1/run-now -> 201 (1.3s) {"status": 1, "data": {"id": 28, "status": "picture", "source": "daily", "agent_id": 1, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Daily fee reminder", "draft": {"headline": 
+    [PASS] run-now is 201 (got 201)
+    [PASS] the run is a daily run (got 'daily')
+    [PASS] agent_id set (got 1)
+  . run 28 -> done (provider card, note None, error None)
+    [PASS] run-now reaches ready/done on its own: done
+    [PASS] run-now of a review agent: the post waits for approval (got 'pending_approval')
+  > admin POST /api/social/agent/agents/2/run-now -> 201 (1.8s) {"status": 1, "data": {"id": 29, "status": "picture", "source": "daily", "agent_id": 2, "product": {"key": "qastimetable", "label": "QAS Timetable"}, "brief": "Daily post", "draft": {"headline": "QAS 
+  . run 29 -> done (provider card, note None, error None)
+    [PASS] run-now of the auto agent: done (a run-now has no time, so a release is downgraded to approval: {'asked': 'auto', 'effective': 'auto', 'note': 'No future time was chosen, so the post was sent for approval.'})
+  -- clock
+  agent 1: run_time 17:10 (IST), now 17:00 IST, lead 30 min
+  $ artisan social:agent-tick (SOCIAL_AGENT_ENABLED=false) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] SOCIAL_AGENT_ENABLED=false: no daily run starts ('Ended 0 interrupted, resumed 0, started 0 daily.')
+  $ artisan social:agent-tick (SOCIAL_AGENT_DAILY=false) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] SOCIAL_AGENT_DAILY=false: no daily run starts ('Ended 0 interrupted, resumed 0, started 0 daily.')
+    [PASS] no run exists for the agent after the kill-switch ticks (got 0)
+  $ artisan social:agent-tick (agent paused) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] a paused agent does not run ('Ended 0 interrupted, resumed 0, started 0 daily.')
+  $ artisan social:agent-tick (today is not a run day) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] weekdays: today excluded -> no run ('Ended 0 interrupted, resumed 0, started 0 daily.')
+  $ artisan social:agent-tick (post time is 3 hours away; the agent starts 30 minutes before) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] before the lead window: no run ('Ended 0 interrupted, resumed 0, started 0 daily.')
+  $ artisan social:agent-tick (first tick inside the window) -> exit 0: Ended 0 interrupted, resumed 0, started 1 daily.
+    [PASS] first tick starts ONE daily run ('Ended 0 interrupted, resumed 0, started 1 daily.')
+  $ artisan social:agent-tick (second tick, same minute) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] second tick starts none ('Ended 0 interrupted, resumed 0, started 0 daily.')
+    [PASS] exactly ONE run for the agent for the local day (got 1)
+    [PASS] run_date = the local day (got '2026-12-29')
+    [PASS] the tick ran the run through: done
+    [PASS] the daily run produced a post
+    [PASS] the daily post WAITS FOR APPROVAL (a review agent never releases) (got 'pending_approval')
+    [PASS] planned_for = the agent's run_time today (17:10 IST -> 2026-12-29 11:40:00 UTC)
+    [PASS] a daily post has no human author (got None)
+    [PASS] agent.last_run_on = today (got '2026-12-29')
+  > writer DELETE /api/social/agent/agents/1 -> 200 (0.2s) {"status": 1, "message": "Agent deleted."}
+    [PASS] DELETE agent is 200 (got 200)
+  > writer POST /api/social/agent/agents/1/status {"status": "paused"} -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] refusal code (got 'not_found')
+  > admin POST /api/social/agent/agents/2/status {"status": "banana"} -> 422 (0.3s) {"status": 0, "code": "bad_status", "message": "Choose Active or Paused."}
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "bad_status", "message": "Choose Active or Paused."}
+    [PASS] refusal code (got 'bad_status')
+  > admin DELETE /api/social/agent/agents/2 -> 200 (0.4s) {"status": 1, "message": "Agent deleted."}
+=== S6 PASS: 42/42 checks passed (37s)
+
+=== S7 isolation between organisations
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Isolation run", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.2s) {"status": 1, "data": {"id": 31, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Isolation run", "draft": {"headline": "
+  . run 31 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/agents {"name": "QAS isolation agent", "run_time": "09:45", "approval": "review", "picture_mode": "card"} -> 201 (0.2s) {"status": 1, "data": {"id": 3, "name": "QAS isolation agent", "status": "active", "product_keys": [], "connector_ids": [], "run_time": "09:45", "timezone": "Asia/Kolkata", "weekdays": "1111111", "app
+  > outsider GET /api/social/agent/runs/31 -> 404 (0.4s) {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] another organisation's user cannot GET run: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider POST /api/social/agent/runs/31/accept {"action": "draft"} -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] another organisation's user cannot accept run: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider POST /api/social/agent/runs/31/picture {"mode": "card"} -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] another organisation's user cannot new picture: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider POST /api/social/agent/agents/3/run-now -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] another organisation's user cannot run-now: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider POST /api/social/agent/agents/3/status {"status": "paused"} -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] another organisation's user cannot pause: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider DELETE /api/social/agent/agents/3 -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] another organisation's user cannot delete: HTTP 404
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Agent not found."}
+    [PASS] refusal code (got 'not_found')
+  > outsider GET /api/social/agent/runs -> 200 (0.2s) {"status": 1, "data": {"runs": []}}
+    [PASS] the other organisation's run list is empty (got [])
+  > outsider GET /api/social/agent/agents -> 200 (0.2s) {"status": 1, "data": {"agents": []}}
+    [PASS] the other organisation's agent list is empty (got [])
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "x", "connector_ids": [29]} -> 422 (0.2s) {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+    [PASS] another organisation cannot use this organisation's connector in a run: {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+    [PASS] the run was not changed by the outsider's attempts (got 'ready')
+    [PASS] the agent was not paused by the outsider (got 'active')
+    [PASS] the agent still exists after the outsider's delete
+  > admin DELETE /api/social/agent/agents/3 -> 200 (0.3s) {"status": 1, "message": "Agent deleted."}
+=== S7 PASS: 30/30 checks passed (8s)
+
+=== S8 validation
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "neon", "video": false, "review": "revie -> 422 (0.2s) {"status": 0, "code": "invalid", "message": "The selected picture mode is invalid."}
+  case: bad picture_mode
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "invalid", "message": "The selected picture mode is invalid."}
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "maybe -> 422 (0.4s) {"status": 0, "code": "invalid", "message": "The selected review is invalid."}
+  case: bad review
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "invalid", "message": "The selected review is invalid."}
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx -> 422 (0.1s) {"status": 0, "code": "invalid", "message": "The brief field must not be greater than 1000 characters."}
+  case: 1001-character brief
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "invalid", "message": "The brief field must not be greater than 1000 characters."}
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "revie -> 422 (0.2s) {"status": 0, "code": "invalid", "message": "The connector_ids.0 field must be an integer."}
+  case: connector ids not numbers
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "invalid", "message": "The connector_ids.0 field must be an integer."}
+  > outsider POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "revie -> 422 (0.3s) {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+  case: a connector id of another organisation (asked by the outsider)
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "bad_account", "message": "Choose connected Facebook Page, Instagram, LinkedIn or YouTube accounts."}
+  > writer POST /api/social/agent/runs {"product_key": null, "brief": "", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.4s) {"status": 1, "data": {"id": 32, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qastimetable", "label": "QAS Timetable"}, "brief": "", "draft": {"headline": "QAS Timeta
+    [PASS] empty brief and no product is VALID (the agent picks product and angle): 201 (got 201)
+    [PASS] a normal run: draft written, status picture (got 'picture')
+    [PASS] it picked a real product: {'key': 'qastimetable', 'label': 'QAS Timetable'}
+    [PASS] the draft has a caption
+  . run 32 -> ready (provider card, note None, error None)
+    [PASS] and it reaches ready like any other run (got 'ready')
+  > admin POST /api/social/agent/runs {"product_key": "nope", "brief": "Write a short post about fee dues for school owners", "picture_mode": "card", "video": false, "review": "review"} -> 201 (0.6s) {"status": 1, "data": {"id": 33, "status": "failed", "source": "manual", "agent_id": null, "product": {"key": "nope", "label": "nope"}, "brief": "Write a short post about fee dues for school owners", 
+    [PASS] unknown product key: the run is failed (201 + status failed) (got 'failed')
+    [PASS] error code no_product (got 'no_product')
+    [PASS] plain sentence: 'That product is not in the Product Portfolio.'
+  > writer GET /api/social/agent/runs/99999999 -> 404 (0.2s) {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] HTTP 404 (got 404)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "not_found", "message": "Run not found."}
+    [PASS] refusal code (got 'not_found')
+=== S8 PASS: 21/21 checks passed (65s)
+
+=== S9 failures
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Failure test: DeepSeek is down once", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.5s) {"status": 1, "data": {"id": 34, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Failure test: DeepSeek is down once", "
+    [PASS] DeepSeek 500: still 201 (got 201)
+    [PASS] the draft is written by the backup (status picture) (got 'picture')
+    [PASS] llm = gemini (got 'gemini')
+    [PASS] draft present
+    [FAIL] exactly one Gemini call (got 26, want 1)
+  . run 34 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Failure test: both services are down", "picture_mode": "card", "video": false, "review": "review"} -> 201 (1.1s) {"status": 1, "data": {"id": 35, "status": "failed", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Failure test: both services are down", "
+    [PASS] both down: still an answer (201 with status failed) (got 201)
+    [PASS] run failed (got 'failed')
+    [PASS] error code llm_unavailable (got 'llm_unavailable')
+    [PASS] one plain sentence, no stack trace: 'The writing service could not be reached. Please try again in a minute.'
+    [PASS] no draft (got None)
+    [PASS] database row: failed, finished_at set, no exception text
+    [PASS] the write step shows failed
+    [PASS] no post (got None)
+  > writer POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Failure test: the model writes no JSON", "picture_mode": "card", "video": false, "review": "review"} -> 201 (0.8s) {"status": 1, "data": {"id": 36, "status": "failed", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Failure test: the model writes no JSON",
+    [PASS] not JSON: failed (got 'failed')
+    [PASS] error code llm_bad_json (got 'llm_bad_json')
+    [PASS] plain: 'The agent wrote something it could not use.'
+    [FAIL] one repair attempt (2 DeepSeek chat calls) (got 28, want 2)
+=== S9 FAIL: 15/17 checks passed (6s)  FAILED: ['exactly one Gemini call: got 26, want 1', 'one repair attempt (2 DeepSeek chat calls): got 28, want 2']
+
+=== S4B accept: second approver required
+  -- restart the app with SOCIAL_REQUIRE_SECOND_APPROVER=true
+  > admin GET /api/social/agent/options -> 200 (2.7s) {"status": 1, "data": {"enabled": true, "products": [{"key": "qasfeedesk", "label": "QAS Fee Desk", "summary": "Tracks unpaid fee invoices and sends reminders to parents before the due date.", "live":
+    [PASS] second approver required: can_publish_without_review false even for the administrator (got False)
+  > admin POST /api/social/agent/runs {"product_key": "qasfeedesk", "brief": "Accept as release when a second approver is required", "picture_mode": "card", "video": false, "review": "revi -> 201 (3.5s) {"status": 1, "data": {"id": 37, "status": "picture", "source": "manual", "agent_id": null, "product": {"key": "qasfeedesk", "label": "QAS Fee Desk"}, "brief": "Accept as release when a second approve
+  . run 37 -> ready (provider card, note None, error None)
+  > admin POST /api/social/agent/runs/37/accept {"action": "release", "when": "2026-12-30T11:00:00+05:30", "connector_ids": [29]} -> 200 (0.6s) {"status": 1, "data": {"post": {"id": 280, "message": "QAS Fee Desk helps the school office follow up fee dues without chasing parents one by one. The accountant sees every unpaid invoice in one list,
+    [PASS] second approver required: release is downgraded to submit (got 'submit')
+    [PASS] reason: 'A second approver is required, so the post was sent for approval.'
+  > admin POST /api/social/agent/agents {"name": "QAS second approver agent", "run_time": "09:30", "approval": "auto", "picture_mode": "card"} -> 422 (0.2s) {"status": 0, "code": "auto_needs_second_approver", "message": "A second approver is required, so an agent cannot publish without review."}
+    [PASS] HTTP 422 (got 422)
+    [PASS] refusal shape {status:0, code, message = one plain sentence}: {"status": 0, "code": "auto_needs_second_approver", "message": "A second approver is required, so an agent cannot publish without review."}
+    [FAIL] refusal code (got 'auto_needs_second_approver', want 'auto_needs_admin')
+  -- app restarted with the normal settings
+    [PASS] NOTHING WAS PUBLISHED: 0 calls to any social platform (got 0)
+=== S4B FAIL: 6/7 checks passed (20s)  FAILED: ["refusal code: got 'auto_needs_second_approver', want 'auto_needs_admin'"]
+
+=== S10 temp files, orphans, nothing published
+  . run 12 -> ready (provider card, note None, error None)
+    [PASS] the video run finished (ready) (got 'ready')
+  video: {'state': 'ready', 'url': 'http://127.0.0.1:8430/public/g2g_social/99502/kD0b4saDQjNqZKeqSbiOuzu4gwh0cYAM40o2SqpD.mp4', 'duration_ms': 12000, 'note': None}
+    [PASS] video state is final: ready
+    [PASS] the stored video is served as video/mp4 (1256564 bytes)
+    [PASS] duration_ms = 12000
+    [PASS] no picture / card / video temp file is left in the agent temp folder (got [])
+  runs: 31; non-terminal: []
+  $ artisan social:agent-tick (final tick: nothing may stay in picture) -> exit 0: Ended 0 interrupted, resumed 0, started 0 daily.
+    [PASS] no run is stuck in writing / picture / video after the clock ran (got [])
+    [FAIL] no orphan media file (every one of the 33 stored files is referenced by a run or a post) (got ['Ir2Yzs3u06OJhCRVRR8rV7tIBwJA8QMnUhzEEZJ5.jpg', 'Kn5g79cueW9j21og1l0pMNWhSFmvTho7O13m5mUv.jpg'], want [])
+    [PASS] every post made from a run has agent_run_id and no author (9 posts)
+    [PASS] NOTHING reached a social platform (0 calls to /meta) (got 0)
+    [PASS] every credential the app sent to the stand-in is the dummy key (no real key left the app) (got [])
+    [PASS] no request to an unknown path (every base URL is right) (got 0)
+  ai_usage_events written for the tenant: 35 (modules ['social_agent'])
+=== S10 FAIL: 10/11 checks passed (13s)  FAILED: ["no orphan media file (every one of the 33 stored files is referenced by a run or a post): got ['Ir2Yzs3u06OJhCRVRR8rV7tIBwJA8QMnUhzEEZJ5.jpg', 'Kn5g79cueW9j21og1l0pMNWhSFmvTho7O13m5mUv.jpg'], want []"]
+
+##### SUMMARY
+S1   PASS  19/19  options
+S2   PASS  29/29  run, phase A, detached worker, the clock
+S3   PASS  26/26  picture chain
+S4   PASS  39/39  accept: draft, submit, release, downgrades
+S5   PASS  12/12  schedule words and publish-without-review words
+S6   PASS  42/42  daily agents and the clock
+S7   PASS  30/30  isolation between organisations
+S8   PASS  21/21  validation
+S9   FAIL  15/17  failures
+S4B  FAIL  6/7  accept: second approver required
+S10  FAIL  10/11  temp files, orphans, nothing published
+API calls: 117; throttle waits 128s

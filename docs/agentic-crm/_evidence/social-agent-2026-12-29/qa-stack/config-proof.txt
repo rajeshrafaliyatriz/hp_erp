@@ -1,0 +1,70 @@
+{
+    "database": {
+        "connection": "mysql",
+        "host": "202.47.117.220",
+        "database": "hp_erp",
+        "server": "10.11.9-MariaDB",
+        "live_connection_points_at": "127.0.0.1:9 (dead on purpose)"
+    },
+    "deepseek": {
+        "base": "http://127.0.0.1:8420/v1",
+        "key": "(set, dummy: yes)",
+        "min_balance": 0.5,
+        "model": "deepseek-flash"
+    },
+    "gemini": {
+        "base": "http://127.0.0.1:8420/gemini/v1beta",
+        "key": "(set, dummy: yes)",
+        "extra_keys": 0,
+        "driver": "gemini"
+    },
+    "huggingface": {
+        "base": "http://127.0.0.1:8420/hf/models",
+        "token": "(set, dummy: yes)",
+        "models": [
+            "black-forest-labs/FLUX.1-schnell",
+            "stabilityai/stable-diffusion-xl-base-1.0"
+        ]
+    },
+    "cloudflare": {
+        "base": "http://127.0.0.1:8420/cf/client/v4",
+        "token": "(set, dummy: yes)",
+        "account": "(set, dummy: yes)"
+    },
+    "pollinations": {
+        "base": "http://127.0.0.1:8420/pol",
+        "enabled": true
+    },
+    "publish_bases": [
+        "http://127.0.0.1:8420/meta",
+        "http://127.0.0.1:8420/meta",
+        "http://127.0.0.1:8420/meta",
+        "http://127.0.0.1:8420/meta"
+    ],
+    "media_disk": {
+        "name": "digitalocean",
+        "driver": "local",
+        "root": "D:\\dev\\e2e-social-agent\\media",
+        "url": "http://127.0.0.1:8430"
+    },
+    "agent": {
+        "enabled": true,
+        "daily": true,
+        "tmp_dir": "D:\\dev\\e2e-social-agent\\tmp",
+        "picture_order": [
+            "huggingface",
+            "cloudflare",
+            "pollinations",
+            "card"
+        ],
+        "spawn_key": true,
+        "max_runs_per_day": 200
+    },
+    "second_approver_required": false,
+    "https_request": "failed as intended: Illuminate\\Http\\Client\\ConnectionException",
+    "cache_store": "file",
+    "ffmpeg": {
+        "path": "ffmpeg",
+        "enabled": true
+    }
+}
