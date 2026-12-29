@@ -3969,6 +3969,32 @@ Route::post('/signals/webhooks/newsletter/{id}/{token}', [\App\Http\Controllers\
 // controller (an unknown connector and a wrong token answer the same 401). It stores the delivery and queues the import; it never runs a model.
 Route::post('/signals/ai-delivery', [\App\Http\Controllers\Api\Signals\AiDeliveryController::class, 'receive'])
     ->middleware('throttle:60,1')->name('signals.ai-delivery');
+/*
+ * Social publishing (Sales & Marketing > Social Posts). Screen rights come from the menu row; approving, scheduling, publishing and enabling
+ * the publish permission are for administrators only.
+ */
+Route::prefix('social')->middleware('api.token')->group(function () {
+    $social = \App\Http\Controllers\Api\Social\SocialPostController::class;
+    $link = '/module/crm/marketing/social-posts';
+    Route::get('accounts', [$social, 'accounts'])->middleware("platformright:{$link},view");
+    Route::get('posts', [$social, 'index'])->middleware("platformright:{$link},view");
+    Route::get('posts/{id}', [$social, 'show'])->whereNumber('id')->middleware("platformright:{$link},view");
+    Route::post('posts', [$social, 'store'])->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
+    Route::post('posts/{id}', [$social, 'update'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
+    Route::delete('posts/{id}', [$social, 'destroy'])->whereNumber('id')->middleware("platformright:{$link},delete");
+    Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
+        Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
+        Route::post('posts/{id}/reject', [$social, 'reject'])->whereNumber('id');
+        Route::post('posts/{id}/schedule', [$social, 'schedule'])->whereNumber('id');
+        Route::post('posts/{id}/unschedule', [$social, 'unschedule'])->whereNumber('id');
+        Route::post('posts/{id}/publish', [$social, 'publishNow'])->whereNumber('id');
+        Route::post('posts/{id}/targets/{targetId}/retry', [$social, 'retry'])->whereNumber(['id', 'targetId']);
+        Route::post('posts/{id}/targets/{targetId}/resolve', [$social, 'resolve'])->whereNumber(['id', 'targetId']);
+    });
+});
+Route::post('/signals/ingestion/connectors/{id}/publish-oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'startPublishing'])
+    ->whereNumber('id')->middleware(['api.token', 'profile:admin', 'throttle:10,1']);
 Route::prefix('signals')->middleware('api.token')->group(function () {
     $opp = \App\Http\Controllers\Api\Signals\OpportunityController::class;
     $ing = \App\Http\Controllers\Api\Signals\IngestionController::class;

@@ -125,6 +125,26 @@ class DataConnectorOAuthController extends Controller
         return ['scope' => implode(',', ConnectorProviderCatalog::find($connectorType)['scopes'] ?? [])];
     }
 
+    /** Starts the sign-in that asks for the permission to publish (administrators; see SocialPublishAccess). */
+    public function startPublishing(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasTable('g2g_social_posts')) {
+            return response()->json(['status' => 0, 'message' => 'Social publishing database tables are not migrated yet.'], 503);
+        }
+        $connector = DataConnector::where('sub_institute_id', $identity['sub_institute_id'])
+            ->whereIn('type', \App\Domain\Social\SocialPublishAccess::TYPES)->find($id);
+        if (! $connector) {
+            return response()->json(['status' => 0, 'message' => 'Connector not found.'], 404);
+        }
+        $url = app(\App\Domain\Social\SocialPublishAccess::class)->authorizationUrl($connector, (int) $identity['user_id'], $this->requestOrigin($request));
+
+        return response()->json(['status' => 1, 'data' => ['authorization_url' => $url]]);
+    }
+
     public function callback(Request $request, string $provider)
     {
         $state = trim((string) $request->query('state'));
@@ -144,6 +164,18 @@ class DataConnectorOAuthController extends Controller
             ->first();
         if (! $connector) {
             return $this->returnToFrontend('error', (int) $context['connector_id'], 'connector_missing');
+        }
+        // The separate publish permission: handled entirely on its own, so nothing below can touch the read token or the connection status.
+        if (($context['purpose'] ?? null) === 'publish') {
+            $access = app(\App\Domain\Social\SocialPublishAccess::class);
+            if ($request->filled('error') || ! $request->filled('code')) {
+                $access->declined($connector);
+                $granted = false;
+            } else {
+                $granted = $access->complete($connector, (string) $request->query('code'), (int) $context['user_id']);
+            }
+
+            return $this->returnToFrontend($granted ? 'publish_success' : 'publish_error', (int) $connector->id);
         }
         if ($request->filled('error')) {
             // The user declined or the provider refused. An existing working connection is left untouched.
