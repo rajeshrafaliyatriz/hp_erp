@@ -30,7 +30,7 @@ class G2gDailyAndReviewTest extends TestCase
         });
         Schema::create('task', function ($t) {
             $t->increments('id'); $t->integer('sub_institute_id'); $t->integer('task_allocated_to'); $t->string('task_title'); $t->text('task_description')->nullable();
-            $t->string('status'); $t->string('approve_status')->nullable(); $t->text('reply')->nullable(); $t->text('completion_remark')->nullable(); $t->timestamps(); $t->softDeletes();
+            $t->string('status'); $t->string('approve_status')->nullable(); $t->text('reply')->nullable(); $t->text('completion_remark')->nullable(); foreach (['acceptance_criteria', 'taskcompletation_remarks', 'task_attachment'] as $c) { $t->text($c)->nullable(); } $t->timestamps(); $t->softDeletes();
         });
         Schema::create('tbluser', function ($t) { $t->increments('id'); $t->integer('sub_institute_id'); $t->string('first_name')->nullable(); $t->string('last_name')->nullable(); });
     }
@@ -92,6 +92,41 @@ class G2gDailyAndReviewTest extends TestCase
         $this->task(1, '');
         $this->assertSame(1, $r->runAuto(6)['left']);
         $this->assertSame([], $r::$decided);
+    }
+
+    public function test_one_yes_approves_only_what_the_check_found_clear_and_unchanged(): void
+    {
+        $this->task(1, "report sent");
+        $this->task(2, "");
+        $this->task(3, "done");
+        DB::table("task")->where("id", 2)->update(["task_attachment" => "proof.png"]);
+        $r = $this->reviewer();
+        $r::$decided = [];
+        $r->ensureAgent($this->scope(), "approve completed tasks");
+        $preview = $r->preview($this->scope())["preview"];
+        $this->assertStringContainsString("open the file", collect($preview)->firstWhere("task_id", 2)["remark"]);
+        DB::table("task")->where("id", 3)->update(["updated_at" => now()->addMinute()]);
+
+        $out = $r->approveChecked([1, 2, 3], $this->scope());
+
+        $this->assertSame(1, $out["approved_now"]);
+        $this->assertSame([1], array_keys($r::$decided));
+        $this->assertCount(1, $out["refused"]);
+        $this->assertSame([2], array_column($out["preview"], "task_id"));
+    }
+
+    public function test_work_shown_as_unclear_is_judged_again_when_it_is_completed_again(): void
+    {
+        $this->task(1, "");
+        $r = $this->reviewer();
+        $r::$decided = [];
+        $r->ensureAgent($this->scope(), "approve completed tasks");
+        $r->preview($this->scope());
+        $r->setAuto(true, false, $this->scope());
+        $this->assertSame(0, $r->runAuto(6)["checked"]);
+        DB::table("task")->where("id", 1)->update(["reply" => "now written", "updated_at" => now()->addMinute()]);
+
+        $this->assertSame(1, $r->runAuto(6)["approved"]);
     }
 
     public function test_an_approved_requirement_runs_once_a_day_and_can_be_switched_off(): void

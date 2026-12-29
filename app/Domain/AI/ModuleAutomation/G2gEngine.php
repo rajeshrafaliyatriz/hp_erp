@@ -396,15 +396,25 @@ final class G2gEngine
         }
         $reviewer = app(G2gTaskReviewer::class);
         $agent = $reviewer->ensureAgent($scope, $requirement);
-        $s = $reviewer->status($scope);
+        try {
+            $s = $reviewer->preview($scope);
+            $clear = count(array_filter($s['preview'], static fn ($p) => $p['decision'] === 'approve'));
+            $checked = $this->step('Check the work', count($s['preview']) . " task(s) checked: {$clear} meet the task, " . (count($s['preview']) - $clear) . ' need something more.', true);
+            $message = $s['preview'] === [] ? 'No completed task is waiting for approval.' : 'Read the result of the check, then approve the clear ones. Nothing has been approved yet.';
+        } catch (\Throwable $e) {
+            $s = $reviewer->status($scope);
+            $checked = $this->step('Check the work', 'The check could not run: ' . mb_substr($e->getMessage(), 0, 200), false);
+            $message = 'The tasks could not be checked just now. Press "Check again" in a little while.';
+        }
         $steps = [
-            $this->step('Understand the requirement', 'You want completed tasks checked: clear ones approved, unclear ones sent back with a remark.', true),
+            $this->step('Understand the requirement', 'You want completed tasks checked: approve the ones that meet the task, keep the others pending and give the reason.', true),
             $this->step('Find the data', "{$s['waiting']} completed task(s) are not approved yet.", true),
-            $this->step('Make the agent', '"' . $agent['name'] . '" is saved in your agents list. It has not approved anything.', true),
+            $this->step('Choose the agent', '"' . $agent['name'] . '" is built for exactly this: it reads each task and what was submitted, and approves through your own approval screen\'s rules.', true),
+            $checked,
         ];
 
-        return $this->report($started, 'task_review', 'First press "Check now" to see what it would do. Then switch it on.', 'task-management', $steps,
-            [['key' => 'agentic:' . $agent['id'], 'name' => $agent['name'], 'origin' => $agent['already_existed'] ? 'existing' : 'new', 'job' => 'Approves clear completed tasks and asks about unclear ones.']], ['task_review' => $s]);
+        return $this->report($started, 'task_review', $message, 'task-management', $steps,
+            [['key' => 'agentic:' . $agent['id'], 'name' => $agent['name'], 'origin' => $agent['already_existed'] ? 'existing' : 'new', 'job' => 'Approves clear completed tasks and keeps the others pending with a reason.']], ['task_review' => $s]);
     }
 
     /** @return array<string,mixed> the agent is saved and the real counts are shown; no task is changed here */

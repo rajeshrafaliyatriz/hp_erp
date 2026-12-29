@@ -530,7 +530,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::post('/engine/course-automation', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineCourseApprove']);
                 Route::post('/engine/qa/{id}/file', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'engineFileBugs'])->where('id', 'qa-[a-f0-9]+');
                 Route::get('/task-review', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview']);
-                Route::post('/task-review/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview'])->where('step', 'preview|auto');
+                Route::post('/task-review/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskReview'])->where('step', 'preview|approve|auto');
                 Route::get('/daily-agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'dailyAgents']);
                 Route::post('/daily-agents/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'dailyAgents'])->where('step', 'add|run|switch');
                 Route::get('/task-mapping', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskMapping']);
