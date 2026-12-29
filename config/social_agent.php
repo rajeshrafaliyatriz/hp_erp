@@ -24,6 +24,10 @@ return [
     /* Start phase B (picture, video) as a detached `php artisan social:agent-work` right after phase A. Off = the minute tick picks it up (up to a minute later). Needs proc_open. */
     'spawn' => filter_var(env('SOCIAL_AGENT_SPAWN', true), FILTER_VALIDATE_BOOLEAN),
 
+    /* The web request that started a run also does phase B (picture, video) once its answer has been sent. A host where the detached worker or the clock cannot start (no proc_open, no
+       scheduler yet) still finishes the run; the claim lets only one worker run it. */
+    'after_response' => filter_var(env('SOCIAL_AGENT_AFTER_RESPONSE', true), FILTER_VALIDATE_BOOLEAN),
+
     /* Seconds a worker owns a run before the tick may start it again. */
     'claim_seconds' => (int) env('SOCIAL_AGENT_CLAIM_SECONDS', 300),
 
@@ -39,10 +43,11 @@ return [
     ],
 
     'picture' => [
-        /* Order of the sources. `card` is the designed template and always works; a source without a key is skipped. */
-        'order' => array_values(array_filter(array_map('trim', explode(',', (string) env('SOCIAL_AGENT_PICTURE_ORDER', 'huggingface,cloudflare,pollinations,card'))))),
-        /* Seconds one source may take before the next one is tried. */
-        'timeout' => (int) env('SOCIAL_AGENT_PICTURE_TIMEOUT', 45),
+        /* Order of the sources. `card` is the designed template and always works; a source without a key is skipped. Cloudflare is first: it answers in seconds and its free allowance is a day's worth;
+           Hugging Face's free credit is small and its models can take a minute to wake up. */
+        'order' => array_values(array_filter(array_map('trim', explode(',', (string) env('SOCIAL_AGENT_PICTURE_ORDER', 'cloudflare,huggingface,pollinations,card'))))),
+        /* Seconds one source may take before the next one is tried (the whole chain, worst case, is a few of these, then the card). */
+        'timeout' => (int) env('SOCIAL_AGENT_PICTURE_TIMEOUT', 25),
         /* Square, pixels. Instagram needs JPEG, so every picture is JPEG. */
         'size' => (int) env('SOCIAL_AGENT_PICTURE_SIZE', 1080),
         'jpeg_quality' => 90,
@@ -63,7 +68,7 @@ return [
     'hf' => [
         'token' => env('HF_API_TOKEN'),
         /* Tried in this order; a model that answers 404/410 (removed) moves on to the next. */
-        'models' => array_values(array_filter(array_map('trim', explode(',', (string) env('HF_IMAGE_MODELS', 'black-forest-labs/FLUX.1-schnell,stabilityai/stable-diffusion-xl-base-1.0'))))),
+        'models' => array_values(array_filter(array_map('trim', explode(',', (string) env('HF_IMAGE_MODELS', 'black-forest-labs/FLUX.1-schnell'))))),
         'base' => env('HF_BASE_URL', 'https://router.huggingface.co/hf-inference/models'),
         'steps' => 4,
     ],
