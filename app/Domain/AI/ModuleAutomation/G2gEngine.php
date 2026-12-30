@@ -44,6 +44,7 @@ final class G2gEngine
         private readonly ?G2gChangeService $changes = null,
         private readonly ?G2gTaskAgent $tasks = null,
         private readonly ?G2gIntent $intent = null,
+        private readonly ?G2gUnderstanding $understanding = null,
     ) {
     }
 
@@ -119,9 +120,24 @@ final class G2gEngine
                 return $this->workWithChosen($started, $useAgent, $requirement, $module, $scope);
             }
 
+            // First say what was understood and what will come back, ask what is unclear, and let the person choose who does it.
+            if (! $skipChoice && $this->tasks !== null && ($u = $this->understanding?->of($requirement, $answers, $scope)) !== null) {
+                if ($u['questions'] !== []) {
+                    $steps[] = $this->step('Understand the requirement', $u['goal'], false);
+
+                    return $this->report($started, 'need_info', 'Before I start, I need to know this.', $module, $steps, [], ['questions' => $u['questions']]);
+                }
+                $options = app(G2gAgentChooser::class)->candidates($requirement, $scope);
+                $steps[] = $this->step('Understand the requirement', $u['goal'], true);
+                $steps[] = $this->step('Check the existing agents', $options === [] ? 'No agent of your organisation fits this yet.' : count($options) . ' agent(s) already fit this.', true);
+
+                return $this->report($started, 'choose_agent', 'Check that this is what you meant, then choose who does it.', $module, $steps, [], ['agent_choice' => ['requirement' => $requirement, 'agents' => $options, 'understanding' => $u]]);
+            }
+            $agreed = $this->understanding?->brief($requirement, $scope) ?? '';
+
             // A question, or one piece of work to do now: it is answered straight away. The agent that did it is saved for next time.
             if ($route === 'question' && $this->tasks !== null) {
-                $task = $this->tasks->start(G2gJobRoleGrounding::ground($requirement, $inst)['requirement'], $scope);
+                $task = $this->tasks->start(($agreed === '' ? '' : $agreed . "\n\nRequest: ") . G2gJobRoleGrounding::ground($requirement, $inst)['requirement'], $scope);
                 $steps[] = $this->step('Understand the requirement', 'You want an answer or one piece of work, so it is started now. It reads only your organisation\'s data and asks before any change.', true);
 
                 return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);
@@ -689,9 +705,10 @@ final class G2gEngine
         if ($this->tasks === null) {
             throw new RuntimeException('Agents cannot be given work here yet.');
         }
+        $agreed = $this->understanding?->brief($requirement, $scope) ?? '';
         $requirement = G2gJobRoleGrounding::ground($requirement, $scope->selectedInstituteId)['requirement'];
         $brief = 'You are "' . $d->name . '". ' . mb_substr($d->purpose, 0, 380) . ' Use only this application\'s real data; never invent; ask before you add or change anything; end with what was done and what was not, with the reason.';
-        $task = $this->tasks->start($brief . "\n\nRequest: " . mb_substr($requirement, 0, 1400), $scope);
+        $task = $this->tasks->start($brief . ($agreed === '' ? '' : "\n" . $agreed) . "\n\nRequest: " . mb_substr($requirement, 0, 1400), $scope);
         $steps[] = $this->step('Start the work', 'The agent is working on your requirement. It asks before it changes anything.', true);
 
         return $this->report($started, 'task', 'Working on it.', $module, $steps, [], ['task' => $task]);

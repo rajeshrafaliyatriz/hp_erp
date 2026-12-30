@@ -46,7 +46,7 @@ final class G2gTaskAgent
         }
         $saved = $agentId !== null ? ($this->savedAgent($scope->selectedInstituteId, $agentId) ?? throw new InvalidArgumentException('No such agent in this organisation.')) : null;
         $run = [
-            'id' => 'task-' . bin2hex(random_bytes(6)), 'by' => $scope->userId, 'requirement' => mb_substr($requirement, 0, 2000),
+            'id' => 'task-' . bin2hex(random_bytes(6)), 'by' => $scope->userId, 'requirement' => mb_substr($requirement, 0, 3200),
             'status' => 'working', 'plan' => [], 'tools' => $saved['tools'] ?? [], 'log' => [], 'history' => [], 'questions' => [], 'pending' => null,
             'answer' => '', 'calls' => 0, 'limit' => self::CALLS_PER_ROUND, 'changed' => 0, 'verified' => true,
             'agent' => $saved === null ? null : ['id' => $saved['id'], 'name' => $saved['name'], 'origin' => 'existing'],
