@@ -1,0 +1,18 @@
+### live, 30 Dec 2026 09:48 UTC, READ-ONLY. App\Services\TaskManagement\FindingTaskRight::holds() evaluated for EVERY active person on the real rights rows, grouped by role (no names, no ids).
+### The server-side answer (what the card's can_create says), independent of the sidebar-based table in R2.
+
+== live host 128.199.17.97 version 10.1.48-MariaDB
+active people: 475
+role_key               people      may  may not
+administrator              63       63        0
+auditor                     1        0        1
+department_head            15        0       15
+employee                  352       10      342
+executive                   7        0        7
+hr_executive                1        0        1
+hr_manager                 14        0       14
+recruiter                   1        0        1
+reporting_manager          21        0       21
+
+management roles (the people who see the card): 123, offered the button: 63, not offered: 60
+

@@ -1,0 +1,205 @@
+### dev, 30 Dec 2026 09:48 UTC, READ-ONLY (SELECT / SHOW only). Which Role and Permissions rows are the task rows, and who holds View / Add on them.
+### The right is Add on /module/task-management/task-management-dashboard (the screen whose Assign Task form the card opens).
+
+== dev host 202.47.117.220 db hp_erp version 10.11.9-MariaDB
+menu columns: id,menu_name,parent_id,level,page_type,access_link,icon,status,sort_order,sub_institute_id,menu_type,deleted_at,created_at,updated_at
+task-like menu rows: 17
+  id 18   [st 0 lvl 3 par 7    tenant NULL  ] Task Assignment & Progress         | /module/organizational-management/organization-setup/task-assignment-and-progress | rights rows 0, view 0, add 0, edit 0, del 0
+  id 159  [st 0 lvl 2 par 6    tenant NULL  ] Task Analysis Report               | /module/reports/task-analysis-report | rights rows 0, view 0, add 0, edit 0, del 0
+  id 160  [st 1 lvl 3 par 122  tenant NULL  ] Task Analysis Report               | /module/reports/organization-management-report/task-analysis-report | rights rows 45, view 45, add 0, edit 0, del 0
+  id 204  [st 1 lvl 1 par 0    tenant NULL  ] Task Management                    | /module/task-management | rights rows 63, view 63, add 1, edit 1, del 1
+  id 210  [st 1 lvl 2 par 204  tenant NULL  ] Task Management Dashboard          | /module/task-management/task-management-dashboard | rights rows 62, view 62, add 13, edit 13, del 13
+  id 211  [st 1 lvl 2 par 204  tenant NULL  ] My Tasks                           | /module/task-management/my-tasks | rights rows 63, view 63, add 14, edit 14, del 14
+  id 212  [st 1 lvl 2 par 204  tenant NULL  ] Projects & Workstreams             | /module/task-management/projects-and-workstreams | rights rows 62, view 62, add 12, edit 12, del 12
+  id 213  [st 1 lvl 2 par 204  tenant NULL  ] Dependencies & Workstreams         | /module/task-management/dependencies-and-workstreams | rights rows 62, view 62, add 12, edit 12, del 12
+  id 214  [st 1 lvl 2 par 204  tenant NULL  ] Task Calendar                      | /module/task-management/task-calendar | rights rows 62, view 62, add 12, edit 12, del 12
+  id 215  [st 1 lvl 2 par 204  tenant NULL  ] Reports & Analysis                 | /module/task-management/reports-and-analysis | rights rows 62, view 62, add 12, edit 12, del 12
+  id 217  [st 1 lvl 3 par 222  tenant NULL  ] Status Management                  | /module/task-management/task-status | rights rows 13, view 13, add 13, edit 13, del 13
+  id 218  [st 1 lvl 3 par 222  tenant NULL  ] Priority Management                | /module/task-management/task-priority | rights rows 13, view 13, add 13, edit 13, del 13
+  id 219  [st 1 lvl 3 par 222  tenant NULL  ] Permision                          | /module/task-management/task-permission | rights rows 13, view 13, add 13, edit 13, del 13
+  id 220  [st 1 lvl 3 par 222  tenant NULL  ] Integration                        | /module/task-management/task-integrations | rights rows 13, view 13, add 13, edit 13, del 13
+  id 221  [st 1 lvl 3 par 222  tenant NULL  ] Audit Log                          | /module/task-management/task-audit-logs | rights rows 13, view 13, add 13, edit 13, del 13
+  id 223  [st 1 lvl 3 par 506  tenant NULL  ] Roles, Tasks & Skills              | /module/capability-intelligence/capability-library | rights rows 56, view 56, add 22, edit 22, del 16
+  id 337  [st 0 lvl 2 par 204  tenant NULL  ] Platform Services                  | /platform-services/workflow?module=task | rights rows 25, view 25, add 21, edit 21, del 21
+
+
+== dev host 202.47.117.220 db hp_erp version 10.11.9-MariaDB
+rows carrying /module/task-management/my-tasks: 1
+  id 211 name My Tasks status 1 deleted_at NULL tenant NULL parent 204
+profile columns: id,parent_id,name,description,sort_order,status,sub_institute_id,client_id,deleted_at,created_at,updated_at,role_key,data_scope,is_system
+rights columns: id,menu_id,profile_id,can_view,can_add,can_edit,can_delete,dashboard_right,is_mobile,sub_institute_id,created_at,right_view,right_add,right_edit,right_delete,right_dashboard
+live profiles: 142
+  organisation 1 (3 profiles)
+    p1    Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p2    HR                           role_key='hr_manager'       people=1    view=1 add=0 edit=0 del=0
+    p3    Employee                     role_key='employee'         people=3    view=1 add=0 edit=0 del=0
+  organisation 2 (3 profiles)
+    p4    Admin                        role_key='administrator'    people=4    view=1 add=0 edit=0 del=0
+    p5    HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+    p6    Employee                     role_key='employee'         people=40   view=1 add=0 edit=0 del=0
+  organisation 3 (3 profiles)
+    p7    Admin                        role_key='administrator'    people=31   view=1 add=0 edit=0 del=0
+    p8    HR                           role_key='hr_manager'       people=12   view=1 add=0 edit=0 del=0
+    p9    Employee                     role_key='employee'         people=65   view=1 add=0 edit=0 del=0
+  organisation 4 (3 profiles)
+    p10   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p11   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+    p12   Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 5 (3 profiles)
+    p13   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p14   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+    p15   Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 6 (9 profiles)
+    p16   Admin                        role_key='administrator'    people=2    view=1 add=1 edit=1 del=1
+    p17   Employee                     role_key='employee'         people=9    view=1 add=1 edit=1 del=1
+    p18   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+    p46   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p47   Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p48   HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p49   Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p50   Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p51   Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 7 (9 profiles)
+    p19   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p20   Employee                     role_key='employee'         people=72   view=1 add=0 edit=0 del=0
+    p21   HR                           role_key='hr_manager'       people=1    view=1 add=0 edit=0 del=0
+    p52   Reporting Manager            role_key='reporting_manager' people=1    view=- add=- edit=- del=-
+    p53   Department Head              role_key='department_head'  people=13   view=- add=- edit=- del=-
+    p54   HR Executive                 role_key='hr_executive'     people=1    view=- add=- edit=- del=-
+    p55   Executive                    role_key='executive'        people=3    view=- add=- edit=- del=-
+    p56   Auditor                      role_key='auditor'          people=1    view=- add=- edit=- del=-
+    p57   Recruiter                    role_key='recruiter'        people=1    view=- add=- edit=- del=-
+  organisation 8 (3 profiles)
+    p22   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p23   Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+    p24   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+  organisation 9 (3 profiles)
+    p25   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p26   Employee                     role_key='employee'         people=0    view=1 add=0 edit=0 del=0
+    p27   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+  organisation 10 (3 profiles)
+    p28   Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p29   HR                           role_key='hr_manager'       people=0    view=1 add=0 edit=0 del=0
+    p30   Employee                     role_key='employee'         people=0    view=1 add=0 edit=0 del=0
+  organisation 13 (3 profiles)
+    p37   Admin                        role_key='administrator'    people=2    view=1 add=1 edit=1 del=1
+    p38   Employee                     role_key='employee'         people=5    view=- add=- edit=- del=-
+    p39   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+  organisation 14 (3 profiles)
+    p40   Admin                        role_key='administrator'    people=1    view=- add=- edit=- del=-
+    p41   Employee                     role_key='employee'         people=0    view=- add=- edit=- del=-
+    p42   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+  organisation 15 (9 profiles)
+    p58   Employee                     role_key='employee'         people=12   view=- add=- edit=- del=-
+    p59   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p60   Department Head              role_key='department_head'  people=1    view=- add=- edit=- del=-
+    p61   HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p62   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p63   Admin                        role_key='administrator'    people=2    view=1 add=1 edit=1 del=1
+    p64   Executive                    role_key='executive'        people=4    view=- add=- edit=- del=-
+    p65   Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p66   Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 16 (9 profiles)
+    p67   Employee                     role_key='employee'         people=0    view=1 add=1 edit=1 del=1
+    p68   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p69   Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p70   HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p71   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p72   Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p73   Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p74   Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p75   Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 17 (3 profiles)
+    p76   Admin                        role_key=NULL               people=1    view=- add=- edit=- del=-
+    p77   Employee                     role_key=NULL               people=0    view=- add=- edit=- del=-
+    p78   HR                           role_key=NULL               people=0    view=- add=- edit=- del=-
+  organisation 18 (9 profiles)
+    p79   Employee                     role_key='employee'         people=0    view=- add=- edit=- del=-
+    p80   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p81   Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p82   HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p83   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p84   Admin                        role_key='administrator'    people=1    view=- add=- edit=- del=-
+    p85   Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p86   Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p87   Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 19 (9 profiles)
+    p88   Employee                     role_key='employee'         people=6    view=- add=- edit=- del=-
+    p89   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p90   Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p91   HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p92   HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p93   Admin                        role_key='administrator'    people=1    view=- add=- edit=- del=-
+    p94   Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p95   Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p96   Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 20 (9 profiles)
+    p97   Employee                     role_key='employee'         people=6    view=- add=- edit=- del=-
+    p98   Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p99   Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p100  HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p101  HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p102  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p103  Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p104  Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p105  Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 21 (9 profiles)
+    p106  Employee                     role_key='employee'         people=6    view=- add=- edit=- del=-
+    p107  Reporting Manager            role_key='reporting_manager' people=0    view=- add=- edit=- del=-
+    p108  Department Head              role_key='department_head'  people=0    view=- add=- edit=- del=-
+    p109  HR Executive                 role_key='hr_executive'     people=0    view=- add=- edit=- del=-
+    p110  HR                           role_key='hr_manager'       people=0    view=- add=- edit=- del=-
+    p111  Admin                        role_key='administrator'    people=1    view=- add=- edit=- del=-
+    p112  Executive                    role_key='executive'        people=0    view=- add=- edit=- del=-
+    p113  Auditor                      role_key='auditor'          people=0    view=- add=- edit=- del=-
+    p114  Recruiter                    role_key='recruiter'        people=0    view=- add=- edit=- del=-
+  organisation 22 (6 profiles)
+    p115  Admin                        role_key=NULL               people=1    view=- add=- edit=- del=-
+    p116  Employee                     role_key=NULL               people=5    view=- add=- edit=- del=-
+    p117  HR                           role_key=NULL               people=1    view=- add=- edit=- del=-
+    p118  Teacher                      role_key=NULL               people=15   view=- add=- edit=- del=-
+    p119  Principal                    role_key=NULL               people=0    view=- add=- edit=- del=-
+    p120  Finance                      role_key=NULL               people=2    view=- add=- edit=- del=-
+  organisation 99501 (3 profiles)
+    p275  Admin                        role_key='administrator'    people=3    view=1 add=0 edit=0 del=0
+    p276  Employee                     role_key='employee'         people=2    view=1 add=0 edit=0 del=0
+    p283  HR                           role_key='hr_manager'       people=1    view=1 add=0 edit=0 del=0
+  organisation 99502 (2 profiles)
+    p277  Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p278  Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 99503 (2 profiles)
+    p279  Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p280  Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 99504 (2 profiles)
+    p281  Admin                        role_key='administrator'    people=1    view=1 add=0 edit=0 del=0
+    p282  Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 99601 (4 profiles)
+    p365  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p366  Department head              role_key='department_head'  people=1    view=1 add=0 edit=0 del=0
+    p367  Employee                     role_key='employee'         people=4    view=1 add=0 edit=0 del=0
+    p368  Employee (no rights)         role_key='employee'         people=1    view=- add=- edit=- del=-
+  organisation 99602 (3 profiles)
+    p369  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p370  Department head              role_key='department_head'  people=1    view=1 add=0 edit=0 del=0
+    p371  Employee                     role_key='employee'         people=2    view=1 add=0 edit=0 del=0
+  organisation 99603 (2 profiles)
+    p372  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p373  Employee                     role_key='employee'         people=2    view=1 add=0 edit=0 del=0
+  organisation 99604 (2 profiles)
+    p430  Admin                        role_key='administrator'    people=2    view=1 add=1 edit=1 del=1
+    p431  Employee                     role_key='employee'         people=1    view=1 add=0 edit=0 del=0
+  organisation 99605 (4 profiles)
+    p432  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p433  Department head              role_key='department_head'  people=1    view=1 add=0 edit=0 del=0
+    p434  Employee                     role_key='employee'         people=3    view=1 add=0 edit=0 del=0
+    p435  Employee (no rights)         role_key='employee'         people=1    view=- add=- edit=- del=-
+  organisation 99606 (4 profiles)
+    p436  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p437  Department head              role_key='department_head'  people=1    view=1 add=0 edit=0 del=0
+    p438  Employee                     role_key='employee'         people=2    view=1 add=0 edit=0 del=0
+    p439  Employee (no rights)         role_key='employee'         people=1    view=- add=- edit=- del=-
+  organisation 99610 (3 profiles)
+    p362  Admin                        role_key='administrator'    people=1    view=1 add=1 edit=1 del=1
+    p363  Department head              role_key='department_head'  people=4    view=1 add=0 edit=0 del=0
+    p364  Employee                     role_key='employee'         people=35   view=1 add=0 edit=0 del=0
+

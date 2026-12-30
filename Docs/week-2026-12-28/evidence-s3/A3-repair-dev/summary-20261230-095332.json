@@ -1,0 +1,31 @@
+{
+    "format": "competency-repair-course-links/1",
+    "connection": "mysql",
+    "mode": "dry-run",
+    "taken_at": "2026-12-30T09:53:32+00:00",
+    "institute": 6,
+    "institutes": {
+        "6": {
+            "links": 24,
+            "healthy": 24,
+            "broken": 0,
+            "by_class": {
+                "healthy": 24,
+                "course_missing": 0,
+                "course_deleted": 0,
+                "course_other_org": 0,
+                "competency_missing": 0,
+                "competency_deleted": 0,
+                "competency_other_org": 0
+            },
+            "by_proposal": {
+                "relink_course": 0,
+                "relink_competency": 0,
+                "relink_both": 0,
+                "retire": 0,
+                "needs_person": 0
+            }
+        }
+    },
+    "review_sheet": "review-20261230-095332.md"
+}

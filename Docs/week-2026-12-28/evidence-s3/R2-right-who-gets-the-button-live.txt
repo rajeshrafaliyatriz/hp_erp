@@ -1,0 +1,82 @@
+### live, 30 Dec 2026 09:48 UTC, READ-ONLY. Who would be offered "Create task" on the card if it follows Add on the Task Management Dashboard row (per profile with people; administrators always).
+### Mirrors the sidebar rules (tenant-stamped rights row wins, every ancestor viewable) and the administrator bypass. Summary at the end.
+
+== live host 128.199.17.97 version 10.1.48-MariaDB
+dashboard rows: [{"id":210,"parent_id":204,"status":1}] | module rows: [{"id":204,"status":1}]
+rights rows on the dashboard row with an individual allow/deny set (right_add or right_view): 0
+  organisation 1
+   p1    Admin                      administrator      people=1    button: YES (administrator, always)
+   p2    HR                         hr_manager         people=1    module view=1 row view=1 add=0 -> button: no
+  organisation 2
+   p4    Admin                      administrator      people=4    button: YES (administrator, always)
+  organisation 3
+   p7    Admin                      administrator      people=31   button: YES (administrator, always)
+   p8    HR                         hr_manager         people=12   module view=1 row view=1 add=0 -> button: no
+  organisation 4
+   p10   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 5
+   p13   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 6
+   p16   Admin                      administrator      people=2    button: YES (administrator, always)
+  organisation 7
+   p19   Admin                      administrator      people=1    button: YES (administrator, always)
+   p21   HR                         hr_manager         people=1    module view=1 row view=1 add=0 -> button: no
+   p52   Reporting Manager          reporting_manager  people=1    module view=0 row view=0 add=0 -> button: no
+   p53   Department Head            department_head    people=13   module view=0 row view=0 add=0 -> button: no
+   p54   HR Executive               hr_executive       people=1    module view=0 row view=0 add=0 -> button: no
+   p55   Executive                  executive          people=3    module view=0 row view=0 add=0 -> button: no
+   p56   Auditor                    auditor            people=1    module view=0 row view=0 add=0 -> button: no
+   p57   Recruiter                  recruiter          people=1    module view=0 row view=0 add=0 -> button: no
+  organisation 8
+   p22   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 9
+   p25   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 10
+   p28   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 13
+   p37   Admin                      administrator      people=2    button: YES (administrator, always)
+  organisation 14
+   p40   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 15
+   p63   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 16
+   p72   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 17
+   p77   Reporting Manager          reporting_manager  people=12   module view=0 row view=0 add=0 -> button: no
+   p81   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 18
+   p86   Reporting Manager          reporting_manager  people=1    module view=0 row view=0 add=0 -> button: no
+   p87   Department Head            department_head    people=2    module view=0 row view=0 add=0 -> button: no
+   p90   Admin                      administrator      people=3    button: YES (administrator, always)
+   p91   Executive                  executive          people=4    module view=0 row view=0 add=0 -> button: no
+  organisation 19
+   p99   Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 20
+   p104  Reporting Manager          reporting_manager  people=2    module view=0 row view=0 add=0 -> button: no
+   p108  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 21
+   p113  Reporting Manager          reporting_manager  people=2    module view=0 row view=0 add=0 -> button: no
+   p117  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 22
+   p122  Reporting Manager          reporting_manager  people=1    module view=0 row view=0 add=0 -> button: no
+   p126  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 23
+   p135  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 24
+   p140  Reporting Manager          reporting_manager  people=2    module view=0 row view=0 add=0 -> button: no
+   p144  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 25
+   p153  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 26
+   p162  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 27
+   p171  Admin                      administrator      people=1    button: YES (administrator, always)
+  organisation 28
+   p180  Admin                      administrator      people=1    button: YES (administrator, always)
+
+SUMMARY (people with a management role who see the card): 123
+  administrators (button always): 63
+  other management roles WITH Add on the row: 0
+  other management roles WITHOUT Add on the row: 60
+  people whose profile has no role_key (no card at all): 0
+
