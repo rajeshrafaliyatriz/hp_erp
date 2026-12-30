@@ -1,0 +1,53 @@
+### dev (front end localhost:3000, back end = my own server 127.0.0.1:8013 with MAIL_MAILER=log, N8N_TASK_WEBHOOK_URL empty), 30 Dec 2026, the real administrator of organisation 6, 1280 px.
+### The Task Management Dashboard and the Task Calendar, three modes each, same real session: real = the server's own answer to GET /api/task-management/create-right untouched; false = the SAME real answer with data.can_create set to false
+### (what a role without Add on the dashboard row gets); missing = the field removed (an older server). The script only COUNTS buttons: nothing that creates anything is pressed. Token minted in memory, deleted at the end; foreign hosts aborted.
+
+
+=== admin / dashboard at 1280px, mode "real": path /module/task-management/task-management-dashboard, settled true in 38s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 1; "Add to Backlog" 1; "Add Task" 0; "Add Event" 0
+heading seen: "Task Management Dashboard"
+api calls: 14; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin / dashboard at 1280px, mode "false": path /module/task-management/task-management-dashboard, settled true in 23s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 0; "Add to Backlog" 1; "Add Task" 0; "Add Event" 0
+heading seen: "Task Management Dashboard"
+api calls: 14; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin / dashboard at 1280px, mode "missing": path /module/task-management/task-management-dashboard, settled true in 35s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 1; "Add to Backlog" 1; "Add Task" 0; "Add Event" 0
+heading seen: "Task Management Dashboard"
+api calls: 14; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin / calendar at 1280px, mode "real": path /module/task-management/task-calendar, settled true in 31s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 1; "Add to Backlog" 0; "Add Task" 1; "Add Event" 1
+heading seen: "Task Calendar"
+api calls: 22; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin / calendar at 1280px, mode "false": path /module/task-management/task-calendar, settled true in 18s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 0; "Add to Backlog" 0; "Add Task" 1; "Add Event" 1
+heading seen: "Task Calendar"
+api calls: 22; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin / calendar at 1280px, mode "missing": path /module/task-management/task-calendar, settled true in 19s
+the server's own can_create: true; create-right calls: 1
+buttons: "Assign Task" 1; "Add to Backlog" 0; "Add Task" 1; "Add Event" 1
+heading seen: "Task Calendar"
+api calls: 22; non-2xx: []; create-right calls seen: ["GET /api/task-management/create-right 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+deleted 1 token row(s)
