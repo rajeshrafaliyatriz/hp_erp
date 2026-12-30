@@ -2,6 +2,7 @@
 
 namespace App\Domain\Gtm;
 
+use App\Domain\Gtm\Outreach\EmailCopies;
 use App\Domain\Gtm\Outreach\SendFailure;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\OutreachGate\DraftFactory;
@@ -110,9 +111,13 @@ final class OutreachMailer
      * `$scheduled` is true when the scheduler (not a person) is sending: it changes only what happens to a
      * message after a TRANSIENT failure (it goes back to `approved` to be retried, up to a bound).
      *
+     * `$copies` (`cc`, `bcc`: lists of addresses, 30 Dec 2026) are the same message sent to more addresses. Nothing is assumed about them: a bad address or one on the suppression list refuses
+     * the whole send, and the contact's own address is dropped. Without `$copies` this behaves exactly as before.
+     *
+     * @param  array{cc?: array<int, string>, bcc?: array<int, string>}  $copies
      * @return array{ok: bool, http: int, code: string, message: string, kind?: string, retry_at?: ?string}
      */
-    public function send(GtmOutreachMessage $m, ?int $actorId, bool $scheduled = false): array
+    public function send(GtmOutreachMessage $m, ?int $actorId, bool $scheduled = false, array $copies = []): array
     {
         $tenant = (int) $m->sub_institute_id;
         $refuse = function (int $http, string $code, string $message) use ($m, $tenant, $actorId, $scheduled) {
@@ -152,6 +157,16 @@ final class OutreachMailer
         }
         if ($block = app(Suppressions::class)->blocking($tenant, $contact->email)) {
             return $refuse(422, 'suppressed', "This address is on the suppression list ({$block['kind']} {$block['value']}, {$block['reason']}). Nothing was sent.");
+        }
+        // Cc and Bcc: asked about like any other recipient, and before anything is claimed.
+        $copy = EmailCopies::forRecipient(EmailCopies::clean($copies['cc'] ?? []), EmailCopies::clean($copies['bcc'] ?? []), (string) $contact->email);
+        if ($problem = EmailCopies::problem($copy['cc'], $copy['bcc'])) {
+            return $refuse(422, $problem['code'], $problem['message'].' Nothing was sent.');
+        }
+        foreach (array_merge($copy['cc'], $copy['bcc']) as $address) {
+            if ($block = app(Suppressions::class)->blocking($tenant, $address)) {
+                return $refuse(422, 'copy_suppressed', "The address {$address} is on the suppression list ({$block['kind']} {$block['value']}, {$block['reason']}), so it cannot be copied. Nothing was sent.");
+            }
         }
         if ($m->approved_hash === null || ! hash_equals($m->approved_hash, $m->contentHash())) {
             return $refuse(409, 'content_changed', 'The text differs from what was approved. Resubmit it for approval.');
@@ -196,8 +211,14 @@ final class OutreachMailer
         $text = rtrim($m->body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
 
         try {
-            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId) {
+            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId, $copy) {
                 $message->to($contact->email, $contact->full_name)->subject($m->subject);
+                if ($copy['cc'] !== []) {
+                    $message->cc($copy['cc']);
+                }
+                if ($copy['bcc'] !== []) {
+                    $message->bcc($copy['bcc']);
+                }
                 $headers = $message->getSymfonyMessage()->getHeaders();
                 $headers->remove('Message-ID');
                 $headers->addIdHeader('Message-ID', $messageId);
@@ -208,16 +229,17 @@ final class OutreachMailer
             return $this->failed($m, $e, $scheduled, $actorId);
         }
 
-        DB::transaction(function () use ($m, $contact, $tenant, $actorId, $text) {
+        $copied = $copy['cc'] !== [] || $copy['bcc'] !== [];
+        DB::transaction(function () use ($m, $contact, $tenant, $actorId, $text, $copy, $copied) {
             DB::table('gtm_outreach_messages')->where('id', $m->id)->update(['status' => 'sent', 'sent_at' => now(), 'next_attempt_at' => null, 'updated_at' => now()]);
             GtmActivity::create([
                 'sub_institute_id' => $tenant, 'account_id' => $m->account_id, 'contact_id' => $contact->id, 'deal_id' => $m->deal_id,
                 'type' => 'email', 'direction' => 'outbound', 'subject' => $m->subject, 'body' => $text, 'occurred_at' => now(), 'user_id' => $actorId,
-                'metadata' => ['outreach_message_id' => $m->id, 'sequence_key' => $m->sequence_key, 'step' => $m->step],
+                'metadata' => ['outreach_message_id' => $m->id, 'sequence_key' => $m->sequence_key, 'step' => $m->step] + ($copied ? ['cc' => $copy['cc'], 'bcc' => $copy['bcc']] : []),
             ]);
         });
-        $this->attempt($m, 'sent', 'sent', 'Accepted by the mail server.', $scheduled, $actorId, true);
-        GtmAudit::record('gtm.outreach.sent', $tenant, 'gtm_outreach_messages', $m->id, $actorId, ['contact_id' => $contact->id, 'step' => $m->step, 'scheduled' => $scheduled]);
+        $this->attempt($m, 'sent', 'sent', 'Accepted by the mail server.'.($copied ? ' Copied to '.count($copy['cc']).' in Cc and '.count($copy['bcc']).' in Bcc.' : ''), $scheduled, $actorId, true);
+        GtmAudit::record('gtm.outreach.sent', $tenant, 'gtm_outreach_messages', $m->id, $actorId, ['contact_id' => $contact->id, 'step' => $m->step, 'scheduled' => $scheduled] + ($copied ? ['cc' => count($copy['cc']), 'bcc' => count($copy['bcc'])] : []));
 
         return ['ok' => true, 'http' => 200, 'code' => 'sent', 'message' => 'Sent.'];
     }
