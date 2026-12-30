@@ -1094,11 +1094,12 @@ class taskController extends Controller
             }
         }
 
-        // Webhook Trigger
+        // Webhook Trigger (S1, 30 Dec 2026): the address is a SERVER SETTING now (N8N_TASK_UPDATE_WEBHOOK_URL, beside N8N_TASK_WEBHOOK_URL) and the default is OFF. It used to be written into
+        // this file, so every edit through this old route posted the WHOLE task row of whichever organisation to one n8n address on a dev host, waiting up to five seconds each time.
         try {
             $updatedTask = taskModel::find($id);
-            if ($updatedTask) {
-                $webhookUrl = 'https://dev.triz.co.in/webhook/449cab91-32ac-4c27-ab77-b6a9389185c4';
+            $webhookUrl = (string) config('services.n8n.task_update_webhook', '');
+            if ($updatedTask && $webhookUrl !== '') {
                 
                 $webhookPayload = $updatedTask->toArray();
                 $webhookPayload['updated_at'] = now()->toIso8601String();

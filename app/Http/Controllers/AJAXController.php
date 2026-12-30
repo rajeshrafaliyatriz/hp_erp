@@ -974,8 +974,29 @@ class AJAXController extends Controller
 
     public function AIassignTask(Request $request)
     {
+        /*
+         * S1, 30 Dec 2026. The route is behind `api.token`; inside, the ORGANISATION is the token owner's and the PERSON is the caller (or somebody the caller may assign work to),
+         * never what the query string says: `user_id` and `sub_institute_id` used to be believed as sent, and the tasks of the write leg below were made for them.
+         * A person of another organisation is "not found". Nothing here asks the model for code: its reply is read as data (App\Support\AiTaskReply).
+         */
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        $orgId = (int) $identity['sub_institute_id'];
+        $callerId = (int) $identity['user_id'];
+        $targetId = (int) ($request->input('user_id') ?: $callerId);
+
+        if ($targetId !== $callerId && ! \App\Support\SubjectAuthority::userSatisfies($callerId, \App\Support\SubjectAuthority::TASK_PRIVILEGED)) {
+            return response()->json(['status' => 0, 'message' => 'You can only do this for yourself.'], 403);
+        }
+        if (! DB::table('tbluser')->where('id', $targetId)->where('sub_institute_id', $orgId)->whereNull('deleted_at')->exists()) {
+            return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
+        }
+        $request->merge(['user_id' => $targetId, 'sub_institute_id' => $orgId, 'type' => 'API']);
+
         $controller = new tbluserController;
-        $response = $controller->edit($request, $request->user_id);
+        $response = $controller->edit($request, $targetId);
         $userData = json_decode($response->getContent(), true);
         $res = [
             'status' => 0,
@@ -993,16 +1014,16 @@ class AJAXController extends Controller
             $jsonTaskEncode = json_encode($jsonTasks);
             $jsonSkillEncode = json_encode($jsonSkills);
             // make prompt to pass into Deepseek API
-            $prompt = $jsonTaskEncode . $jsonSkillEncode . ' For each task in the JSON, classify it as "Daily Task", "Weekly Task", "Monthly Task", or "Yearly Task" based on its nature, and also assign the most relevant skill(s) from the provided skills array to each task. Return only a PHP array in the format: ["type" => [["task" => "task1", "skills" => ["skill1", "skill2"]], ...]], with no explanation or extra content.';
+            $prompt = $jsonTaskEncode . $jsonSkillEncode . ' For each task in the JSON, classify it as "Daily Task", "Weekly Task", "Monthly Task", or "Yearly Task" based on its nature, and also assign the most relevant skill(s) from the provided skills array to each task. Return only a JSON object whose keys are the types "Daily Task", "Weekly Task", "Monthly Task" and "Yearly Task" and whose values are lists of {"task": "task1", "skills": ["skill1", "skill2"]}, with no explanation or extra content.';
 
             $request->merge(['message' => $prompt]);
             // pass prompt into Deepseek API as message
             $chatResponse = $this->DeepSeekChat($request);
             $chatRes = $chatResponse['response'];
             if ($chatRes != '' && $chatResponse['status'] != 0) {
-                $clean = preg_replace('/^```php\s*|\s*```$/', '', trim($chatRes));
-                $taskData = [];
-                eval('$taskData = ' . $clean . ';');
+                // The reply is DATA, never code: read as JSON and checked field by field. (This line used to eval() the model's text as PHP, and the text is built from task and skill
+                // titles that people of the organisation can edit: a prompt-injection path to running code on the server.)
+                $taskData = \App\Support\AiTaskReply::parse((string) $chatRes);
                 $insert = 0;
                 // ✅ Now $taskData is a real PHP array
                 $taskController = new instituteDetailController;
@@ -1331,7 +1352,7 @@ class AJAXController extends Controller
                     'key_attempt' => $attemptKey,
                     'model_attempt' => $attemptModel,
                     'model'       => $model,
-                    'key_prefix'  => substr($geminiKey, 0, 10) . '...',
+                    // (S1, 30 Dec 2026) the first ten characters of the shared key used to be returned here, to whoever called: a key fragment is never an answer.
                     'http_status' => $httpStatus,
                     'message'     => $errorMsg,
                 ];
@@ -1940,9 +1961,10 @@ class AJAXController extends Controller
             \Log::error('AICourseGeneration fatal error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'request_data' => $request->all()
+                // (S1, 30 Dec 2026) without the login token: a token written to the error log is a working credential for whoever can read the log.
+                'request_data' => $request->except(['token'])
             ]);
-            
+
             return response()->json([
                 'status_code' => 0,
                 'message' => 'Internal server error: ' . $e->getMessage(),
@@ -1999,6 +2021,23 @@ class AJAXController extends Controller
     if (!$accessToken) {
         return response()->json(['message' => 'Invalid token'], 401);
     }
+
+    /*
+     * THE TOKEN'S OWNER DECIDES THE ORGANISATION AND THE USER, NOT THE REQUEST (S1, 30 Dec 2026; the same pin AICourseGeneration got in A-1c).
+     *
+     * This route only asked whether the token EXISTS, and then wrote course, department, chapter and content rows into whichever organisation, attributed to whichever user, the
+     * query string named: any holder of any live token could write into any other organisation.
+     */
+    $tokenOwner = $accessToken->tokenable;
+    if (! $tokenOwner) {
+        return response()->json(['message' => 'Invalid token'], 401);
+    }
+    $ownerOrganisation = \App\Support\UserOrganization::idOf($tokenOwner);
+    if ($ownerOrganisation === null) {
+        return \App\Support\UserOrganization::refusal();
+    }
+    $sub_institute_id = $ownerOrganisation;
+    $user_id = $tokenOwner->id;
 
     // ===== FETCH SKILL_ID FROM SKILL NAME =====
     $skillRecord = DB::table('s_user_skill_jobrole')
@@ -2137,6 +2176,11 @@ class AJAXController extends Controller
         return $value !== null && $value !== '';
     });
 
+    // The Gamma key used to be written into this file (and so into git history). It is read from the server's settings now; a key that is not set is a plain refusal, not a call that comes back 401.
+    if ((string) config('gamma.api_key') === '') {
+        return response()->json(['status' => false, 'message' => 'Gamma is not configured.'], 503);
+    }
+
     $endpoint = 'https://public-api.gamma.app/v1.0/generations';
 
     try {
@@ -2148,7 +2192,7 @@ class AJAXController extends Controller
         ]);
 
         $response = Http::withHeaders([
-            'X-API-KEY' => "sk-gamma-g2Ny0homDeDYfhRIFbrQeSugMnuZUw4x9WtwNi87dA",
+            'X-API-KEY' => (string) config('gamma.api_key'),
             'Accept' => 'application/json',
             'Content-Type' => 'application/json'
         ])->timeout(60)->post($endpoint, $payload);
@@ -2205,7 +2249,7 @@ class AJAXController extends Controller
             try {
                 $statusResponse = Http::timeout($timeout)
                     ->withHeaders([
-                        'X-API-KEY' => "sk-gamma-g2Ny0homDeDYfhRIFbrQeSugMnuZUw4x9WtwNi87dA",
+                        'X-API-KEY' => (string) config('gamma.api_key'),
                         'Accept' => 'application/json'
                     ])
                     ->get("https://public-api.gamma.app/v1.0/generations/" . $generationId);
@@ -2575,7 +2619,7 @@ class AJAXController extends Controller
 
         try {
             $response = Http::withHeaders([
-                'X-API-KEY' => "sk-gamma-g2Ny0homDeDYfhRIFbrQeSugMnuZUw4x9WtwNi87dA",
+                'X-API-KEY' => (string) config('gamma.api_key'),
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json'
             ])->timeout(60)->post($endpoint, $payload);
@@ -2674,9 +2718,15 @@ class AJAXController extends Controller
 
     public function getSupervisor(Request $request)
     {
+        // S1, 30 Dec 2026: behind `api.token`. The organisation is the TOKEN OWNER's; a `sub_institute_id` in the request is no longer believed (it used to pick whose supervisor's name,
+        // e-mail and mobile number an anonymous caller was handed). A person of another organisation is "User not found".
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|integer',
-            'sub_institute_id' => 'required|integer',
         ]);
 
         if ($validator->fails()) {
@@ -2687,7 +2737,7 @@ class AJAXController extends Controller
         }
 
         $user_id = $request->user_id;
-        $sub_institute_id = $request->sub_institute_id;
+        $sub_institute_id = (int) $identity['sub_institute_id'];
 
         // 🔹 Step 1: Get user
         $user = DB::table('tbluser')
