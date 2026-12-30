@@ -1,0 +1,751 @@
+[
+ {
+  "page": "workflows",
+  "width": 1280,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\workflows-1280.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "176x32 select \"All areasOrganisationHRMSTalentLearningC\"",
+    "44x24 input \"INPUT\"",
+    "142x32 button \"New workflow\""
+   ],
+   "smallCount": 35,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 386,
+    "red": 2
+   },
+   "textLength": 936
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "approvals",
+  "width": 1280,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\approvals-1280.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "94x28 button \"Refresh\"",
+    "41x18 a \"HRMS\"",
+    "821x36 button \"Leave approvalApproval in HRMS\"",
+    "152x28 button \"Add approval flow to Leave approval\"",
+    "821x36 button \"Attendance regularisationApproval in HRM\"",
+    "152x28 button \"Add approval flow to Attendance regulari\"",
+    "41x18 a \"Talent\"",
+    "821x36 button \"Job requisitionApproval in Talent\"",
+    "152x28 button \"Add approval flow to Job requisition\"",
+    "821x36 button \"Offer approvalApproval in Talent\"",
+    "152x28 button \"Add approval flow to Offer approval\"",
+    "821x36 button \"Exit clearanceApproval in Talent\"",
+    "152x28 button \"Add approval flow to Exit clearance\"",
+    "821x36 button \"Internal transferApproval in Talent\"",
+    "152x28 button \"Add approval flow to Internal transfer\"",
+    "68x18 a \"Capability\"",
+    "821x36 button \"Capability mapping reviewApproval in Cap\"",
+    "152x28 button \"Add approval flow to Capability mapping \"",
+    "123x18 a \"Task management\"",
+    "821x36 button \"Task execution approvalApproval in Task \"",
+    "152x28 button \"Add approval flow to Task execution appr\""
+   ],
+   "smallCount": 42,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 738
+   },
+   "textLength": 940
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "history",
+  "width": 1280,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\history-1280.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "63x32 button \"All\"",
+    "130x32 button \"Needs attention\"",
+    "159x32 button \"Running and waiting\"",
+    "60x32 button \"Done\"",
+    "80x32 button \"Skipped\"",
+    "92x32 button \"Refresh the list\"",
+    "288x32 select \"All workflows\"",
+    "104x32 button \"Any time\"",
+    "65x32 button \"Today\"",
+    "100x32 button \"Last 7 days\"",
+    "111x32 button \"Last 30 days\""
+   ],
+   "smallCount": 32,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 208
+   },
+   "textLength": 600
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "system-jobs-tab",
+  "width": 1280,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\system-jobs-tab-1280.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the system jobs\"",
+    "84x18 a \"Organisation\"",
+    "154x32 button \"More about this job\"",
+    "83x32 button \"Switch off\"",
+    "99x32 button \"Run now\"",
+    "154x32 button \"More about this job\"",
+    "41x18 a \"HRMS\"",
+    "83x32 button \"Switch off\"",
+    "102x32 button \"Edit schedule\"",
+    "154x32 button \"More about this job\"",
+    "66x18 a \"Capability\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\""
+   ],
+   "smallCount": 71,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 3435,
+    "red": 4
+   },
+   "textLength": 14409
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "scheduler",
+  "width": 1280,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\scheduler-1280.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the system jobs\"",
+    "84x18 a \"Organisation\"",
+    "154x32 button \"More about this job\"",
+    "83x32 button \"Switch off\"",
+    "99x32 button \"Run now\"",
+    "154x32 button \"More about this job\"",
+    "41x18 a \"HRMS\"",
+    "83x32 button \"Switch off\"",
+    "102x32 button \"Edit schedule\"",
+    "154x32 button \"More about this job\"",
+    "66x18 a \"Capability\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\""
+   ],
+   "smallCount": 65,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 3405,
+    "red": 4
+   },
+   "textLength": 14297
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Schedules"
+ },
+ {
+  "problems": {
+   "console": [
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch"
+   ],
+   "page": [],
+   "requests": []
+  },
+  "width": 1280
+ },
+ {
+  "page": "workflows",
+  "width": 390,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\workflows-390.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 386,
+    "red": 2
+   },
+   "textLength": 664
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "approvals",
+  "width": 390,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\approvals-390.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x28 button \"Refresh\"",
+    "41x18 a \"HRMS\"",
+    "308x36 button \"Leave approvalApproval in HRMS\"",
+    "152x28 button \"Add approval flow to Leave approval\"",
+    "308x36 button \"Attendance regularisationApproval in HRM\"",
+    "152x28 button \"Add approval flow to Attendance regulari\"",
+    "41x18 a \"Talent\"",
+    "308x36 button \"Job requisitionApproval in Talent\"",
+    "152x28 button \"Add approval flow to Job requisition\"",
+    "308x36 button \"Offer approvalApproval in Talent\"",
+    "152x28 button \"Add approval flow to Offer approval\"",
+    "308x36 button \"Exit clearanceApproval in Talent\"",
+    "152x28 button \"Add approval flow to Exit clearance\"",
+    "308x36 button \"Internal transferApproval in Talent\"",
+    "152x28 button \"Add approval flow to Internal transfer\"",
+    "68x18 a \"Capability\"",
+    "308x36 button \"Capability mapping reviewApproval in Cap\"",
+    "152x28 button \"Add approval flow to Capability mapping \"",
+    "123x18 a \"Task management\"",
+    "308x36 button \"Task execution approvalApproval in Task \"",
+    "152x28 button \"Add approval flow to Task execution appr\""
+   ],
+   "smallCount": 36,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 738
+   },
+   "textLength": 940
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "history",
+  "width": 390,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\history-390.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 208
+   },
+   "textLength": 550
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "system-jobs-tab",
+  "width": 390,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\system-jobs-tab-390.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "84x18 a \"Organisation\"",
+    "41x18 a \"HRMS\"",
+    "66x18 a \"Capability\""
+   ],
+   "smallCount": 18,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 3435,
+    "red": 4
+   },
+   "textLength": 14416
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Workflows"
+ },
+ {
+  "page": "scheduler",
+  "width": 390,
+  "settled": true,
+  "file": "D:\\dev\\s4-shots\\before\\scheduler-390.png",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "84x18 a \"Organisation\"",
+    "41x18 a \"HRMS\"",
+    "66x18 a \"Capability\""
+   ],
+   "smallCount": 18,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue": 3405,
+    "red": 4
+   },
+   "textLength": 14292
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "title": "GapstoGrowth — HRMS",
+  "h1": "Schedules"
+ },
+ {
+  "problems": {
+   "console": [
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch"
+   ],
+   "page": [],
+   "requests": []
+  },
+  "width": 390
+ }
+]

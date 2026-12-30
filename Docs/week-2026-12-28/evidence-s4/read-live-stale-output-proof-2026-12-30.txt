@@ -1,0 +1,38 @@
+﻿label live, host 128.199.17.97
+
+--- last 24 h, per task and status: rows / DISTINCT output texts / shortest and longest duration (ms) ---
+  automations:tick                       failed  rows  1394  distinct texts    1  duration 10..190 ms
+  automations:tick                       ok      rows    46  distinct texts   22  duration 870..2440 ms
+  communications:dispatch                failed  rows  1394  distinct texts    1  duration 10..150 ms
+  communications:dispatch                ok      rows    46  distinct texts    4  duration 900..1420 ms
+  g2g:graph-drain                        failed  rows  1394  distinct texts    1  duration 804..5718 ms
+  g2g:graph-drain                        ok      rows    46  distinct texts    1  duration 1755..4862 ms
+  signals:connectors:sync-scheduled      failed  rows  1394  distinct texts    1  duration 10..160 ms
+  signals:connectors:sync-scheduled      ok      rows    46  distinct texts    0  duration 890..2590 ms
+  social:agent-tick                      ok      rows  1042  distinct texts    5  duration 1675..43031 ms
+  social:publish-due                     failed  rows  1394  distinct texts    1  duration 778..6718 ms
+  social:publish-due                     ok      rows     2  distinct texts    1  duration 2221..2308 ms
+
+--- when did each per-minute task change from ok to failed (first failed row after 29 Dec 05:00 UTC)? ---
+  automations:tick                       last ok row 2026-12-29 06:23:03.881   first failed row since 29 Dec 05:00: 2026-12-29 06:24:02.347
+  communications:dispatch                last ok row 2026-12-29 06:23:04.993   first failed row since 29 Dec 05:00: 2026-12-29 06:24:02.387
+  g2g:graph-drain                        last ok row 2026-12-29 06:23:02.751   first failed row since 29 Dec 05:00: 2026-12-29 06:24:02.209
+  signals:connectors:sync-scheduled      last ok row 2026-12-29 06:23:02.813   first failed row since 29 Dec 05:00: 2026-12-29 06:24:02.283
+  social:publish-due                     last ok row 2026-12-29 06:23:02.797   first failed row since 29 Dec 05:00: 2026-12-29 06:24:02.261
+  social:agent-tick                      last ok row 2026-12-30 05:37:02.816   first failed row since 29 Dec 05:00: -
+  calendar:fire-reminders                last ok row 2026-12-29 06:20:02.718   first failed row since 29 Dec 05:00: 2026-12-29 06:25:02.774
+  gtm:tick                               last ok row 2026-12-29 06:20:05.984   first failed row since 29 Dec 05:00: 2026-12-29 06:25:03.480
+
+--- the heartbeat versus the ledger ---
+  heartbeat last tick 2026-12-29 06:23:04.866 (ticks 11448); ledger: newest tick start 2026-12-30 05:37:02.890, 60 rows in the last hour
+
+--- anything else that changed at the same time: ledger rows per hour, 29 Dec 03:00 to 08:00 UTC, ok vs failed ---
+  29 03:00  ok 347  failed 5  total 352
+  29 04:00  ok 344  failed 0  total 344
+  29 05:00  ok 344  failed 0  total 344
+  29 06:00  ok 146  failed 248  total 394
+  29 07:00  ok 0  failed 417  total 417
+  29 08:00  ok 2  failed 416  total 418
+
+(done; read only)
+

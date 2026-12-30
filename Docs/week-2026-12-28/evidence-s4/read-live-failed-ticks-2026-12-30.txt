@@ -1,0 +1,54 @@
+﻿label live, host 128.199.17.97
+
+--- automations:tick, last 24 h: status and exit code by minute-of-the-hour group ---
+  status failed  exit 1    on :00/:30 0  n  1345  2026-12-29 06:24:02.347 .. 2026-12-30 05:35:04.217  avg 27 ms
+  status ok      exit 0    on :00/:30 0  n    47  2026-12-29 05:36:03.404 .. 2026-12-29 06:23:03.881  avg 1156 ms
+  status failed  exit 1    on :00/:30 1  n    47  2026-12-29 06:30:03.758 .. 2026-12-30 05:30:05.938  avg 90 ms
+  status ok      exit 0    on :00/:30 1  n     1  2026-12-29 06:00:10.921 .. 2026-12-29 06:00:10.921  avg 1090 ms
+
+--- the 10 newest ok ticks (when do they happen?) ---
+  #64723 2026-12-29 06:23:03.881 exit 0 1090 ms
+  #64718 2026-12-29 06:22:03.512 exit 0 1040 ms
+  #64713 2026-12-29 06:21:03.811 exit 0 1120 ms
+  #64706 2026-12-29 06:20:06.014 exit 0 1150 ms
+  #64696 2026-12-29 06:19:03.434 exit 0 1050 ms
+  #64692 2026-12-29 06:18:03.859 exit 0 1250 ms
+  #64688 2026-12-29 06:17:03.136 exit 0 1060 ms
+  #64684 2026-12-29 06:16:03.674 exit 0 1300 ms
+  #64676 2026-12-29 06:15:06.176 exit 0 960 ms
+  #64665 2026-12-29 06:14:03.930 exit 0 1170 ms
+
+--- ticks around the newest ok tick that is NOT on :00/:30 ---
+  {"i":64723}
+  #64723 2026-12-29 06:23:03.881 ok exit 0
+  #64728 2026-12-29 06:24:02.347 failed exit 1
+
+--- newest FAILED row of automations:tick: exit code, duration, the output (first 1200 characters) ---
+  #75681 2026-12-30 05:35:04.217 exit 1 100 ms
+  tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":0,"succeeded":0,"failed":0,"waiting":0,"skipped":0},"reaped":{"requeued":0,"failed":0},"ms":37}
+  Scheduled command ['/usr/bin/php' 'artisan' automations:tick] failed with exit code [1].
+
+--- newest FAILED row of signals:connectors:sync-scheduled: exit code, duration, the output (first 1200 characters) ---
+  #75679 2026-12-30 05:35:03.973 exit 1 60 ms
+  Scheduled command ['/usr/bin/php' 'artisan' signals:connectors:sync-scheduled] failed with exit code [1].
+
+--- newest FAILED row of g2g:graph-drain: exit code, duration, the output (first 1200 characters) ---
+  #75675 2026-12-30 05:35:03.308 exit 1 1731 ms
+  Nothing pending.
+
+--- newest FAILED row of communications:dispatch: exit code, duration, the output (first 1200 characters) ---
+  #75682 2026-12-30 05:35:04.423 exit 1 110 ms
+  communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.03 s
+  Scheduled command ['/usr/bin/php' 'artisan' communications:dispatch] failed with exit code [1].
+
+--- newest FAILED row of social:publish-due: exit code, duration, the output (first 1200 characters) ---
+  #75677 2026-12-30 05:35:03.699 exit 1 2421 ms
+  Social publishing tables are not migrated yet; nothing to do.
+
+--- tasks that are not per-minute: at which minutes of the hour did they run, with status? ---
+  calendar:fire-reminders: :0/failedx23 :0/okx1 :5/failedx23 :5/okx1 :10/failedx23 :10/okx1 :15/failedx23 :15/okx1 :20/failedx23 :20/okx1 :25/failedx24 :30/failedx24 :35/failedx24 :40/failedx23 :40/okx1 :45/failedx23 :45/okx1 :50/failedx23 :50/okx1 :55/failedx23 :55/okx1
+  events:project: :0/failedx23 :0/okx1 :5/failedx23 :5/okx1 :10/failedx23 :10/okx1 :15/failedx23 :15/okx1 :20/failedx23 :20/okx1 :25/failedx24 :30/failedx24 :35/failedx24 :40/failedx23 :40/okx1 :45/failedx23 :45/okx1 :50/failedx23 :50/okx1 :55/failedx23 :55/okx1
+  gtm:tick: :0/failedx23 :0/okx1 :5/failedx23 :5/okx1 :10/failedx23 :10/okx1 :15/failedx23 :15/okx1 :20/failedx23 :20/okx1 :25/failedx24 :30/failedx24 :35/failedx24 :40/failedx23 :40/okx1 :45/failedx23 :45/okx1 :50/failedx23 :50/okx1 :55/failedx23 :55/okx1
+
+(done; read only)
+

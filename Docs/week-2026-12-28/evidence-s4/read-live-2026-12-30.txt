@@ -1,0 +1,132 @@
+﻿label live -> host 128.199.17.97:3306, database hp_erp
+server 10.1.48-MariaDB; UTC now 2026-12-30 05:33:53; server NOW() 2026-12-30 11:03:53; session tz SYSTEM; global tz SYSTEM
+
+=== CLOCK: automations:tick in g2g_platform_task_runs (started_at is UTC) ===
+columns: id, task_key, sub_institute_id, started_at, finished_at, status, exit_code, duration_ms, output_head, host
+automations:tick rows ever: 12838; first 2026-12-15 07:29:16.236; last 2026-12-30 05:33:02.538
+  rows in the last 1 hour: 60
+  rows in the last 3 hours: 180
+  rows in the last 24 hours: 1440
+  rows in the last 48 hours: 2880
+last 80 rows, newest first (minutes after the next-older row):
+  #75663 2026-12-30 05:33:02.538 failed lms.triz.co.in
+  #75657 2026-12-30 05:32:02.968 failed lms.triz.co.in (older by 1 min)
+  #75651 2026-12-30 05:31:02.453 failed lms.triz.co.in (older by 1 min)
+  #75640 2026-12-30 05:30:05.938 failed lms.triz.co.in (older by 0.95 min)
+  #75625 2026-12-30 05:29:02.766 failed lms.triz.co.in (older by 1.05 min)
+  #75619 2026-12-30 05:28:02.290 failed lms.triz.co.in (older by 1 min)
+  #75613 2026-12-30 05:27:02.963 failed lms.triz.co.in (older by 1 min)
+  #75607 2026-12-30 05:26:02.745 failed lms.triz.co.in (older by 1 min)
+  #75599 2026-12-30 05:25:03.633 failed lms.triz.co.in (older by 0.98 min)
+  #75587 2026-12-30 05:24:02.146 failed lms.triz.co.in (older by 1.02 min)
+  #75581 2026-12-30 05:23:02.862 failed lms.triz.co.in (older by 1 min)
+  #75575 2026-12-30 05:22:02.503 failed lms.triz.co.in (older by 1 min)
+  #75569 2026-12-30 05:21:02.310 failed lms.triz.co.in (older by 1 min)
+  #75560 2026-12-30 05:20:03.796 failed lms.triz.co.in (older by 0.98 min)
+gap minutes over the last 79 gaps: min 0.9, median 1, p90 1.02, max 1.1
+distinct minutes-of-the-hour seen: 60 (33,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41,40,39,38,37,36,35,34)
+
+heartbeat rows (last_error shown as a length only):
+  host lms.triz.co.in; last tick 2026-12-29 06:23:04.866; last ok 2026-12-29 06:23:04.866; ticks 11448; last duration 37 ms; error length 0
+
+=== TASKS: what the scheduler has recorded (UTC) ===
+per task, last 24 hours: runs / ok / failed / skipped / open(NULL) / first run ever / last run
+  signals:connectors:sync-scheduled               1440    50 1390     0    0  first 2026-12-09 11:32:41.515  last 2026-12-30 05:33:02.311
+  g2g:graph-drain                                 1440    50 1390     0    0  first 2026-12-09 11:32:41.485  last 2026-12-30 05:33:02.128
+  automations:tick                                1440    50 1390     0    0  first 2026-12-15 07:29:16.236  last 2026-12-30 05:33:02.538
+  communications:dispatch                         1440    50 1390     0    0  first 2026-12-15 07:29:17.214  last 2026-12-30 05:33:02.586
+  social:publish-due                              1392     2 1390     0    0  first 2026-12-29 06:22:02.432  last 2026-12-30 05:33:02.187
+  social:agent-tick                               1038  1038    0     0    0  first 2026-12-29 12:16:02.034  last 2026-12-30 05:33:02.210
+  ai:competency-course-autopilot                   288    10  278     0    0  first 2026-12-24 13:30:03.231  last 2026-12-30 05:30:03.128
+  audit:seal                                       288    10  278     0    0  first 2026-12-15 14:00:09.509  last 2026-12-30 05:30:06.588
+  calendar:fire-reminders                          288    10  278     0    0  first 2026-12-15 14:00:02.639  last 2026-12-30 05:30:03.059
+  audit:spool-drain                                288    10  278     0    0  first 2026-12-15 14:00:10.603  last 2026-12-30 05:30:06.813
+  gtm:tick                                         288    10  278     0    0  first 2026-12-15 14:00:04.711  last 2026-12-30 05:30:05.468
+  events:project                                   288    10  278     0    0  first 2026-12-15 14:00:02.699  last 2026-12-30 05:30:03.540
+  g2g:graph-outbox-health-alert                    283     0  283     0    0  first 2026-12-29 06:00:02.997  last 2026-12-30 05:30:04.129
+  ai:task-role-mapping                             249   249    0     0    0  first 2026-12-29 08:50:02.187  last 2026-12-30 05:30:03.395
+  tasks:sync-crm-assignments                       144     5  139     0    0  first 2026-12-15 14:00:09.475  last 2026-12-30 05:30:06.362
+  events:react                                     144     5  139     0    0  first 2026-12-15 14:00:02.724  last 2026-12-30 05:30:04.533
+  process-runs:scan-due                             96     3   93     0    0  first 2026-12-15 14:00:02.742  last 2026-12-30 05:30:04.783
+  talent:interview-sweep                            96     3   93     0    0  first 2026-12-28 09:00:15.318  last 2026-12-30 05:30:07.028
+  reports:send-scheduled                            96     3   93     0    0  first 2026-12-15 14:00:04.784  last 2026-12-30 05:30:05.714
+  talent:assessment-sweep                           96     3   93     0    0  first 2026-12-28 09:00:15.345  last 2026-12-30 05:30:07.131
+  g2g:eb-crossref-sync                              24     1   23     0    0  first 2026-12-15 14:00:02.717  last 2026-12-30 05:00:03.744
+  group:reap                                        24     1   23     0    0  first 2026-12-15 14:00:04.850  last 2026-12-30 05:00:05.455
+  crm:tickets-escalate-sla                          24     1   23     0    0  first 2026-12-15 14:00:02.822  last 2026-12-30 05:00:04.189
+  approvals:escalate                                24     1   23     0    0  first 2026-12-15 14:00:02.787  last 2026-12-30 05:00:04.089
+  kg:ingest-hr-activity                              2     0    2     0    0  first 2026-12-26 03:25:02.727  last 2026-12-30 03:35:03.787
+  competency:scan-overdue-plans                      1     0    1     0    0  first 2026-12-16 01:30:02.559  last 2026-12-30 01:30:03.627
+  kg:ingest-jobrole-postings                         1     0    1     0    0  first 2026-12-26 03:15:03.223  last 2026-12-30 03:15:02.814
+  product-master:check                               1     0    1     0    0  first 2026-12-22 01:40:04.319  last 2026-12-30 01:40:03.268
+  ai:sync-modules                                    1     0    1     0    0  first 2026-12-16 03:00:05.475  last 2026-12-30 03:00:04.961
+  calendar:materialize-recurrences                   1     0    1     0    0  first 2026-12-22 02:15:01.977  last 2026-12-30 02:15:03.091
+  learning:scan-due-assignments                      1     0    1     0    0  first 2026-12-16 07:30:03.728  last 2026-12-29 07:30:03.469
+  readiness:recompute                                1     0    1     0    0  first 2026-12-15 13:36:01.994  last 2026-12-30 02:00:02.134
+  audit:verify                                       1     0    1     0    0  first 2026-12-22 03:15:07.169  last 2026-12-30 03:15:04.013
+  certifications:scan-expiry                         1     0    1     0    0  first 2026-12-16 01:30:02.448  last 2026-12-30 01:30:03.512
+  idms:purge-trash                                   1     0    1     0    0  first 2026-12-16 03:30:05.559  last 2026-12-30 03:30:05.757
+  opportunities:forecast-snapshot                    1     0    1     0    0  first 2026-12-22 00:20:03.795  last 2026-12-30 00:20:05.424
+  g2g:push-competency-relationships-to-eb            1     0    1     0    0  first 2026-12-26 03:45:02.491  last 2026-12-30 03:45:02.955
+  kg:ingest-connector-sources                        1     0    1     0    0  first 2026-12-26 03:05:02.781  last 2026-12-30 03:05:03.379
+
+jobs that first ran in the last 5 days (ledger first row), newest first:
+  2026-12-29 12:16:02.034  runs so far 1038
+  2026-12-29 08:50:02.187  runs so far 249
+  2026-12-29 06:22:02.432  runs so far 1392
+  2026-12-29 06:00:02.997  runs so far 283
+  2026-12-28 09:00:15.345  runs so far 179
+  2026-12-28 09:00:15.318  runs so far 179
+  2026-12-26 03:45:02.491  runs so far 5
+  2026-12-26 03:25:02.727  runs so far 10
+  2026-12-26 03:15:03.223  runs so far 5
+  2026-12-26 03:05:02.781  runs so far 5
+
+most frequent ledger messages (status | first 100 characters | count):
+  ok      |  | 11520
+  ok      | tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs | 11448
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.02 s | 8509
+  ok      | Nothing pending. | 6966
+  failed  | Illuminate\Contracts\Container\BindingResolutionException     Target [App\Services\Graph\CypherRunne | 3165
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.03 s | 2624
+  ok      | Fired 0 reminder(s). | 2517
+  ok      | The spool is empty. | 2517
+  ok      | Nothing to seal: no settled events after the last seal. | 2164
+  ok      | audit_log_projector              0 event(s)   capability_evidence_projector    0 event(s)   task_sta | 2161
+  failed  | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.03 s Scheduled command | 1390
+  failed  | Scheduled command ['/usr/bin/php' 'artisan' signals:connectors:sync-scheduled] failed with exit code | 1390
+  failed  | Nothing pending. | 1390
+  failed  | tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs | 1390
+  failed  | Social publishing tables are not migrated yet; nothing to do. | 1390
+  ok      | e-mail mode: off (this run)   notification_dispatcher          0 event(s)                            | 1381
+  ok      | Dispatched 0 scheduled report send(s). | 1028
+  ok      | Ended 0 interrupted, resumed 0, started 0 daily. | 1020
+  ok      | competency / institute 6: 0 course(s) created | 1004
+  ok      | Nothing overdue. | 656
+  ok      | Scanned: 0 elapsed wait step(s) found, 0 completed. 0 step(s) flagged due soon. Reconciled: 7 step(s | 652
+  ok      | database: mysql | delegates checked: 4 | revoked: 0 | tokens deleted: 0 | 328
+  failed  | g2g_graph_outbox is unhealthy: {"pending":0,"dead_letters":405,"oldest_pending":null,"stalled_minute | 283
+  failed  | {     "at": "2026-12-29 06:20:06",     "stale_recovered": 0,     "send": {         "skipped": "sched | 278
+  failed  | competency / institute 6: 0 course(s) created | 278
+
+=== QUEUES ===
+jobs: 8 rows
+failed_jobs: 0 rows
+job_batches: 0 rows
+jobs by queue: rows / oldest created / newest created / with attempts>0 / reserved:
+  documents: 8 / 2026-10-06 14:12:28 / 2026-10-06 14:26:38 / 0 / 0
+jobs by queue and class (display name only):
+  documents  App\Jobs\ProcessDocumentPipelineJob  x8
+failed_jobs by queue: 
+
+=== FIRST-RUN COUNTS: open development plans past their due date ===
+columns: id, sub_institute_id, title, objective, focus_areas, user_id, competency_id, framework_id, career_path_id, department_id, jobrole, jobrole_id, status, progress, start_date, due_date, completed_at, approver_id, approval_status, mentor_id, created_by, updated_by, deleted_by, created_at, updated_at, deleted_at, starting_level, target_level, source, decided_by, decided_at, decision_reason, auto_managed
+per tenant: all overdue / due within the last 30 days / within the last 7 days / within the last 1 day:
+  tenant 1: 106 / 0 / 0 / 0
+  tenant 3: 2 / 0 / 0 / 0
+g2g_event columns: id, event_uuid, type, sub_institute_id, entity_type, entity_id, actor_id, acting_for_id, payload, metadata, correlation_id, causation_id, idempotency_key, occurred_at, recorded_at, module, sub_module, tier, outcome, actor_kind, actor_label, acting_for_label, subject_label, subject_user_id, subject_department_id, summary, data_quality
+development_plan.overdue events recorded so far: 5 (2026-12-16 01:30:05.110 to 2026-12-16 01:30:05.192)
+  tenant 1: 5 events
+
+(done; read only)
+

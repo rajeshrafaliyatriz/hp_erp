@@ -1,0 +1,100 @@
+﻿label dev -> host 202.47.117.220:3306, database hp_erp
+server 10.11.9-MariaDB; UTC now 2026-12-30 05:33:52; server NOW() 2026-12-30 11:03:52; session tz SYSTEM; global tz SYSTEM
+
+=== CLOCK: automations:tick in g2g_platform_task_runs (started_at is UTC) ===
+columns: id, task_key, sub_institute_id, started_at, finished_at, status, exit_code, duration_ms, output_head, host
+automations:tick rows ever: 648; first 2026-12-15 08:12:04.096; last 2026-12-30 05:28:03.477
+  rows in the last 1 hour: 9
+  rows in the last 3 hours: 21
+  rows in the last 24 hours: 49
+  rows in the last 48 hours: 185
+last 80 rows, newest first (minutes after the next-older row):
+  #3762 2026-12-30 05:28:03.477 ok IdeaPad-315
+  #3756 2026-12-30 05:26:15.131 ok IdeaPad-315 (older by 1.8 min)
+  #3747 2026-12-30 05:25:03.404 ok IdeaPad-315 (older by 1.2 min)
+  #3743 2026-12-30 05:10:03.971 ok IdeaPad-315 (older by 15 min)
+  #3739 2026-12-30 05:03:50.787 ok IdeaPad-315 (older by 6.22 min)
+  #3733 2026-12-30 04:55:41.107 ok IdeaPad-315 (older by 8.15 min)
+  #3724 2026-12-30 04:39:07.878 ok IdeaPad-315 (older by 16.57 min)
+  #3720 2026-12-30 04:36:10.712 ok IdeaPad-315 (older by 2.95 min)
+  #3716 2026-12-30 04:34:59.159 ok IdeaPad-315 (older by 1.18 min)
+  #3712 2026-12-30 04:33:42.730 ok IdeaPad-315 (older by 1.28 min)
+  #3706 2026-12-30 03:58:24.181 ok IdeaPad-315 (older by 35.3 min)
+  #3697 2026-12-30 03:55:06.749 ok IdeaPad-315 (older by 3.3 min)
+  #3693 2026-12-30 03:53:39.821 ok IdeaPad-315 (older by 1.45 min)
+  #3689 2026-12-30 03:51:19.079 ok IdeaPad-315 (older by 2.33 min)
+gap minutes over the last 79 gaps: min 0.33, median 1.38, p90 15, max 1132.32
+distinct minutes-of-the-hour seen: 47 (28,26,25,10,3,55,39,36,34,33,58,53,51,50,49,47,45,43,41,48,46,40,27,17,16,7,56,42,29,11,9,8,38,6,4,2,57,54,52,37,31,24,23,22,21,19,18)
+
+heartbeat rows (last_error shown as a length only):
+  host IdeaPad-315; last tick 2026-12-30 05:28:05.747; last ok 2026-12-30 05:28:05.747; ticks 641; last duration 230 ms; error length 0
+
+=== TASKS: what the scheduler has recorded (UTC) ===
+per task, last 24 hours: runs / ok / failed / skipped / open(NULL) / first run ever / last run
+  automations:tick                                  49    49    0     0    0  first 2026-12-15 08:12:04.096  last 2026-12-30 05:28:03.477
+  g2g:graph-drain                                   49    49    0     0    0  first 2026-12-05 06:57:53.123  last 2026-12-30 05:27:53.483
+  communications:dispatch                           49    49    0     0    0  first 2026-12-21 10:03:26.983  last 2026-12-30 05:28:06.857
+  signals:connectors:sync-scheduled                 49    49    0     0    0  first 2026-12-05 06:58:52.967  last 2026-12-30 05:27:59.361
+  ai:competency-course-autopilot                     8     8    0     0    0  first 2026-12-25 10:00:50.787  last 2026-12-30 05:25:52.609
+  calendar:fire-reminders                            8     8    0     0    0  first 2026-12-05 09:45:01.232  last 2026-12-30 05:25:48.307
+  audit:seal                                         8     0    0     8    0  first 2026-12-21 12:05:13.071  last 2026-12-30 05:26:35.765
+  g2g:graph-outbox-health-alert                      8     8    0     0    0  first 2026-12-28 06:31:04.984  last 2026-12-30 05:26:01.522
+  audit:spool-drain                                  8     8    0     0    0  first 2026-12-21 12:05:13.370  last 2026-12-30 05:26:36.778
+  events:project                                     8     8    0     0    0  first 2026-09-24 11:30:16.124  last 2026-12-30 05:25:55.623
+  gtm:tick                                           8     8    0     0    0  first 2026-12-05 11:35:57.543  last 2026-12-30 05:26:09.585
+  process-runs:scan-due                              3     3    0     0    0  first 2026-12-05 10:45:42.532  last 2026-12-29 08:46:15.596
+  reports:send-scheduled                             3     3    0     0    0  first 2026-12-23 06:17:37.614  last 2026-12-29 08:46:27.963
+  events:react                                       1     1    0     0    0  first 2026-09-24 11:30:16.603  last 2026-12-29 06:11:02.271
+  tasks:sync-crm-assignments                         1     1    0     0    0  first 2026-12-23 06:13:56.709  last 2026-12-29 06:11:20.738
+
+jobs that first ran in the last 5 days (ledger first row), newest first:
+  2026-12-29 03:46:10.971  runs so far 1
+  2026-12-28 06:31:04.984  runs so far 38
+  2026-12-25 10:00:50.787  runs so far 39
+
+most frequent ledger messages (status | first 100 characters | count):
+  ok      |  | 841
+  ok      | tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs | 646
+  ok      | Nothing pending. | 520
+  skipped | Skipped: the previous run had not finished. | 296
+  ok      | Fired 0 reminder(s). | 120
+  ok      | The spool is empty. | 118
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.09 s | 63
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.11 s | 57
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.10 s | 53
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.08 s | 50
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.12 s | 48
+  failed  | This run never reported that it finished (closed when the next run of the task started). | 48
+  ok      | e-mail mode: off (this run)    notification_dispatcher          0 event(s)                           | 45
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.13 s | 41
+  ok      | audit_log_projector              0 event(s)    capability_evidence_projector    0 event(s)    task_s | 40
+  ok      | g2g_graph_outbox is healthy. | 38
+  ok      | Dispatched 0 scheduled report send(s). | 38
+  ok      | Scanned: 0 elapsed wait step(s) found, 0 completed. 0 step(s) flagged due soon.  Reconciled: 0 step( | 38
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.14 s | 34
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.07 s | 31
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.16 s | 22
+  ok      | Nothing overdue. | 20
+  ok      | Drained 1 row(s): 1 done, 0 failed (will retry), 0 dead-lettered. | 19
+  ok      | communications:dispatch: 0 due, 0 attempted, swept 0 expired and 0 unknown, 0.15 s | 19
+  NULL    |  | 15
+
+=== QUEUES ===
+jobs: 30 rows
+failed_jobs: 2 rows
+job_batches: 0 rows
+jobs by queue: rows / oldest created / newest created / with attempts>0 / reserved:
+  documents: 30 / 2026-10-06 14:12:28 / 2026-12-24 10:11:57 / 0 / 0
+jobs by queue and class (display name only):
+  documents  App\Jobs\ProcessDocumentPipelineJob  x30
+failed_jobs by queue: [signals: 2, 2026-10-10 12:04:01 to 2026-10-10 12:12:55] 
+  2 x Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\RunOpportunityResearchJob has been
+
+=== FIRST-RUN COUNTS: open development plans past their due date ===
+columns: id, sub_institute_id, title, objective, focus_areas, user_id, competency_id, framework_id, career_path_id, department_id, jobrole, jobrole_id, status, progress, start_date, due_date, completed_at, approver_id, approval_status, mentor_id, created_by, updated_by, deleted_by, created_at, updated_at, deleted_at, starting_level, target_level, source, decided_by, decided_at, decision_reason, auto_managed
+per tenant: all overdue / due within the last 30 days / within the last 7 days / within the last 1 day:
+  tenant 1: 106 / 0 / 0 / 0
+  tenant 3: 2 / 0 / 0 / 0
+  tenant 6: 1 / 0 / 0 / 0
+g2g_event columns: id, event_uuid, type, sub_institute_id, entity_type, entity_id, actor_id, acting_for_id, payload, metadata, correlation_id, causation_id, idempotency_key, occurred_at, recorded_at, module, sub_module, tier, outcome, actor_kind, actor_label, acting_for_label, subject_label, subject_user_id, subject_department_id, summary, data_quality
+
