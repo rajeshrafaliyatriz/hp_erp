@@ -1,0 +1,2 @@
+bbb94f14b83738398269cab74b59c0a807e6362cb58a162575e1c5104ce93de1 *Docs/week-2026-12-28/evidence-s2/golden-master-before/run1/T1-recompute-dev.csv
+1edae9235631e747441dc0494c5291adfee237518c98e6c0f37233e08a547472 *Docs/week-2026-12-28/evidence-s2/golden-master-before/T1-before-run-1.txt
