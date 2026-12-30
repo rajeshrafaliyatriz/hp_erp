@@ -69,6 +69,23 @@ class G2gTaskAgentTest extends TestCase
         });
     }
 
+    public function test_records_are_shown_as_returned_and_daily_is_offered_only_for_changing_work(): void
+    {
+        DB::table('task_probe')->insert(['sub_institute_id' => 1, 'name' => 'Chair']);
+        $agent = $this->agent([['modules' => ['taskdemo']], ['pick' => true], ['use' => 'GET', 'say' => 'Look'], ['action' => 'finish', 'answer' => '1 item.']]);
+        $this->app->instance('request', Request::create('/x', 'POST'));
+
+        $run = $agent->start("You are \"Sage\". You help with overdue work.\n\nRequest: list the items", $this->scope(), null, false, 'Sage');
+        $run = $agent->advance($run['id'], $this->scope(), 't');
+
+        $this->assertSame('Sage', $run['for']);
+        $this->assertSame('list the items', $run['request']);
+        $this->assertFalse($run['repeats'], 'the standing instructions must not make it a daily job');
+        $this->assertSame('GET /api/taskdemo/items', $run['tables'][0]['source'], json_encode($run));
+        $this->assertSame(1, $run['tables'][0]['total']);
+        $this->assertContains('Chair', $run['tables'][0]['rows'][0]);
+    }
+
     public function test_it_looks_asks_waits_for_permission_writes_once_checks_and_keeps_the_agent(): void
     {
         $agent = $this->agent([

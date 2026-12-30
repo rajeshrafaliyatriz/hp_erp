@@ -59,6 +59,36 @@ class G2gEngineUnderstandingTest extends TestCase
         $this->assertArrayHasKey('error', $this->reader()->read(['table' => 'global_probe'], 1));
     }
 
+    public function test_a_guessed_value_or_column_is_explained_not_reported_as_no_data(): void
+    {
+        $guess = $this->reader()->read(['table' => 'leave_probe', 'where' => [['column' => 'status', 'op' => '=', 'value' => 'Pending Review']]], 1);
+        $this->assertSame(0, $guess['matching']);
+        $this->assertEqualsCanonicalizing(['pending', 'approved'], $guess['values_that_exist']['status']);
+
+        $wrong = $this->reader()->read(['table' => 'leave_probe', 'where' => [['column' => 'due_date', 'op' => '<', 'value' => '2026-01-01']]], 1);
+        $this->assertStringContainsString('no column "due_date"', $wrong['error']);
+        $this->assertStringContainsString('dates can be compared', $wrong['error']);
+    }
+
+    public function test_giving_up_right_after_a_refused_read_is_not_accepted(): void
+    {
+        $replies = [
+            ['modules' => []],
+            ['action' => 'data', 'table' => 'leave_probe', 'where' => [['column' => 'due_date', 'op' => '<', 'value' => '2026-01-01']]],
+            ['action' => 'finish', 'answer' => 'Dates cannot be compared.'],
+            ['action' => 'data', 'table' => 'leave_probe'],
+            ['action' => 'finish', 'answer' => 'Two records.'],
+        ];
+        $agent = new G2gTaskAgent(new G2gToolCatalogue(), new G2gInternalApi(), $this->root, function () use (&$replies) {
+            return array_shift($replies) ?? throw new RuntimeException('no more');
+        }, $this->reader());
+        $scope = new AiRequestScope(5, 'administrator', 1, [1], null, null, false, false);
+        $task = $agent->start('zzzz qqqq vvvv', $scope, null, true);
+        $task = $agent->advance($task['id'], $scope, 't');
+
+        $this->assertSame('Two records.', $task['answer'], json_encode($task));
+    }
+
     public function test_an_answer_can_come_from_the_data_and_only_for_an_administrator(): void
     {
         $run = function (string $role): array {

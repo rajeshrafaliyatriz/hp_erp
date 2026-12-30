@@ -19,7 +19,21 @@ class G2gDataReader
     private const HIDDEN_COLUMNS = '/pass|token|secret|otp|api_?key|remember|aadhaar|aadhar|\bpan_?no|pan_?number|bank|account_?no|ifsc|fcm/i';
     private const OPS = ['=', '!=', '>', '>=', '<', '<=', 'like', 'empty', 'not_empty'];
     private const LIMIT = 30;
+    private const VALUES = 15;
     private const PERSON_COLUMNS = ['task_allocated_to', 'task_allocated', 'user_id', 'employee_id', 'emp_id', 'created_by'];
+
+    /** What the application itself means by words people use, so they are not guessed. */
+    private const MEANING = [
+        'task' => 'The due date is task_date (there is no due_date column). Overdue: task_date < today and status != COMPLETED. '
+            . 'Waiting for approval: status = COMPLETED and approve_status != approved (there is no "Pending Review" status). '
+            . 'The owner is task_allocated_to. What the employee wrote on finishing is in completion_remark, taskcompletation_remarks and reply. days_overdue in the returned rows is already counted: use it, never work it out.',
+    ];
+
+    /** Told to the agent before its first read, so these are never guessed. */
+    public static function meanings(): string
+    {
+        return implode(' ', array_map(static fn ($t, $m) => "Table {$t}: {$m}", array_keys(self::MEANING), self::MEANING));
+    }
 
     /** @return list<string> table names whose name holds one of these words */
     public function find(string $words): array
@@ -51,7 +65,8 @@ class G2gDataReader
             return ['error' => "No readable table \"{$table}\". Use find_tables first."];
         }
 
-        return ['table' => $table, 'columns' => $this->columns($table), 'records_in_this_organisation' => $this->scoped($table, $inst)->count()];
+        return ['table' => $table, 'columns' => $this->columns($table), 'records_in_this_organisation' => $this->scoped($table, $inst)->count()]
+            + (isset(self::MEANING[$table]) ? ['meaning' => self::MEANING[$table]] : []);
     }
 
     /**
@@ -72,7 +87,10 @@ class G2gDataReader
             $v = $w['value'] ?? null;
             if (! in_array($c, $columns, true) || ! in_array($op, self::OPS, true) || (! in_array($op, ['empty', 'not_empty'], true) && ! is_scalar($v))) {
                 // A filter that cannot be applied is refused, never dropped: dropping it would answer a different question.
-                return ['error' => "Filter not possible on \"{$c}\" with \"{$op}\". Columns: " . implode(', ', $columns)];
+                $why = ! in_array($c, $columns, true) ? "There is no column \"{$c}\"." : (! in_array($op, self::OPS, true) ? "\"{$op}\" is not one of: " . implode(' ', self::OPS) . '.' : "The filter on \"{$c}\" needs one value.");
+
+                return ['error' => $why . ' Read again with a correct filter; dates can be compared with < <= > >=. '
+                    . (isset(self::MEANING[$table]) ? self::MEANING[$table] . ' ' : '') . 'Columns: ' . implode(', ', $columns)];
             }
             match ($op) {
                 'empty' => $query->where(static fn ($x) => $x->whereNull($c)->orWhere($c, '')),
@@ -83,6 +101,20 @@ class G2gDataReader
             };
         }
         $matching = (clone $query)->count();
+        // Nothing found by an exact value is often a guessed value: show the values that are really there.
+        $really = [];
+        if ($matching === 0) {
+            foreach ((array) ($q['where'] ?? []) as $w) {
+                $c = (string) ($w['column'] ?? '');
+                if (in_array($w['op'] ?? '=', ['=', 'like'], true) && in_array($c, $columns, true)) {
+                    $values = $this->scoped($table, $inst)->select($c)->distinct()->limit(self::VALUES + 1)->pluck($c)->all();
+                    if ($values !== [] && count($values) <= self::VALUES) {
+                        $really[$c] = array_map(static fn ($v) => is_string($v) ? mb_substr($v, 0, 60) : $v, $values);
+                    }
+                }
+            }
+        }
+        $hint = ($really === [] ? [] : ['values_that_exist' => $really]) + ($matching === 0 && isset(self::MEANING[$table]) ? ['meaning' => self::MEANING[$table]] : []);
         $group = (string) ($q['group_by'] ?? '');
         if ($group !== '') {
             if (! in_array($group, $columns, true)) {
@@ -94,18 +126,38 @@ class G2gDataReader
             return ['matching' => $matching, 'groups' => $this->named($groups, $group, $inst), 'note' => 'Counted over every matching record, largest first.'];
         }
         $pick = array_values(array_intersect(array_map('strval', (array) ($q['columns'] ?? [])), $columns)) ?: array_slice($columns, 0, 12);
+        $late = $table === 'task' && in_array('task_date', $pick, true) && in_array('status', $columns, true);
+        if ($late) {
+            // A late task without its title and owner cannot be acted on, so they are always read.
+            $pick = array_values(array_unique(array_merge($pick, array_intersect(['task_title', 'task_allocated_to', 'status'], $columns))));
+        }
         $order = (string) ($q['order_by'] ?? '');
+        // Most days late is the oldest due date.
+        if ($late && $order === 'days_overdue') {
+            [$order, $q['desc']] = ['task_date', empty($q['desc'])];
+        }
         if (in_array($order, $columns, true)) {
             $query->orderBy($order, empty($q['desc']) ? 'asc' : 'desc');
         }
         $rows = $query->select($pick)->limit(self::LIMIT)->get()
             ->map(static fn ($r) => array_map(static fn ($v) => is_string($v) ? mb_substr($v, 0, 160) : $v, (array) $r))->all();
 
+        // Counted here, not by the model: whole days past the due date of a task that is not finished.
+        if ($late) {
+            $today = now()->startOfDay();
+            $rows = array_map(static function (array $r) use ($today) {
+                $due = substr((string) ($r['task_date'] ?? ''), 0, 10);
+                $open = strtoupper((string) ($r['status'] ?? '')) !== 'COMPLETED';
+
+                return $r + ($open && $due > '1970' && $due < $today->toDateString() ? ['days_overdue' => (int) abs(\Carbon\Carbon::parse($due)->diffInDays($today))] : []);
+            }, $rows);
+        }
+
         foreach (array_intersect($pick, self::PERSON_COLUMNS) as $c) {
             $rows = $this->named($rows, $c, $inst);
         }
 
-        return ['matching' => $matching, 'shown' => count($rows)]
+        return ['matching' => $matching, 'shown' => count($rows)] + $hint
             // A short list read as the whole one gives wrong totals and rankings, so it says so itself.
             + ($matching > count($rows) ? ['warning' => 'These rows are only a sample. NEVER count, total or rank from them: read again with group_by.'] : [])
             + ['rows' => $rows];

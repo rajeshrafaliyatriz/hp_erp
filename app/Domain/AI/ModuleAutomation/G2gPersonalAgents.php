@@ -111,7 +111,7 @@ class G2gPersonalAgents
             throw new InvalidArgumentException('This agent is not active. Switch it on first.');
         }
         $tasks = $this->tasks ?? app(G2gTaskAgent::class);
-        $task = $tasks->start($row->system_prompt . "\n\nRequest: " . mb_substr(trim($requirement), 0, 1500), $scope);
+        $task = $tasks->start($row->system_prompt . "\n\nRequest: " . mb_substr(trim($requirement), 0, 1500), $scope, null, false, (string) $row->name);
         $this->change($scope->selectedInstituteId, function (array $state) use ($scope, $row, $requirement, $task) {
             $list = $state['recent'][$scope->userId] ?? [];
             array_unshift($list, ['agent_id' => (int) $row->id, 'agent' => (string) $row->name, 'requirement' => mb_substr(trim($requirement), 0, 300), 'task_id' => $task['id'], 'at' => now()->toDateTimeString()]);
@@ -137,13 +137,13 @@ class G2gPersonalAgents
     /** @param array{about:string,style:string,helps:list<string>,priorities:list<string>,areas:list<string>} $s */
     private function brief(string $name, array $s): string
     {
-        $parts = ["You are \"{$name}\", the personal work agent of one person."];
+        // The rule comes first: a long list of answers must never cut it off.
+        $parts = ["You are \"{$name}\", the personal work agent of one person.", 'Use only this application\'s real data, never invent, ask before you add or change anything.'];
         $parts[] = $s['about'] !== '' ? "About them: {$s['about']}." : '';
         $parts[] = $s['helps'] !== [] ? 'You help with: ' . implode('; ', $s['helps']) . '.' : '';
         $parts[] = $s['priorities'] !== [] ? 'What matters to them: ' . implode('; ', $s['priorities']) . '.' : '';
         $parts[] = $s['areas'] !== [] ? 'Look mainly at: ' . implode(', ', $s['areas']) . '.' : '';
         $parts[] = $s['style'] !== '' ? "Answer style: {$s['style']}." : '';
-        $parts[] = 'Use only this application\'s real data, never invent, ask before you add or change anything.';
 
         return mb_substr(implode(' ', array_filter($parts)), 0, 1500);
     }
@@ -166,7 +166,8 @@ class G2gPersonalAgents
         $c = json_decode((string) $r->config_schema, true) ?: [];
 
         return ['id' => (int) $r->id, 'name' => (string) $r->name, 'title' => (string) $r->description, 'avatar' => (string) ($c['avatar'] ?? ''),
-            'helps' => array_values((array) ($c['helps'] ?? [])), 'active' => $r->status === 'deployed'];
+            'helps' => array_values((array) ($c['helps'] ?? [])), 'priorities' => array_values((array) ($c['priorities'] ?? [])),
+            'areas' => array_values((array) ($c['areas'] ?? [])), 'style' => (string) ($c['style'] ?? ''), 'active' => $r->status === 'deployed'];
     }
 
     private function text(mixed $v, int $max): string
