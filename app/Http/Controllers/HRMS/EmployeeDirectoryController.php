@@ -17,6 +17,8 @@ use App\Services\HRMS\EmployeeFactory;
 use App\Services\HRMS\EmployeeNumbering;
 use App\Services\Org\DepartmentCenterRules;
 use App\Services\Org\EmployeeCenterRules;
+use App\Services\People\DesignationGrades;
+use App\Services\People\EmployeeGrade;
 use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Http\Request;
@@ -141,7 +143,7 @@ class EmployeeDirectoryController extends Controller
     ];
 
     /** Keys of an update that are read by their own code rather than copied by writableFrom(): never reported as ignored. */
-    private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id'];
+    private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id', 'grade'];
 
     private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -466,6 +468,9 @@ class EmployeeDirectoryController extends Controller
         // are listed so the Add Employee form can preselect one when a department is chosen.
         [$shifts, $departmentDefaults] = $this->withShiftPatterns($tenantId, $shifts);
 
+        // The organisation's grade ladder (Master Setup > Designations and grades), for the Grade select: HR and administrators only, and empty when the organisation has not saved one.
+        $grades = $this->mayHandleGrades((int) $identity['user_id']) ? app(DesignationGrades::class)->steps((int) $tenantId) : [];
+
         return response()->json([
             'status'  => 1,
             'message' => 'Success',
@@ -477,6 +482,7 @@ class EmployeeDirectoryController extends Controller
                 'job_roles'                => $jobRoles,
                 'user_profiles'            => $userProfiles,
                 'levels_of_responsibility' => $levels,
+                'grades'                   => $grades,
                 'managers'                 => $managers,
                 'next_employee_no'         => $this->nextEmployeeNo($tenantId),
                 'default_schedule'         => $this->defaultSchedule($tenantId),
@@ -512,7 +518,12 @@ class EmployeeDirectoryController extends Controller
             $row->branch_name = null;
         }
 
-        return response()->json(['status' => 1, 'message' => 'Success', 'data' => $this->withScheduleSummary($row, (int) $identity['sub_institute_id'])]);
+        $data = $this->withScheduleSummary($row, (int) $identity['sub_institute_id']);
+        if ($this->mayHandleGrades((int) $identity['user_id'])) {
+            $this->withGrade($data, (int) $identity['sub_institute_id']);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Success', 'data' => $data]);
     }
 
     /** POST /api/employees-management */
@@ -605,6 +616,17 @@ class EmployeeDirectoryController extends Controller
             $this->stampRosterProvenance($payload, $tenantId, (int) $newId, $actorId);
         }
 
+        // A grade given at creation (checked above): one more write, and an audit entry. Like the schedule, it never takes the person back: they exist either way.
+        $gradeSaved = true;
+        if ($request->filled('grade')) {
+            try {
+                app(EmployeeGrade::class)->apply((int) $tenantId, (int) $actorId, (int) $newId, (string) $request->input('grade'));
+            } catch (\Throwable $caught) {
+                $gradeSaved = false;
+                \Illuminate\Support\Facades\Log::warning('Employee created, grade not saved', ['employee_id' => (int) $newId, 'kind' => class_basename($caught)]);
+            }
+        }
+
         $invite = $this->employees->issueInvite($request->input('email'), $tenantId);
 
         /*
@@ -639,6 +661,8 @@ class EmployeeDirectoryController extends Controller
                 'invite_sent'   => $invite['sent'],
                 // false only when the week or shift could not be saved (the person exists either way): set it from Schedules.
                 'schedule_saved' => $scheduleSaved,
+                // false only when a grade was sent and could not be saved (the person exists either way): set it from the Edit screen.
+                'grade_saved' => $gradeSaved,
             ],
         ], 201);
     }
@@ -778,6 +802,11 @@ class EmployeeDirectoryController extends Controller
 
             \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
 
+            // The grade (S1, 30 Dec 2026): sent only when it is to change, an empty one clears it. The person's own grade row, its own audit entry, the same transaction.
+            if ($request->has('grade')) {
+                app(EmployeeGrade::class)->apply((int) $tenantId, (int) $actorId, (int) $id, $request->input('grade') === null ? null : (string) $request->input('grade'));
+            }
+
             // The reporting line changed: tell the graph the way the Reporting Line screen does (same event, same payload).
             if (array_key_exists('reporting_manager_id', $payload) && (int) $payload['reporting_manager_id'] !== (int) $existing->reporting_manager_id) {
                 $this->events->record('employee_reporting_line.changed', $tenantId, 'employee', (int) $id, $actorId, ['manager_id' => $payload['reporting_manager_id'] !== null ? (int) $payload['reporting_manager_id'] : null]);
@@ -844,6 +873,7 @@ class EmployeeDirectoryController extends Controller
 
         // Keys that were sent and are not written (not on the list, or a column this host does not have yet): the answer is still 200, and says which, so a screen can tell "saved" from "dropped".
         $saved = $this->withScheduleSummary($this->findForTenant((int) $id, $tenantId), (int) $tenantId);
+        $this->withGrade($saved, (int) $tenantId);
         $saved->ignored = $this->ignoredKeys($request);
 
         return response()->json([
@@ -1713,6 +1743,8 @@ class EmployeeDirectoryController extends Controller
             'shift_id'            => 'nullable|integer|min:1',
             // Center (plan R7/R8). Not in WRITABLE on purpose: only EmployeeCenterRules decides what is stored.
             'location_id'         => 'nullable|integer|min:1',
+            // The grade (S1, 30 Dec 2026): the CODE of a step of the organisation's ladder, never words. Not in WRITABLE: it is written by EmployeeGrade, into org_designation, and checked in checkReferences().
+            'grade'               => 'nullable|string|max:' . DesignationGrades::MAX_CODE,
 
             'address'     => 'nullable|string|max:191',
             'address_2'   => 'nullable|string|max:191',
@@ -1848,6 +1880,27 @@ class EmployeeDirectoryController extends Controller
             }
         }
 
+        /*
+         * ── A GRADE IS A STEP OF THE ORGANISATION'S OWN LADDER ──────────────
+         *
+         * The code must be on the list Master Setup > Designations and grades holds TODAY: a client cannot invent one, and an organisation with no list has no grade to give. Clearing a
+         * grade (an empty value) is always allowed. The grade says what Probation and notice may read; it is not a pay band and it moves no money.
+         */
+        if ($request->filled('grade')) {
+            if (!EmployeeGrade::ready()) {
+                return response()->json(['status' => 0, 'message' => 'Grades are not available on this server yet.', 'errors' => ['grade' => ['Grades are not available on this server yet.']]], 422);
+            }
+            $ladder = app(DesignationGrades::class);
+            if ($ladder->steps($tenantId) === []) {
+                $none = 'Your organisation has no grade list yet. Ask HR to set it up in Master Setup > Designations and grades.';
+
+                return response()->json(['status' => 0, 'message' => $none, 'errors' => ['grade' => [$none]]], 422);
+            }
+            if (!$ladder->hasCode($tenantId, trim((string) $request->input('grade')))) {
+                return response()->json(['status' => 0, 'message' => 'That grade is not on your list.', 'errors' => ['grade' => ['That grade is not on your list.']]], 422);
+            }
+        }
+
         if ($request->filled('allocated_standards')) {
             $role = DB::table('s_user_jobrole')
                 ->where('id', (int) $request->input('allocated_standards'))
@@ -1872,6 +1925,22 @@ class EmployeeDirectoryController extends Controller
         }
 
         return null;
+    }
+
+    /** Whether the caller is HR or an administrator: the people who see and give grades. */
+    private function mayHandleGrades(int $callerId): bool
+    {
+        return RoleKey::satisfies(RoleKey::forUserId($callerId), ['admin', 'hr']);
+    }
+
+    /** The person's grade as the screens read it: `grade_code` (a step of the ladder, or null) and `grade_text` (what is on the record when it names no step). */
+    private function withGrade(object $row, int $tenantId): object
+    {
+        $grade = app(EmployeeGrade::class)->current($tenantId, (int) $row->id);
+        $row->grade_code = $grade['code'];
+        $row->grade_text = $grade['text'];
+
+        return $row;
     }
 
     /** WRITABLE, less the columns this host does not have yet (`country_code` before its migration). */

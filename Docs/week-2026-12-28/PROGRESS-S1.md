@@ -15,8 +15,8 @@ Resume rule: read `00-CONTRACT.md`, `S1-security-and-tasks.md`, this file, then 
 |---|---|---|---|
 | 0 | Progress file, evidence folder, baselines, own servers | 45 min | done |
 | A | Close the AI and data routes (6 web routes + editor + imports + Next routes + webhooks + secrets) | 6.5 h | SHIPPED: hp_erp `83720fccd` (comment on PR #730), g2gv0 `3f5428f9` (PR #520); Milan merges both together |
-| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | built and proved (back end 17 places, front end 3, an independent helper agrees); docs written; shipping in two commits |
-| D | Grade on Add / Edit Employee (written to `org_designation.level`) | 4 h | not started |
+| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | SHIPPED: hp_erp `614a03a1f` + `a0a4fbdbe` (PR #731), g2gv0 `dc270ae0` (comment on #521); Milan merges and answers four yes / no questions |
+| D | Grade on Add / Edit Employee (written to `org_designation.level`) | 4 h | built and proved (real route on dev data, rolled back; 11 + 13 new tests); shipping |
 | B | Duty links: suggest, edit, proposals, approve | 4.5 h | not started |
 
 Sub-steps: A1 inventory, A2 back end, A3 tests, A4 front end, A5 secrets and records, A6 proof. C1 table, C2 rule, C3 switch places, C4 triggers, C5 proof and decision page. D1 baseline, D2 back end, D3 front end, D4 proof. B1 matcher and measurement, B2 API, B3 Assign Task, B4 old-task proposals, B5 proof.
@@ -38,6 +38,10 @@ Cut order if time runs short: Duty links tab polish; `throttle`, `mcp/health`, `
 | C3 switch places | done: 11 back-end files, 5 front-end files | verified (359 back-end tests OK, 103 Security OK, front-end tests OK, tsc 19 errors none mine) | with C | |
 | C4 triggers | helpers only (`becameOverdueOn`, `isNewlyOverdue`, `triggerKey`); no sweep, because S4 chose `development_plan.overdue` for the first workflow and nothing consumes `task.overdue` | read in source (`PROGRESS-S4.md` D6) | with C | |
 | C5 proof + decision page | done: the helper agrees on 667 ids (sha256 `a4cc8e71...`), `DECISION-overdue-rule-owner.md` | verified | with C | four yes / no answers (all recommended yes) |
+| D1 baseline | done: `_evidence/S1/grade-before-org2.csv`, `grade-before-org6.csv` (ids and numbers): neither organisation has a ladder on dev, so every answer is the default and nobody holds a grade | verified (the real engine, dev, read-only) | with D | |
+| D2 back end | done: `EmployeeGrade` service, `grade` in rules / store / update / `checkReferences` / `referenceData` (HR and administrators only) / `show` + update answer (`grade_code`, `grade_text`), audit event `employee.grade_changed` + History group "Job" | verified (`EmployeeGradeTest` 11 OK) | with D | |
+| D3 front end | done: Grade box in the Add sheet (Employment step, review row, "grade could not be saved" notice) and the Edit drawer (Work part); drawn only when the organisation has a ladder; sends the code, `""` clears | verified (`employee-grade.test.tsx` 13 OK; drawer and Add-sheet tests 105 OK; eslint clean on my lines; tsc 19 errors none mine) | with D | |
+| D4 proof | done: the real route on dev data inside a rolled-back transaction: organisation 2 (44 people) and 6 (21): exactly one person's probation / notice answer differs; row counts, audit entries, policy versions and tokens back to what they were; live `org_designation` columns compared (same as dev; no unique index on `user_id`) | verified | with D | one HR person checks the worked example in `GRADE-on-employee-S1.md` |
 
 ### A: what was measured (verified, `Docs/week-2026-12-28/_evidence/S1/probe-before.txt` and `probe-after.txt`, my own server on 8011, APP_ENV=staging so CSRF is real, every sending switch forced off, one 3-hour dev token for user 28 minted and deleted in the same command)
 
@@ -133,6 +137,45 @@ g2gv0: new `lib/task/overdue.ts`, `lib/task/overdue-cases.json`, `lib/task/overd
 - Back end (one run through the shared lock, 359 tests, 2,337 assertions): `TaskOverdueTest`, `TaskOverdueSqlTest`, GroupOverview, Ongoing* (4 files), WorkspaceOngoingAndVisibility, TaskDashboardQuickFilters, MyTasksTodayGroups, DeadlineExtensionApi, MyTalentOnboarding, Ws011 / Ws012, the five Gantt feed tests (budgets included), DependencySchedulePin, TaskPriorityWordsWritePaths, MeDashboardOwnReviewHeldBack, TaskWorkflowDetector (+Ongoing), OnboardingProbationDetector, DependencyScheduleRules, WorkstreamHealth: all OK after the expectation above was fixed (re-run of `TaskWorkflowDetectorTest`: 15 OK). Security `GroupXTaskManagementTest` 77 OK, `GroupXSourceGuardTest` 26 OK.
 - Front end: `lib/task/overdue.test.ts` 34 OK (29 table rows, the hash, 4 word tests), `lib/task/overdue-screens.test.ts` 7 OK, `lib/gantt/layout.test.ts` and `lib/task/calendar-ongoing.test.ts` OK (88 together with the first file); `tsc --noEmit`: 19 errors, none in a file I changed (22 before; the 3 in `lib/automation/ready-made.test.ts` were fixed by S4).
 
+### D: what was measured (verified)
+
+| Question | Answer |
+|---|---|
+| Where does a grade live? | `org_designation.level`, the first non-deleted row of the person (one row per person; no unique index on `user_id`, on dev and on live). `DbSubjectFacts::grades` reads it; `HireTerms` and a promotion write the grade's WORDS there. |
+| Who reads a grade today? | Only Probation and notice (and the Master Setup preview). Nothing else; it moves no money. |
+| Does the ladder exist on dev? | No: organisations 2 and 6 have 0 steps, so the box stays hidden there until HR saves a list; 5 people of organisation 2 hold words such as "Board of Director" in `level` (kept in the audit entry when replaced). |
+| Does giving one person a grade change anyone else? | No: on organisation 2 (44 people) and 6 (21) the engine's answer differs for exactly one person (6 months / 30 days becomes 3 months / 45 days), by the real route and middleware, rolled back. |
+| Are two saves at once safe? | The person's `tbluser` row is locked first (the pattern of the Employee record's level and responsibilities); the same grade twice is 1 row and 1 audit entry. A true two-process run was not done (sequential only). |
+
+## Decisions (D)
+
+- Decision: no `tbluser` column and no migration, because the readers already look at `org_designation.level` and a column on `tbluser` would be writable from the legacy forms and the CSV with no ladder check (owner decision D37).
+- Decision: the grade's WORDS are written (not the code), as the offer and a promotion already do; a later rewording of a step stops matching older rows, which already holds for every existing row.
+- Decision: `grade` carries the CODE; the server refuses a code that is not on the organisation's ladder today, and an organisation with no list gets one plain sentence for HR; clearing (empty) is always allowed.
+- Decision: HR and administrators only: the ladder in `reference-data` and `grade_code` / `grade_text` in `show` are sent only to them (both routes are open to any signed-in person).
+- Decision: the designation words on the row are not touched and a new row gets an empty designation, as `HireTerms` does for a posting without one: choosing a grade is not choosing a designation.
+- Decision: words on a person's row that name no step are shown ("Not on your list: Board of Director") and replaced only when a grade is chosen; "No grade" cannot wipe them, because the form compares with what it loaded.
+- Decision: a new person is made first and the grade written after, in its own transaction; if that write fails the answer says `grade_saved: false` and the person exists (like `schedule_saved`).
+- Decision: the audit entry is `employee.grade_changed` (words before and after), written in the same transaction as the change, listed under "Job" in the Employee record's History.
+
+## Modified files (D)
+
+hp_erp: new `app/Services/People/EmployeeGrade.php`, `tests/Feature/EmployeeGradeTest.php`, docs `GRADE-on-employee-S1.md`, `_evidence/S1/grade-*` and `_evidence/S1/tools/grade-*.php`; changed `app/Http/Controllers/HRMS/EmployeeDirectoryController.php` (rules, store, update, checkReferences, referenceData, show, two small helpers), `app/Domain/Audit/Catalogue/People.php` (one event), `app/Domain/EmployeeRecord/HistoryGroups.php` (group and title).
+g2gv0: new `lib/organization/employee-grade.test.tsx`; changed `services/organization/employee-directory.ts` (types), `components/domain/organization/edit-employee/profile/{profile-model,employee-model,lists-model,work-section,profile-tab}.ts(x)`, `components/domain/organization/employee-directory-parts/add-employee-sheet.tsx`, `lib/organization/employee-drawer-kit.ts` (a ladder for the tests), `lib/organization/employee-profile-model.test.ts` (the field count 24 to 25 and the lists shape, both because a field was added).
+
+## Issues and fixes (D)
+
+- The first run of `EmployeeGradeTest` failed on a table the directory's read asks for (`user_preferences`) and on the shape of the audit payload (`field_key`, `old_display`, `new_display`, not `old`/`new`): the test world and the helper were fixed, not the code.
+- The first dev run found no person without a grade row except the administrator, and `role_key` is empty on some rows: the proof now reads roles the way the product does (`RoleKey`) and lets the administrator be person A when nobody else qualifies; organisation 6 covers the insert path.
+- A first Python edit aborted on a regular-expression escape inside a quoted string (nothing written); redone with the editor tool.
+- ESLint reports one error in `add-employee-sheet.tsx:166` (`setStep(1)` in an effect): not my line, left alone (it was there before).
+
+## Test and verification results (D)
+
+- `tests/Feature/EmployeeGradeTest.php`: 11 OK (96 assertions). The neighbours (the nine grade tests, onboarding grade, hire terms, the whole Employee record folder, the whole Audit unit folder, the directory's role and experience tests) were run together with it: **922 tests, 9,330 assertions, all OK** (13 min 52 s through the shared lock).
+- Front end: `lib/organization/employee-grade.test.tsx` 13 OK; with `employee-profile-model`, `employee-profile-draft`, `employee-drawer-shell`, `employee-drawer-tabs`, `lib/fields/add-employee-sheet`, `lib/hrms/add-employee-schedule` and `closure-fe1-add-employee-gender`: 105 OK.
+- `tsc --noEmit`: 19 errors in 8 files, none of them mine (the same 19 as after item C). `eslint`: clean on every file I changed except the one old line above.
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
@@ -140,9 +183,9 @@ g2gv0: new `lib/task/overdue.ts`, `lib/task/overdue-cases.json`, `lib/task/overd
 3. One question: the back-end task-edit webhook (default now OFF; set `N8N_TASK_UPDATE_WEBHOOK_URL` on the server to switch it on).
 4. Merge the hp_erp and g2gv0 pull requests of item A together.
 4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
-5. HR person for one Grade worked example; one manager for 20 duty proposals.
+5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. Also: the Grade box only appears once an organisation has saved a list in Master Setup > Designations and grades (none on dev yet).
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-Ship C: commit 1 = the rule class + boundary table + tests (so S3 and S4 can use it now), commit 2 = the places switched + docs + this file, through `commit_private3.py` (hp_erp then g2gv0), fast-forward push, PR comment on #730 naming S3 and S4. Then D1 (the probation / notice baseline CSV for org 2 and org 6).
+Ship D: commit hp_erp (service, controller, catalogue, tests, docs, evidence) and g2gv0 (the two screens and their tests) through `commit_private3.py`, fast-forward push `Milan-2` and `milan1`, comment on PR #731 and g2gv0 #521. Then B1 (the duty matcher and its hit-rate against the existing links).
