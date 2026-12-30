@@ -253,7 +253,9 @@ class HrDashboardService
         $total     = (int) (clone $enrol)->count();
         $completed = (int) (clone $enrol)->whereRaw("LOWER(COALESCE(status,'')) = 'completed'")->count();
         $started   = (int) (clone $enrol)->whereRaw("LOWER(COALESCE(status,'')) IN ('completed','in-progress')")->count();
-        $learners  = (int) (clone $enrol)->distinct()->count('user_id');
+        // COVERAGE IS A SHARE OF THE WORKFORCE, so only people who are in the workforce count in it: an enrolment of somebody who has left, was deactivated, was deleted or is not this
+        // organisation's employee is not coverage. The numerator used to be every distinct enrolled user, and a dev organisation read "164%" (18 learners of 11 employees).
+        $learners  = (int) (clone $enrol)->whereIn('user_id', $this->workforce->activeEmployeeQuery($sid)->select('tbluser.id'))->distinct()->count('user_id');
 
         $employees = (int) $this->workforce->activeEmployeeQuery($sid)->count();
 
