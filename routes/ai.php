@@ -511,6 +511,19 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         Route::get('/personal-agents', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep']);
         Route::post('/personal-agents/{step}', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep'])->where('step', 'design|create|skip|ask');
 
+        // The universal agent: any requirement, with this product's tools (administrators only, checked in the controller).
+        Route::get('/agent/tools', [\App\Http\Controllers\AI\UniversalAgentController::class, 'tools']);
+        Route::post('/agent', [\App\Http\Controllers\AI\UniversalAgentController::class, 'start'])->middleware('throttle:30,1');
+        Route::post('/agent/{id}/{step}', [\App\Http\Controllers\AI\UniversalAgentController::class, 'step'])
+            ->where(['id' => 'run-[a-f0-9]+', 'step' => 'continue|answer|decide|resume|feedback']);
+
+        // Agent improvement: test cases, versions, meta agent, approval (administrators only, checked in the controller).
+        Route::middleware('platformright:' . $aiCapabilityLinks['evaluation'] . ',view')->group(function () {
+            Route::get('/improvement', [\App\Http\Controllers\AI\ImprovementController::class, 'index']);
+            Route::post('/improvement/{action}', [\App\Http\Controllers\AI\ImprovementController::class, 'act'])
+                ->where('action', '[a-z\-]+')->middleware('throttle:60,1');
+        });
+
         Route::prefix('orchestration')->group(function () use ($aiCapabilityLinks) {
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',view')->group(function () {
                 Route::get('/agents', [\App\Http\Controllers\AI\OrchestrationController::class, 'agents']);
@@ -541,7 +554,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::post('/task-mapping/{step}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskMapping'])->where('step', 'suggest|activate|apply|undo|auto|old');
                 Route::get('/task/agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskAgents']);
                 Route::post('/task', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskStart']);
-                foreach (['continue' => 'taskContinue', 'answer' => 'taskAnswer', 'decide' => 'taskDecide', 'resume' => 'taskResume'] as $step => $method) {
+                foreach (['continue' => 'taskContinue', 'answer' => 'taskAnswer', 'decide' => 'taskDecide', 'resume' => 'taskResume', 'feedback' => 'taskFeedback'] as $step => $method) {
                     Route::post('/task/{id}/' . $step, [\App\Http\Controllers\AI\ModuleAutomationController::class, $method])->where('id', 'task-[a-f0-9]+');
                 }
                 Route::post('/engine/role-tasks/{id}/continue', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleTasksContinue'])->where('id', 'roletask-[a-f0-9]+');

@@ -223,6 +223,14 @@ class ModuleAutomationController extends AiController
         return $this->guarded($request, fn ($scope) => ['Started.', $this->tasks()->start($v['requirement'], $scope, $v['agent_id'] ?? null)]);
     }
 
+    /** The person's verdict on a finished task; "wrong" sends it back to be redone. */
+    public function taskFeedback(Request $request, string $id)
+    {
+        $v = $request->validate(['right' => ['required', 'boolean'], 'note' => ['nullable', 'string', 'max:500']]);
+
+        return $this->guarded($request, fn ($scope) => ['Noted.', $this->tasks()->feedback($id, (bool) $v['right'], (string) ($v['note'] ?? ''), $scope)]);
+    }
+
     /** Moves a task on by a few steps; the screen calls this while the task says "working". */
     public function taskContinue(Request $request, string $id)
     {

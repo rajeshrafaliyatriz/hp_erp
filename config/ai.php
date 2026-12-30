@@ -182,6 +182,33 @@ return [
     // The model for the field assistant (the sparkle beside a form field). Lite, because a thinking model returned 0 tokens.
     'field_edit_model' => env('G2G_FIELD_EDIT_MODEL', 'gemini-3.1-flash-lite'),
 
+    // Measured, approved improvement of agents (App\Domain\AI\Improvement). Records are files; no migration.
+    'improvement' => [
+        'directory' => storage_path('app/ai/improvement'),
+        // Products this installation serves. Each keeps its own agents, cases and versions.
+        'products' => ['people_competency', 'enterprise_brain', 'higher_education'],
+        'targets' => [
+            \App\Services\Ai\Improvement\IntentRouterTarget::class,
+            \App\Services\Ai\Improvement\UnderstandingTarget::class,
+            \App\Services\Ai\Improvement\CourseIntentTarget::class,
+            \App\Services\Ai\Improvement\TaskReviewTarget::class,
+            \App\Services\Ai\Improvement\GapAssessmentTarget::class,
+            \App\Services\Ai\Improvement\AnswerCheckTarget::class,
+        ],
+        // Run the loop by itself every night (test, suggest, test). It never approves. Off until switched on.
+        'auto' => (bool) env('AI_IMPROVEMENT_AUTO', false),
+    ],
+
+    // The universal agent (App\Domain\AI\Agent): what tools each product offers it.
+    'agent' => [
+        'providers' => [
+            'default' => [
+                \App\Services\Ai\Agent\G2gToolProvider::class,
+                \App\Domain\AI\Agent\KnowledgeToolProvider::class,
+            ],
+        ],
+    ],
+
     'orchestration' => [
         'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
         'isolate_products' => (bool) env('AI_ORCHESTRATION_ISOLATE_PRODUCTS', true),

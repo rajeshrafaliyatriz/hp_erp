@@ -2,6 +2,9 @@
 
 namespace App\Domain\AI\ModuleAutomation;
 
+use App\Domain\AI\Improvement\RunLog;
+use App\Domain\AI\Improvement\ActiveRules;
+use App\Services\Ai\Improvement\IntentRouterTarget;
 use Throwable;
 
 /**
@@ -29,18 +32,25 @@ class G2gIntent
     {
     }
 
+    /** The instructions before any approved improvement rules. */
+    public static function basePrompt(): string
+    {
+        $list = [];
+        foreach (self::ROUTES as $k => $v) {
+            $list[] = "{$k}: the person {$v}";
+        }
+
+        return 'Read the whole request, in any language or mix of languages, and decide what the person wants as the RESULT. Return only JSON: {"route":""} with exactly one of these keys. '
+            . 'When unsure between a specific route and "question" or "agent", choose "question" or "agent".' . "\n" . implode("\n", $list);
+    }
+
     public function of(string $requirement, int $inst, int $userId): ?string
     {
         if (trim($requirement) === '') {
             return null;
         }
-        $list = [];
-        foreach (self::ROUTES as $k => $v) {
-            $list[] = "{$k}: the person {$v}";
-        }
         $messages = [
-            ['role' => 'system', 'content' => 'Read the whole request, in any language or mix of languages, and decide what the person wants as the RESULT. Return only JSON: {"route":""} with exactly one of these keys. '
-                . 'When unsure between a specific route and "question" or "agent", choose "question" or "agent".' . "\n" . implode("\n", $list)],
+            ['role' => 'system', 'content' => ActiveRules::apply((string) config('ai.improvement.directory'), 'people_competency', $inst, IntentRouterTarget::KEY, self::basePrompt())],
             ['role' => 'user', 'content' => mb_substr($requirement, 0, 1500)],
         ];
         try {
@@ -50,6 +60,9 @@ class G2gIntent
             return null;
         }
         $route = (string) ($ai['route'] ?? '');
+        if ($this->llm === null) {
+            RunLog::record((string) config('ai.improvement.directory'), 'people_competency', $inst, IntentRouterTarget::KEY, mb_substr($requirement, 0, 1500), $ai);
+        }
 
         return isset(self::ROUTES[$route]) ? $route : null;
     }
