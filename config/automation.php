@@ -77,11 +77,27 @@ return [
     ],
 
     /*
-     * The clock's own health, in seconds since the last tick (contract section 10).
+     * The clock's own health (contract section 10, and Docs/week-2026-12-28/S4-CLOCK-CONTRACT.md). The rule that reads these is App\Domain\Automation\Engine\ClockHealth.
+     *
+     * `running_seconds` / `late_seconds`: how old the newest heartbeat may be for the clock to read "running" / "late" (older: "stopped"), while the clock starts about every minute.
+     * `slow_cadence_over_seconds`: a clock whose starts are further apart than this is a SLOW clock. For it the two ages above are replaced by "one gap plus `grace_seconds`" and "two gaps
+     * plus `grace_seconds`", so a clock that ticks every 30 minutes reads "running" for as long as it keeps its rhythm.
+     * `slow_cadence_max_seconds`: starts further apart than this are not a rhythm but a clock that was off (three manual runs in a day), so none is claimed and the old rule judges the
+     * heartbeat; without it such a clock would read "running" for hours after it died.
+     * `failing_window_minutes`: the ledger shows starts in this long, none of them ok, and the heartbeat is no longer fresh: the clock starts but nothing gets done ("failing").
+     * `minimum_starts` / `max_gaps`: the rhythm is the median of the newest `max_gaps` gaps between ledger starts, and is not claimed with fewer than `minimum_starts` starts.
+     * `ticks_window_minutes`: how far back the one-hour picture of ledger starts goes.
      */
     'health' => [
         'running_seconds' => 120,
         'late_seconds' => 300,
+        'slow_cadence_over_seconds' => 90,
+        'slow_cadence_max_seconds' => 3600,
+        'grace_seconds' => 120,
+        'failing_window_minutes' => 10,
+        'minimum_starts' => 3,
+        'max_gaps' => 20,
+        'ticks_window_minutes' => 60,
     ],
 
     /*

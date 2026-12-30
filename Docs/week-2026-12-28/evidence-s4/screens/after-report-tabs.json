@@ -1,0 +1,1523 @@
+[
+ {
+  "view": "central-workflows",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "176x32 select \"All areasOrganisationHRMSTalentLearningC\"",
+    "44x24 input \"INPUT\"",
+    "313x32 button \"Follow up when a development plan is ove\"",
+    "32x32 button \"More actions for Follow up when a develo\"",
+    "239x32 button \"Tell managers when a course is due\"",
+    "32x32 button \"More actions for Tell managers when a co\""
+   ],
+   "smallCount": 38,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 813,
+    "green": 4,
+    "red": 1
+   },
+   "textLength": 1380
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-approvals",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Approvals"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "94x28 button \"Refresh\"",
+    "41x18 a \"HRMS\"",
+    "821x36 button \"Leave approvalApproval in HRMS\"",
+    "152x28 button \"Add approval flow to Leave approval\"",
+    "821x36 button \"Attendance regularisationApproval in HRM\"",
+    "152x28 button \"Add approval flow to Attendance regulari\"",
+    "41x18 a \"Talent\"",
+    "821x36 button \"Job requisitionApproval in Talent\"",
+    "152x28 button \"Add approval flow to Job requisition\"",
+    "821x36 button \"Offer approvalApproval in Talent\"",
+    "152x28 button \"Add approval flow to Offer approval\"",
+    "821x36 button \"Exit clearanceApproval in Talent\"",
+    "152x28 button \"Add approval flow to Exit clearance\"",
+    "821x36 button \"Internal transferApproval in Talent\"",
+    "152x28 button \"Add approval flow to Internal transfer\"",
+    "68x18 a \"Capability\"",
+    "821x36 button \"Capability mapping reviewApproval in Cap\"",
+    "152x28 button \"Add approval flow to Capability mapping \"",
+    "123x18 a \"Task management\"",
+    "821x36 button \"Task execution approvalApproval in Task \"",
+    "152x28 button \"Add approval flow to Task execution appr\""
+   ],
+   "smallCount": 42,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 743
+   },
+   "textLength": 920
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-history",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Run history"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "63x32 button \"All\"",
+    "130x32 button \"Needs attention\"",
+    "159x32 button \"Running and waiting\"",
+    "60x32 button \"Done\"",
+    "80x32 button \"Skipped\"",
+    "92x32 button \"Refresh the list\"",
+    "288x32 select \"All workflowsFollow up when a developmen\"",
+    "104x32 button \"Any time\"",
+    "65x32 button \"Today\"",
+    "100x32 button \"Last 7 days\"",
+    "111x32 button \"Last 30 days\"",
+    "313x32 button \"Open this run of Follow up when a develo\"",
+    "313x32 button \"Open this run of Follow up when a develo\"",
+    "313x32 button \"Open this run of Follow up when a develo\"",
+    "313x32 button \"Open this run of Follow up when a develo\"",
+    "313x32 button \"Open this run of Follow up when a develo\""
+   ],
+   "smallCount": 37,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 365,
+    "green": 8,
+    "red": 2
+   },
+   "textLength": 1894
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-sales-automations",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Sales automations"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "384x32 input \"Search ready-made automations\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "169x32 button \"Start from scratch\""
+   ],
+   "smallCount": 47,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 684
+   },
+   "textLength": 5284
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-sales-runs",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Sales runs"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "148x32 a \"Go to Automations\""
+   ],
+   "smallCount": 22,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 120
+   },
+   "textLength": 463
+  },
+  "axe": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "help": "Heading levels should only increase by one",
+    "nodes": 1,
+    "first": "h3"
+   },
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-system-jobs",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "System jobs"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the system jobs\"",
+    "84x32 a \"Organisation\"",
+    "154x32 button \"More about this job\"",
+    "83x32 button \"Switch off\"",
+    "99x32 button \"Run now\"",
+    "154x32 button \"More about this job\"",
+    "41x32 a \"HRMS\"",
+    "83x32 button \"Switch off\"",
+    "102x32 button \"Edit schedule\"",
+    "154x32 button \"More about this job\"",
+    "40x32 a \"Talent\"",
+    "154x32 button \"More about this job\"",
+    "66x32 a \"Capability\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\""
+   ],
+   "smallCount": 73,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 3847,
+    "red": 4
+   },
+   "textLength": 15075
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "crm-workflows",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "122x16 a \"Sales & Marketing\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the list\"",
+    "144x32 button \"New workflow\"",
+    "142x32 button \"New workflow\""
+   ],
+   "smallCount": 23,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 491
+   },
+   "textLength": 593
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Sales & Marketing Sales & Marketing · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progre",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "crm-sales-automations",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs"
+  ],
+  "selected": [
+   "Sales automations"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "122x16 a \"Sales & Marketing\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "384x32 input \"Search ready-made automations\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "169x32 button \"Start from scratch\""
+   ],
+   "smallCount": 45,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 680
+   },
+   "textLength": 5292
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Sales & Marketing Sales & Marketing · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progre",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "lms-workflows",
+  "width": 1280,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "69x16 a \"Learning\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "86x32 button \"Details\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "44x24 input \"INPUT\"",
+    "239x32 button \"Tell managers when a course is due\"",
+    "32x32 button \"More actions for Tell managers when a co\""
+   ],
+   "smallCount": 31,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 687,
+    "green": 2
+   },
+   "textLength": 937
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Learning Learning · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Appro",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-workflows",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 813,
+    "green": 4,
+    "red": 1
+   },
+   "textLength": 1108
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-approvals",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Approvals"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x28 button \"Refresh\"",
+    "41x18 a \"HRMS\"",
+    "308x36 button \"Leave approvalApproval in HRMS\"",
+    "152x28 button \"Add approval flow to Leave approval\"",
+    "308x36 button \"Attendance regularisationApproval in HRM\"",
+    "152x28 button \"Add approval flow to Attendance regulari\"",
+    "41x18 a \"Talent\"",
+    "308x36 button \"Job requisitionApproval in Talent\"",
+    "152x28 button \"Add approval flow to Job requisition\"",
+    "308x36 button \"Offer approvalApproval in Talent\"",
+    "152x28 button \"Add approval flow to Offer approval\"",
+    "308x36 button \"Exit clearanceApproval in Talent\"",
+    "152x28 button \"Add approval flow to Exit clearance\"",
+    "308x36 button \"Internal transferApproval in Talent\"",
+    "152x28 button \"Add approval flow to Internal transfer\"",
+    "68x18 a \"Capability\"",
+    "308x36 button \"Capability mapping reviewApproval in Cap\"",
+    "152x28 button \"Add approval flow to Capability mapping \"",
+    "123x18 a \"Task management\"",
+    "308x36 button \"Task execution approvalApproval in Task \"",
+    "152x28 button \"Add approval flow to Task execution appr\""
+   ],
+   "smallCount": 36,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 743
+   },
+   "textLength": 920
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-history",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Run history"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 365,
+    "green": 8,
+    "red": 2
+   },
+   "textLength": 1764
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-sales-automations",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Sales automations"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "308x32 input \"Search ready-made automations\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "169x32 button \"Start from scratch\""
+   ],
+   "smallCount": 41,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 684
+   },
+   "textLength": 5284
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-sales-runs",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "Sales runs"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "148x32 a \"Go to Automations\""
+   ],
+   "smallCount": 16,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 120
+   },
+   "textLength": 463
+  },
+  "axe": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "help": "Heading levels should only increase by one",
+    "nodes": 1,
+    "first": "h3"
+   },
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "central-system-jobs",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs",
+   "System jobs"
+  ],
+  "selected": [
+   "System jobs"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 3846,
+    "red": 4
+   },
+   "textLength": 15074
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approva",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "crm-workflows",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "122x16 a \"Sales & Marketing\""
+   ],
+   "smallCount": 14,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 491
+   },
+   "textLength": 593
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Sales & Marketing Sales & Marketing · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progre",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "crm-sales-automations",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history",
+   "Sales automations",
+   "Sales runs"
+  ],
+  "selected": [
+   "Sales automations"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "122x16 a \"Sales & Marketing\"",
+    "308x32 input \"Search ready-made automations\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "93x28 button \"Add as draft\"",
+    "169x32 button \"Start from scratch\""
+   ],
+   "smallCount": 40,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 680
+   },
+   "textLength": 5292
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Sales & Marketing Sales & Marketing · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progre",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "view": "lms-workflows",
+  "width": 390,
+  "settled": true,
+  "tabs": [
+   "Workflows",
+   "Approvals",
+   "Run history"
+  ],
+  "selected": [
+   "Workflows"
+  ],
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "69x16 a \"Learning\""
+   ],
+   "smallCount": 14,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 688,
+    "green": 2
+   },
+   "textLength": 773
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "mainText": "Learning Learning · Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Appro",
+  "newProblems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ }
+]

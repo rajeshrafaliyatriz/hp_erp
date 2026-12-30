@@ -1,0 +1,182 @@
+[
+ {
+  "page": "clock-strip",
+  "state": "never",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-never-1280.jpg",
+  "role": "alert",
+  "text": "The clock has never run on this system, so no scheduled workflow has started yet. Ask the person who looks after the server. Details",
+  "ribbon": null,
+  "height": 58,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "stopped",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-stopped-1280.jpg",
+  "role": "alert",
+  "text": "The clock is not running. Scheduled workflows will not start until it is switched on again. Ask the person who looks after the server. Details An hour ago Did not run in the last hour. Now",
+  "ribbon": null,
+  "height": 110,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "failing",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-failing-1280.jpg",
+  "role": "alert",
+  "text": "The clock starts every minute, but none of its latest runs worked, so nothing scheduled is being done. Ask the person who looks after the server to run the clock by hand and read the first message it prints. Details An hour ago Ran 60 times in the last hour, 60 failed. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 60 times in the last hour, 60 failed.",
+  "height": 118,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "late",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-late-1280.jpg",
+  "role": "status",
+  "text": "The clock is running late. Workflows may start a few minutes after their time. Details An hour ago Ran 56 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 56 times in the last hour.",
+  "height": 102,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "slow",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-slow-1280.jpg",
+  "role": "status",
+  "text": "The clock is running, but only every 30 minutes. Workflows and reminders can start up to 30 minutes late. Ask the person who looks after the server to run it every minute. Details An hour ago Ran 2 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 2 times in the last hour.",
+  "height": 110,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "every-minute",
+  "width": 1280,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-every-minute-1280.jpg",
+  "role": "status",
+  "text": "The clock is running every minute. Details An hour ago Ran 60 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 60 times in the last hour.",
+  "height": 102,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "never",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-never-390.jpg",
+  "role": "alert",
+  "text": "The clock has never run on this system, so no scheduled workflow has started yet. Ask the person who looks after the server. Details",
+  "ribbon": null,
+  "height": 134,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "stopped",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-stopped-390.jpg",
+  "role": "alert",
+  "text": "The clock is not running. Scheduled workflows will not start until it is switched on again. Ask the person who looks after the server. Details An hour ago Did not run in the last hour. Now",
+  "ribbon": null,
+  "height": 224,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "failing",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-failing-390.jpg",
+  "role": "alert",
+  "text": "The clock starts every minute, but none of its latest runs worked, so nothing scheduled is being done. Ask the person who looks after the server to run the clock by hand and read the first message it prints. Details An hour ago Ran 60 times in the last hour, 60 failed. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 60 times in the last hour, 60 failed.",
+  "height": 244,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "late",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-late-390.jpg",
+  "role": "status",
+  "text": "The clock is running late. Workflows may start a few minutes after their time. Details An hour ago Ran 56 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 56 times in the last hour.",
+  "height": 176,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "slow",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-slow-390.jpg",
+  "role": "status",
+  "text": "The clock is running, but only every 30 minutes. Workflows and reminders can start up to 30 minutes late. Ask the person who looks after the server to run it every minute. Details An hour ago Ran 2 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 2 times in the last hour.",
+  "height": 216,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ },
+ {
+  "page": "clock-strip",
+  "state": "every-minute",
+  "width": 390,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-clock-every-minute-390.jpg",
+  "role": "status",
+  "text": "The clock is running every minute. Details An hour ago Ran 60 times in the last hour. Now",
+  "ribbon": "The last hour, one mark for each minute. Ran 60 times in the last hour.",
+  "height": 156,
+  "hscroll": false,
+  "problems": {
+   "console": [],
+   "page": []
+  }
+ }
+]

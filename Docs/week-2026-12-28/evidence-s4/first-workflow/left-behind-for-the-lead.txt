@@ -1,0 +1,42 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+table (rows of 99201 + 99202)         before     now    diff
+s_competency_development_plans             0       0      +0
+g2g_automation                             1       2      +1
+g2g_automation_version                     1       2      +1
+g2g_automation_schedule                    0       0      +0
+g2g_automation_run                         0       5      +5
+g2g_automation_run_step                    0      10     +10
+g2g_event                                  2      18     +16
+g2g_event_delivery                         2      28     +26
+g2g_notification                           0       4      +4
+task                                       0       5      +5
+task_management_idempotency_keys           0       5      +5
+g2g_graph_outbox                         254     259      +5
+g2g_audit_log                              2      18     +16
+
+by kind of event (g2g_event of the two organisations, all of them):
+  automation.activated               2
+  automation.created                 2
+  automation.notice                  4
+  automation.run_failed              1
+  automation.run_finished            4
+  development_plan.overdue           5
+
+the dispatcher's inbox rows for these events (events:react, run by the scheduler of the dev machine, not by me): 0
+S4-SENTINEL plans left: 0
+tables of the dev database with a sub_institute_id column that hold rows of 99201/99202 (names and counts, for the lead's cleanup):
+  academic_year                            2
+  g2g_audit_log                            18
+  g2g_automation                           2
+  g2g_automation_run                       5
+  g2g_automation_run_step                  10
+  g2g_automation_version                   2
+  g2g_event                                18
+  g2g_graph_outbox                         259
+  g2g_notification                         4
+  hrms_departments                         3
+  task                                     5
+  task_management_idempotency_keys         5
+  tblgroupwise_rights_g2g                  388
+  tbluser                                  10
+  tbluserprofilemaster                     7

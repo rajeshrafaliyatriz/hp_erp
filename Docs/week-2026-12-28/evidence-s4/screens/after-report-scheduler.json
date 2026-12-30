@@ -1,0 +1,607 @@
+[
+ {
+  "page": "scheduler",
+  "state": "normal",
+  "width": 1280,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-normal-1280.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the system jobs\"",
+    "84x32 a \"Organisation\"",
+    "154x32 button \"More about this job\"",
+    "83x32 button \"Switch off\"",
+    "99x32 button \"Run now\"",
+    "154x32 button \"More about this job\"",
+    "41x32 a \"HRMS\"",
+    "83x32 button \"Switch off\"",
+    "102x32 button \"Edit schedule\"",
+    "154x32 button \"More about this job\"",
+    "40x32 a \"Talent\"",
+    "154x32 button \"More about this job\"",
+    "66x32 a \"Capability\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\"",
+    "154x32 button \"More about this job\""
+   ],
+   "smallCount": 67,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 3820,
+    "red": 4
+   },
+   "textLength": 15025
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "empty",
+  "width": 1280,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-empty-1280.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the system jobs\""
+   ],
+   "smallCount": 17,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 527
+   },
+   "textLength": 770
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "loading",
+  "width": 1280,
+  "who": "a_admin",
+  "sawLoadingWords": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-loading-1280.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live System jobs Jobs the server runs by itself, such as clearing old files. Only administrator",
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "error",
+  "width": 1280,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-error-1280.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live Server Error. Scheduled workflows may not be starting. Try again System jobs Jobs the serv",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "77x32 button \"Try again\"",
+    "84x32 button \"Try again\""
+   ],
+   "smallCount": 17,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 130,
+    "red": 4
+   },
+   "textLength": 405
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+   ],
+   "page": [],
+   "requests": [
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/scheduler/tasks"
+   ]
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "no-permission",
+  "width": 1280,
+  "who": "a_emp1",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-no-permission-1280.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "86x32 button \"Details\""
+   ],
+   "smallCount": 14,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 435
+   },
+   "textLength": 537
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "page": [],
+   "requests": [
+    "403 GET /api/platform/scheduler/tasks",
+    "403 GET /api/platform/registry"
+   ]
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "normal",
+  "width": 390,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-normal-390.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 3820,
+    "red": 4
+   },
+   "textLength": 15024
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "empty",
+  "width": 390,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-empty-390.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 527,
+    "red": 1
+   },
+   "textLength": 780
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "loading",
+  "width": 390,
+  "who": "a_admin",
+  "sawLoadingWords": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-loading-390.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live System jobs Jobs the server runs by itself, such as clearing old files. Only administrator",
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "error",
+  "width": 390,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-error-390.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live Server Error. Scheduled workflows may not be starting. Try again System jobs Jobs the serv",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 130,
+    "red": 4
+   },
+   "textLength": 405
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+   ],
+   "page": [],
+   "requests": [
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/scheduler/tasks"
+   ]
+  }
+ },
+ {
+  "page": "scheduler",
+  "state": "no-permission",
+  "width": 390,
+  "who": "a_emp1",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-scheduler-no-permission-390.jpg",
+  "h1": "Schedules",
+  "mainText": "Platform services Platform service Schedules The jobs the system runs by itself: when each last ran, what failed, and whether the clock that starts them is healthy. Live The clock is running late. Workflows may start a few minutes after their time. Details An ",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 13,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 435
+   },
+   "textLength": 537
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "page": [],
+   "requests": [
+    "403 GET /api/platform/scheduler/tasks",
+    "403 GET /api/platform/registry"
+   ]
+  }
+ }
+]

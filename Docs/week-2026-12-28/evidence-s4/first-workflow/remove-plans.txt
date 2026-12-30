@@ -1,0 +1,5 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+before {"table total":194,"99201":14,"99202":1,"S4-SENTINEL marked":15,"of my ids still there":15}
+deleted 15 rows (by id)
+after  {"table total":179,"99201":0,"99202":0,"S4-SENTINEL marked":0,"of my ids still there":0}
+removed exactly the rows that were inserted; nothing else changed

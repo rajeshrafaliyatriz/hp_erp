@@ -1,0 +1,6 @@
+    would emit  plan #2275   org 99201 The development plan "S4-SENTINEL 13 exactly thirty days late" for Emp1A WFTest was due on 30 Nov 2026 and is not complete.
+    would emit  plan #2264   org 99201 The development plan "S4-SENTINEL 02 ten days late (status overdue)" for Emp2A WFTest was due on 20 Dec 2026 and is not complete.
+    would emit  plan #2277   org 99201 The development plan "S4-SENTINEL 15 late, waiting for approval" for Emp1A WFTest was due on 27 Dec 2026 and is not complete.
+    would emit  plan #2270   org 99201 The development plan "S4-SENTINEL 08 late, person has no manager" for Emp3A WFTest was due on 28 Dec 2026 and is not complete.
+    would emit  plan #2263   org 99201 The development plan "S4-SENTINEL 01 one day late" for Emp1A WFTest was due on 29 Dec 2026 and is not complete.
+[32mDry run: 5 plan(s) examined, 5 event(s) would be emitted, 0 already known, 2 left out as due more than 30 day(s) ago.[39m

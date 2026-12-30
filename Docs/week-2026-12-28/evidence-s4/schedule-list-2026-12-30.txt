@@ -1,0 +1,46 @@
+php artisan schedule:list on DEV, 30 Dec 2026 (41 lines are scheduled; signals:research is off).
+
+
+  0    2 * * *  php artisan readiness:recompute --quiet-summary .......................... Next Due: 17 hours from now
+  15   2 * * *  php artisan calendar:materialize-recurrences ............................. Next Due: 18 hours from now
+  */5  * * * *  php artisan calendar:fire-reminders .................................... Next Due: 34 seconds from now
+  */5  * * * *  php artisan ai:competency-course-autopilot ............................. Next Due: 33 seconds from now
+  */5  * * * *  php artisan ai:task-role-mapping ....................................... Next Due: 33 seconds from now
+  */5  * * * *  php artisan events:project ............................................. Next Due: 33 seconds from now
+  *    * * * *  php artisan g2g:graph-drain ............................................ Next Due: 33 seconds from now
+  */5  * * * *  php artisan g2g:graph-outbox-health-alert .............................. Next Due: 33 seconds from now
+  0    * * * *  php artisan g2g:eb-crossref-sync --execute ............................. Next Due: 55 minutes from now
+  5    3 * * *  php artisan kg:ingest-connector-sources --tenant=1 ....................... Next Due: 19 hours from now
+  15   3 * * *  php artisan kg:ingest-jobrole-postings --tenant=1 ........................ Next Due: 19 hours from now
+  25   3 * * *  php artisan kg:ingest-hr-activity --source=leave --tenant=1 .............. Next Due: 19 hours from now
+  35   3 * * *  php artisan kg:ingest-hr-activity --source=payroll --tenant=1 ............ Next Due: 19 hours from now
+  45   3 * * *  php artisan g2g:push-competency-relationships-to-eb --tenant=1 ........... Next Due: 19 hours from now
+  */10 * * * *  php artisan events:react --email=off --max-age-days=7 ................... Next Due: 5 minutes from now
+  30   1 * * *  php artisan certifications:scan-expiry ................................... Next Due: 17 hours from now
+  30   1 * * *  php artisan competency:scan-overdue-plans --within-days=30 ............... Next Due: 17 hours from now
+  30   7 * * *  php artisan learning:scan-due-assignments ................................ Next Due: 23 hours from now
+  */15 * * * *  php artisan process-runs:scan-due ...................................... Next Due: 10 minutes from now
+  0    * * * *  php artisan leave:escalate ............................................. Next Due: 55 minutes from now
+  0    * * * *  php artisan approvals:escalate ......................................... Next Due: 55 minutes from now
+  0    * * * *  php artisan crm:tickets-escalate-sla ................................... Next Due: 55 minutes from now
+  *    * * * *  php artisan social:publish-due ......................................... Next Due: 31 seconds from now
+  *    * * * *  php artisan social:agent-tick .......................................... Next Due: 31 seconds from now
+  *    * * * *  php artisan signals:connectors:sync-scheduled .......................... Next Due: 30 seconds from now
+  0    3 * * *  php artisan documents:purge-trash --execute --database=mysql ............. Next Due: 18 hours from now
+  30   3 * * *  php artisan idms:purge-trash ............................................. Next Due: 19 hours from now
+  */5  * * * *  php artisan gtm:tick ................................................... Next Due: 29 seconds from now
+  */15 * * * *  php artisan reports:send-scheduled ..................................... Next Due: 10 minutes from now
+  20   0 * * *  php artisan opportunities:forecast-snapshot --all --apply ................ Next Due: 16 hours from now
+  40   1 * * *  php artisan product-master:check --database=mysql ........................ Next Due: 17 hours from now
+  0    3 * * *  php artisan ai:sync-modules --no-enable .................................. Next Due: 18 hours from now
+  0    * * * *  php artisan group:reap ................................................. Next Due: 55 minutes from now
+  *    * * * *  php artisan automations:tick ........................................... Next Due: 29 seconds from now
+  *    * * * *  php artisan communications:dispatch .................................... Next Due: 29 seconds from now
+  */10 * * * *  php artisan tasks:sync-crm-assignments --apply --since="-1 day" ......... Next Due: 5 minutes from now
+  */5  * * * *  php artisan audit:seal ................................................. Next Due: 28 seconds from now
+  15   3 * * *  php artisan audit:verify ................................................. Next Due: 19 hours from now
+  */5  * * * *  php artisan audit:spool-drain .......................................... Next Due: 28 seconds from now
+  */15 * * * *  php artisan talent:interview-sweep ..................................... Next Due: 10 minutes from now
+  */15 * * * *  php artisan exit:apply-access-doors .................................... Next Due: 10 minutes from now
+  */15 * * * *  php artisan talent:assessment-sweep .................................... Next Due: 10 minutes from now
+

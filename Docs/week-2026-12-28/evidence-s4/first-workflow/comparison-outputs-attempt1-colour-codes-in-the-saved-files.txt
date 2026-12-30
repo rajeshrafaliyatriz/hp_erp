@@ -1,0 +1,28 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+PASS  dry run: plans that fit the rule today
+PASS  dry run: told about before
+PASS  dry run: plans the next sweep would announce
+PASS  dry run: with a manager to tell
+PASS  dry run: no manager recorded
+PASS  dry run: follow-up tasks
+PASS  dry run: active people without a manager
+PASS  dry run: says no copy existed
+PASS  dry run: wrote nothing (says so)
+FAIL  sweep dry run: last line
+        expected: "Dry run: 5 plan(s) examined, 5 event(s) would be emitted, 0 already known, 2 left out as due more than 30 day(s) ago."
+        found:    "\u001b[32mDry run: 5 plan(s) examined, 5 event(s) would be emitted, 0 already known, 2 left out as due more than 30 day(s) ago.\u001b[39m"
+FAIL  sweep real: line
+        expected: "Scanned: 5 plan(s) examined, 5 event(s) emitted, 0 already known, 2 left out as due more than 30 day(s) ago."
+        found:    "\u001b[32mScanned: 5 plan(s) examined, 5 event(s) emitted, 0 already known, 2 left out as due more than 30 day(s) ago.\u001b[39m"
+FAIL  sweep again: line
+        expected: "Scanned: 5 plan(s) examined, 0 event(s) emitted, 5 already known, 2 left out as due more than 30 day(s) ago."
+        found:    "\u001b[32mScanned: 5 plan(s) examined, 0 event(s) emitted, 5 already known, 2 left out as due more than 30 day(s) ago.\u001b[39m"
+FAIL  apply: made one workflow
+        expected: 1
+        found:    0
+PASS  apply again: made nothing
+PASS  first beat: events read, matched, runs made
+PASS  first beat: runs claimed, succeeded, failed
+PASS  second beat: events read, runs made, runs claimed
+
+13 passed, 4 failed

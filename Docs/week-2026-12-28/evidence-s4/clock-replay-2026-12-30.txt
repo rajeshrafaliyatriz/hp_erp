@@ -1,0 +1,117 @@
+CLOCK REPLAY, 30 Dec 2026 (S4, helper H1). Read-only: no database, no network, nothing written.
+Tool: Docs/week-2026-12-28/evidence-s4/tools/clock_replay.php   Rule: app/Domain/Automation/Engine/ClockHealth.php   Contract: Docs/week-2026-12-28/S4-CLOCK-CONTRACT.md
+
+THE TWO RULES
+  old rule: seconds since the newest heartbeat. running up to 120 s, late up to 300 s, otherwise stopped (never: no heartbeat).
+  new rule: the same numbers for a clock that starts about every minute (median gap 90 s or less, or not yet known). For a SLOW clock (median gap above 90 s):
+            running up to one gap + 120 s, late up to two gaps + 120 s. 'failing' = a start in the last 10 minutes, none of them ok, and the heartbeat not fresh: it forces stopped.
+            The rhythm is the median of the newest 20 gaps between ledger starts, and is not claimed from fewer than 3 starts.
+
+SUMMARY: MINUTES PER STATE (the numbers are computed below; the assumptions come first under it)
+  series 1 (a start every 30 minutes, every run ok), the 931 minutes after the cold start:
+      old rule: running 63, late 93, stopped 775   = of every 30 minutes: running 2.0, late 3.0, stopped 25.0
+      new rule: running 931, late 0, stopped 0   rhythm every_minute 0, slow 931, unknown 0   problem failing 0, none 931
+  series 2 (a start every minute, every run ok), the 82 minutes after the cold start:
+      old rule: running 82, late 0, stopped 0
+      new rule: running 82, late 0, stopped 0   rhythm every_minute 82, slow 0, unknown 0   problem failing 0, none 82
+  series 3 (a start every minute, every run failed, heartbeat frozen at 2026-12-29 06:23:04), the 58 minutes after the cold start:
+      old rule: running 0, late 0, stopped 58
+      new rule: running 0, late 0, stopped 58   rhythm every_minute 58, slow 0, unknown 0   problem failing 58, none 0
+  series 4 (the 29 Dec series, then nothing for 40 minutes: a real stop), the 40 minutes after the last start:
+      old rule: running 2, late 3, stopped 35
+      new rule: running 2, late 3, stopped 35   problem failing 0, none 40
+
+ASSUMPTIONS (read these before the numbers)
+  1. The recorded series are the starts in the run ledger (g2g_platform_task_runs, task automations:tick); the heartbeat history is not in them. At each minute the heartbeat is taken to be the
+     START of the newest ok start at or before that minute: every ok run writes the heartbeat. (The real heartbeat is written about one second after the ledger start, so the old rule below
+     is, if anything, one second kinder to itself than it was in life.)
+  2. The 30 Dec series has no ok start at all in its window. Its heartbeat is the real one the live read found, frozen at 2026-12-29 06:23:04 (PROGRESS-S4 E20), for every minute.
+  3. One sample per minute, taken at the END of the minute: from the first minute after the window opens to the minute it closes. Seconds in a start time are real (the series keep them).
+  4. At each minute the new rule is given only the ledger starts that had happened by then (the newest 120 of the last 24 hours, as the screen reads them), never the future.
+  5. A minute is a 'cold start' minute while the ledger holds fewer than 3 starts: no rhythm can be claimed, so both rules use the old numbers there. It matters only for a clock that is new,
+     so the headline numbers are given for the minutes AFTER the cold start, and the cold start is listed on its own.
+  6. The numbers are the ones config/automation.php ships today.
+
+======================================================================================================================================================
+SERIES 1: live_2026-12-16_every_30_minutes_healthy.json
+  live clock, a start at :00 and :30, every run ok
+  34 ledger starts, window 2026-12-15 14:00:00 to 2026-12-16 06:31:00 UTC, 991 one-minute samples
+  outcomes of the starts: ok 34, failed 0
+
+  EVERY MINUTE OF THE WINDOW: 991 minutes
+    old rule: running 67, late 99, stopped 825   (of 991)
+    new rule: running 935, late 6, stopped 50   (of 991)   rhythm: every_minute 0, slow 931, unknown 60   problem: failing 0, none 991
+
+  AFTER THE COLD START (from 2026-12-15 15:01:00, when the rule has 3 starts to measure a rhythm): 931 minutes
+    old rule: running 63, late 93, stopped 775   (of 931)
+    new rule: running 931, late 0, stopped 0   (of 931)   rhythm: every_minute 0, slow 931, unknown 0   problem: failing 0, none 931
+    per 30 minutes (this clock's own cycle): old rule running 2.0, late 3.0, stopped 25.0; new rule running 30.0, late 0.0, stopped 0.0
+
+  the cold start (60 minutes before the third start: no rhythm can be claimed, the old numbers apply to both):
+    old rule: running 4, late 6, stopped 50   new rule: running 4, late 6, stopped 50
+
+  moments, as the strip would have read them:
+    first minute 2026-12-15 14:01                                          heartbeat 53 s old: old rule running; new rule running, rhythm unknown, problem none
+    the oldest heartbeat after the cold start 2026-12-15 18:00             heartbeat 29 min 57 s old: old rule stopped; new rule running, rhythm slow (1798 s), problem none
+    last minute 2026-12-16 06:31                                           heartbeat 54 s old: old rule running; new rule running, rhythm slow (1800 s), problem none
+    the sentence under the old rule (last minute): "The clock is running."
+    the sentence under the new rule (last minute): "The clock is running, but only every 30 minutes. Workflows and reminders can start up to 30 minutes late. Ask the person who looks after the server to run it every minute."
+    the one-hour picture at the last minute: 2 starts, outcomes ok 2, failed 0, skipped 0, open 0
+
+======================================================================================================================================================
+SERIES 2: live_2026-12-29_every_minute_healthy.json
+  live clock, a start every minute, every run ok, until 06:23
+  84 ledger starts, window 2026-12-29 05:00:00 to 2026-12-29 06:24:00 UTC, 84 one-minute samples
+  outcomes of the starts: ok 84, failed 0
+
+  EVERY MINUTE OF THE WINDOW: 84 minutes
+    old rule: running 84, late 0, stopped 0   (of 84)
+    new rule: running 84, late 0, stopped 0   (of 84)   rhythm: every_minute 82, slow 0, unknown 2   problem: failing 0, none 84
+
+  AFTER THE COLD START (from 2026-12-29 05:03:00, when the rule has 3 starts to measure a rhythm): 82 minutes
+    old rule: running 82, late 0, stopped 0   (of 82)
+    new rule: running 82, late 0, stopped 0   (of 82)   rhythm: every_minute 82, slow 0, unknown 0   problem: failing 0, none 82
+
+  the cold start (2 minutes before the third start: no rhythm can be claimed, the old numbers apply to both):
+    old rule: running 2, late 0, stopped 0   new rule: running 2, late 0, stopped 0
+
+  moments, as the strip would have read them:
+    first minute 2026-12-29 05:01                                          heartbeat 51 s old: old rule running; new rule running, rhythm unknown, problem none
+    the oldest heartbeat after the cold start 2026-12-29 05:03             heartbeat 57 s old: old rule running; new rule running, rhythm every_minute (57 s), problem none
+    last minute 2026-12-29 06:24                                           heartbeat 57 s old: old rule running; new rule running, rhythm every_minute (60 s), problem none
+    the sentence under the old rule (last minute): "The clock is running."
+    the sentence under the new rule (last minute): "The clock is running every minute."
+    the one-hour picture at the last minute: 60 starts, outcomes ok 60, failed 0, skipped 0, open 0
+
+======================================================================================================================================================
+SERIES 3: live_2026-12-30_every_minute_failing.json
+  live clock, a start every minute, every run failed (exit 1), heartbeat frozen at 2026-12-29 06:23:04
+  60 ledger starts, window 2026-12-30 04:36:00 to 2026-12-30 05:36:00 UTC, 60 one-minute samples, heartbeat frozen at 2026-12-29 06:23:04
+  outcomes of the starts: ok 0, failed 60
+
+  EVERY MINUTE OF THE WINDOW: 60 minutes
+    old rule: running 0, late 0, stopped 60   (of 60)
+    new rule: running 0, late 0, stopped 60   (of 60)   rhythm: every_minute 58, slow 0, unknown 2   problem: failing 60, none 0
+
+  AFTER THE COLD START (from 2026-12-30 04:39:00, when the rule has 3 starts to measure a rhythm): 58 minutes
+    old rule: running 0, late 0, stopped 58   (of 58)
+    new rule: running 0, late 0, stopped 58   (of 58)   rhythm: every_minute 58, slow 0, unknown 0   problem: failing 58, none 0
+
+  the cold start (2 minutes before the third start: no rhythm can be claimed, the old numbers apply to both):
+    old rule: running 0, late 0, stopped 2   new rule: running 0, late 0, stopped 2
+
+  moments, as the strip would have read them:
+    first minute 2026-12-30 04:37                                          heartbeat 22 h 13 min old: old rule stopped; new rule stopped, rhythm unknown, problem failing
+    the oldest heartbeat after the cold start 2026-12-30 05:36             heartbeat 23 h 12 min old: old rule stopped; new rule stopped, rhythm every_minute (60 s), problem failing
+    last minute 2026-12-30 05:36                                           heartbeat 23 h 12 min old: old rule stopped; new rule stopped, rhythm every_minute (60 s), problem failing
+    the sentence under the old rule (last minute): "The clock is not running. Scheduled workflows will not start until it is switched on again. Ask the person who looks after the server."
+    the sentence under the new rule (last minute): "The clock starts every minute, but every run fails, so nothing scheduled is being done. Ask the person who looks after the server to run the clock by hand and read the first message it prints."
+    the one-hour picture at the last minute: 60 starts, outcomes ok 0, failed 60, skipped 0, open 0
+
+======================================================================================================================================================
+SERIES 4: the 29 Dec per-minute series followed by 40 minutes of nothing (the contract's case d: a gap of 40 minutes in an every-minute series)
+  the last start is 2026-12-29 06:23:03 UTC, the ok heartbeat with it; the replay runs 40 minutes after that.
+    old rule: running 2, late 3, stopped 35   (of 40)
+    new rule: running 2, late 3, stopped 35   (of 40)   problem: failing 0, none 40
+  The new rule hides nothing here: the same minutes are running, late and stopped, and none is called failing (the clock stopped starting; it did not start and fail).
+  minutes where the two rules agree: 40 of 40

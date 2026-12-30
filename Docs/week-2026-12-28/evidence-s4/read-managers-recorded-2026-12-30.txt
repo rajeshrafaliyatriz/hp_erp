@@ -1,0 +1,44 @@
+=============== dev
+label dev, host 202.47.117.220
+organisations with at least one active person: 33
+the 12 largest by active people (organisation id: people, people with a manager recorded):
+  3        108 people,     0 with a manager recorded   <- none
+  7         94 people,    93 with a manager recorded
+  2         44 people,     0 with a manager recorded   <- none
+  99610     40 people,    35 with a manager recorded
+  22        24 people,     0 with a manager recorded   <- none
+  15        19 people,     0 with a manager recorded   <- none
+  6         11 people,     9 with a manager recorded
+  19         7 people,     0 with a manager recorded   <- none
+  20         7 people,     0 with a manager recorded   <- none
+  13         7 people,     0 with a manager recorded   <- none
+  21         7 people,     0 with a manager recorded   <- none
+  99601      7 people,     2 with a manager recorded
+of the 12 largest, with NO manager recorded for anyone: 8
+of all 33 organisations, with no manager recorded for anyone: 25
+in total: 434 active people, 145 with a manager recorded
+
+(done; read only)
+
+=============== live
+label live, host 128.199.17.97
+organisations with at least one active person: 26
+the 12 largest by active people (organisation id: people, people with a manager recorded):
+  3        108 people,     0 with a manager recorded   <- none
+  7         94 people,    93 with a manager recorded
+  17        80 people,    73 with a manager recorded
+  2         44 people,     0 with a manager recorded   <- none
+  20        27 people,    19 with a manager recorded
+  18        23 people,    15 with a manager recorded
+  22        19 people,    17 with a manager recorded
+  19        15 people,     0 with a manager recorded   <- none
+  21        14 people,    11 with a manager recorded
+  6         12 people,    10 with a manager recorded
+  13         7 people,     0 with a manager recorded   <- none
+  24         7 people,     5 with a manager recorded
+of the 12 largest, with NO manager recorded for anyone: 4
+of all 26 organisations, with no manager recorded for anyone: 18
+in total: 475 active people, 243 with a manager recorded
+
+(done; read only)
+

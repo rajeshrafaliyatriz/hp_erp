@@ -1,0 +1,310 @@
+{
+    "source": "g2g_platform_task_runs where task_key = automations:tick, host db3 (read only), exported 2026-12-30",
+    "what": "live clock, a start every minute, every run failed (exit 1), heartbeat frozen at 2026-12-29 06:23:04",
+    "window_utc": [
+        "2026-12-30 04:36:00",
+        "2026-12-30 05:36:00"
+    ],
+    "ticks": [
+        {
+            "at": "2026-12-30T04:36:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:37:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:38:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:39:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:40:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:41:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:42:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:43:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:44:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:45:04Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:46:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:47:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:48:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:49:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:50:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:51:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:52:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:53:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:54:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:55:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:56:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:57:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:58:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T04:59:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:00:05Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:01:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:02:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:03:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:04:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:05:05Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:06:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:07:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:08:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:09:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:10:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:11:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:12:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:13:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:14:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:15:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:16:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:17:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:18:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:19:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:20:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:21:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:22:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:23:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:24:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:25:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:26:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:27:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:28:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:29:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:30:05Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:31:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:32:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:33:02Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:34:03Z",
+            "status": "failed",
+            "exit_code": 1
+        },
+        {
+            "at": "2026-12-30T05:35:04Z",
+            "status": "failed",
+            "exit_code": 1
+        }
+    ]
+}

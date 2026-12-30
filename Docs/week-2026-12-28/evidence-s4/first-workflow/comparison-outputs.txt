@@ -1,0 +1,20 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+PASS  dry run: plans that fit the rule today
+PASS  dry run: told about before
+PASS  dry run: plans the next sweep would announce
+PASS  dry run: with a manager to tell
+PASS  dry run: no manager recorded
+PASS  dry run: follow-up tasks
+PASS  dry run: active people without a manager
+PASS  dry run: says no copy existed
+PASS  dry run: wrote nothing (says so)
+PASS  sweep dry run: last line
+PASS  sweep real: line
+PASS  sweep again: line
+PASS  apply: made one workflow
+PASS  apply again: made nothing
+PASS  first beat: events read, matched, runs made
+PASS  first beat: runs claimed, succeeded, failed
+PASS  second beat: events read, runs made, runs claimed
+
+17 passed, 0 failed
