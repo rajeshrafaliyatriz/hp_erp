@@ -388,13 +388,17 @@ class DataConnectorOAuthController extends Controller
         $status = $hasOrganization ? 'connected' : 'permission_required';
         $error = $hasOrganization ? null : 'Enter the numeric LinkedIn organization ID for the account you administer.';
         if ($hasOrganization) {
+            // "Find posts by author" is a finder: LinkedIn's own sample sends q=author and X-RestLi-Method: FINDER. Without them the
+            // call is not a finder at all and LinkedIn refuses it even for a valid token (which left the connector in "error").
             $probe = Http::withToken((string) $credentials['access_token'])
                 ->withHeaders([
                     'Linkedin-Version' => (string) config('signals_connectors.linkedin.version'),
                     'X-Restli-Protocol-Version' => '2.0.0',
+                    'X-RestLi-Method' => 'FINDER',
                 ])
                 ->get('https://api.linkedin.com/rest/posts', [
                     'author' => 'urn:li:organization:' . $organizationId,
+                    'q' => 'author',
                     'count' => 1,
                 ]);
             if (! $probe->successful()) {
@@ -406,6 +410,12 @@ class DataConnectorOAuthController extends Controller
                     default => 'error',
                 };
                 $error = (new SocialConnectorApiException($probe->status(), $status))->getMessage();
+                if ($status === 'error') {
+                    // The generic text hides what LinkedIn said; keep the status and LinkedIn's own words (no token, no URL) where an administrator can read them.
+                    $said = trim((string) ($probe->json('message') ?? ''));
+                    $error = 'LinkedIn answered HTTP ' . $probe->status() . ' when the page was checked' . ($said !== '' ? ': ' . \Illuminate\Support\Str::limit($said, 140, '…') : '.');
+                    Log::warning('signals.linkedin_probe_failed', ['tenant' => $connector->sub_institute_id, 'connector' => $connector->id, 'http' => $probe->status(), 'service_error' => $probe->json('serviceErrorCode')]);
+                }
             }
         }
         $connector->forceFill([
