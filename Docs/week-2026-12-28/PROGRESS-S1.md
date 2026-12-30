@@ -261,6 +261,25 @@ g2gv0: `lib/organization/grade-filter.ts` (new) and two tests (new), `components
 - Lesson (for the lead): a pull request that tracks `Milan-2` can be merged within minutes of a push. After a push, check `git merge-base --is-ancestor <commit> origin/main` and `gh pr list --head Milan-2 --state open`; a comment on a merged pull request reaches nobody, so say it in the chat too. This time Milan merged #735 (titled "docs only") a moment after my push, with my code in it.
 - `CACHE_STORE`, `QUEUE_CONNECTION` and `SESSION_DRIVER` are `database` in the main `.env`: a command that points the default connection at live would have written cache and queue rows there. The live rehearsal and the live apply were run with them forced to `array` / `sync` (said in the DB changelog row).
 
+## Follow-up 2 (30 Dec evening): "grade vali system ne remove kr"
+
+Milan's words: "but aa kadhi nakh nai jotu grade vali system ne remove kr apdi pase joberole j ee rite na che tu tenant 6 na jobe role ne jo" (after he asked how a grade differs from a user profile and from a job role).
+
+| Step | What | Evidence |
+|---|---|---|
+| F8 look at tenant 6's job roles | 273 roles; **147 names carry a level word** (manager 42, associate 23, head 20, executive 16, officer 14, senior 12, lead 10, chief 10, director 8, ...): the management ladder is in the names. The other 126 do not, and the developer and engineer roles do not say junior or senior (two people share "Back End Developer", two "Full Stack Developer"). The role table HAS `job_level`, `sequence_order`, `progression_type`: all empty for all 273 roles (and for the 192 of organisation 2). `jobrole_category` is filled (Managerial 76, Technical/Operational 73, ...) | verified (live, read-only: `_evidence/S1/jobrole-vs-grade-tenant6-2026-12-30.txt`, `tools/jobrole-*-look.php`) |
+| F9 switched off | the starter list taken back on live (db3) and dev for organisations 2 and 6 (`master-setup:seed-grade-ladder --undo --apply`): the newest version is an empty list = "no list". With no list the Grade box, the Directory filter and column and the Recruitment grade pick are drawn nowhere, and Mobility's pick goes back to the grades typed on jobs. The starter stays in the history (the store never deletes) and one command puts it back | verified (`_evidence/S1/grade-ladder-undo-2026-12-30.txt`; DB changelog row S1-G2) |
+| F10 the code | left in `main`, inactive, until Milan says how far "remove" goes | n/a |
+
+### Decisions (follow-up 2)
+
+- Decision: take the data back at once, because it is one reversible command and it is exactly what he saw yesterday's work do; delete no code before he says how far "remove" goes, because the older parts (Master Setup "Designations and grades" of 23 Dec, "Applies to: grade" in Probation and notice of 24 Dec, the Recruitment and Mobility picks) are his own earlier answers and other sessions' merged work.
+- Decision: no replacement for "probation and notice by seniority" was built (no job-role level in Master Setup): he did not ask for one, and live has no Probation and notice rule at all, so nothing is lost today. The natural candidates, if he wants one: the job role's own category (Managerial / Technical / ...) as a new level, or the existing "category" and "department" levels.
+
+### The one open question (asked in the chat)
+
+Delete the grade code too? "Only mine" = the Grade box on Add / Edit Employee, the Directory filter and column, the starter-list command, the grade defaults on promotions and appraisals; "everything" = also Master Setup > Designations and grades, "Applies to: grade" in Probation and notice, and the Recruitment and Mobility grade picks. My recommendation: everything, in two steps (mine first), because a half-removed grade is more confusing than none.
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
@@ -270,8 +289,9 @@ g2gv0: `lib/organization/grade-filter.ts` (new) and two tests (new), `components
 4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
 5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. The starter list (G1 to G5) is now saved for organisations 2 and 6 on dev and live, so the Grade box, filter and column show there; **no Probation and notice rule exists on live**: HR saves one to see the example. Two questions in `GRADE-CONNECTIONS-S1.md`: leave days by grade (my advice: not yet) and a ladder pick in the appraisal (my advice: yes, next).
 5b. One manager of organisation 6 checks the 10 duty proposals in Task Management > Duty links (`DUTY-LINKS-S1.md`: expect about 9 of 10 right; do not approve on dev unless meant, it writes) and answers its three questions (a second source from a person's own history; copy the duty's skills on an old link; hide the tab by role). Not 20 proposals: wording alone safely proposes 10.
+5c. **The grade system is switched OFF** (the starter list is taken back on live and dev; code still in `main`). One question: delete the grade code too, only mine or everything (see "Follow-up 2"). My advice: everything, in two steps.
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-S1 items A, C, D, B are merged (hp_erp #731, g2gv0 #521). The follow-up above (the live ladder, the grade connections) is committed after this file and goes in a new pull request (the old ones are merged). What waits for Milan is in "Waiting for Milan" above.
+S1 items A, C, D, B are merged (hp_erp #731, g2gv0 #521). The grade follow-ups are in `main` (hp_erp #735) and g2gv0 #524, switched off on live and dev. Next: Milan's answer on how far to delete the grade code; then remove it in two steps (mine first, each with its tests). What waits for Milan is in "Waiting for Milan" above.

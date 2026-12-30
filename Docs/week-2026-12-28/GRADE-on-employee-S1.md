@@ -1,5 +1,7 @@
 # Grade on Add / Edit Employee (S1, item D, 30 Dec 2026)
 
+> **30 Dec 2026, evening: the grade system is switched OFF at the owner's word** ("kadhi nakh, nai jotu, grade vali system ne remove kr: apdi pase job role j e rite na che"). The starter list was taken back on live (db3) and on dev for organisations 2 and 6, so no organisation has a grade list; with no list the Grade box on Add / Edit Employee, the Employee Directory Grade filter and column, and the grade pick in Recruitment are drawn nowhere. The code is still in `main`, inactive. Whether to delete the code, and the older parts (Master Setup > Designations and grades, "Applies to: grade" in Probation and notice), waits for one answer from Milan (`PROGRESS-S1.md`). What tenant 6's job roles look like: `_evidence/S1/jobrole-vs-grade-tenant6-2026-12-30.txt`.
+
 **For: Milan (owner) and one HR person who will check one example. Nothing here needs a database change: no migration, no new column.**
 
 ## The picture
