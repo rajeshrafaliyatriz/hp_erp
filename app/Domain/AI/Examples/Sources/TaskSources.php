@@ -4,6 +4,7 @@ namespace App\Domain\AI\Examples\Sources;
 
 use App\Services\Ai\AiRequestScope;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use App\Services\TaskManagement\TaskSla;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -22,12 +23,12 @@ final class TaskSources extends SourceGroup
     private const STATUS = "UPPER(COALESCE(t.status, 'PENDING'))";
 
     /**
-     * SQL for "not finished and its date has passed". Today is the APPLICATION's date: the database server runs on India time and CURDATE() is a day ahead of every other screen
-     * between midnight and 05:30 there.
+     * SQL for "late", by the ONE overdue rule (TaskManagement\TaskOverdue, S1, 30 Dec 2026) in the organisation's own day. It used to be "not COMPLETED and its date has passed" by the
+     * application's UTC day, which is a day behind an Indian organisation until 05:30.
      */
-    private function overdueSql(): string
+    private function overdueSql(int $tenantId): string
     {
-        return "CASE WHEN UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED' AND t.task_date < '" . now()->toDateString() . "' THEN 1 ELSE 0 END";
+        return 'CASE WHEN ' . TaskOverdue::sqlOn('t', TaskOverdue::today($tenantId)) . ' THEN 1 ELSE 0 END';
     }
 
     public function definitions(): array
@@ -61,7 +62,7 @@ final class TaskSources extends SourceGroup
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'PENDING' THEN 1 ELSE 0 END) as pending")
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'IN-PROGRESS' THEN 1 ELSE 0 END) as in_progress")
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql((int) $scope->selectedInstituteId) . ') as overdue')
                         ->orderByDesc('total_tasks');
 
                     if (! $scope->isAdmin) {
@@ -88,7 +89,7 @@ final class TaskSources extends SourceGroup
                         ->groupByRaw(self::STATUS)
                         ->selectRaw(self::STATUS . ' as status')
                         ->selectRaw('COUNT(*) as tasks')
-                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql((int) $scope->selectedInstituteId) . ') as overdue')
                         ->selectRaw('MIN(t.task_date) as earliest_date')
                         ->selectRaw('MAX(t.task_date) as latest_date')
                         ->orderByDesc('tasks');
@@ -118,7 +119,7 @@ final class TaskSources extends SourceGroup
                         ->selectRaw($priority . ' as priority')
                         ->selectRaw('COUNT(*) as tasks')
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql((int) $scope->selectedInstituteId) . ') as overdue')
                         ->orderByDesc('tasks');
 
                     if (! $scope->isAdmin) {
@@ -150,7 +151,7 @@ final class TaskSources extends SourceGroup
                         ->select('t.task_date')
                         ->selectRaw('COUNT(*) as tasks')
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql((int) $scope->selectedInstituteId) . ') as overdue')
                         ->orderBy('t.task_date');
 
                     if (! $scope->isAdmin) {

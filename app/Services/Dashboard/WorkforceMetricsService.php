@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -235,9 +236,8 @@ class WorkforceMetricsService
     /**
      * Overdue tasks.
      *
-     * The rule is copied EXACTLY from TaskManagement\ReportController::productivity
-     * so the dashboard tile and the task report cannot disagree. Two screens
-     * asserting different overdue counts is worse than one screen not showing it.
+     * THE RULE IS TaskManagement\TaskOverdue (S1, 30 Dec 2026): one definition for every screen, in the organisation's own day. It used to be a copy of
+     * ReportController::productivity's condition, and the other places had copies of their own that disagreed.
      *
      * SYEAR is mandatory — the task tables are scoped by academic year as well
      * as tenant, and omitting it silently mixes years.
@@ -248,8 +248,7 @@ class WorkforceMetricsService
             ->where('sub_institute_id', $sid)
             ->where('SYEAR', $syear)
             ->whereNull('deleted_at')
-            ->whereDate('task_date', '<', date('Y-m-d'))
-            ->whereRaw("UPPER(COALESCE(status,'PENDING')) <> 'COMPLETED'");
+            ->whereRaw(TaskOverdue::sql('task'), [TaskOverdue::today($sid)]);
         // A responsibility is never overdue, even a row that still carries the assignment day from before the owner's decision.
         LinkedTaskService::whereNotOngoing($q, 'task');
 

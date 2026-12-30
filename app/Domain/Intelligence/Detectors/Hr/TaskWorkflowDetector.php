@@ -11,6 +11,7 @@ use App\Domain\Intelligence\Support\DetectionClock;
 use App\Domain\Intelligence\Support\PeopleScope;
 use App\Domain\Intelligence\Taxonomy;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 
@@ -76,7 +77,8 @@ final class TaskWorkflowDetector extends AbstractHrDetector
         }
 
         $self = $caller->scope() === 'self';
-        $today = $clock->today();
+        // The organisation's own day at the clock's instant (S1, 30 Dec 2026), not the UTC day: the one overdue rule, App\Services\TaskManagement\TaskOverdue, judges by it.
+        $today = TaskOverdue::todayAt($caller->tenantId, $clock->instant());
         // WORK only: an ongoing responsibility (the organization owner's) is open for ever and has no due date, so it would dilute the overdue share and fill the "undated" evidence.
         // '1 = 1' while linked tasks are off, so the detector reads exactly what it read before.
         $base = fn (): Builder => $this->db->table('task as t')
@@ -98,7 +100,7 @@ final class TaskWorkflowDetector extends AbstractHrDetector
 
         $open = self::OPEN;
         $blocked = self::BLOCKED;
-        $overdue = "t.task_date IS NOT NULL AND t.task_date < ? AND {$open}";
+        $overdue = TaskOverdue::sql('t');
         $stats = $base()->selectRaw(
             "SUM(CASE WHEN {$open} THEN 1 ELSE 0 END) AS open_n,"
             . " SUM(CASE WHEN {$open} AND t.task_date IS NULL THEN 1 ELSE 0 END) AS undated,"
@@ -133,7 +135,7 @@ final class TaskWorkflowDetector extends AbstractHrDetector
             }
             $evidence[] = Evidence::window('Due before', '1000-01-01', $today);
             if ($caller->mayReferenceIndividuals()) {
-                $refs = $base()->whereRaw($open)->whereNotNull('t.task_date')->where('t.task_date', '<', $today)
+                $refs = $base()->whereRaw(TaskOverdue::sql('t'), [$today])
                     ->orderBy('t.task_date')->orderBy('t.id')->limit(10)->pluck('t.id');
                 foreach ($refs as $id) {
                     $evidence[] = Evidence::entity('Task', 'task', (int) $id);

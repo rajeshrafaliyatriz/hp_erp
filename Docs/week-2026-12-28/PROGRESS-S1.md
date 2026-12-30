@@ -14,8 +14,8 @@ Resume rule: read `00-CONTRACT.md`, `S1-security-and-tasks.md`, this file, then 
 | Item | What | Est. | Status |
 |---|---|---|---|
 | 0 | Progress file, evidence folder, baselines, own servers | 45 min | done |
-| A | Close the AI and data routes (6 web routes + editor + imports + Next routes + webhooks + secrets) | 6.5 h | built and proved; waiting to ship (commit, push, PR) |
-| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | not started |
+| A | Close the AI and data routes (6 web routes + editor + imports + Next routes + webhooks + secrets) | 6.5 h | SHIPPED: hp_erp `83720fccd` (comment on PR #730), g2gv0 `3f5428f9` (PR #520); Milan merges both together |
+| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | built and proved (back end 17 places, front end 3, an independent helper agrees); docs written; shipping in two commits |
 | D | Grade on Add / Edit Employee (written to `org_designation.level`) | 4 h | not started |
 | B | Duty links: suggest, edit, proposals, approve | 4.5 h | not started |
 
@@ -33,6 +33,11 @@ Cut order if time runs short: Duty links tab polish; `throttle`, `mcp/health`, `
 | A4 front end | done: 8 Next routes + 2 callers + webhook removed; `node --test` 7 new OK, lib/task suite 565 OK | verified | with A | |
 | A5 secrets | done in the untracked `.env` (see below) | verified | n/a (not tracked) | rotate in Supabase / Vercel |
 | A6 proof | done | verified | with A | |
+| C1 table | done: `_evidence/S1/overdue-places.md` (17 back-end rows in 11 files, 3 front-end places, what stays and why) | verified (old definitions run on org 6), read in source | with C | |
+| C2 rule | done: `TaskOverdue` (PHP form + SQL form + helpers), `lib/task/overdue.ts`, one shared boundary table (29 cases) | verified (`TaskOverdueTest`, `TaskOverdueSqlTest`, `lib/task/overdue.test.ts`: 34 OK) | with C | |
+| C3 switch places | done: 11 back-end files, 5 front-end files | verified (359 back-end tests OK, 103 Security OK, front-end tests OK, tsc 19 errors none mine) | with C | |
+| C4 triggers | helpers only (`becameOverdueOn`, `isNewlyOverdue`, `triggerKey`); no sweep, because S4 chose `development_plan.overdue` for the first workflow and nothing consumes `task.overdue` | read in source (`PROGRESS-S4.md` D6) | with C | |
+| C5 proof + decision page | done: the helper agrees on 667 ids (sha256 `a4cc8e71...`), `DECISION-overdue-rule-owner.md` | verified | with C | four yes / no answers (all recommended yes) |
 
 ### A: what was measured (verified, `Docs/week-2026-12-28/_evidence/S1/probe-before.txt` and `probe-after.txt`, my own server on 8011, APP_ENV=staging so CSRF is real, every sending switch forced off, one 3-hour dev token for user 28 minted and deleted in the same command)
 
@@ -90,15 +95,54 @@ Not in git: the Supabase service-role line removed from g2gv0's untracked `.env`
 - `tsc --noEmit` on g2gv0 (whole project, 4 min 47 s, for the record; `next.config.mjs:45-47` keeps `ignoreBuildErrors: true` until March): **22 errors in 9 files**, none in a file I changed: `.next/types/validator.ts` 6 (generated), `lib/signals/outreach-model.ts` 3, `lib/signals/outreach-filters-model.test.ts` 3, `lib/automation/ready-made.test.ts` 3, `lib/signals/outreach-filters-people.test.tsx` 2, `lib/signals/outreach-filters-companies.test.tsx` 2, `lib/signals/signal-parts.test.tsx` 1, `components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx` 1, `components/domain/help-guides/help-guide-registry.test.tsx` 1 (verified, measured 30 Dec 2026 with other sessions' uncommitted files in the tree).
 - Other `NEXT_PUBLIC_` names in g2gv0's `.env` (names only): `API_BASE_URL_DEV`, `API_BASE_URL_PROD`, `HP_API_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` is no longer in `.env` (no source used it; `git log -S` found it in no commit; the whole Supabase block is unused: no `createClient` anywhere).
 
+### C: what was measured (verified; `_evidence/S1/overdue-places.md`, `overdue-before-org6.txt`, `overdue-after-org6.txt`, `overdue-rule-run-org6.txt`, `overdue-oracle-agreement.txt`; organisation 6 on the dev database, read-only, 30 Dec 2026, 1,643 live tasks)
+
+| Question | Answer |
+|---|---|
+| How many tasks did the old definitions call overdue? | 555 (My dashboard), 560 (nightly gate), 666 (HR tile, this year), 671 (most places), 667 (calendar). Three words made the difference: ON HOLD (4 tasks), a blank status (111), the day (server UTC day, never the organisation's). |
+| How many does the rule call overdue? | **667**, by the PHP form and by the SQL form (the two id lists are identical). |
+| Does anything else agree? | A helper given only the plain words wrote its own query and returned the same 667 ids (sha256 `a4cc8e71...` for both lists). |
+| Did anything become late recently? | No: none in the last 30 days; the oldest has been late 343 days. A future trigger must use `isNewlyOverdue`. |
+| Was the `TaskWorkflowDetector` right before? | It counted ON HOLD as late; now it does not (3 of 8 open tasks in its fixture instead of 4). |
+
+## Decisions (C)
+
+- Decision: the due date lasts to the end of that day in the organisation's time zone (`TenantClock`), because every old place read "due today = not late" and none used the organisation's day (an Indian organisation flipped at 05:30).
+- Decision: ON HOLD / ON-HOLD is paused, not late, because the calendar and the Gantt already said so and a paused task's clock is stopped (the owner is asked to confirm, question 1 of `DECISION-overdue-rule-owner.md`).
+- Decision: a blank, missing or unknown status is open, because the rest of the code reads a blank as PENDING; the rule can only under-state, never over-state.
+- Decision: the academic year (SYEAR) is a scope each screen keeps, not part of the verdict, so the HR tile (662) and My dashboard (551) stay smaller than the company-wide 667.
+- Decision: `time_end` and the SLA are not part of the rule, because no old place compared them and the SLA only fills a due date at creation.
+- Decision: the Gantt feed keeps the server's day for its own "today" (the verdict is the rule's), because the organisation's day costs one more query and `GanttQueryBudgetTest` / `GanttFeedBudgetTest` pin the feed's queries (8 to 13).
+- Decision: no `tasks:scan-overdue` sweep, because `PROGRESS-S4.md` (D6) shows the first workflow uses `development_plan.overdue` and nothing consumes `task.overdue`; `isNewlyOverdue` and `triggerKey` are ready for the day something does.
+- Decision: the extension request's "overdue at request" stays, because it is a snapshot on the request's own date, a different question.
+- Decision: the front end's `lib/task/overdue-cases.json` is a byte-identical copy of `tests/Fixtures/overdue_cases.json` and its test pins the sha256, because a cross-repository fixture cannot be shared by reference; a change to one must change the other.
+
+## Modified files (C)
+
+hp_erp: new `app/Services/TaskManagement/TaskOverdue.php`, `tests/Fixtures/overdue_cases.json`, `tests/Unit/TaskOverdueTest.php`, `tests/Feature/TaskOverdueSqlTest.php`; switched `app/Services/Dashboard/WorkforceMetricsService.php`, `app/Services/Dashboard/MeDashboardService.php`, `app/Http/Controllers/Api/TaskManagement/ReportController.php`, `WorkspaceController.php`, `DependencyController.php`, `app/Services/TaskManagement/WorkstreamRollup.php`, `GanttFeedService.php`, `app/Domain/Intelligence/Detectors/Hr/TaskWorkflowDetector.php`, `app/Services/Readiness/ReadinessGateRecomputer.php`, `app/Domain/AI/Examples/Sources/TaskSources.php`, `DashboardSources.php`; tests edited on purpose (ON HOLD is paused): `tests/Feature/TaskDashboardQuickFiltersTest.php`, `tests/Unit/Intelligence/Central/TaskWorkflowDetectorTest.php`; docs `DECISION-overdue-rule-owner.md`, `_evidence/S1/overdue-*`, `_evidence/S1/tools/overdue-*.php`.
+g2gv0: new `lib/task/overdue.ts`, `lib/task/overdue-cases.json`, `lib/task/overdue.test.ts`, `lib/task/overdue-screens.test.ts`; switched `components/domain/task/calendar-event-mapping.ts`, `components/domain/task/task-detail/date-utils.ts` (`dueBadge` third argument), `properties-list.tsx` (`DueChip` `paused`), `task-detail-panel.tsx`, `components/domain/task/task-workspace.tsx`, `lib/gantt/layout.ts` (`isOverdueOn` words).
+
+## Issues and fixes (C)
+
+- Pinned expectations said an ON HOLD task is overdue (quick-filter chip `[1,5]`, detector counts 4, role scopes 4/5/5/6, the reference list, the person count "3 person(s)"); all changed on purpose to the new rule and the reason written beside each.
+- The first full run of the switched tests died on a PHP fatal in another session's untracked file (`AutomationsSwitchOnTemplate::run()` was private; S4 fixed it at 12:02): not mine, not touched; re-run after the fix.
+- A shell command with two here-documents would not parse (twice); the front-end files were written with the editor tool instead. Nothing had run, so nothing was lost.
+
+## Test and verification results (C)
+
+- Back end (one run through the shared lock, 359 tests, 2,337 assertions): `TaskOverdueTest`, `TaskOverdueSqlTest`, GroupOverview, Ongoing* (4 files), WorkspaceOngoingAndVisibility, TaskDashboardQuickFilters, MyTasksTodayGroups, DeadlineExtensionApi, MyTalentOnboarding, Ws011 / Ws012, the five Gantt feed tests (budgets included), DependencySchedulePin, TaskPriorityWordsWritePaths, MeDashboardOwnReviewHeldBack, TaskWorkflowDetector (+Ongoing), OnboardingProbationDetector, DependencyScheduleRules, WorkstreamHealth: all OK after the expectation above was fixed (re-run of `TaskWorkflowDetectorTest`: 15 OK). Security `GroupXTaskManagementTest` 77 OK, `GroupXSourceGuardTest` 26 OK.
+- Front end: `lib/task/overdue.test.ts` 34 OK (29 table rows, the hash, 4 word tests), `lib/task/overdue-screens.test.ts` 7 OK, `lib/gantt/layout.test.ts` and `lib/task/calendar-ongoing.test.ts` OK (88 together with the first file); `tsc --noEmit`: 19 errors, none in a file I changed (22 before; the 3 in `lib/automation/ready-made.test.ts` were fixed by S4).
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
 2. Gemini usage graph for the last 30 days; after deploy, the hit counter on the server (`storage/logs/legacy-route-hits.log`): `org=anonymous status=401` lines are outside callers.
 3. One question: the back-end task-edit webhook (default now OFF; set `N8N_TASK_UPDATE_WEBHOOK_URL` on the server to switch it on).
 4. Merge the hp_erp and g2gv0 pull requests of item A together.
+4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
 5. HR person for one Grade worked example; one manager for 20 duty proposals.
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-Ship A: commit through `commit_private3.py` (hp_erp then g2gv0), fast-forward push, PR comment; then C1 (the table of overdue places with org-6 counts).
+Ship C: commit 1 = the rule class + boundary table + tests (so S3 and S4 can use it now), commit 2 = the places switched + docs + this file, through `commit_private3.py` (hp_erp then g2gv0), fast-forward push, PR comment on #730 naming S3 and S4. Then D1 (the probation / notice baseline CSV for org 2 and org 6).

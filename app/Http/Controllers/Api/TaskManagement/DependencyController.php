@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\TaskManagement\Concerns\BuildsProjectOptions;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\DependencyScheduleRules;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -234,7 +235,8 @@ class DependencyController extends Controller
             ->whereRaw("UPPER(COALESCE(pred.status, 'PENDING')) <> 'COMPLETED'")
             ->pluck('d.successor_task_id')->map(fn ($id) => (int) $id)->flip();
 
-        $today = now()->toDateString();
+        // the one overdue rule (TaskOverdue), judged on the organisation's own day
+        $today = TaskOverdue::today((int) $context['sub_institute_id']);
 
         return $milestones->map(function ($milestone) use ($rows, $blockedIds, $today) {
             $scope = $rows->filter(function ($row) use ($milestone) {
@@ -250,8 +252,7 @@ class DependencyController extends Controller
                 'completed' => $completed->count(),
                 'open' => $scope->count() - $completed->count(),
                 'blocked' => $scope->filter(fn ($row) => $blockedIds->has((int) $row->id))->count(),
-                'overdue' => $scope->filter(fn ($row) => $row->task_date && $row->task_date < $today
-                    && strtoupper((string) $row->status) !== 'COMPLETED')->count(),
+                'overdue' => $scope->filter(fn ($row) => TaskOverdue::isOverdue($row->status, $row->task_date, $today))->count(),
             ];
             return $milestone;
         });
