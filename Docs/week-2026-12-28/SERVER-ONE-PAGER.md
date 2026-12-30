@@ -32,7 +32,7 @@ If `getenforce` said `Enforcing` and `ls -Z storage/logs | head` shows a label u
 1. `cd /var/www/html/hp_erp && /usr/bin/php artisan automations:tick --status` shows `clock: running` (`late` or `stopped` is not good), with "last tick" only a minute or two old, and the number of ticks grows by one every minute (run it twice, two minutes apart).
 2. `find storage/logs -name 'schedule-*.log' -mmin -2 | wc -l` prints 3 or more (the per-minute tasks wrote to their files in the last two minutes).
 3. `/usr/bin/php artisan scheduler:preflight --dns` prints no `FAIL`. (After the next deploy its STEP 8 also says in words whether the clock runs every minute and whether each task wrote to its log; send that output back too.)
-Then, after an hour, the Schedules page of the app should show "The clock is running" with a row of green marks.
+Then, after an hour, the Schedules page of the app should show "The clock is running" with a row of blue marks (one for each minute of the last hour).
 
 ## B. The queue worker
 

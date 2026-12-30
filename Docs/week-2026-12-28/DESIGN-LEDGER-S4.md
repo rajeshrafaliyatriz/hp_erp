@@ -35,17 +35,19 @@ Real strings on the System jobs details, replaced (tests updated): "Schedule as 
 Kept on purpose: "Servers that run it" (clock strip, in Details), the five boxes inside the schedule editor (read back in words under the boxes).
 **Pending:** a scan of the rendered text of both pages for system words, and a staff member's five-second look.
 
-## Checks
+## Checks (updated 30 Dec 2026, afternoon)
 
 | Check | Result | Tag |
 |---|---|---|
-| Front-end tests for `lib/automation`, `lib/workflows`, `lib/platform/workflow*` | 1,311 before; 1,369 after; 0 failures | verified |
+| Front-end tests for `lib/automation`, `lib/workflows`, `lib/platform/workflow*` | 1,311 before; **1,397 now**; 0 failures | verified |
 | Guard tests that scan class strings (`contrast`, `mobile-width`, approvals rules) | pass with the restyle | verified |
 | ESLint on the changed files; tsc | 0 problems; no error in my files (19 error lines elsewhere in the project) | verified |
-| Real Chromium on dev data, sentinel organisations A (has workflows) and B (empty) | quiet header, four ready-made cards, one click made and switched on a workflow, 0 console, page and request errors | verified |
-| axe-core on the Workflows page | the only new finding was the shared "In progress" chip at 4.31:1; fixed with the normal text colour; the two landmark notes of the app shell remain (they pre-date this work) | verified |
-| System jobs React key warning ("two children with the same key") | gone in the browser; two regression tests, one mutation-checked | verified |
-| No sideways scroll at 1280 and 390 | before pass: none; after pass: **pending** for the final set | verified (before) / pending |
-| Five states (loading, empty, normal, error, no permission) x 2 pages x 1280 and 390 | **pending** | pending |
-| `impeccable` and `web-design-guidelines` review of the final render; colour scan against the tokens; focus order | **pending** | pending |
-| Side by side with the live K12 pages | **pending**, only if the source leaves a doubt (it has not so far) | pending |
+| Real Chromium on dev data, sentinel organisations A (has workflows) and B (empty): the two pages in five states (normal, empty, loading, error, no permission) at 1280 and 390, the clock strip in six states, every tab of the Workflows page (central, `?module=crm`, `?module=lms`) | 0 new console, page or request errors; no sideways scroll anywhere; axe: only the two landmark notes of the app shell; no system word on the two pages. Repeated in full at 14:36 to 14:55 after the cold-review fixes, with the same result (the clock "failing" state re-taken with its final sentence), and the new ready-made workflow switched on with one click through the real screen (`first-workflow/screen-switch-on-2026-12-30.txt`, image `after-workflows-switched-on-plan-overdue-1280.jpg`). Images and reports: `evidence-s4/screens/` | verified |
+| A real person without the right presses "Switch on" (a plain employee, real server) | the server refuses in its own plain sentence and nothing is made (the workflow count did not change) | verified |
+| axe-core | the shared "In progress" chip at 4.31:1: fixed with the normal text colour. On the Sales tabs (not mine): `heading-order` on "Sales runs", and the word "scheduler" on screen in "Sales automations" | verified |
+| `web-design-guidelines` review of the new panel files | two real findings, both fixed: keyboard focus lost after "Switch on" (the sentence now takes it), and the clock picture's caption read twice by a screen reader (hidden from assistive technology; the picture's name says it) | verified |
+| `impeccable` critique, read-only and **degraded** (single context: the detector launcher was not available here and the review agents were busy; no snapshot saved, no questions asked) | findings, all fixed: (1) an empty Workflows list drew nine controls that could do nothing above the cards and a second blue primary button: now only Refresh and an outline "New workflow" until a workflow or a filter exists; (2) on a phone the clock message was squeezed beside "Details" into six lines: now the whole row; (3) the strip caption's "Now" wrapped away from its end of the picture: now the sentence has its own line on a phone. Left as they are: tile hints "None" under a 0 (redundant but harmless), two intro sentences (header and tab), an always-visible sixty-mark picture on a healthy clock | verified |
+| Cold read-only review of the four S4 front-end commits (an agent that knew only the requirements) | no blocker, three majors and five minors, each checked against the code and fixed (g2gv0 `b70e04b2`, PR #523): cards that fit the screen (module and scopes), no second switch-on, an honest clock picture, a dash for an unknown, the "no answer" sentence that stays, calm refusal, proxy 403, focus. 15 of 15 deliberate breakages caught | verified |
+| Contrast, targets, focus order on a phone | measured at 390 px inside the page's own region on both pages: **one** control under 40 px tall, the shared back link "Platform services" in the shell header (118 x 16 px), which every Platform Services page has (shared file, not changed, noted for the lead); every control of these two pages is at least 40 px. Focus: a visible ring on every control, and the sentence takes the focus when its button goes | verified |
+| Side by side with the live K12 pages | not needed: the K12 source was enough (this ledger's table) | not done on purpose |
+| A staff member's five-second look | **pending**: needs a person (asked in the final summary) | pending |
