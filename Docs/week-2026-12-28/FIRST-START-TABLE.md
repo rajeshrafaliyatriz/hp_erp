@@ -2,6 +2,8 @@
 
 Written 30 December 2026 for Milan and for whoever looks after the live server. Every number is a read-only count taken on live at 12:10 IST on 30 Dec; the tools and raw output are in `evidence-s4/` (`read-live-backlog-2026-12-30.txt`, `read-live-2026-12-30.txt`). Nothing was changed on live.
 
+**Update, 30 Dec 2026, 15:15 IST: the resume has already happened.** The clock started working again at 13:07 IST (the server's own file list and the live ledger agree: `evidence-s4/server-listing-vs-ledger-2026-12-30.txt`, `read-live-clock-now-2026-12-30.txt`). In the 90 minutes before 15:05 every job that ran finished ok, except `g2g:graph-outbox-health-alert`, which has failed every 5 minutes since its first run on 29 Dec (405 dead letters in the graph outbox; not the clock; `read-live-graph-alert-history-2026-12-30.txt`). The 14 daily jobs of 30 Dec whose time fell inside the outage (named in the join file, except `product-master:check`, which has no output file on the server) did not run today and were not made up; they run again at their usual time tomorrow, and I did not check each one for a catch-up. The counts below are from 12:10 IST, before the restart, and were not taken again.
+
 **The short answer: nothing that sends, publishes or deletes is waiting on live today. Fixing the clock is safe to do first and to count afterwards.**
 
 ## Why this is a "resume", not a first start

@@ -4,6 +4,9 @@ For the person who looks after the server. From Milan's G2G team, 30 December 20
 
 App folder (as the owner typed it on 29 Dec; confirm with `ls /var/www/html/hp_erp/artisan`): `/var/www/html/hp_erp`. PHP: `/usr/bin/php`. In the commands below, `<web user>` is the user PHP-FPM runs as (`ps -o user= -C php-fpm | sort -u`).
 
+**Update, 30 December 2026, 15:15 India time: part A has already come right, and what is left is to keep it right.** The live database shows the clock working again since **13:07 India time today** (the first good start after the failures is 07:37 UTC; the newest failed one 07:36 UTC; the outage lasted about 25 hours, from 29 Dec 11:54 India time), and since then every minute is ok (60 of 60 in the last hour). The listing the server person sent back shows every `schedule-*.log` owned by `apache:apache`, mode 664, and nothing owned by root. We do not know what changed at about 13:05 today (a deploy, or somebody's `chown`).
+What is left for A: (1) **please tell us what was changed at about 13:05 today.** (2) **After every deploy, run the two lines of step 2 at once** (`chown` and `chmod`, below): the clock broke 24 minutes after a new scheduled task, added by a deploy, first ran on the server (29 Dec 11:30 India time), which points at a deploy or a command run as root, but that is not proved. (3) Run the three checks below after the next deploy. Step 1 (look) is no longer needed. Part B (the queue worker) is unchanged.
+
 ## A. The clock
 
 **What we saw (read-only, from the live database).** The cron line fires every minute and each minute is recorded. But since **29 Dec 06:24 UTC (11:54 India time)** every scheduled task whose log file already existed fails in 10 to 190 ms with exit code 1 and the same old message: 1,394 failed rows in 24 hours against 46 good ones. Tasks that first ran after that moment (`social:agent-tick`, `ai:task-role-mapping`) work. The workflow clock's heartbeat is frozen at 29 Dec 06:23 UTC.

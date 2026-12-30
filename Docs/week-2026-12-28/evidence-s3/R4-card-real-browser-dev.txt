@@ -1,0 +1,160 @@
+### dev (front end localhost:3000, back end = my own server 127.0.0.1:8013 with MAIL_MAILER=log, N8N_TASK_WEBHOOK_URL empty), 30 Dec 2026, the real administrator of organisation 6.
+### Three modes, same real session: real = the server's own answer untouched; false = the SAME real answer with data.can_create set to false (what a role without Add on the dashboard row gets); missing = the field removed (an older server).
+### The session is minted in memory and its token deleted at the end; every request to a host other than localhost:3000 / 127.0.0.1:8000 is aborted (only an avatar image is listed). Screenshots stay local (right-admin-<width>-<mode>.png in the session scratchpad).
+
+
+=== admin at 1280px, mode "real": path /dashboard, settled true in 49s
+card visible: true; the server's own can_create: true
+"Create task" buttons: 5; finding rows: 5; the rights sentence shown: 0
+sentence: null
+--- card text (first 700 chars) ---
+Needs your attention
+Last checked 30 Dec 2026, 09:45 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+Create task
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+Create task
+High priority
+26.5% of AI calls failed
+313 of 1183 AI calls in the last 30 days failed (refused calls are not counted).
+Source: AI usage
+Create task
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest
+--- end ---
+horizontal overflow: false
+api calls: 27; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin at 1280px, mode "false": path /dashboard, settled true in 21s
+card visible: true; the server's own can_create: true
+"Create task" buttons: 0; finding rows: 5; the rights sentence shown: 1
+sentence: "Your role cannot create tasks from here. Ask an administrator to give your role Add on Task Management Dashboard in Role and Permissions."
+--- card text (first 700 chars) ---
+Needs your attention
+Last checked 30 Dec 2026, 09:46 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+High priority
+26.5% of AI calls failed
+313 of 1183 AI calls in the last 30 days failed (refused calls are not counted).
+Source: AI usage
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest run, 1 were skipped every time they
+--- end ---
+horizontal overflow: false
+api calls: 26; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin at 1280px, mode "missing": path /dashboard, settled true in 22s
+card visible: true; the server's own can_create: true
+"Create task" buttons: 5; finding rows: 5; the rights sentence shown: 0
+sentence: null
+--- card text (first 700 chars) ---
+Needs your attention
+Last checked 30 Dec 2026, 09:46 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+Create task
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+Create task
+High priority
+26.5% of AI calls failed
+313 of 1183 AI calls in the last 30 days failed (refused calls are not counted).
+Source: AI usage
+Create task
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest
+--- end ---
+horizontal overflow: false
+api calls: 26; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+deleted 1 token row(s)
+
+=== admin at 390px, mode "real": path /dashboard, settled true in 36s
+card visible: true; the server's own can_create: true
+"Create task" buttons: 5; finding rows: 5; the rights sentence shown: 0
+sentence: null
+--- card text (first 700 chars) ---
+Needs your attention
+Last checked 30 Dec 2026, 09:48 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+Create task
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+Create task
+High priority
+26.5% of AI calls failed
+313 of 1183 AI calls in the last 30 days failed (refused calls are not counted).
+Source: AI usage
+Create task
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest
+--- end ---
+horizontal overflow: false
+api calls: 27; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin at 390px, mode "false": path /dashboard, settled true in 41s
+card visible: true; the server's own can_create: true
+"Create task" buttons: 0; finding rows: 5; the rights sentence shown: 1
+sentence: "Your role cannot create tasks from here. Ask an administrator to give your role Add on Task Management Dashboard in Role and Permissions."
+--- card text (first 700 chars) ---
+Needs your attention
+Last checked 30 Dec 2026, 09:49 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+High priority
+26.5% of AI calls failed
+313 of 1183 AI calls in the last 30 days failed (refused calls are not counted).
+Source: AI usage
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest run, 1 were skipped every time they
+--- end ---
+horizontal overflow: false
+api calls: 26; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+deleted 1 token row(s)

@@ -1,0 +1,44 @@
+The live server's own output, 30 Dec 2026 about 15:04 IST, pasted by the owner. The command (run as root on the server, from the application folder):
+  ls -l /var/www/html/hp_erp/storage/logs | grep schedule-
+Nothing else was sent back (not the stat, crontab, getenforce or df lines of the one-pager's step 1). 39 files, every one owned by apache:apache with mode -rw-rw-r--. The times are the server's own, which the join in
+server-listing-vs-ledger-2026-12-30.txt shows to be India time.
+
+-rw-rw-r-- 1 apache apache      109 Dec 30 15:00 schedule-00cf1d58b6c600328e4e8e37f060d925dcb9c1b2.log
+-rw-rw-r-- 1 apache apache       20 Dec 30 15:00 schedule-141e3d58669d86033d39d7f6f41adc7bb171e6e4.log
+-rw-rw-r-- 1 apache apache      693 Dec 29 05:50 schedule-1785a4ed1fbb918a0c2b9e0a410c619d7d1a8052.log
+-rw-rw-r-- 1 apache apache       21 Dec 30 15:00 schedule-193fb4d6fbd300c34149866e380a407b7d0aa542.log
+-rw-rw-r-- 1 apache apache       39 Dec 30 15:00 schedule-21273c48fb92ce9c354fab644892786d5405dc69.log
+-rw-rw-r-- 1 apache apache      164 Dec 30 15:00 schedule-23b063bd26f0bb431d67aea685ebf8d67e60cd35.log
+-rw-rw-r-- 1 apache apache       96 Dec 29 07:30 schedule-2cc477e7f64253fd98c65f6d688d4f667cb7c02d.log
+-rw-rw-r-- 1 apache apache      134 Dec 29 09:05 schedule-2eeef106f36bff77bdff88e9c1e83bf849634254.log
+-rw-rw-r-- 1 apache apache       56 Dec 30 15:00 schedule-363174cd328f65cae6cf2a6a7ad49ee9a50099f6.log
+-rw-rw-r-- 1 apache apache       72 Dec 30 14:30 schedule-366b749897f21d3767e92b0df08b57ada5b6d968.log
+-rw-rw-r-- 1 apache apache      253 Dec 29 07:00 schedule-4353d8bab627f8e70c1a1e6ec8fed2ae5647a0e5.log
+-rw-rw-r-- 1 apache apache      201 Dec 30 15:00 schedule-45bd70668b0edcf3fe4365fef757358c1b68741c.log
+-rw-rw-r-- 1 apache apache       71 Dec 29 08:45 schedule-48309d068dccd9a0f8863cc3196a31c25c508f5c.log
+-rw-rw-r-- 1 apache apache      704 Dec 30 15:00 schedule-4c8e135f1c0caefcb620cf20cfe37e3870606e2d.log
+-rw-rw-r-- 1 apache apache      110 Dec 29 07:00 schedule-54f036ef82d8de935b617174a3c74126f5abe1b7.log
+-rw-rw-r-- 1 apache apache      134 Dec 29 08:35 schedule-571ff3590a6aec1214a1e9c702a87bb83f230cc4.log
+-rw-rw-r-- 1 apache apache       17 Dec 30 14:30 schedule-578d6df4f6ed487e7ff2e19b8c79589f8f9dda16.log
+-rw-rw-r-- 1 apache apache        0 Dec 30 15:03 schedule-63284608fe67f4bec0adeee9cb977c51e323fff2.log
+-rw-rw-r-- 1 apache apache       55 Dec 29 07:45 schedule-6684b343f975e6eafb4b6701d94c75ac8128e0e2.log
+-rw-rw-r-- 1 apache apache       94 Dec 28 13:00 schedule-66b646ccb6e2d52da1bf70da8f651ad231dda88e.log
+-rw-rw-r-- 1 apache apache       41 Dec 29 09:00 schedule-6b918f703daec8ae62a141e430d9363b75f74d0c.log
+-rw-rw-r-- 1 apache apache      206 Dec 30 15:00 schedule-6e523eaf4332b323b33b4b3bf11cb60e24f771b2.log
+-rw-rw-r-- 1 apache apache      560 Dec 30 15:00 schedule-7152f7aa5eb4ef0c951b4edde8f7692a0cbecdbc.log
+-rw-rw-r-- 1 apache apache      220 Dec 30 15:03 schedule-735958a28c61ce3eba90795c2d44f1e8d5f59e0d.log
+-rw-rw-r-- 1 apache apache      134 Dec 29 08:45 schedule-8108a4316969332a4a592025081e170bb7384a22.log
+-rw-rw-r-- 1 apache apache       17 Dec 30 15:03 schedule-856e386fbfd705f0979dc0cff5da419232fce39a.log
+-rw-rw-r-- 1 apache apache       74 Dec 30 15:00 schedule-883e8183204e3a7d8521398102e4ea13f2d226ba.log
+-rw-rw-r-- 1 apache apache     1805 Dec 29 08:30 schedule-8844617309377f64be283a002558f6df0ba69d77.log
+-rw-rw-r-- 1 apache apache      134 Dec 29 08:55 schedule-8af3d60a661d5fc3e799193dba717fa18729311a.log
+-rw-rw-r-- 1 apache apache       83 Dec 30 15:03 schedule-8b11d7bc53a3aaf0d48b9b82da2bf34122a3f662.log
+-rw-rw-r-- 1 apache apache       49 Dec 30 15:03 schedule-93b8112b486cae1d3f7e229d3e4fd6570d79cdb9.log
+-rw-rw-r-- 1 apache apache       46 Dec 30 15:00 schedule-a1b7a2c76c1c2296a64050b429a9a25198dce340.log
+-rw-rw-r-- 1 apache apache      574 Dec 30 15:00 schedule-b52b11ec4ab20b33bf6845767503149aa51fee1c.log
+-rw-rw-r-- 1 apache apache      580 Dec 30 14:30 schedule-cd0417294a4d30b44ed617beee3553891ad4b4a2.log
+-rw-rw-r-- 1 apache apache       17 Dec 30 14:30 schedule-ced9ec8e15ddf0104a339356c8fba6d05ea86949.log
+-rw-rw-r-- 1 apache apache      175 Dec 29 09:15 schedule-e45a4f17074d2ad72045872409b18d0900cd3d49.log
+-rw-rw-r-- 1 apache apache       26 Dec 30 15:03 schedule-edf437df0b92c04826a59006659b0f46e955f6a5.log
+-rw-rw-r-- 1 apache apache      106 Dec 30 15:00 schedule-fa7cac613b18f8adb155114fc8ebc2d6131454cb.log
+-rw-rw-r-- 1 apache apache      250 Dec 25 14:45 schedule-fffc3b55bdaae4b3abe3a6292ba433477ba8220f.log

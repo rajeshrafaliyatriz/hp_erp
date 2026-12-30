@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\FindingTaskLookup;
+use App\Services\TaskManagement\FindingTaskRight;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,11 @@ use Illuminate\Http\Request;
  * "Task created" on the "Needs your attention" card (30 Dec 2026): for up to ten findings, the key their "Create task" must use and the task that key already made.
  *
  *     GET /api/task-management/finding-tasks?fingerprints=a:b:c,d:e:f
- *       -> {status: 1, data: {items: {"a:b:c": {key, task: null | {id, title, status, due_date}}, ...}}}
+ *       -> {status: 1, data: {items: {"a:b:c": {key, task: null | {id, title, status, due_date}}, ...}, can_create: bool}}
+ *
+ * `can_create` says whether the card may offer this person "Create task": an administrator, or a role that holds Add on the Task Management Dashboard row of Role and Permissions
+ * (FindingTaskRight). It is the same answer for every finding of the call, it is read fresh on every call (a tick in Role and Permissions shows on the next dashboard load), and it is
+ * only about the offer: the tasks a person already made from a finding are still shown to them whatever their right is now.
  *
  * WHO ASKS IS THE TOKEN, AND NOTHING ELSE. The person and the organisation come from the owner of the bearer token (ResolvesApiIdentity), never from a request field: a `user_id` or
  * `sub_institute_id` in the address is not read. The client sends FINGERPRINTS (a finding's own key without its date) and never a key, so there is no key to guess: the key is made
@@ -33,7 +38,7 @@ class FindingTasksController extends Controller
      */
     private const SHAPE = '/^[A-Za-z0-9._-]{1,80}:[A-Za-z0-9._:-]{0,160}$/';
 
-    public function index(Request $request, FindingTaskLookup $lookup): JsonResponse
+    public function index(Request $request, FindingTaskLookup $lookup, FindingTaskRight $right): JsonResponse
     {
         $identity = $this->resolveApiIdentity($request);
 
@@ -74,6 +79,7 @@ class FindingTasksController extends Controller
         // The caller's own task titles: not for a browser cache or a proxy to keep.
         return response()->json(['status' => 1, 'data' => [
             'items' => $lookup->forFingerprints($identity['sub_institute_id'], $identity['user_id'], array_values($fingerprints), now()),
+            'can_create' => $right->holds($identity['user'], $identity['sub_institute_id']),
         ]], 200, ['Cache-Control' => 'no-store, private']);
     }
 

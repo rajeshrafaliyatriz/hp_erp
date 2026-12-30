@@ -1,0 +1,79 @@
+### dev (202.47.117.220), 30 Dec 2026 09:50 UTC, organisation 6 only: the owner said "go" in this session (30 Dec 2026). Live is not touched.
+
+== 1. BEFORE
+dev server now (IST) 2026-12-30 15:19:48 | utc 2026-12-30 09:49:48
+course_competency_map checksum 1373783181, rows 90, org 6 rows 34
+newest 8 courses of organisation 6 (sub_std_map):
+  id 258 status 0 created_by 28 created_at '2026-12-30 09:02:00' deleted_at NULL
+organisation 6 (before): total_without_course 5, without_course_with_gap 0, rows 0, ids []
+  map rows of this organisation: 34
+
+
+== 2. DRY RUN, organisation 6 (must write nothing)
+[32mDRY RUN on connection 'mysql'.[39m
+Organisation 6: 34 link(s), 21 healthy, 13 broken (13 retire)
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+|[32m organisation [39m|[32m map id [39m|[32m course [39m|[32m competency [39m|[32m what is wrong                       [39m|[32m proposal [39m|[32m goes to [39m|
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+| 6            | 59     | 45     | 397        | course_missing + competency_missing | retire   |         |
+| 6            | 60     | 47     | 398        | course_missing + competency_missing | retire   |         |
+| 6            | 61     | 123    | 399        | course_missing + competency_missing | retire   |         |
+| 6            | 62     | 126    | 400        | course_missing + competency_missing | retire   |         |
+| 6            | 63     | 127    | 401        | course_missing + competency_missing | retire   |         |
+| 6            | 64     | 132    | 402        | course_missing + competency_missing | retire   |         |
+| 6            | 65     | 133    | 403        | course_missing + competency_missing | retire   |         |
+| 6            | 66     | 134    | 404        | course_missing + competency_missing | retire   |         |
+| 6            | 67     | 135    | 405        | course_missing + competency_missing | retire   |         |
+| 6            | 70     | 180    | 423        | course_missing                      | retire   |         |
+| 6            | 71     | 180    | 424        | course_missing                      | retire   |         |
+| 6            | 72     | 180    | 425        | course_missing                      | retire   |         |
+| 6            | 73     | 181    | 429        | course_missing                      | retire   |         |
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+Review sheet: C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-095057.md
+
+-- after the dry run:
+dev server now (IST) 2026-12-30 15:19:51 | utc 2026-12-30 09:49:51
+course_competency_map checksum 1373783181, rows 90, org 6 rows 34
+
+== 3. APPLY, organisation 6 only
+[32mAPPLY on connection 'mysql'.[39m
+Organisation 6: 34 link(s), 21 healthy, 13 broken (13 retire)
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+|[32m organisation [39m|[32m map id [39m|[32m course [39m|[32m competency [39m|[32m what is wrong                       [39m|[32m proposal [39m|[32m goes to [39m|
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+| 6            | 59     | 45     | 397        | course_missing + competency_missing | retire   |         |
+| 6            | 60     | 47     | 398        | course_missing + competency_missing | retire   |         |
+| 6            | 61     | 123    | 399        | course_missing + competency_missing | retire   |         |
+| 6            | 62     | 126    | 400        | course_missing + competency_missing | retire   |         |
+| 6            | 63     | 127    | 401        | course_missing + competency_missing | retire   |         |
+| 6            | 64     | 132    | 402        | course_missing + competency_missing | retire   |         |
+| 6            | 65     | 133    | 403        | course_missing + competency_missing | retire   |         |
+| 6            | 66     | 134    | 404        | course_missing + competency_missing | retire   |         |
+| 6            | 67     | 135    | 405        | course_missing + competency_missing | retire   |         |
+| 6            | 70     | 180    | 423        | course_missing                      | retire   |         |
+| 6            | 71     | 180    | 424        | course_missing                      | retire   |         |
+| 6            | 72     | 180    | 425        | course_missing                      | retire   |         |
+| 6            | 73     | 181    | 429        | course_missing                      | retire   |         |
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+[32mOrganisation 6: 0 relinked, 13 retired, 0 skipped (changed meanwhile). Before-image: C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/A3-repair-dev/before-image-org6-20261230-095058.json[39m
+[32mbroken after: 0 (needs a person: 0)[39m
+Review sheet: C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-095058.md
+
+
+== 4. AFTER the apply
+dev server now (IST) 2026-12-30 15:19:53 | utc 2026-12-30 09:49:53
+course_competency_map checksum 412185635, rows 77, org 6 rows 21
+organisation 6 (after): total_without_course 5, without_course_with_gap 0, rows 0, ids []
+  map rows of this organisation: 21
+
+
+== 5. APPLY AGAIN (must change nothing)
+[32mAPPLY on connection 'mysql'.[39m
+Organisation 6: 21 link(s), 21 healthy, 0 broken (nothing to do)
+Organisation 6: nothing to change.
+[32mbroken after: 0 (needs a person: 0)[39m
+Review sheet: C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-095101.md
+
+-- after the second apply:
+dev server now (IST) 2026-12-30 15:19:55 | utc 2026-12-30 09:49:55
+course_competency_map checksum 412185635, rows 77, org 6 rows 21
