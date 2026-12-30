@@ -151,7 +151,7 @@ class ModuleAutomationController extends AiController
                 'activate' => $mapper->activate($scope),
                 'apply' => $mapper->apply($v['task_ids'], $scope),
                 'undo' => $mapper->undo($scope),
-                'auto' => $mapper->setAuto((bool) $v['on'], $scope, (bool) ($v['include_old'] ?? false)),
+                'auto' => $mapper->setAuto((bool) $v['on'], $scope, (bool) ($v['include_old'] ?? true)),
                 'old' => $mapper->linkOld($scope),
                 default => $mapper->status($scope),
             }];
@@ -176,7 +176,7 @@ class ModuleAutomationController extends AiController
                 'preview' => $reviewer->preview($scope),
                 'activate' => $reviewer->activate($scope),
                 'approve' => $reviewer->approveChecked($v['task_ids'], $scope),
-                'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope, (bool) ($v['include_old'] ?? false)),
+                'auto' => $reviewer->setAuto((bool) $v['on'], (bool) ($v['send_back'] ?? false), $scope, (bool) ($v['include_old'] ?? true)),
                 default => $reviewer->status($scope),
             }];
         });

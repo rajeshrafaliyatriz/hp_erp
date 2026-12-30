@@ -83,6 +83,21 @@ class G2gEngineUnderstandingTest extends TestCase
         $this->assertSame('cannot', $run('employee')['status']);
     }
 
+    public function test_what_was_understood_is_kept_for_the_agent_and_asked_about_only_once(): void
+    {
+        config(['cache.default' => 'array']);
+        $u = new \App\Domain\AI\ModuleAutomation\G2gUnderstanding(static fn () => ['goal' => 'Know who is late', 'output' => ['count of late tasks', 'names'], 'questions' => [['question' => 'Since when?', 'options' => ['this month']]]]);
+        $scope = new AiRequestScope(5, 'administrator', 1, [1], null, null, false, false);
+
+        $this->assertSame('Since when?', $u->of('who is late', [], $scope)['questions'][0]['question']);
+        $this->assertSame([], $u->of('who is late', [['question' => 'Since when?', 'answer' => 'this month']], $scope)['questions']);
+        $brief = $u->brief('who is late', $scope);
+        $this->assertStringContainsString('Know who is late', $brief);
+        $this->assertStringContainsString('2) names', $brief);
+        $this->assertStringContainsString('this month', $brief);
+        $this->assertSame('', $u->brief('something else', $scope));
+    }
+
     public function test_the_meaning_is_taken_from_the_model_and_an_unreadable_answer_is_ignored(): void
     {
         $this->assertSame('task_mapping', (new G2gIntent(static fn () => ['route' => 'task_mapping']))->of('anything', 1, 1));

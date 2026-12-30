@@ -41,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
                 changes: $app->make($ns . 'G2gChangeService'),
                 tasks: $app->make($ns . 'G2gTaskAgent'),
                 intent: $app->make($ns . 'G2gIntent'),
+                understanding: $app->make($ns . 'G2gUnderstanding'),
             );
         });
 
