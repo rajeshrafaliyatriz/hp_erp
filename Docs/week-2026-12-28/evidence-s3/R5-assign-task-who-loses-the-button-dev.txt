@@ -1,0 +1,19 @@
+### dev, 30 Dec 2026, READ-ONLY (SELECT / SHOW only). Who can reach an Assign Task entry point of Task Management today (the dashboard, the calendar or the projects screen, with the module row viewable, as the sidebar decides),
+### and who of them would keep it if those buttons follow the task-create right (Add on the Task Management Dashboard row; an administrator always). Grouped by role, no names. The owner chose "from today" after reading this.
+
+== dev host 202.47.117.220 version 10.11.9-MariaDB
+rows: {"module":204,"dashboard":210,"calendar":214,"projects":212}
+role_key              people  dashboard   any screen   keeps   loses
+(no role_key)             25          0            0       0       0
+administrator             68         62           62      62       0
+auditor                    1          0            0       0       0
+department_head           22          8            8       0       8
+employee                 284        246          246       9     237
+executive                  7          0            0       0       0
+hr_executive               1          0            0       0       0
+hr_manager                15         15           15       0      15
+recruiter                  1          0            0       0       0
+reporting_manager          1          0            0       0       0
+
+TOTAL: 425 active people; 331 see an Assign Task entry point today (dashboard, calendar or projects, with the module); 71 would keep it; 260 would lose it until Add is ticked for their role
+

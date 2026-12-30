@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\TaskManagement;
 
-use App\Services\TaskManagement\FindingTaskRight;
+use App\Services\TaskManagement\TaskCreateRight;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The two tables Role and Permissions keeps its rows in, built in the shape of the real ones, for the tests of GET /api/task-management/finding-tasks (that answer carries `can_create`, which
- * is read from them). Not a test itself.
+ * The two tables Role and Permissions keeps its rows in, built in the shape of the real ones, for the tests of the task-create right (GET /api/task-management/finding-tasks and
+ * GET /api/task-management/create-right answer `can_create`, which is read from them). Not a test itself.
  */
 trait BuildsRightsTables
 {
@@ -56,6 +56,6 @@ trait BuildsRightsTables
     /** The product remembers which rows carry an address for five minutes (MenuRightsEnforcement::menuIdsFor): a test that changes the rows forgets it. */
     protected function forgetRowIds(): void
     {
-        Cache::forget('menu_ids_for_rule_link:' . FindingTaskRight::ACCESS_LINK);
+        Cache::forget('menu_ids_for_rule_link:' . TaskCreateRight::ACCESS_LINK);
     }
 }

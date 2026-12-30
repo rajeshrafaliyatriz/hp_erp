@@ -235,6 +235,7 @@ Milan's message (his words beat the brief): (1) "db3 live kr ane ... [the ladder
 | F4 hire terms | the panel said the raw `level` text (the word NULL for 38 people of org 2); now `EmployeeGrade::words`; the caption says which lines come from the offer and which are what the person holds now | verified (`EmployeeGradeTest`, hire-terms tests 36) |
 | F5 promotion and appraisal | completing a promotion writes the row every reader reads (`EmployeeGrade::placeOnRow`, locked) instead of `first()` of any row; a blank current grade / designation is filled from the record on creating a promotion, and a blank current grade on an appraisal | verified (`EmployeeGradeTest`, `CurrentGradeFilledTest` 8; 5 mutations caught; 680 neighbour tests OK) |
 | F6 the 667 | explained to Milan in the chat (no file change) | n/a |
+| F7 real-route proof | the real list on real dev data (organisations 2 and 6), rolled back: the list agrees with the Master Setup reader for every row, each filter keeps exactly the reader's people, 422 / 403 as designed, the hire-terms panel says what the Grade box says | verified (`_evidence/S1/grade-list-dev-proof-org2.txt`, `...-org6.txt`, `tools/grade-list-dev-proof.php`) |
 
 ### Decisions (follow-up)
 
@@ -256,6 +257,8 @@ g2gv0: `lib/organization/grade-filter.ts` (new) and two tests (new), `components
 - `MobilityPromotionController` took any row of the person (`first()`): fixed (F5). Nobody had two rows today, so nothing had gone wrong.
 - The Hire terms panel printed the word NULL for 38 people: fixed (F4).
 - A test helper named `run()` or `seed()` clashed with PHPUnit's and Laravel's own methods (it is `seedLadder` now).
+- A screen that is newer than the server must not draw a control the server cannot serve: the list answer carries `meta.grade_filter` and the screen waits for it (found before pushing, because the live ladder makes the reference data say "there is a ladder" before the new list code is deployed).
+- Lesson (for the lead): a pull request that tracks `Milan-2` can be merged within minutes of a push. After a push, check `git merge-base --is-ancestor <commit> origin/main` and `gh pr list --head Milan-2 --state open`; a comment on a merged pull request reaches nobody, so say it in the chat too. This time Milan merged #735 (titled "docs only") a moment after my push, with my code in it.
 - `CACHE_STORE`, `QUEUE_CONNECTION` and `SESSION_DRIVER` are `database` in the main `.env`: a command that points the default connection at live would have written cache and queue rows there. The live rehearsal and the live apply were run with them forced to `array` / `sync` (said in the DB changelog row).
 
 ## Waiting for Milan

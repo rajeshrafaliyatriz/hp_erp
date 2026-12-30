@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\FindingTaskLookup;
-use App\Services\TaskManagement\FindingTaskRight;
+use App\Services\TaskManagement\TaskCreateRight;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  *       -> {status: 1, data: {items: {"a:b:c": {key, task: null | {id, title, status, due_date}}, ...}, can_create: bool}}
  *
  * `can_create` says whether the card may offer this person "Create task": an administrator, or a role that holds Add on the Task Management Dashboard row of Role and Permissions
- * (FindingTaskRight). It is the same answer for every finding of the call, it is read fresh on every call (a tick in Role and Permissions shows on the next dashboard load), and it is
+ * (TaskCreateRight). It is the same answer for every finding of the call, it is read fresh on every call (a tick in Role and Permissions shows on the next dashboard load), and it is
  * only about the offer: the tasks a person already made from a finding are still shown to them whatever their right is now.
  *
  * WHO ASKS IS THE TOKEN, AND NOTHING ELSE. The person and the organisation come from the owner of the bearer token (ResolvesApiIdentity), never from a request field: a `user_id` or
@@ -38,7 +38,7 @@ class FindingTasksController extends Controller
      */
     private const SHAPE = '/^[A-Za-z0-9._-]{1,80}:[A-Za-z0-9._:-]{0,160}$/';
 
-    public function index(Request $request, FindingTaskLookup $lookup, FindingTaskRight $right): JsonResponse
+    public function index(Request $request, FindingTaskLookup $lookup, TaskCreateRight $right): JsonResponse
     {
         $identity = $this->resolveApiIdentity($request);
 

@@ -175,3 +175,48 @@
   screenshot e14-directory-include-former-1440.png
   "Include former employees" lists the person who left: true
   ok: current and former together
+
+## The documents card behind Door 1 (stage "card"), with the Download pressed
+## the documents card, behind Door 1 (1440 px)
+  [leaver] 403 /api/account/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/notifications/unread-count
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/group/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/platform/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/account/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/notifications/unread-count
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/platform/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  the card shows 3 Download button(s); "My attendance" drawn: 0; "Apply for leave" drawn: 0 (both must be 0 for a person who has left)
+  screenshot e18-leaver-my-hr-filed-documents-1440.png
+  pressing the first Download: a file arrived (.pdf, 162630 bytes)
+  ok: the documents filed for them (a card on My HR)
+
+## the documents card, behind Door 1 (390 px)
+  [leaver] 403 /api/account/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/notifications/unread-count
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/group/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/platform/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/account/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/notifications/unread-count
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] 403 /api/platform/me
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  [leaver] console error: Failed to load resource: the server responded with a status of 403 (Forbidden)
+  the card shows 3 Download button(s); "My attendance" drawn: 0; "Apply for leave" drawn: 0 (both must be 0 for a person who has left)
+  screenshot e18-leaver-my-hr-filed-documents-390.png
+  pressing the first Download: a file arrived (.pdf, 162630 bytes)
+  ok: the documents filed for them (a card on My HR)
