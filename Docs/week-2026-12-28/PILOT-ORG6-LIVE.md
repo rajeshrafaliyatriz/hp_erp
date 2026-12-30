@@ -1,6 +1,8 @@
 # Live pilot: "Follow up when a development plan is overdue" in organisation 6 (Milan's own)
 
-Written 30 December 2026 for Milan. **Status: prepared, NOT applied.** Nothing was written on live. It waits for Milan's "go" for the exact command below, and for the back end of this week's pull request to be merged and deployed (the trigger, the ready-made workflow and the command do not exist on live before that).
+Written 30 December 2026 for Milan. **Status: APPLIED on live on 30 Dec at 15:31 IST, after Milan's written yes ("haa ane live db3 per je changes karva pade kri de").** The workflow is **#1** (the first one on live: the table was empty), active, owner user 28, in organisation 6. It was made with the command below, from the S4 session's machine with `--database=live --apply` (the server person did not have to run it). It wrote one workflow, one version and the two events that say so, and nothing else: `evidence-s4/apply-pilot-org6-live-2026-12-30.txt` has the command's output and the before and after counts. A dry run afterwards says "a copy is already there (workflow #1)".
+
+**One thing is still missing, and it is Milan's choice: nobody holds the HR manager role in organisation 6.** Until one person does, the first overdue plan stops at step 1 with a plain sentence in the run history and nobody is told. See "Decisions for Milan" below. Also: deploy the back end of hp_erp #733 (merged 15:04 IST) before a plan can fall overdue: until the server has that code it does not know the trigger and the engine skips such an event for good. No plan fell due in organisation 6 in the last 30 days, so nothing can be lost today.
 
 ## What it does, in one picture
 
@@ -36,11 +38,11 @@ The same result can be had from the screen: Platform Services > Workflows, an em
 
 Platform Services > Workflows > the workflow > **Pause** (one click), or **Archive**. Nothing else was changed. Tasks already made stay (they are ordinary tasks).
 
-## Decisions for Milan before any "go"
+## Decisions for Milan (the first two were taken on 30 Dec; the third is open)
 
-1. **Who should hold the HR manager role in organisation 6?** Without one person, the workflow cannot do anything useful there. My recommendation: give it to yourself, then switch the workflow on.
-2. **Which administrator owns it, 28 or 384?** My recommendation: the one who is you, so the pause and error notices reach you.
-3. **"Go" for the `--apply` command above**, once the back end is deployed.
+1. **Which administrator owns it, 28 or 384?** Decided: 28, the administrator who signs in every day (said to Milan beforehand; he said yes).
+2. **"Go" for the `--apply` command: given and done** (15:31 IST, workflow #1).
+3. **Who should hold the HR manager role in organisation 6? OPEN, Milan's choice.** A correction of my own earlier advice: this page used to say "give it to yourself", and that was wrong. In this system a person has ONE profile (Admin, Employee or HR), and the HR manager role is the HR profile (profile 18 "HR" of the organisation, which has nobody). Giving it to an administrator takes the administrator profile away. So it has to be a person who is not an administrator, today one of the ten employees, and that person then sees HR things for the whole organisation. I did not choose a person for Milan. The change itself is one line (the person's profile becomes 18) and can be undone with one line (back to Employee, profile 17).
 
 ## Why it never pauses itself (so you are not surprised)
 
