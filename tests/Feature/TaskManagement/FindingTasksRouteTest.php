@@ -32,7 +32,7 @@ class FindingTasksRouteTest extends TestCase
     {
         parent::setUp();
         $this->buildReadersWorld();
-        // The answer carries `can_create`, which is read from Role and Permissions' two tables; FindingTaskRightTest is where who may is tested.
+        // The answer carries `can_create`, which is read from Role and Permissions' two tables; TaskCreateRightTest is where who may is tested.
         $this->buildRightsTables();
 
         // As database/migrations/2026_08_04_140000_create_task_management_support_tables.php shapes it.

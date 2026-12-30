@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\TaskManagement;
 
-use App\Services\TaskManagement\FindingTaskRight;
+use App\Services\TaskManagement\TaskCreateRight;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -18,7 +18,7 @@ use Tests\TestCase;
  *
  * Profiles 96531 and 96532 are used by no other test: RoleKey caches a profile's role for the life of the process.
  */
-class FindingTaskRightTest extends TestCase
+class TaskCreateRightTest extends TestCase
 {
     use TaskReadersWorld;
     use BuildsRightsTables;
@@ -63,7 +63,7 @@ class FindingTaskRightTest extends TestCase
         $this->head = $this->person('Hugo', 'Head', self::HEAD, $this->T);
 
         $this->module = (int) DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Task Management', 'access_link' => '/module/task-management']);
-        $this->menu = (int) DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Task Management Dashboard', 'parent_id' => $this->module, 'access_link' => FindingTaskRight::ACCESS_LINK]);
+        $this->menu = (int) DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Task Management Dashboard', 'parent_id' => $this->module, 'access_link' => TaskCreateRight::ACCESS_LINK]);
         $this->forgetRowIds();
     }
 
@@ -204,7 +204,7 @@ class FindingTaskRightTest extends TestCase
 
     public function test_a_right_on_any_row_that_carries_the_address_is_enough(): void
     {
-        $second = (int) DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Task Management Dashboard', 'parent_id' => $this->module, 'access_link' => FindingTaskRight::ACCESS_LINK]);
+        $second = (int) DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Task Management Dashboard', 'parent_id' => $this->module, 'access_link' => TaskCreateRight::ACCESS_LINK]);
         $this->forgetRowIds();
         $this->grant(self::HR, [], $second);
 
@@ -269,7 +269,7 @@ class FindingTaskRightTest extends TestCase
     public function test_the_class_alone_gives_the_same_answers_and_refuses_a_missing_person_or_organisation(): void
     {
         $this->grant(self::HR);
-        $right = new FindingTaskRight();
+        $right = new TaskCreateRight();
         $hr = \App\Models\auth\tbluserModel::find($this->hr);
         $head = \App\Models\auth\tbluserModel::find($this->head);
 
@@ -289,6 +289,89 @@ class FindingTaskRightTest extends TestCase
 
         $map = (string) file_get_contents($path);
 
-        $this->assertStringContainsString("accessLink: '" . FindingTaskRight::ACCESS_LINK . "', menuId: '210'", $map, 'the right is Add on the screen whose Assign Task form the card opens');
+        $this->assertStringContainsString("accessLink: '" . TaskCreateRight::ACCESS_LINK . "', menuId: '210'", $map, 'the right is Add on the screen whose Assign Task form the card opens');
+    }
+
+    // ── the same answer for the screens that open the Assign Task form: GET /api/task-management/create-right ──
+
+    private function askCreateRight(?int $user): \Illuminate\Testing\TestResponse
+    {
+        $request = $user === null ? $this->withHeaders([]) : $this->withHeaders($this->as($user));
+
+        return $request->getJson('/api/task-management/create-right');
+    }
+
+    public function test_the_screens_endpoint_needs_a_token_and_an_organisation(): void
+    {
+        $this->askCreateRight(null)->assertStatus(401);
+        $this->withHeaders(['Authorization' => 'Bearer not-a-token-anybody-issued'])->getJson('/api/task-management/create-right')->assertStatus(401);
+
+        $nobody = (int) DB::table('tbluser')->insertGetId(['user_name' => 'nobody', 'first_name' => 'No', 'last_name' => 'Org', 'sub_institute_id' => null, 'user_profile_id' => self::HR]);
+        $this->askCreateRight($nobody)->assertStatus(400);
+    }
+
+    public function test_the_screens_endpoint_says_what_the_cards_lookup_says_for_every_tier_as_a_real_boolean(): void
+    {
+        $this->grant(self::HR);
+
+        foreach ([[$this->admin, true], [$this->hr, true], [$this->head, false], [$this->ann, false]] as [$user, $expected]) {
+            $response = $this->askCreateRight($user);
+            $response->assertOk();
+            $this->assertSame(1, $response->json('status'));
+            $this->assertSame($expected, $response->json('data.can_create'));
+            $this->assertSame($expected, $this->flag($user), 'the card\'s lookup says the same');
+            $this->assertSame(['can_create'], array_keys((array) $response->json('data')), 'one word, nothing else');
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        }
+    }
+
+    public function test_the_screens_endpoint_follows_a_tick_and_an_untick_on_the_very_next_call(): void
+    {
+        $this->assertSame(false, $this->askCreateRight($this->hr)->json('data.can_create'));
+
+        $this->grant(self::HR);
+        $this->assertSame(true, $this->askCreateRight($this->hr)->json('data.can_create'));
+
+        DB::table('tblgroupwise_rights_g2g')->where('profile_id', self::HR)->update(['can_add' => 0]);
+        $this->assertSame(false, $this->askCreateRight($this->hr)->json('data.can_create'));
+
+        DB::table('tblgroupwise_rights_g2g')->where('profile_id', self::HR)->update(['can_add' => 1, 'right_add' => 'deny']);
+        $this->assertSame(false, $this->askCreateRight($this->hr)->json('data.can_create'), 'an individual deny beats the group tick here too');
+    }
+
+    public function test_the_screens_endpoint_writes_nothing(): void
+    {
+        $this->grant(self::HR);
+        $tables = ['tblgroupwise_rights_g2g', 'tblmenumaster_g2g', 'task', 'task_management_idempotency_keys', 'g2g_event'];
+        $before = array_map(fn (string $table) => DB::table($table)->count(), $tables);
+
+        $this->askCreateRight($this->hr);
+        $this->askCreateRight($this->admin);
+        $this->askCreateRight($this->head);
+
+        $this->assertSame($before, array_map(fn (string $table) => DB::table($table)->count(), $tables));
+    }
+
+    public function test_the_screens_endpoint_is_limited_to_sixty_a_minute_for_each_person_not_for_the_organisation(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $this->askCreateRight($this->ann)->assertOk();
+        }
+
+        $limited = $this->askCreateRight($this->ann);
+        $limited->assertStatus(429);
+        $this->assertNotNull($limited->headers->get('Retry-After'));
+
+        $this->askCreateRight($this->bob)->assertOk();
+    }
+
+    public function test_the_two_limits_are_separate_so_the_card_and_the_screens_do_not_starve_each_other(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $this->askCreateRight($this->ann)->assertOk();
+        }
+        $this->askCreateRight($this->ann)->assertStatus(429);
+
+        $this->ask($this->ann)->assertOk();   // the card's lookup has its own count
     }
 }
