@@ -167,6 +167,13 @@ return $records + [
     'task.task_repeat_set' => $taskItem + ['label' => 'Task repeat set', 'changes' => false, 'summary' => '{actor} set the repeat of the task {subject}'],
     'task.task_repeat_cleared' => $taskItem + ['label' => 'Task repeat removed', 'changes' => false, 'summary' => '{actor} removed the repeat of the task {subject}'],
     'task.task_competencies_saved' => $taskItem + ['label' => 'Task skills saved', 'changes' => false, 'summary' => '{actor} saved the skills linked to the task {subject}'],
+    // The job-role duty a task is an instance of (S1, 30 Dec 2026, item B). A link is written only when a person says yes: a manager approving a proposal in "Duty links", or the Edit Task form. The values
+    // are the words of the duty; the id and the role are in the entry's facts.
+    'task.duty_linked' => $taskItem + ['label' => 'Task linked to a job-role duty', 'summary' => '{actor} linked the task {subject} to the duty "{new:duty}"',
+        'fields' => ['duty' => ['label' => 'Job-role duty', 'kind' => 'assignment']]],
+    'task.duty_unlinked' => $taskItem + ['label' => 'Task unlinked from a job-role duty', 'summary' => '{actor} removed the duty "{old:duty}" from the task {subject}',
+        'fields' => ['duty' => ['label' => 'Job-role duty', 'kind' => 'assignment']]],
+    'task.duty_link_skipped' => $taskItem + ['label' => 'Duty link proposal skipped', 'changes' => false, 'summary' => '{actor} skipped the proposed job-role duty for the task {subject}'],
     'task.task_file_added' => $taskItem + ['label' => 'File added to a task', 'changes' => false, 'summary' => '{actor} added a file to the task {subject}'],
     'task.task_file_restored' => $taskItem + ['label' => 'Earlier file version restored', 'changes' => false, 'summary' => '{actor} restored an earlier version of a file of the task {subject}'],
     'task.task_document_added' => $taskItem + ['label' => 'Document added to a task', 'changes' => false, 'summary' => '{actor} added a document to the task {subject}'],

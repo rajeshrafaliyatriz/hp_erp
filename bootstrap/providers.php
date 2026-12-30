@@ -7,5 +7,5 @@ return [
     App\Providers\EmployeeRecordServiceProvider::class,
     App\Providers\OrgProfileServiceProvider::class,
     App\Providers\TalentHiringRoutesServiceProvider::class,
-    App\Providers\FindingTasksRoutesServiceProvider::class,
+    App\Providers\DutyLinksRoutesServiceProvider::class,
 ];

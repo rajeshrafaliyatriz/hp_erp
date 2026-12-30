@@ -1,0 +1,122 @@
+DUTY MATCHER EVALUATION - organisation 6, development database, read-only. Ids and numbers only: no task or duty text is printed.
+The matcher is DutyMatcher::rank (title in, candidate duties of the assignee in); it never sees the existing links.
+Matcher file sha256 (first 16): b950bd6959a56b56 ; weight of a title word no candidate duty uses: 0.25 of the heaviest duty word
+
+(a) COVERAGE
+  duties (alive, this organisation) ................... 3573
+  tasks (alive) ....................................... 1643
+  tasks linked to a duty (jobrole_task_id above 0) .... 645
+  MEASURED (the link points to an alive duty of the same organisation) .. 645
+    title equals the duty text (after lower case + one space) ........... 17
+    title differs from the duty text ................................... 628
+  linked duty is among the assignee's candidate duties (the ceiling of ANY matcher) . 642 of 645 (99.5%)
+  linked duty shares at least one word with the title (the ceiling of THIS matcher) .. 153 of 645 (23.7%)
+  candidate duties per measured task: average 35.3, median 35, min 13, max 84
+
+(b) THRESHOLDS. Columns: shown = tasks with at least one suggestion at or above the threshold; top1 / top3 = tasks where the linked duty is the first suggestion / among the first three;
+    "prec" = of the shown ones, "rec" = of ALL the tasks in the table (a task that gets no suggestion counts as a miss).
+
+  ALL MEASURED TASKS (645 tasks)
+  threshold  shown  shown% |   top1 top1 prec |   top3 top3 prec |  top1 rec  top3 rec
+  0.20         301   46.7% |     76     25.2% |     90     29.9% |     11.8%     14.0%
+  0.25         173   26.8% |     63     36.4% |     67     38.7% |      9.8%     10.4%
+  0.30          80   12.4% |     48     60.0% |     50     62.5% |      7.4%      7.8%
+  0.35          38    5.9% |     30     78.9% |     32     84.2% |      4.7%      5.0%
+  0.40          27    4.2% |     21     77.8% |     22     81.5% |      3.3%      3.4%
+  0.45          22    3.4% |     19     86.4% |     19     86.4% |      2.9%      2.9%
+  0.50          20    3.1% |     18     90.0% |     18     90.0% |      2.8%      2.8%
+  0.55          17    2.6% |     17    100.0% |     17    100.0% |      2.6%      2.6%
+  0.60          15    2.3% |     15    100.0% |     15    100.0% |      2.3%      2.3%
+  0.65          15    2.3% |     15    100.0% |     15    100.0% |      2.3%      2.3%
+  0.70          15    2.3% |     15    100.0% |     15    100.0% |      2.3%      2.3%
+  0.75          15    2.3% |     15    100.0% |     15    100.0% |      2.3%      2.3%
+  0.80          15    2.3% |     15    100.0% |     15    100.0% |      2.3%      2.3%
+  0.85          14    2.2% |     14    100.0% |     14    100.0% |      2.2%      2.2%
+  0.90          14    2.2% |     14    100.0% |     14    100.0% |      2.2%      2.2%
+
+  TITLE EQUALS THE DUTY TEXT (17 tasks)
+  threshold  shown  shown% |   top1 top1 prec |   top3 top3 prec |  top1 rec  top3 rec
+  0.20          17  100.0% |     14     82.4% |     14     82.4% |     82.4%     82.4%
+  0.25          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.30          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.35          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.40          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.45          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.50          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.55          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.60          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.65          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.70          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.75          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.80          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.85          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+  0.90          14   82.4% |     14    100.0% |     14    100.0% |     82.4%     82.4%
+
+  TITLE DIFFERS FROM THE DUTY TEXT (628 tasks)
+  threshold  shown  shown% |   top1 top1 prec |   top3 top3 prec |  top1 rec  top3 rec
+  0.20         284   45.2% |     62     21.8% |     76     26.8% |      9.9%     12.1%
+  0.25         159   25.3% |     49     30.8% |     53     33.3% |      7.8%      8.4%
+  0.30          66   10.5% |     34     51.5% |     36     54.5% |      5.4%      5.7%
+  0.35          24    3.8% |     16     66.7% |     18     75.0% |      2.5%      2.9%
+  0.40          13    2.1% |      7     53.8% |      8     61.5% |      1.1%      1.3%
+  0.45           8    1.3% |      5     62.5% |      5     62.5% |      0.8%      0.8%
+  0.50           6    1.0% |      4     66.7% |      4     66.7% |      0.6%      0.6%
+  0.55           3    0.5% |      3    100.0% |      3    100.0% |      0.5%      0.5%
+  0.60           1    0.2% |      1    100.0% |      1    100.0% |      0.2%      0.2%
+  0.65           1    0.2% |      1    100.0% |      1    100.0% |      0.2%      0.2%
+  0.70           1    0.2% |      1    100.0% |      1    100.0% |      0.2%      0.2%
+  0.75           1    0.2% |      1    100.0% |      1    100.0% |      0.2%      0.2%
+  0.80           1    0.2% |      1    100.0% |      1    100.0% |      0.2%      0.2%
+  0.85           0    0.0% |      0         - |      0         - |      0.0%      0.0%
+  0.90           0    0.0% |      0         - |      0         - |      0.0%      0.0%
+
+  check: suggest(threshold 0.50, limit 3) equals the head of rank() for 645 of 645 measured tasks
+
+(c) TASKS WITH NO LINK AND AN ASSIGNEE (no ground truth: how many would get a suggestion)
+  tasks: 998 ; of which the assignee has no candidate duty at all: 1
+  threshold  shown  shown%
+  0.20         423   42.4%
+  0.25         245   24.5%
+  0.30          96    9.6%
+  0.35          48    4.8%
+  0.40          29    2.9%
+  0.45          17    1.7%
+  0.50          10    1.0%
+  0.55           7    0.7%
+  0.60           0    0.0%
+  0.65           0    0.0%
+  0.70           0    0.0%
+  0.75           0    0.0%
+  0.80           0    0.0%
+  0.85           0    0.0%
+  0.90           0    0.0%
+
+  sample: every k-th task id in id order (k = 1) of the 10 with a first suggestion at 0.50 or more, at most 20; line = task id -> suggested duty id (score)
+    2835 -> 99034 (0.5237)
+    2837 -> 99034 (0.5237)
+    2997 -> 100452 (0.5771)
+    2998 -> 100452 (0.5771)
+    3037 -> 100340 (0.5771)
+    3038 -> 100340 (0.5771)
+    3045 -> 100340 (0.5771)
+    3046 -> 100340 (0.5771)
+    4287 -> 100452 (0.5043)
+    4443 -> 124908 (0.5926)
+
+(d) THE 10 WORST MISSES among the tasks whose title differs from the duty text: the matcher's first suggestion is a different duty, ranked by (its score - the score of the linked duty)
+  task     true duty  true score  true rank top duty   top score
+  3733     100425     0.0000      none      100417     0.5114
+  4342     100483     0.0000      none      100452     0.4479
+  4429     100348     0.0000      none      100342     0.4463
+  3659     100425     0.0000      none      100417     0.4073
+  4362     99040      0.0000      none      99030      0.3464
+  3956     100457     0.0000      none      100455     0.3400
+  3315     99033      0.0000      none      99040      0.3397
+  3596     99042      0.0000      none      99040      0.3397
+  3695     100460     0.0000      none      100474     0.3362
+  3672     100460     0.0000      none      100463     0.3260
+
+(e) CONTEXT (not the matcher): how concentrated the existing links are
+  645 measured links point to 73 different duties
+  most linked duties cover: top 1 duties 128 (19.8%), top 3 duties 279 (43.3%), top 5 duties 345 (53.5%), top 10 duties 434 (67.3%), top 20 duties 536 (83.1%)
+  baseline "the duty(ies) this person has linked most often, leaving the task itself out": a guess for 644 of 645 tasks; first guess right 347 (53.8% of all), among the first three 516 (80.0% of all)
