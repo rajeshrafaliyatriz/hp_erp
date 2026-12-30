@@ -1,0 +1,14 @@
+Read-only (live), 30 Dec 2026 ~15:15 IST: the one task that fails every 5 minutes while the clock is healthy, g2g:graph-outbox-health-alert. Tool: tools/read_live_graph_alert_history.php.
+It first ran on 29 Dec 06:00 UTC (the commit that added it is dated 29 Dec 10:13 IST), has never been ok, and prints the same figure (405 dead letters in the graph outbox) every time: it is an alert about the knowledge-graph sync queue, not about the clock.
+
+label live, host 128.199.17.97
+
+--- g2g:graph-outbox-health-alert per day (UTC) ---
+  2026-12-29  runs  216  ok    0  failed  216  06:00:02 .. 23:55:03
+  2026-12-30  runs  116  ok    0  failed  116  00:00:02 .. 09:35:03
+
+--- the figure in its own message, first and newest failed row in the window ---
+  2026-12-29 06:00:02.997: g2g_graph_outbox is unhealthy: {"pending":0,"dead_letters":405,"oldest_pending":null,"stalled_minutes":0} Scheduled command ['/usr/bin/php' 'artisan' g2g:graph-
+  2026-12-30 09:35:03.415: g2g_graph_outbox is unhealthy: {"pending":0,"dead_letters":405,"oldest_pending":null,"stalled_minutes":0} Scheduled command ['/usr/bin/php' 'artisan' g2g:graph-
+
+(done; read only)
