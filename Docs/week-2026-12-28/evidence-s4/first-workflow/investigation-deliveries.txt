@@ -1,0 +1,22 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+14 delivery rows for the sentinel organisations' events
+  delivery 14793  event 19145  org 99201 automation.created                 audit_log_projector      done     completed 2026-12-30 06:35:56 (event at 2026-12-30 06:06:13.247)
+  delivery 14794  event 19146  org 99201 automation.activated               audit_log_projector      done     completed 2026-12-30 06:35:56 (event at 2026-12-30 06:06:14.496)
+  delivery 14810  event 19247  org 99201 automation.created                 audit_log_projector      done     completed 2026-12-30 06:55:48 (event at 2026-12-30 06:57:40.744)
+  delivery 14811  event 19248  org 99201 automation.activated               audit_log_projector      done     completed 2026-12-30 06:55:48 (event at 2026-12-30 06:57:41.189)
+  delivery 14812  event 19249  org 99201 development_plan.overdue           audit_log_projector      done     completed 2026-12-30 06:55:48 (event at 2026-12-30 06:58:04.643)
+  delivery 14813  event 19250  org 99201 development_plan.overdue           audit_log_projector      done     completed 2026-12-30 06:55:48 (event at 2026-12-30 06:58:04.955)
+  delivery 14814  event 19251  org 99201 development_plan.overdue           audit_log_projector      done     completed 2026-12-30 06:55:48 (event at 2026-12-30 06:58:05.006)
+  delivery 14815  event 19252  org 99201 development_plan.overdue           audit_log_projector      done     completed 2026-12-30 06:55:49 (event at 2026-12-30 06:58:05.096)
+  delivery 14816  event 19253  org 99201 development_plan.overdue           audit_log_projector      done     completed 2026-12-30 06:55:49 (event at 2026-12-30 06:58:05.177)
+  delivery 14817  event 19249  org 99201 development_plan.overdue           automation_runner        done     completed 2026-12-30 06:58:17 (event at 2026-12-30 06:58:04.643)
+  delivery 14818  event 19250  org 99201 development_plan.overdue           automation_runner        done     completed 2026-12-30 06:58:17 (event at 2026-12-30 06:58:04.955)
+  delivery 14819  event 19251  org 99201 development_plan.overdue           automation_runner        done     completed 2026-12-30 06:58:17 (event at 2026-12-30 06:58:05.006)
+  delivery 14820  event 19252  org 99201 development_plan.overdue           automation_runner        done     completed 2026-12-30 06:58:17 (event at 2026-12-30 06:58:05.096)
+  delivery 14821  event 19253  org 99201 development_plan.overdue           automation_runner        done     completed 2026-12-30 06:58:17 (event at 2026-12-30 06:58:05.177)
+
+by consumer: {"audit_log_projector":9,"automation_runner":5}
+by event type and consumer:
+  automation.created -> {"audit_log_projector":2}
+  automation.activated -> {"audit_log_projector":2}
+  development_plan.overdue -> {"audit_log_projector":5,"automation_runner":5}

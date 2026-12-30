@@ -175,9 +175,10 @@ class DefinitionValidatorTest extends TestCase
     {
         $task = fn (array $p, string $key = 's1') => ['key' => $key, 'type' => 'create_task', 'params' => $p + ['to' => 'owner', 'title' => 'T']];
 
-        $errors = $this->check($this->manual($task(['due_in_days' => 400], 'a'), $task(['priority' => 'Urgent'], 'b'), $task(['due_in_days' => 'soon'], 'c')))['errors'];
+        $errors = $this->check($this->manual($task(['due_in_days' => 400], 'a'), $task(['priority' => 'Whenever'], 'b'), $task(['due_in_days' => 'soon'], 'c')))['errors'];
         $this->assertSame('Due in (days) must be between 0 and 365.', $errors['steps.0.params.due_in_days']);
-        $this->assertSame('Choose one of: Low, Medium, High.', $errors['steps.1.params.priority']);
+        // Urgent became a valid word on 23 Dec 2026 (the four levels of a Task priority), so the enum is proved with a word that is none of them.
+        $this->assertSame('Choose one of: Low, Medium, High, Urgent.', $errors['steps.1.params.priority']);
         $this->assertSame('Due in (days) must be a number.', $errors['steps.2.params.due_in_days']);
 
         $ok = $this->check($this->manual($task([])));

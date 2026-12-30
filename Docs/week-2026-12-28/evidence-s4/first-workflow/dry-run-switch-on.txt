@@ -1,0 +1,20 @@
+DRY RUN on connection mysql (database hp_erp): nothing is written. Add --apply to switch it on.
+
+Organisation   99201 (WF TEST ORG A (delete me))
+Ready-made     competency.plan_overdue_follow_up: "Follow up when a development plan is overdue"
+Owner          user 1781, AdminA WFTest (an active administrator of this organisation)
+It does        When a development plan is overdue, give everyone who is an HR manager a task, then tell their manager.
+Who it reaches
+  1. Give someone a task: everyone who is an HR manager. 1 person holds that role today.
+  2. Tell someone: their manager. It depends on the person. 5 of 7 active people have no reporting manager recorded, and for them this step stops the run with a plain sentence.
+Already there  no copy exists in this organisation
+First run      the morning sweep looks only at plans that fell due in the last 30 days, and tells about each plan once.
+  plans that fit the rule today         5
+  told about before (never again)       0
+  plans the next sweep would announce   5
+    person has a manager to tell        4 (4 notices)
+    no manager recorded                 1 (the run is shown as failed, with a plain sentence; the HR task is still made)
+  follow-up tasks                       5 (5 plans x 1 HR manager)
+  plan ids                              2275, 2264, 2277, 2270, 2263
+
+[32mDry run: nothing was written. Run again with --apply to switch it on.[39m

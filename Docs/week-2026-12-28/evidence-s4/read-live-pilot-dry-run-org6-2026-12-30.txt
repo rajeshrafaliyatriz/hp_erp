@@ -1,0 +1,30 @@
+Read-only dry run of automations:switch-on-template for the pilot organisation on live (30 Dec 2026, 14:42 IST, the FINAL command: it now says its count is as of this moment). The database session was READ ONLY, the command ran without --apply, names removed.
+Tool: tools/read_live_pilot_dry_run.php (run through tools/run_readonly_tool.py).
+
+label live, host 128.199.17.97, organisation 6; the session is READ ONLY
+active administrators of the organisation (ids): 28, 384
+
+===== the dry run, owner 28 =====
+DRY RUN on connection mysql (database hp_erp): nothing is written. Add --apply to switch it on.
+
+Organisation   6 (name removed)
+Ready-made     competency.plan_overdue_follow_up: "Follow up when a development plan is overdue"
+Owner          user 28, (name removed) (an active administrator of this organisation)
+It does        When a development plan is overdue, give everyone who is an HR manager a task, then tell their manager.
+Who it reaches
+  1. Give someone a task: everyone who is an HR manager. NOBODY holds that role in this organisation today, so every run would stop at this step: give the role to someone first.
+  2. Tell someone: their manager. It depends on the person. 2 of 12 active people have no reporting manager recorded, and for them this step stops the run with a plain sentence.
+Already there  no copy exists in this organisation
+First run      the morning sweep looks only at plans that fell due in the last 30 days, and tells about each plan once.
+  plans that fit the rule today         0
+  told about before (never again)       0
+  plans the next sweep would announce   0
+    person has a manager to tell        0 (0 notices)
+    no manager recorded                 0 (the run is shown as failed, with a plain sentence; the HR task is still made)
+  follow-up tasks                       0: nobody holds the HR manager role here, so each of these runs would stop at its first step
+  (counted as of this moment: the sweep runs at 07:00 India time, so a plan that falls due before then is added, and a plan that passes the 30 days is dropped)
+
+Dry run: nothing was written. Run again with --apply to switch it on.
+exit code 0
+
+(done; read only)

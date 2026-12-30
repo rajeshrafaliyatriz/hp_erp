@@ -101,6 +101,34 @@ final class Templates
                     'steps' => [['key' => 'find_course', 'type' => 'create_task', 'when' => [], 'params' => ['to' => 'role:hr_manager', 'title' => 'Find a course for {{competency_name}}', 'description' => '{{affected_count}} people need this skill and no course covers it yet.', 'due_in_days' => 7, 'priority' => 'Medium']]],
                 ],
             ],
+            // The "last 30 days" in `about` is true only because the daily sweep that records this event (`competency:scan-overdue-plans --within-days=30`, routes/console.php) announces
+            // nothing older: the trigger itself has no window. If that schedule line changes, this sentence must change with it (PlanOverdueWorkflowTest pins the two together).
+            //
+            // The HR task comes FIRST on purpose. "Their manager" is a person's reporting manager, and many organisations have recorded none (read-only on 30 Dec 2026: on dev eight of the twelve largest
+            // organisations have no manager recorded for anyone, and on live 18 of all 26). A step that cannot find its people fails the run in one plain sentence and the steps after it never start, so
+            // with the manager first a plan of a person with no manager would reach nobody at all, and that is exactly the plan that needs a human most. With HR first, HR is always
+            // asked and only the manager notice is left undone, with the reason on the run (the same order hr.new_hire_welcome uses).
+            //
+            // It NEVER PAUSES ITSELF (`pause_after_failures` 0), and that is a decision, not a default left out. The engine pauses a workflow after five failed runs in a row, and a paused
+            // workflow hears no events at all (they are not kept for it). Here a run that fails because a person has no manager recorded is expected, not a sign of trouble (HR was already
+            // asked), and a first sweep can announce dozens of plans, so five such people in a row would switch the workflow off and lose the HR task of everyone after them. Nothing can
+            // run away: every event makes one run, and the sweep records each plan once. The failed runs stay in the history in plain words, which is also how HR learns who has no manager.
+            [
+                'key' => 'competency.plan_overdue_follow_up',
+                'title' => 'Follow up when a development plan is overdue',
+                'for' => 'HR and learning leads',
+                'about' => 'When a development plan is past its due date and not finished, tells the person\'s manager and gives every HR manager a follow-up task. It looks only at plans that fell due in the last 30 days.',
+                'scope_type' => 'tenant', 'module' => 'competency', 'name' => 'Follow up when a development plan is overdue',
+                'definition' => [
+                    'trigger' => ['kind' => 'event', 'event' => 'development_plan.overdue', 'subject' => 'any'],
+                    'conditions' => [],
+                    'steps' => [
+                        ['key' => 'follow_up', 'type' => 'create_task', 'when' => [], 'params' => ['to' => 'role:hr_manager', 'title' => 'Follow up: {{subject_name}}\'s development plan', 'description' => 'The development plan "{{plan_title}}" for {{subject_name}} was due on {{due_date_label}} and is still not finished. Find out what is holding it up and agree a new date with them and their manager.', 'due_in_days' => 3, 'priority' => 'Medium']],
+                        ['key' => 'tell_manager', 'type' => 'notify', 'when' => [], 'params' => ['to' => 'subject_manager', 'title' => '{{subject_name}}: "{{plan_title}}" is overdue', 'body' => 'This development plan was due on {{due_date_label}} and is not finished. Please check in with them.']],
+                    ],
+                    'settings' => ['pause_after_failures' => 0],
+                ],
+            ],
             [
                 'key' => 'lms.manager_course_due',
                 'title' => 'Tell managers when a course is due',

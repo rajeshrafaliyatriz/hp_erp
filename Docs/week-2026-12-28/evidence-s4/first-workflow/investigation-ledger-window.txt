@@ -1,0 +1,18 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+since 2026-12-30 05:31:00 UTC (the ledger's started_at is UTC)
+195 ledger rows
+  calendar:fire-reminders                           8 rows, hosts ["IdeaPad-315"], statuses {"ok":8}, first 2026-12-30 05:35:48.884, last 2026-12-30 06:55:42.975
+  ai:competency-course-autopilot                    8 rows, hosts ["IdeaPad-315"], statuses {"ok":2,"":1,"skipped":5}, first 2026-12-30 05:35:52.351, last 2026-12-30 06:55:44.947
+  events:project                                    7 rows, hosts ["IdeaPad-315"], statuses {"ok":7}, first 2026-12-30 05:35:56.461, last 2026-12-30 06:55:45.380
+  g2g:graph-drain                                  34 rows, hosts ["IdeaPad-315"], statuses {"ok":34}, first 2026-12-30 05:36:00.860, last 2026-12-30 06:57:43.130
+  g2g:graph-outbox-health-alert                     7 rows, hosts ["IdeaPad-315"], statuses {"ok":5,"failed":2}, first 2026-12-30 05:36:03.475, last 2026-12-30 06:55:53.502
+  signals:connectors:sync-scheduled                34 rows, hosts ["IdeaPad-315"], statuses {"ok":34}, first 2026-12-30 05:36:07.282, last 2026-12-30 06:57:45.740
+  gtm:tick                                          7 rows, hosts ["IdeaPad-315"], statuses {"ok":7}, first 2026-12-30 05:36:09.921, last 2026-12-30 06:55:59.060
+  automations:tick                                 34 rows, hosts ["IdeaPad-315"], statuses {"ok":34}, first 2026-12-30 05:36:13.915, last 2026-12-30 06:57:48.042
+  communications:dispatch                          34 rows, hosts ["IdeaPad-315"], statuses {"ok":34}, first 2026-12-30 05:36:16.998, last 2026-12-30 06:57:50.017
+  audit:seal                                        7 rows, hosts ["IdeaPad-315"], statuses {"skipped":7}, first 2026-12-30 05:36:19.465, last 2026-12-30 06:56:07.291
+  audit:spool-drain                                 7 rows, hosts ["IdeaPad-315"], statuses {"ok":7}, first 2026-12-30 05:36:19.939, last 2026-12-30 06:56:07.614
+  events:react                                      3 rows, hosts ["IdeaPad-315"], statuses {"ok":3}, first 2026-12-30 05:50:54.649, last 2026-12-30 06:51:03.228
+  tasks:sync-crm-assignments                        3 rows, hosts ["IdeaPad-315"], statuses {"ok":3}, first 2026-12-30 05:51:24.675, last 2026-12-30 06:51:23.140
+  process-runs:scan-due                             1 rows, hosts ["IdeaPad-315"], statuses {"ok":1}, first 2026-12-30 06:46:15.191, last 2026-12-30 06:46:15.191
+  reports:send-scheduled                            1 rows, hosts ["IdeaPad-315"], statuses {"ok":1}, first 2026-12-30 06:46:24.583, last 2026-12-30 06:46:24.583

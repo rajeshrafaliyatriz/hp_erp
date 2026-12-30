@@ -1,0 +1,104 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+PASS  exactly one workflow of this template in 99201, and it is switched on
+PASS  one published version
+PASS  plan 01: the row is as inserted
+PASS  plan 01: one event, with the sweep's key, no actor, about the plan's person
+PASS  plan 01: the clock's ledger row says done
+PASS  plan 01: one run, succeeded, about the person
+PASS  plan 01: run summary and records
+PASS  plan 01: both steps succeeded, in the order HR then manager
+PASS  plan 01: one in-app notice to the manager
+PASS  plan 01: one task to the HR manager
+PASS  plan 02: the row is as inserted
+PASS  plan 02: one event, with the sweep's key, no actor, about the plan's person
+PASS  plan 02: the clock's ledger row says done
+PASS  plan 02: one run, succeeded, about the person
+PASS  plan 02: run summary and records
+PASS  plan 02: both steps succeeded, in the order HR then manager
+PASS  plan 02: one in-app notice to the manager
+PASS  plan 02: one task to the HR manager
+PASS  plan 03: the row is as inserted
+PASS  plan 03: no event
+PASS  plan 03: no run
+PASS  plan 03: no notice
+PASS  plan 03: no task
+PASS  plan 04: the row is as inserted
+PASS  plan 04: no event
+PASS  plan 04: no run
+PASS  plan 04: no notice
+PASS  plan 04: no task
+PASS  plan 05: the row is as inserted
+PASS  plan 05: no event
+PASS  plan 05: no run
+PASS  plan 05: no notice
+PASS  plan 05: no task
+PASS  plan 06: the row is as inserted
+PASS  plan 06: no event
+PASS  plan 06: no run
+PASS  plan 06: no notice
+PASS  plan 06: no task
+PASS  plan 07: the row is as inserted
+PASS  plan 07: no event
+PASS  plan 07: no run
+PASS  plan 07: no notice
+PASS  plan 07: no task
+PASS  plan 08: the row is as inserted
+PASS  plan 08: one event, with the sweep's key, no actor, about the plan's person
+PASS  plan 08: the clock's ledger row says done
+PASS  plan 08: one run, failed, about the person
+PASS  plan 08: failed with the plain sentence
+PASS  plan 08: HR step done, manager step failed with the same sentence
+PASS  plan 08: no notice
+PASS  plan 08: one task to the HR manager
+PASS  plan 09: the row is as inserted
+PASS  plan 09: no event
+PASS  plan 09: no run
+PASS  plan 09: no notice
+PASS  plan 09: no task
+PASS  plan 10: the row is as inserted
+PASS  plan 10: no event
+PASS  plan 10: no run
+PASS  plan 10: no notice
+PASS  plan 10: no task
+PASS  plan 11: the row is as inserted
+PASS  plan 11: no event
+PASS  plan 11: no run
+PASS  plan 11: no notice
+PASS  plan 11: no task
+PASS  plan 12: the row is as inserted
+PASS  plan 12: no event
+PASS  plan 12: no run
+PASS  plan 12: no notice
+PASS  plan 12: no task
+PASS  plan 13: the row is as inserted
+PASS  plan 13: one event, with the sweep's key, no actor, about the plan's person
+PASS  plan 13: the clock's ledger row says done
+PASS  plan 13: one run, succeeded, about the person
+PASS  plan 13: run summary and records
+PASS  plan 13: both steps succeeded, in the order HR then manager
+PASS  plan 13: one in-app notice to the manager
+PASS  plan 13: one task to the HR manager
+PASS  plan 14: the row is as inserted
+PASS  plan 14: no event
+PASS  plan 14: no run
+PASS  plan 14: no notice
+PASS  plan 14: no task
+PASS  plan 15: the row is as inserted
+PASS  plan 15: one event, with the sweep's key, no actor, about the plan's person
+PASS  plan 15: the clock's ledger row says done
+PASS  plan 15: one run, succeeded, about the person
+PASS  plan 15: run summary and records
+PASS  plan 15: both steps succeeded, in the order HR then manager
+PASS  plan 15: one in-app notice to the manager
+PASS  plan 15: one task to the HR manager
+PASS  totals: events of type development_plan.overdue in 99201 / 99202
+PASS  totals: the clock's ledger rows on those events, all done
+PASS  totals: runs, succeeded, failed, steps
+PASS  totals: in-app notices made by the workflow (all of 99201), all to the manager
+PASS  totals: inbox rows of the dispatcher (events:react never ran)
+PASS  totals: every notification row of the sentinel organisations is one of the workflow's
+PASS  totals: tasks in 99201, all to the HR manager, each with its idempotency key
+PASS  isolation: nothing at all was made in 99202 (events, runs, notices, tasks)
+saved the ids of every row the first beat left (after-first-beat-ids.json)
+
+100 passed, 0 failed
