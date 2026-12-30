@@ -85,7 +85,7 @@ class SocialCalendarApiTest extends TestCase
         $all = $get('');
         $this->assertSame(4, $all['total']);
         $this->assertNotContains($foreign->id, $this->ids($all['items']));
-        $this->assertSame(['all' => 4, 'draft' => 1, 'pending_approval' => 0, 'approved' => 0, 'scheduled' => 1, 'publishing' => 0, 'published' => 1, 'failed' => 1, 'needs_check' => 0], $all['counts']);
+        $this->assertSame(['all' => 4, 'draft' => 1, 'pending_approval' => 0, 'approved' => 0, 'scheduled' => 1, 'publishing' => 0, 'published' => 1, 'failed' => 1, 'needs_check' => 0, 'removed' => 0], $all['counts']);
         $this->assertSame([$d->id, $c->id, $b->id, $a->id], $this->ids($all['items']), 'newest first by default');
         $this->assertSame([$a->id, $b->id, $c->id, $d->id], $this->ids($get('?sort=oldest')['items']));
 

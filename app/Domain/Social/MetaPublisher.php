@@ -145,6 +145,21 @@ class MetaPublisher
         return $this->write($token, $accountId . '/media_publish', ['creation_id' => $containerId], 'id', self::TIMEOUT, true);
     }
 
+    /**
+     * Takes a Page post (or a Page video) off Facebook. Deleting twice is safe: an object that is already gone (code 100, subcode 33) counts as done.
+     * Meta's own page says the Graph API delete is for "select developers": when Meta refuses, its words come back in the outcome.
+     */
+    public function removeObject(string $token, string $objectId): PublishOutcome
+    {
+        return $this->change($token, 'delete', $objectId, []);
+    }
+
+    /** Changes the words of a live Page post (`message`) or Page video (`description`). */
+    public function editText(string $token, string $objectId, string $field, string $text): PublishOutcome
+    {
+        return $this->change($token, 'post', $objectId, [$field => $text]);
+    }
+
     /** The post's own address. For a Facebook video pass the video's id: its link may come back as a path, which is completed here. */
     public function permalink(string $token, string $platform, string $postId): ?string
     {
@@ -251,7 +266,27 @@ class MetaPublisher
         return $this->failure($response, $media);
     }
 
-    private function failure(Response $response, bool $media): PublishOutcome
+    /** One edit or delete of an object that is already live. Both are safe to repeat, so an unclear answer is only "try again", never a second post. */
+    private function change(string $token, string $method, string $objectId, array $body): PublishOutcome
+    {
+        try {
+            $request = Http::withToken($token)->timeout(self::TIMEOUT);
+            $response = $method === 'delete' ? $request->delete($this->url($objectId)) : $request->asForm()->post($this->url($objectId), $body);
+        } catch (\Throwable) {
+            return PublishOutcome::unknown('The connection to Meta failed before an answer arrived.');
+        }
+        if ($response->successful()) {
+            return $response->json('success') === false ? PublishOutcome::refused('Meta did not make the change.') : PublishOutcome::ok($objectId);
+        }
+        // Code 100 / subcode 33: the object does not exist (any more). For a delete that is the wanted end state.
+        if ($method === 'delete' && (int) $response->json('error.code', 0) === 100 && (int) $response->json('error.error_subcode', 0) === 33) {
+            return PublishOutcome::ok($objectId);
+        }
+
+        return $this->failure($response, false, 'Meta refused the change: ');
+    }
+
+    private function failure(Response $response, bool $media, string $refusal = 'Meta refused the post: '): PublishOutcome
     {
         $status = $response->status();
         $code = (int) $response->json('error.code', 0);
@@ -269,7 +304,7 @@ class MetaPublisher
             return PublishOutcome::refused('The publish permission has expired. Enable publishing again for this account.', true);
         }
 
-        return PublishOutcome::refused('Meta refused the post: ' . mb_substr($reason, 0, 300), false, $this->refusalCode($code, $subcode, $media));
+        return PublishOutcome::refused($refusal . mb_substr($reason, 0, 300), false, $this->refusalCode($code, $subcode, $media));
     }
 
     /** Bad parameter, expired or missing permission, policy block, duplicate, a rejected image or video, or a video Facebook could not fetch. */

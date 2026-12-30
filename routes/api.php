@@ -4015,6 +4015,11 @@ Route::prefix('social')->middleware('api.token')->group(function () {
         Route::post('posts/{id}/targets/{targetId}/retry', [$social, 'retry'])->whereNumber(['id', 'targetId']);
         Route::post('posts/{id}/targets/{targetId}/resolve', [$social, 'resolve'])->whereNumber(['id', 'targetId']);
     });
+    // Delete, or change the words of, a post that is already on the network (docs/agentic-crm/briefs/SOCIAL-REMOTE-CONTRACT.md): an administrator who also holds the screen's own delete / edit right.
+    Route::post('posts/{id}/targets/{targetId}/remove', [$social, 'removeTarget'])->whereNumber(['id', 'targetId'])
+        ->middleware(["platformright:{$link},delete", 'profile:admin', 'throttle:30,1,social-decide']);
+    Route::post('posts/{id}/edit-published', [$social, 'editPublished'])->whereNumber('id')
+        ->middleware(["platformright:{$link},edit", 'profile:admin', 'throttle:30,1,social-decide']);
 });
 Route::post('/signals/ingestion/connectors/{id}/publish-oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'startPublishing'])
     ->whereNumber('id')->middleware(['api.token', 'profile:admin', 'throttle:10,1']);
