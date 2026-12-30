@@ -507,6 +507,10 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         /*
         | Centralized AI Orchestration (Master Agent, Central Registry, Neo4j, DAG execution).
         */
+        // A person's own agent: open to every signed-in user; the controller decides who may give it work.
+        Route::get('/personal-agents', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep']);
+        Route::post('/personal-agents/{step}', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep'])->where('step', 'design|create|skip|ask');
+
         Route::prefix('orchestration')->group(function () use ($aiCapabilityLinks) {
             Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',view')->group(function () {
                 Route::get('/agents', [\App\Http\Controllers\AI\OrchestrationController::class, 'agents']);

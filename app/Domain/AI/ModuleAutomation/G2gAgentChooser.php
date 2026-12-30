@@ -31,8 +31,17 @@ final class G2gAgentChooser
         if ($words === []) {
             return [];
         }
+        // Another person's own agent is never offered.
+        try {
+            $others = DB::table('agentic_agents')->where('sub_institute_id', $inst)->where('role', G2gPersonalAgents::ROLE)->where('created_by', '<>', $scope->userId)->pluck('id')->map(static fn ($v) => (int) $v)->all();
+        } catch (Throwable) {
+            $others = [];
+        }
         $scored = [];
         foreach ($this->registry->all($inst) as $d) {
+            if (in_array((int) ($d->metadata['agentic_id'] ?? 0), $others, true)) {
+                continue;
+            }
             if (in_array($d->key, self::HIDDEN, true) || str_starts_with($d->key, 'g2g:course_autopilot:') || str_starts_with($d->key, 'gtm-') || str_starts_with($d->key, 'crm:')) {
                 continue;
             }
