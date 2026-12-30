@@ -3,6 +3,7 @@
 namespace App\Services\People;
 
 use App\Domain\Audit\Audit;
+use App\Domain\MasterSetup\DbSubjectFacts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
@@ -56,6 +57,112 @@ final class EmployeeGrade
             ->orderBy('id')->value('level');
 
         return ['code' => DesignationGrades::codeOf($this->ladder()->steps($tenant), $level), 'text' => self::textOf($level)];
+    }
+
+    /**
+     * What a person's grade is called on a screen: the WORDS of the ladder step their `level` names ("G2", whatever capitals or spaces the row has), else the text on the row when it names no step
+     * ("Board of Director": a grade nobody put on the list is shown, not hidden), else null (no row, a blank, or the word an import leaves behind). The one place a "Grade" label gets its words, so
+     * the Hire terms panel and the Grade box say the same thing.
+     */
+    public function words(int $tenant, int $employeeId): ?string
+    {
+        $now = $this->current($tenant, $employeeId);
+
+        return $now['code'] !== null ? $this->ladder()->gradeOfCode($tenant, $now['code']) : $now['text'];
+    }
+
+    /**
+     * What a person holds TODAY, from the row every reader reads (the first live row): the designation and the grade, said the way `words` says it. Null for a part the row does not carry (no row, a
+     * blank, or the word NULL an import leaves behind). It fills the "current" side of a promotion and of an appraisal when the form leaves it blank, so a record can say "G2 to G3" without
+     * anybody typing the G2 again.
+     *
+     * @return array{designation: ?string, grade: ?string}
+     */
+    public function held(int $tenant, int $employeeId): array
+    {
+        $none = ['designation' => null, 'grade' => null];
+        if ($tenant <= 0 || $employeeId <= 0 || ! self::ready()) {
+            return $none;
+        }
+
+        $row = DB::table(self::TABLE)->where('sub_institute_id', $tenant)->where('user_id', $employeeId)->whereNull('deleted_at')->orderBy('id')->first(['designation', 'level']);
+        if (! $row) {
+            return $none;
+        }
+
+        $steps = $this->ladder()->steps($tenant);
+        $code = DesignationGrades::codeOf($steps, $row->level);
+
+        return ['designation' => self::textOf($row->designation), 'grade' => $code !== null ? $this->wordsOf($steps, $code) : self::textOf($row->level)];
+    }
+
+    /**
+     * The grade CODE of each of these people who holds a step of the ladder: the reader every module uses (`DbSubjectFacts::grades`, the first live row of the person, the words turned into a step by
+     * `codeOf`), so a list shows exactly what Probation and notice would see. Empty when the organisation has no ladder.
+     *
+     * @param  list<int>  $employeeIds
+     * @return array<int, string> user id => code
+     */
+    public function codesOf(int $tenant, array $employeeIds): array
+    {
+        if ($tenant <= 0 || $employeeIds === [] || ! self::ready()) {
+            return [];
+        }
+
+        return (new DbSubjectFacts())->grades($tenant, $employeeIds);
+    }
+
+    /**
+     * Every person of the organisation who holds a step of the ladder, by the same reader (`codesOf`): the people a list filtered by grade keeps. Empty when the organisation has no ladder.
+     *
+     * @return array<int, string> user id => code
+     */
+    public function holders(int $tenant): array
+    {
+        if ($tenant <= 0 || ! self::ready() || $this->ladder()->steps($tenant) === []) {
+            return [];
+        }
+
+        $ids = DB::table(self::TABLE)->where('sub_institute_id', $tenant)->whereNull('deleted_at')->distinct()->pluck('user_id')->map(static fn ($id): int => (int) $id)->all();
+
+        return $this->codesOf($tenant, $ids);
+    }
+
+    /**
+     * What a completed promotion writes: the designation and the grade WORDS (typed, nothing enforced) on the row the readers read, the person's FIRST non-deleted `org_designation` row, or one new row
+     * when the person has none. It used to take any row of the person (`first()` with no order and no filter), which is not the row `DbSubjectFacts` reads when a person holds two, or when the first one
+     * was deleted: the promotion then wrote somewhere no module looks. The person's own row is locked first (as `set` does), so two writers at once leave one row. RUN INSIDE A TRANSACTION.
+     *
+     * No audit entry is written here: the promotion itself is the audited record of the change (Mobility), and the Employee record's History already reads promotions.
+     */
+    public function placeOnRow(int $tenant, int $employeeId, string $designation, ?string $gradeWords): void
+    {
+        if (! self::ready()) {
+            return;
+        }
+
+        DB::table('tbluser')->where('id', $employeeId)->where('sub_institute_id', $tenant)->lockForUpdate()->value('id');
+
+        $row = DB::table(self::TABLE)->where('sub_institute_id', $tenant)->where('user_id', $employeeId)->whereNull('deleted_at')->orderBy('id')->value('id');
+
+        // the columns are NOT NULL on the table: no words is an empty string, as everywhere else
+        $level = (string) $gradeWords;
+
+        if ($row !== null) {
+            DB::table(self::TABLE)->where('id', $row)->update(['designation' => $designation, 'level' => $level, 'updated_at' => now()]);
+
+            return;
+        }
+
+        DB::table(self::TABLE)->insert([
+            'user_id'          => $employeeId,
+            'sub_institute_id' => $tenant,
+            'designation'      => $designation,
+            'level'            => $level,
+            'branch'           => 'Main',
+            'created_at'       => now(),
+            'updated_at'       => now(),
+        ]);
     }
 
     /**

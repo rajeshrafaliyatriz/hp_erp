@@ -145,6 +145,15 @@ class PerformanceAppraisalController extends Controller
             }
         }
 
+        // The grade the person holds today fills a blank "current grade" (S1, 30 Dec 2026): the box is free text and starts empty, so an appraisal used to say nothing about where the person is now.
+        // What was typed is never changed.
+        $heldGrade = trim((string) ($validated['current_grade'] ?? '')) === ''
+            ? app(\App\Services\People\EmployeeGrade::class)->held((int) $tenant, $appraiseeId)['grade']
+            : null;
+        if ($heldGrade !== null) {
+            $validated['current_grade'] = mb_substr($heldGrade, 0, 60);
+        }
+
         $appraisal = PerformanceAppraisal::create(array_merge($validated, [
             'sub_institute_id'    => $tenant,
             'user_id'             => $appraiseeId,

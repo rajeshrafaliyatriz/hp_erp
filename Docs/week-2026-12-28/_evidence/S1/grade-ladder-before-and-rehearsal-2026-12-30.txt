@@ -1,0 +1,44 @@
+S1 grade ladder, 30 Dec 2026: what was there BEFORE, and the rehearsal. Copied from the terminal output of those runs (read-only looks, and one rehearsal inside a transaction that was rolled back on each host). Nobody is named; ids are organisations.
+The scripts that printed them are in Docs/week-2026-12-28/_evidence/S1/tools/ (live-grade-look.php, typed-grades-look.php, ladder-rehearsal.php). The AFTER state is in grade-ladder-seed-2026-12-30.txt.
+
+######## 1. LIVE (db3, 128.199.17.97), read-only look, before anything was written
+organisations: 26 (org 2 "Finance" 44 active people, org 6 "Scholar Clone" 12, org 3 "Healthcare" 108, org 7 "Muljibhai Mehta International School" 94, org 17 "Future Varsity (Group)" 80, ...)
+g2g_ms_policy_version, rows for org.grades and people.probation_notice: (none: no organisation has saved a grade ladder or a probation/notice rule on live)
+org_designation: org 2 has 43 rows (0 soft-deleted, 43 people); every other organisation has none
+  org 2 level='NULL' x38, 'Board of Director' x2, 'Apex Authority' x1, 'Accounts Head' x1, 'Branch Head' x1
+  people with more than one row: 0; people whose lowest row is deleted while another is live: 0
+
+######## 2. LIVE and DEV, what is already typed in the other modules for organisations 2 and 6 (read-only)
+Mobility jobs, Mobility promotions, appraisals, recruitment postings with a grade code: none for organisation 2; none for organisation 6 (21 postings, grade_id empty).
+org_designation, organisation 2, live and dev identical: 43 rows, 43 people, 0 with two live rows, 0 with a deleted first row, 1 active person with no row
+org_designation, organisation 6: no rows (live: 12 active people with none; dev: 11)
+=> a ladder cannot hide a grade somebody already typed anywhere, and cannot give anybody a grade: none of the 5 words held in org 2 ("Board of Director" ...) is on the starter ladder.
+dev only: org_designation.designation holds the word NULL in 0 rows (level holds it in 38): the "Hired on an offer" panel was showing "Grade NULL" for those 38 people of organisation 2.
+
+######## 3. REHEARSAL on DEV (the real command with --apply, inside one transaction, rolled back)
+connection 'mysql' (host 202.47.117.220)
+BEFORE        {"policy_versions_all":0,"policy_versions_grades":0,"audit_events_policy_saved":0,"audit_events_all":9590}
+command exit code: 0
+  organisation 2 (Finance): saves the ladder, from 2026-12-30: g1 = G1 Trainee, g2 = G2 Executive, g3 = G3 Senior Executive, g4 = G4 Manager, g5 = G5 Senior Manager
+    people whose recorded level already reads as one of these grades: 0 (nobody: the ladder changes nobody's grade)
+    saved: version 1. The list HR sees: G1, G2, G3, G4, G5
+  organisation 6 (Scholar Clone): (the same five steps) saved: version 1.
+INSIDE (tx)   {"policy_versions_all":2,"policy_versions_grades":2,"audit_events_policy_saved":2,"audit_events_all":9592}
+ladder the readers see inside the transaction: {"2":["G1","G2","G3","G4","G5"],"6":["G1","G2","G3","G4","G5"]}
+newest audit entry inside: {"sub_institute_id":6,"actor_id":null,"entity_type":"master_setup_policy"}
+transaction level after rollback: 0
+AFTER         {"policy_versions_all":0,"policy_versions_grades":0,"audit_events_policy_saved":0,"audit_events_all":9590}
+ROLLED BACK CLEAN: every count is exactly what it was
+
+######## 4. REHEARSAL on LIVE (db3) (the same, on MariaDB 10.1.48, not strict)
+connection 'live' (host 128.199.17.97)
+BEFORE        {"policy_versions_all":0,"policy_versions_grades":0,"audit_events_policy_saved":0,"audit_events_all":4531}
+command exit code: 0   (the same two organisations, "saved: version 1" each)
+INSIDE (tx)   {"policy_versions_all":2,"policy_versions_grades":2,"audit_events_policy_saved":2,"audit_events_all":4533}
+ladder the readers see inside the transaction: {"2":["G1","G2","G3","G4","G5"],"6":["G1","G2","G3","G4","G5"]}
+transaction level after rollback: 0
+AFTER         {"policy_versions_all":0,"policy_versions_grades":0,"audit_events_policy_saved":0,"audit_events_all":4531}
+ROLLED BACK CLEAN: every count is exactly what it was
+(the rehearsals used up two auto-increment numbers on each host: the saved versions on live are #3 and #4, not #1 and #2)
+
+######## 5. The dry runs (no --apply) said, on dev and on live: for each organisation "would save the ladder ... people whose recorded level already reads as one of these grades: 0", then "Nothing was written."

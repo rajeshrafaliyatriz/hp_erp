@@ -223,6 +223,41 @@ g2gv0: new `services/task/duty-links.ts`, `components/domain/task/duty-suggestio
 - `tests/Feature/DutyLinksTest.php` 12 OK and `tests/Unit/DutyMatcherTest.php` 12 OK (24 tests, 157 assertions). The audit store in the feature test is the real one.
 - Front end: `lib/task/duty-links.test.tsx` 14 OK; the whole `lib/task` and `lib/gantt` suites: **1,053 tests, all OK**; eslint clean on the new files (the one error in `create-task-modal.tsx` is an old line: `setState` in an effect).
 
+## Follow-up 30 Dec (Milan, after #731 and g2gv0 #521 were merged): the ladder on live, where else the grade connects, the 667 explained
+
+Milan's message (his words beat the brief): (1) "db3 live kr ane ... [the ladder] add kri de"; (2) "Overdue ... Alag helper e potani query thi e j 667 task id kadhya: aa samjyo nthi"; (3) "biaj modules ma jya grade na filters k connected hova joi e che k nai, check it and fix it". Evidence tags as above.
+
+| Step | What | Evidence |
+|---|---|---|
+| F1 live look | read-only on db3: 26 organisations; **no ladder and no Probation and notice rule saved anywhere**; `org_designation` 43 rows, all organisation 2 (38 hold the word NULL in `level`), no person with two rows; nothing typed in Mobility / appraisals / postings for organisations 2 and 6 | verified (`_evidence/S1/grade-ladder-before-and-rehearsal-2026-12-30.txt`, `tools/live-grade-look.php`, `tools/typed-grades-look.php`) |
+| F2 the ladder | `php artisan master-setup:seed-grade-ladder` (new): the screen's own example G1 to G5 through the screen's own path (normalise, `PolicyStore::append`, `MasterSetupAudit`), dry run by default, `--confirm-live`, one transaction per organisation, never replaces an existing list, `--undo` (empty version, only while the newest version is the starter). Rehearsed on dev and on live inside a rolled-back transaction (counts unchanged), then applied on **dev and live (db3), organisations 2 and 6 only** | verified (`grade-ladder-seed-2026-12-30.txt`: plain SELECTs; 15 command tests, 3 mutations caught) |
+| F3 list | Employee Directory: back end `?grade=<code>` or `?grade=_none`, plus `grade_code` and `grade` per row (HR and administrators only, 403 for others, 422 for a code not on the ladder); front end Grade filter, Grade column, Grade in the Export, only with a ladder | verified (`DirectoryGradeFilterTest` 9, 4 mutations; `directory-grade-screen.test.tsx` 8; `grade-filter.test.tsx` 8) |
+| F4 hire terms | the panel said the raw `level` text (the word NULL for 38 people of org 2); now `EmployeeGrade::words`; the caption says which lines come from the offer and which are what the person holds now | verified (`EmployeeGradeTest`, hire-terms tests 36) |
+| F5 promotion and appraisal | completing a promotion writes the row every reader reads (`EmployeeGrade::placeOnRow`, locked) instead of `first()` of any row; a blank current grade / designation is filled from the record on creating a promotion, and a blank current grade on an appraisal | verified (`EmployeeGradeTest`, `CurrentGradeFilledTest` 8; 5 mutations caught; 680 neighbour tests OK) |
+| F6 the 667 | explained to Milan in the chat (no file change) | n/a |
+
+### Decisions (follow-up)
+
+- Decision: the ladder is the screen's own example (G1 to G5), because inventing words for a real organisation is HR's job and this one is the product's own one-click start; HR edits it on the screen like any list.
+- Decision: only organisations 2 and 6 (the two he named), not "all 26", because a list changes what an organisation sees in four screens and nobody else asked for it.
+- Decision: the writer of the live version is "the system" (`created_by` NULL), not a made-up user, because the audit log must say who really did it; the note on the version says why.
+- Decision: no Probation and notice rule was saved on live, because the numbers are HR's to choose; the HR worked example says how to save one.
+- Decision: the list's grade filter and column are for HR / administrators only, like the grade on the record, and the filter is *refused* (403) for others rather than ignored, because an ignored filter would still let a colleague find out who holds a grade by watching the count.
+- Decision: the Mobility / Performance "current" side is filled **on the server**, not in the forms, because it then also works for imports and API callers and needs no change to two big screens; the forms still show "Not set".
+- Decision: Leave policy and Task deadlines get no grade level (the 24 Dec answer stands); the appraisal's grade boxes stay free text: both are questions for Milan in `GRADE-CONNECTIONS-S1.md`.
+
+### Modified files (follow-up)
+
+hp_erp: `app/Console/Commands/MasterSetupSeedGradeLadderCommand.php` (new), `app/Domain/MasterSetup/MasterSetupAudit.php` (the actor may be null), `app/Services/People/EmployeeGrade.php` (`words`, `held`, `codesOf`, `holders`, `placeOnRow`), `HRMS/EmployeeDirectoryController.php` (list filter and columns), `HRMS/EmployeeHireTermsController.php`, `Api/Mobility/MobilityPromotionController.php`, `Api/Performance/PerformanceAppraisalController.php`, tests `MasterSetupSeedGradeLadderTest`, `Talent/DirectoryGradeFilterTest`, `Performance/CurrentGradeFilledTest`, `EmployeeGradeTest` (+3), `docs/agentic-crm/DB-CHANGELOG.md` (row S1-G1), docs `GRADE-CONNECTIONS-S1.md` (new), `GRADE-on-employee-S1.md`, evidence under `_evidence/S1/`.
+g2gv0: `lib/organization/grade-filter.ts` (new) and two tests (new), `components/domain/organization/employee-directory.tsx`, `services/organization/employee-directory.ts`, `types/employee.ts` (each holds another session's uncommitted hunks: committed as HEAD plus my hunks only), `lib/fields/directory-csv.ts`, `components/domain/organization/employee-hire-terms.tsx` and two of its tests (the caption).
+
+### Issues and fixes (follow-up)
+
+- `MobilityPromotionController` took any row of the person (`first()`): fixed (F5). Nobody had two rows today, so nothing had gone wrong.
+- The Hire terms panel printed the word NULL for 38 people: fixed (F4).
+- A test helper named `run()` or `seed()` clashed with PHPUnit's and Laravel's own methods (it is `seedLadder` now).
+- `CACHE_STORE`, `QUEUE_CONNECTION` and `SESSION_DRIVER` are `database` in the main `.env`: a command that points the default connection at live would have written cache and queue rows there. The live rehearsal and the live apply were run with them forced to `array` / `sync` (said in the DB changelog row).
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
@@ -230,10 +265,10 @@ g2gv0: new `services/task/duty-links.ts`, `components/domain/task/duty-suggestio
 3. One question: the back-end task-edit webhook (default now OFF; set `N8N_TASK_UPDATE_WEBHOOK_URL` on the server to switch it on).
 4. Merge the hp_erp and g2gv0 pull requests of item A together.
 4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
-5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. Also: the Grade box only appears once an organisation has saved a list in Master Setup > Designations and grades (none on dev yet).
+5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. The starter list (G1 to G5) is now saved for organisations 2 and 6 on dev and live, so the Grade box, filter and column show there; **no Probation and notice rule exists on live**: HR saves one to see the example. Two questions in `GRADE-CONNECTIONS-S1.md`: leave days by grade (my advice: not yet) and a ladder pick in the appraisal (my advice: yes, next).
 5b. One manager of organisation 6 checks the 10 duty proposals in Task Management > Duty links (`DUTY-LINKS-S1.md`: expect about 9 of 10 right; do not approve on dev unless meant, it writes) and answers its three questions (a second source from a person's own history; copy the duty's skills on an old link; hide the tab by role). Not 20 proposals: wording alone safely proposes 10.
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-S1 is built and shipped except item B, which is committed in the step after this file. After that: the final report to Milan. What waits for him is in "Waiting for Milan" above.
+S1 items A, C, D, B are merged (hp_erp #731, g2gv0 #521). The follow-up above (the live ladder, the grade connections) is committed after this file and goes in a new pull request (the old ones are merged). What waits for Milan is in "Waiting for Milan" above.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HRMS;
 
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
+use App\Services\People\EmployeeGrade;
 use App\Services\Talent\HireTerms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,7 +59,8 @@ class EmployeeHireTermsController extends Controller
                 // `select *` carries the column only on a host that has it: an absent property is "not recorded"
                 'employment_type'  => $this->orNull($person->employment_type ?? null),
                 'designation'      => $designation ? $this->orNull($designation->designation) : null,
-                'grade'            => $designation ? $this->orNull($designation->level) : null,
+                // The grade as the Grade box and the lists say it (S1, 30 Dec 2026): the step's words, the text on the record when it names no step, nothing for the word NULL an import leaves in `level`.
+                'grade'            => app(EmployeeGrade::class)->words($tenantId, $id),
                 'ctc'              => $this->ctcOf($tenantId, $id),
                 'salary_structure' => $this->structureOf($tenantId, $id),
             ],

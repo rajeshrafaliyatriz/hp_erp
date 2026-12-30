@@ -278,6 +278,72 @@ class EmployeeGradeTest extends TestCase
         $this->assertSame([5 => 'g2', 4 => 'g1'], $facts->grades(self::T, [5, 4, 6]));
     }
 
+    // ── the other places that say or write a grade must agree with the Grade box ──
+
+    public function test_the_hire_terms_panel_says_the_same_grade_as_the_grade_box_and_never_the_word_null(): void
+    {
+        DB::table('org_designation')->insert([
+            ['user_id' => 4, 'sub_institute_id' => self::T, 'designation' => 'Clerk', 'level' => 'g1 ', 'branch' => 'Main'],
+            ['user_id' => 5, 'sub_institute_id' => self::T, 'designation' => 'Analyst', 'level' => 'NULL', 'branch' => 'Main'],
+            ['user_id' => 6, 'sub_institute_id' => self::T, 'designation' => 'Head', 'level' => 'Board of Director', 'branch' => 'Main'],
+        ]);
+
+        // the panel next to the Grade box in the Edit drawer (and on the Salary structure and Onboarding screens)
+        $this->asPerson('h1', 'GET', '/api/employees-management/4/hire-terms')->assertOk()->assertJsonPath('data.grade', 'G1');
+        $this->asPerson('h1', 'GET', '/api/employees-management/5/hire-terms')->assertOk()->assertJsonPath('data.grade', null);
+        $this->asPerson('h1', 'GET', '/api/employees-management/6/hire-terms')->assertOk()->assertJsonPath('data.grade', 'Board of Director');
+        $this->asPerson('h1', 'GET', '/api/employees-management/7/hire-terms')->assertOk()->assertJsonPath('data.grade', null);   // no row at all
+
+        // and it follows a save
+        $this->save('h1', 5, ['grade' => 'g2'])->assertOk();
+        $this->asPerson('h1', 'GET', '/api/employees-management/5/hire-terms')->assertOk()->assertJsonPath('data.grade', 'G2');
+    }
+
+    public function test_a_promotion_writes_the_row_every_reader_reads_and_nothing_else(): void
+    {
+        $grades = new \App\Services\People\EmployeeGrade();
+        $row = fn (int $user, string $level, ?string $deleted = null, int $org = self::T) => ['user_id' => $user, 'sub_institute_id' => $org, 'designation' => 'Old', 'level' => $level, 'branch' => 'Pune', 'deleted_at' => $deleted];
+        DB::table('org_designation')->insert([
+            $row(5, 'G1', '2026-01-01 00:00:00'), $row(5, 'G1'),     // 5: the first row is deleted, a live row follows
+            $row(4, 'G1', '2026-01-01 00:00:00'),                    // 4: only a deleted row
+            $row(7, 'G1'), $row(7, 'G2'),                            // 7: two live rows
+            $row(5, 'G3', null, self::OTHER),                        // somebody of another organisation with the same number
+        ]);
+        $before = DB::table('org_designation')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+
+        DB::transaction(function () use ($grades) {
+            $grades->placeOnRow(self::T, 5, 'Senior Analyst', 'G3');
+            $grades->placeOnRow(self::T, 4, 'Analyst', 'G2');
+            $grades->placeOnRow(self::T, 7, 'Lead', 'G3');
+            $grades->placeOnRow(self::T, 6, 'New hire', null);
+        });
+
+        $after = DB::table('org_designation')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+        $this->assertSame($before[0], $after[0], '5\'s deleted row is left alone');
+        $this->assertSame(['Senior Analyst', 'G3'], [$after[1]['designation'], $after[1]['level']], '5\'s LIVE row is the one promoted');
+        $this->assertSame($before[2], $after[2], '4\'s deleted row is left alone');
+        $this->assertSame(['Lead', 'G3'], [$after[3]['designation'], $after[3]['level']], '7\'s lowest live row');
+        $this->assertSame($before[4], $after[4], '7\'s second row is left alone');
+        $this->assertSame($before[5], $after[5], 'another organisation\'s row of the same number is never touched');
+
+        $this->assertCount(8, $after, 'two new rows: 4 had only a deleted one, 6 had none');
+        $this->assertSame(['Analyst', 'G2', 'Main'], [$after[6]['designation'], $after[6]['level'], $after[6]['branch']]);
+        $this->assertSame(['New hire', '', 'Main'], [$after[7]['designation'], $after[7]['level'], $after[7]['branch']], 'no grade words: an empty level, never a NULL in a NOT NULL column');
+
+        // and the readers see what the promotion wrote
+        $read = (new \App\Domain\MasterSetup\DbSubjectFacts())->grades(self::T, [5, 4, 7, 6]);
+        ksort($read);
+        $this->assertSame([4 => 'g2', 5 => 'g3', 7 => 'g3'], $read, 'person 6 holds no grade (no words)');
+    }
+
+    public function test_the_promotion_goes_through_the_one_row_writer_not_its_own_query(): void
+    {
+        $source = (string) file_get_contents(base_path('app/Http/Controllers/Api/Mobility/MobilityPromotionController.php'));
+
+        $this->assertStringContainsString('placeOnRow(', $source);
+        $this->assertStringNotContainsString("DB::table('org_designation')", $source, 'a second way of picking the row is how a promotion landed on a row no module reads');
+    }
+
     // ── small helpers over the recorded audit events ─────────────────────────────
 
     /** @return array<string,mixed> `{"grade": the old or the new value, as the log shows it}` of the first change of an entry */

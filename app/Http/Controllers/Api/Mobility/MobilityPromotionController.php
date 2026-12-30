@@ -112,10 +112,20 @@ class MobilityPromotionController extends Controller
             return $this->mobilityError('Employee not found.', 404);
         }
 
+        // The "current" side of a promotion is what the person holds today (S1, 30 Dec 2026). The form starts it on "Not set", so a promotion used to say nothing about where the person was
+        // promoted FROM; a blank is now filled from the row every reader reads. What HR typed is never changed.
+        $data = $validator->validated();
+        $held = app(\App\Services\People\EmployeeGrade::class)->held((int) $subInstituteId, (int) $request->input('user_id'));
+        foreach (['current_grade' => ['grade', 50], 'current_designation' => ['designation', 191]] as $field => [$part, $max]) {
+            if (trim((string) ($data[$field] ?? '')) === '' && $held[$part] !== null) {
+                $data[$field] = mb_substr($held[$part], 0, $max);
+            }
+        }
+
         // One transaction: the promotion row, tbluser and org_designation are three
         // tables describing one fact. Committing some of them is worse than none.
-        $promo = DB::transaction(function () use ($validator, $subInstituteId, $actorId) {
-            $promo = MobilityPromotion::create(array_merge($validator->validated(), [
+        $promo = DB::transaction(function () use ($data, $subInstituteId, $actorId) {
+            $promo = MobilityPromotion::create(array_merge($data, [
                 'status' => 'Pending',
                 'sub_institute_id' => $subInstituteId,
                 'created_by' => $actorId,
@@ -343,31 +353,14 @@ class MobilityPromotionController extends Controller
             ]);
         }
 
-        // 2. Update org_designation record
-        $existing = DB::table('org_designation')
-            ->where('user_id', $promo->user_id)
-            ->where('sub_institute_id', $promo->sub_institute_id)
-            ->first();
-
-        if ($existing) {
-            DB::table('org_designation')
-                ->where('id', $existing->id)
-                ->update([
-                    'designation' => $promo->proposed_designation,
-                    'level' => $promo->proposed_grade,
-                    'updated_at' => now(),
-                ]);
-        } else {
-            DB::table('org_designation')->insert([
-                'user_id' => $promo->user_id,
-                'sub_institute_id' => $promo->sub_institute_id,
-                'designation' => $promo->proposed_designation,
-                'level' => $promo->proposed_grade,
-                'branch' => 'Main',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
+        // 2. Update org_designation record: the person's FIRST non-deleted row, the one every reader of a designation or a grade reads (S1, 30 Dec 2026: this used to take any row
+        //    of the person, with no order and no filter, so a person with a deleted or a second row was promoted on a row no module looks at).
+        app(\App\Services\People\EmployeeGrade::class)->placeOnRow(
+            (int) $promo->sub_institute_id,
+            (int) $promo->user_id,
+            (string) $promo->proposed_designation,
+            $promo->proposed_grade,
+        );
 
         /*
          * TELL THE REST OF THE SYSTEM THE ROLE CHANGED.
