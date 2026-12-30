@@ -392,7 +392,10 @@ class G2gCompetencyAutopilot
 
         $next = now()->copy()->startOfHour()->addMinutes(5 * ((int) floor(now()->minute / 5) + 1));
         $lastCheck = $s['last_run']['at'] ?? null;
-        $schedulerOk = $s['enabled'] ? ($lastCheck !== null && \Illuminate\Support\Carbon::parse($lastCheck)->diffInMinutes(now()) <= 12) : null;
+        // With no requirement there is nothing to check: saying "a check is due" would hide that the autopilot is waiting for a person.
+        $needsRequirement = $this->requiresJob() && (array) $s['jobs'] === [];
+        $working = $s['enabled'] && ! $needsRequirement;
+        $schedulerOk = $working ? ($lastCheck !== null && \Illuminate\Support\Carbon::parse($lastCheck)->diffInMinutes(now()) <= 12) : null;
         $flow = [
             'waiting' => count(array_filter($items, static fn ($i) => $i['state'] === 'waiting')),
             'making' => $running !== null ? 1 : 0,
@@ -405,11 +408,12 @@ class G2gCompetencyAutopilot
         return [
             'source' => $this->source->key(), 'source_label' => $this->source->label(), 'noun' => $noun, 'source_note' => $this->source->describe(),
             'jobs' => $this->jobsView($inst, $s, $everyItem, $covered, $attempts),
-            'needs_requirement' => $this->requiresJob() && (array) $s['jobs'] === [],
-            'filter_options' => array_map(static fn ($f) => ['label' => $f['label'], 'options' => array_slice($f['options'], 0, 300)], $this->source->filterOptions($inst)),
+            'needs_requirement' => $needsRequirement,
+            'filter_options' => $this->optionsWithCounts($inst, $everyItem, $covered),
+            'uncovered_all' => count(array_filter($everyItem, static fn ($i) => ! isset($covered[$i['id']]))),
             'work_report' => $this->workReport($items, $attempts),
             'flow' => $flow, 'log' => array_reverse((array) ($s['log'] ?? [])),
-            'next_check' => $s['enabled'] ? ['at' => $next->toIso8601String(), 'seconds' => (int) now()->diffInSeconds($next)] : null,
+            'next_check' => $working ? ['at' => $next->toIso8601String(), 'seconds' => (int) now()->diffInSeconds($next)] : null,
             'scheduler_ok' => $schedulerOk, 'last_check' => $lastCheck,
             'items' => array_slice($items, 0, self::LIST_CAP), 'items_total' => $itemsTotal,
             'progress' => ['with_course' => $withCourse, 'total' => $itemsTotal, 'percent' => $itemsTotal > 0 ? (int) round($withCourse * 100 / $itemsTotal) : 100],
@@ -420,6 +424,29 @@ class G2gCompetencyAutopilot
                 'needs_person' => count(array_filter($waiting, static fn ($w) => in_array($w['state'], ['partial', 'blocked'], true))), 'created' => count(array_filter($attempts, static fn ($a) => ($a['status'] ?? '') === 'created'))], 'waiting' => array_slice($waiting, 0, self::LIST_CAP), 'created' => $made, 'departments' => $departments,
             'schedule' => 'Checked every 5 minutes while the Laravel scheduler is running on the server. "Run now" works without it.',
         ];
+    }
+
+    /**
+     * The filters a requirement can use, each value with how many courses choosing it would mean, so a person sees the size of
+     * the work before saying yes.
+     *
+     * @param array<int,array<string,mixed>> $everyItem
+     * @param array<int,int> $covered
+     * @return array<string,array<string,mixed>>
+     */
+    private function optionsWithCounts(int $inst, array $everyItem, array $covered): array
+    {
+        $open = array_filter($everyItem, static fn ($i) => ! isset($covered[$i['id']]));
+        $out = [];
+        foreach ($this->source->filterOptions($inst) as $key => $f) {
+            $options = [];
+            foreach (array_slice($f['options'], 0, 300) as $o) {
+                $options[] = $o + ['todo' => count(array_filter($open, fn ($i) => $this->source->matches($i, [$key => (string) $o['id']])))];
+            }
+            $out[$key] = ['label' => $f['label'], 'options' => $options];
+        }
+
+        return $out;
     }
 
     /**

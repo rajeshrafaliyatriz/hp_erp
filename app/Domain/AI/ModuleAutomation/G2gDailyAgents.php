@@ -59,7 +59,7 @@ class G2gDailyAgents
             $s = $state[(int) $r->id] ?? [];
 
             return ['id' => (int) $r->id, 'name' => (string) $r->name, 'requirement' => (string) $r->description, 'on' => $r->status === 'deployed',
-                'last_at' => $s['at'] ?? null, 'last_status' => $s['status'] ?? null, 'answer' => $s['answer'] ?? ''];
+                'last_at' => $s['at'] ?? null, 'last_status' => $s['status'] ?? null, 'answer' => $s['answer'] ?? '', 'tables' => $s['tables'] ?? []];
         }, $this->rows($inst)))];
     }
 
@@ -102,7 +102,7 @@ class G2gDailyAgents
                 }
                 $ok = in_array($task['status'], ['done', 'cannot'], true);
                 $last = $task['log'] === [] ? '' : (string) end($task['log'])['text'];
-                $result = ['status' => $ok ? $task['status'] : 'failed', 'answer' => $ok ? $task['answer'] : ($last ?: 'It did not finish.')];
+                $result = ['status' => $ok ? $task['status'] : 'failed', 'answer' => $ok ? $task['answer'] : ($last ?: 'It did not finish.'), 'tables' => $task['tables'] ?? []];
             } catch (\Throwable $e) {
                 report($e);
                 $result = ['status' => 'failed', 'answer' => mb_substr($e->getMessage(), 0, 250)];

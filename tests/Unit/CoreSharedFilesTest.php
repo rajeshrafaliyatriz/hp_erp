@@ -28,6 +28,20 @@ class CoreSharedFilesTest extends TestCase
         'ModuleAutomation/BlueprintValidator.php' => '70002e2a425871c0e3ebef6ca2d6ab4a',
         'ModuleAutomation/AutomationJobs.php' => 'da6ebcc71db0511198518d27a933d744',
         'ModuleAutomation/OperationTools.php' => '0890746b43cb311509bd8cff992c4572',
+        'Improvement/ActiveRules.php' => '38d9f15435fd352846dfb7af8e7c1761',
+        'Improvement/ImprovementApi.php' => 'c970490b87d4ac98a035f12d3d3a24db',
+        'Improvement/ImprovementEngine.php' => '9a7600d3efd40a4bcc7970cdaa0ee053',
+        'Improvement/ImprovementStore.php' => 'eaf0f665af0d1ff973c6291b5d76f9c6',
+        'Improvement/ImprovementTarget.php' => '12336153cdaa48a4bfe04ebf7a7961cd',
+        'Improvement/ModelCaller.php' => '415ce0b13d2d63da2c6b6b61d63e0e97',
+        'Improvement/RunLog.php' => '2b0bc6a3c0de9098858f334a6ac2e378',
+        'Improvement/SampleCases.php' => 'd809a84f26e706d1727d14ad70514f12',
+        'Improvement/Scorer.php' => '4d16225107e19c1f5ecbf0dbb2365bea',
+        'Improvement/Standalone.php' => '72230ad4c2dcb1c8f08a116c355ef660',
+        'Agent/KnowledgeToolProvider.php' => '4be9321b9ad31c3374aa3ce38b3f8c0c',
+        'Agent/Tool.php' => '94acdfc6dbbf11cf261f8b4fc3dd379b',
+        'Agent/ToolProvider.php' => '9b15877b9efb6467d79bedb4f377aaf4',
+        'Agent/UniversalAgent.php' => '209454f183b9bb84094b6fd90d58974c',
     ];
 
     public function test_the_shared_core_files_are_unchanged_since_both_repos_were_in_step(): void

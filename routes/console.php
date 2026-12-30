@@ -792,3 +792,7 @@ TaskRunLedger::track(
         ->runInBackground(),
     'talent.assessment_sweep'
 );
+
+// Agent improvement: test and suggest overnight. Off unless AI_IMPROVEMENT_AUTO is on; it never approves.
+Schedule::command('ai:improve')->dailyAt('02:30')->withoutOverlapping()
+    ->when(static fn () => (bool) config('ai.improvement.auto'));

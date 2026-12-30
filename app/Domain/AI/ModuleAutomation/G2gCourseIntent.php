@@ -2,6 +2,9 @@
 
 namespace App\Domain\AI\ModuleAutomation;
 
+use App\Domain\AI\Improvement\ActiveRules;
+use App\Domain\AI\Improvement\RunLog;
+use App\Services\Ai\Improvement\CourseIntentTarget;
 use App\Domain\AI\Orchestration\CentralAgentRegistry;
 use App\Services\Ai\AiRequestScope;
 use App\Services\Lms\Builder\CourseSources\CourseSource;
@@ -108,15 +111,13 @@ final class G2gCourseIntent
                 $answered .= 'Q: ' . trim((string) ($a['question'] ?? '')) . "\nA: " . trim((string) ($a['answer'] ?? '')) . "\n";
             }
             $messages = [
-                ['role' => 'system', 'content' => 'You decide whether a request asks for COURSES TO BE MADE AUTOMATICALLY from the records of one module (one course for every competency, every skill, all the skills of a department, ...). '
-                    . 'Return only JSON: {"source":"<key or empty>","filters":{"<filter>":"<allowed value>"},"language":"","reason":""}. '
-                    . 'Set "source" ONLY to a key from the list, and only when the request is about making courses from that module\'s own records (all of them, each of them, or a group of them). '
-                    . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A request to build the course(s) for one named job role, or to do the tasks of a job role, IS this: source "jobrole" with the filter "jobrole" set to that role\'s name. A question, a report or a count is NOT this: leave it empty. '
-                    . 'Put a filter only when the request narrows the work (for example one department or one category), and copy its value EXACTLY from that filter\'s allowed values; never invent a value. '
-                    . '"language" only when the request names the language the courses must be in (for example Hindi or Gujarati). The request may be in any language.'],
+                ['role' => 'system', 'content' => ActiveRules::apply((string) config('ai.improvement.directory'), 'people_competency', $inst, CourseIntentTarget::KEY, self::basePrompt())],
                 ['role' => 'user', 'content' => "Modules:\n" . implode("\n", $catalog) . "\n\nRequest: " . mb_substr($requirement, 0, 1200) . ($answered !== '' ? "\nEarlier questions and answers:\n{$answered}" : '')],
             ];
             $ai = $this->ask($messages, $inst, $scope->userId, $llm);
+            if ($llm === null && $this->llm === null) {
+                RunLog::record((string) config('ai.improvement.directory'), 'people_competency', $inst, CourseIntentTarget::KEY, (string) $messages[1]['content'], $ai);
+            }
         }
         $key = strtolower(trim((string) ($ai['source'] ?? '')));
         if (! isset($sources[$key])) {
@@ -299,5 +300,16 @@ final class G2gCourseIntent
         return $llm !== null
             ? (array) $llm($messages, $inst, $userId)
             : app(G2gAgentAi::class)->json($messages, $inst, $userId, ['module' => 'agent_builder', 'related_type' => 'course_intent', 'deepseek_tables' => []]);
+    }
+
+    /** The instructions before any approved improvement rules. */
+    public static function basePrompt(): string
+    {
+        return 'You decide whether a request asks for COURSES TO BE MADE AUTOMATICALLY from the records of one module (one course for every competency, every skill, all the skills of a department, ...). '
+                    . 'Return only JSON: {"source":"<key or empty>","filters":{"<filter>":"<allowed value>"},"language":"","reason":""}. '
+                    . 'Set "source" ONLY to a key from the list, and only when the request is about making courses from that module\'s own records (all of them, each of them, or a group of them). '
+                    . 'A request for ONE course on one topic ("create a course on Excel") is NOT this: leave "source" empty. A request to build the course(s) for one named job role, or to do the tasks of a job role, IS this: source "jobrole" with the filter "jobrole" set to that role\'s name. A question, a report or a count is NOT this: leave it empty. '
+                    . 'Put a filter only when the request narrows the work (for example one department or one category), and copy its value EXACTLY from that filter\'s allowed values; never invent a value. '
+                    . '"language" only when the request names the language the courses must be in (for example Hindi or Gujarati). The request may be in any language.';
     }
 }
