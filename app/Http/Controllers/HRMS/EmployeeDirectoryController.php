@@ -19,6 +19,10 @@ use App\Services\Org\DepartmentCenterRules;
 use App\Services\Org\EmployeeCenterRules;
 use App\Services\People\DesignationGrades;
 use App\Services\People\EmployeeGrade;
+use App\Domain\MasterSetup\TenantClock;
+use App\Services\Talent\ExitAccessService;
+use App\Support\CurrentEmployee;
+use App\Support\LastAdministrator;
 use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Http\Request;
@@ -252,6 +256,23 @@ class EmployeeDirectoryController extends Controller
             $query->where('u.status', (int) $request->input('status'));
         }
 
+        /*
+         * FORMER EMPLOYEES (S2 / E, 30 Dec 2026). A person whose last working day has passed (`terminated_date`, written when the first door of their exit closes) is not in the list
+         * by default: `former=show` lists everybody, `former=only` lists only those who have left. Every row says `is_former` and `last_working_day`, so the screen can label them. A
+         * zero date means "never left" (CurrentEmployee reads it as empty). A host without the column lists everybody, as before.
+         */
+        $leaving = ShiftSchema::hasColumn('tbluser', 'terminated_date');
+        $today = TenantClock::today($tenantId);
+        if ($leaving) {
+            $query->addSelect('u.terminated_date');
+            $former = strtolower((string) $request->input('former', 'hide'));
+            if ($former === 'only') {
+                $query->where('u.terminated_date', '>=', '1000-01-01')->where('u.terminated_date', '<', $today);
+            } elseif ($former !== 'show') {
+                CurrentEmployee::employedOn($query, $today, 'u');
+            }
+        }
+
         // Custom-field filters, `?cf[<field id>]=<value>`: only a field this person may filter by, its value bound, and a refusal that says so rather than an ignored filter (App\Services\Fields\ListFilter).
         if ($request->has(\App\Services\Fields\ListFilter::PARAM)) {
             try {
@@ -357,8 +378,15 @@ class EmployeeDirectoryController extends Controller
          * Mapped in the same pass as redaction rather than a second one - on a
          * 2000-row page that is one traversal instead of two.
          */
-        $rows = $rows->map(function ($row) {
+        $rows = $rows->map(function ($row) use ($leaving, $today) {
             $row->image_url = $this->avatarUrl($row->image ?? null);
+
+            if ($leaving) {
+                $left = CurrentEmployee::leavingDate($row->terminated_date ?? null);
+                $row->is_former = $left !== null && $left < $today;
+                $row->last_working_day = $left;
+                unset($row->terminated_date);
+            }
 
             return $row;
         });
@@ -382,9 +410,9 @@ class EmployeeDirectoryController extends Controller
                         . ' are shown. Use per_page and page, or filter with q, department_id, '
                         . 'jobrole_id or status.'
                     : null,
-                'empty_is_expected' => $rows->isEmpty() && !$request->hasAny(['q', 'department_id', 'jobrole_id', 'status']),
+                'empty_is_expected' => $rows->isEmpty() && !$request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former']),
                 'empty_reason'      => $rows->isEmpty()
-                    ? ($request->hasAny(['q', 'department_id', 'jobrole_id', 'status'])
+                    ? ($request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former'])
                         ? 'No employees match these filters.'
                         : 'No employees have been added to this organisation yet.')
                     : null,
@@ -1316,6 +1344,17 @@ class EmployeeDirectoryController extends Controller
             ], 422);
         }
 
+        // Nobody could undo it: the last administrator of an organisation cannot be suspended (S2 / E, 30 Dec 2026; the same rule the two doors of an exit obey).
+        if ((int) $request->input('status') === 0) {
+            $target = DB::table('tbluser')->where('id', $id)->where('sub_institute_id', $tenantId)->first(['id', 'first_name', 'last_name', 'user_profile_id']);
+            if ($target !== null && LastAdministrator::wouldBeLast((int) $tenantId, $target, TenantClock::today((int) $tenantId))) {
+                return response()->json([
+                    'status'  => 0,
+                    'message' => trim(trim((string) $target->first_name) . ' ' . trim((string) $target->last_name)) . ' is the last administrator of this organisation. Make somebody else an administrator first.',
+                ], 422);
+            }
+        }
+
         DB::table('tbluser')
             ->where('id', $id)
             ->where('sub_institute_id', $tenantId)
@@ -1359,9 +1398,19 @@ class EmployeeDirectoryController extends Controller
             ]);
         }
 
+        // A person who left carries a leaving date; switched back on, it no longer applies, or the access gate would keep refusing somebody HR just restored (S2 / E, 30 Dec 2026).
+        try {
+            $cleared = app(ExitAccessService::class)->reactivated((int) $tenantId, (int) $id, (int) $identity['user_id']);
+        } catch (\Throwable $caught) {
+            report($caught);   // the person is switched back on either way; a failure here only means the old leaving date stays for HR to clear
+            $cleared = null;
+        }
+
         return response()->json([
             'status'  => 1,
-            'message' => 'Access restored.',
+            'message' => $cleared !== null
+                ? 'Access restored. Their leaving date (' . CurrentEmployee::say($cleared) . ') was cleared.'
+                : 'Access restored.',
         ]);
     }
 

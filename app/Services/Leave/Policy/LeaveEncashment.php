@@ -86,6 +86,23 @@ final class LeaveEncashment
         return intdiv($basicMonthly * $requestHundredths + $monthDays * 50, $monthDays * 100);
     }
 
+    /**
+     * The most that can be cashed in now (hundredths, half days): what is left above the days to keep, and below the most at a time once the days of the person's waiting requests are counted.
+     * The one rule behind the request screen's "you can cash in up to" AND the draft final dues of an exit (so the two can never disagree).
+     *
+     * @param  array<string, mixed>  $rules  the cleaned rules of one leave type
+     */
+    public static function room(array $rules, int $balanceHundredths, int $waitingHundredths = 0): int
+    {
+        $room = $balanceHundredths - (self::hundredths($rules['encash_keep_days'] ?? 0) ?? 0);
+        $most = self::hundredths($rules['encash_max_days'] ?? null);
+        if ($most !== null) {
+            $room = min($room, $most - $waitingHundredths);
+        }
+
+        return max(0, intdiv($room, 50) * 50);
+    }
+
     /** "5 days", "1 day", "2.5 days" */
     public static function days(int $hundredths): string
     {

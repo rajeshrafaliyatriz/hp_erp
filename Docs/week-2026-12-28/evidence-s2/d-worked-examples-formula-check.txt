@@ -1,0 +1,35 @@
+A five-day person  B9   formula      30.0000   hand      30.0000   OK
+A five-day person  B10  formula       0.0000   hand       0.0000   OK
+A five-day person  B11  formula      31.0000   hand      31.0000   OK
+A five-day person  B13  formula      22.0000   hand      22.0000   OK
+A five-day person  B17  formula     967.7419   hand     967.7419   OK
+A five-day person  B18  formula   1,000.0000   hand   1,000.0000   OK
+A five-day person  B19  formula   1,363.6364   hand   1,363.6364   OK
+A five-day person  B23  formula   8,710.0000   hand   8,710.0000   OK
+A five-day person  B24  formula   9,000.0000   hand   9,000.0000   OK
+A five-day person  B25  formula  12,273.0000   hand  12,273.0000   OK
+A five-day person  B28  formula      16.0000   hand      16.0000   OK
+A five-day person  B29  formula      10.0000   hand      10.0000   OK
+A five-day person  B30  formula  25,161.0000   hand  25,161.0000   OK
+A five-day person  B31  formula  26,000.0000   hand  26,000.0000   OK
+A five-day person  B32  formula  35,454.0000   hand  35,454.0000   OK
+A five-day person  card on the calendar basis: leave 25,161 - notice 8,710 = 16,451
+A five-day person  card on the shift    basis: leave 35,454 - notice 12,273 = 23,181
+B six-day person   B9   formula      30.0000   hand      30.0000   OK
+B six-day person   B10  formula       0.0000   hand       0.0000   OK
+B six-day person   B11  formula      31.0000   hand      31.0000   OK
+B six-day person   B13  formula      26.0000   hand      26.0000   OK
+B six-day person   B17  formula     967.7419   hand     967.7419   OK
+B six-day person   B18  formula   1,000.0000   hand   1,000.0000   OK
+B six-day person   B19  formula   1,153.8462   hand   1,153.8462   OK
+B six-day person   B23  formula   8,710.0000   hand   8,710.0000   OK
+B six-day person   B24  formula   9,000.0000   hand   9,000.0000   OK
+B six-day person   B25  formula  10,385.0000   hand  10,385.0000   OK
+B six-day person   B28  formula      16.0000   hand      16.0000   OK
+B six-day person   B29  formula      10.0000   hand      10.0000   OK
+B six-day person   B30  formula  25,161.0000   hand  25,161.0000   OK
+B six-day person   B31  formula  26,000.0000   hand  26,000.0000   OK
+B six-day person   B32  formula  30,000.0000   hand  30,000.0000   OK
+B six-day person   card on the calendar basis: leave 25,161 - notice 8,710 = 16,451
+B six-day person   card on the shift    basis: leave 30,000 - notice 10,385 = 19,615
+ALL FORMULAS MATCH THE HAND ARITHMETIC

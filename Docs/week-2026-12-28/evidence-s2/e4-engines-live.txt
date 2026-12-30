@@ -1,0 +1,6 @@
+host 128.199.17.97, 10.1.48-MariaDB
+- g2g_event: InnoDB
+- personal_access_tokens: InnoDB
+- talent_offboarding_cases: InnoDB
+- tbluser: InnoDB
+

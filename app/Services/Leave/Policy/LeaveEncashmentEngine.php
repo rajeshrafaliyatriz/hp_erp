@@ -406,13 +406,7 @@ final class LeaveEncashmentEngine
      */
     private function room(array $rules, int $balance, int $waiting): int
     {
-        $room = $balance - (self::hundredths($rules['encash_keep_days'] ?? 0) ?? 0);
-        $most = self::hundredths($rules['encash_max_days'] ?? null);
-        if ($most !== null) {
-            $room = min($room, $most - $waiting);
-        }
-
-        return max(0, intdiv($room, 50) * 50);
+        return LeaveEncashment::room($rules, $balance, $waiting);   // one rule, shared with the draft final dues of an exit
     }
 
     /**

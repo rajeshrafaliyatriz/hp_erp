@@ -1,0 +1,8 @@
+host 128.199.17.97, 10.1.48-MariaDB
+tbluser: terminated_date:yes relieving_date:yes group_home_user_id:yes joined_date:yes status:yes deleted_at:yes updated_at:yes reporting_manager_id:yes
+talent_offboarding_cases: last_working_day:yes notice_date:yes withdrawn_at:yes access_closed_at:NO access_before:NO
+personal_access_tokens tokenable types: [{"t":"App\\Models\\auth\\tbluserModel","n":5340}]
+g2g_ms_policy_version table: yes
+migrations table has the policy-version migration: yes
+exit cases: 3 live, of which last working day passed and not withdrawn: 3
+

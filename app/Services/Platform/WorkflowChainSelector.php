@@ -335,11 +335,11 @@ class WorkflowChainSelector
                 return $named === '' ? 'it is set to a named person but names none' : "it names a person that is not a user number (\"{$named}\")";
             }
 
-            $user = DB::table('tbluser')
-                ->where('id', $userId)
-                ->where('sub_institute_id', $tenantId)
-                ->where('status', 1)
-                ->first(['id', 'first_name', 'middle_name', 'last_name']);
+            // a person who has left (their last working day has passed) can no longer be named as an approver: one rule, App\Support\CurrentEmployee (S2 / E)
+            $user = \App\Support\CurrentEmployee::constrain(
+                DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $tenantId),
+                \App\Domain\MasterSetup\TenantClock::today((int) $tenantId)
+            )->first(['id', 'first_name', 'middle_name', 'last_name']);
 
             if ($user === null) {
                 return "it names user {$userId}, who is not an active person of this organisation";

@@ -47,4 +47,20 @@ return [
     ]],
     // A withdrawn resignation is marked cancelled on the case and left out of HR's own lists: this entry is the only place HR can still see that it was ever made.
     'offboarding.resignation_withdrawn_by_employee' => $case + ['label' => 'Resignation withdrawn by the employee', 'changes' => false, 'summary' => '{actor} withdrew their resignation'],
+
+    // ---- the two doors of an exit (S2 / E, 30 Dec 2026) -------------------------------------------------------------------------------------------------------------------------------
+    // Door 1: the person's work access closes after their last working day (they keep their own payslips and documents). Door 2: the login itself is switched off. The actor is the HR person who
+    // pressed the button, or the daily job (`schedule`). Restore puts back exactly what the doors changed. The person is the subject, so "my activity" and the people filter find the line.
+    'offboarding.access_closed' => $case + ['label' => 'Work access closed', 'summary' => '{actor} closed the work access of {subject}', 'fields' => [
+        'terminated_date' => ['label' => 'Leaving date', 'type' => 'date'],
+        'relieving_date' => ['label' => 'Relieving date', 'type' => 'date'],
+    ]],
+    'offboarding.login_closed' => $case + ['label' => 'Login switched off', 'summary' => '{actor} switched off the login of {subject}', 'fields' => [
+        'sign_in_allowed' => ['label' => 'Can sign in', 'type' => 'bool'],
+    ]],
+    'offboarding.access_restored' => $case + ['label' => 'Access restored', 'summary' => '{actor} restored the access of {subject}', 'fields' => [
+        'terminated_date' => ['label' => 'Leaving date', 'type' => 'date'],
+        'relieving_date' => ['label' => 'Relieving date', 'type' => 'date'],
+        'sign_in_allowed' => ['label' => 'Can sign in', 'type' => 'bool'],
+    ]],
 ];

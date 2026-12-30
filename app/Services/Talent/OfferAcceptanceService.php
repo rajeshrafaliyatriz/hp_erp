@@ -123,6 +123,16 @@ class OfferAcceptanceService
         $managerId = $this->hiringManagerId($offer, $tenantId, $posting);
         $created = false;
 
+        // A person who left and is hired again (the same address) keeps their row: the leaving date of the old job must not follow them into the new one, or the access gate would refuse them
+        // (S2 / E, 30 Dec 2026). Cleared only when it is earlier than the day the new job starts.
+        if ($employeeId) {
+            try {
+                app(\App\Services\Talent\ExitAccessService::class)->reactivated($tenantId, (int) $employeeId, $actorId, $offer->start_date ? (string) $offer->start_date : null);
+            } catch (\Throwable $e) {
+                report($e);   // accepting an offer must never fail over the old leaving date: HR can clear it from the Directory
+            }
+        }
+
         try {
             if (!$employeeId) {
                 $employeeId = $this->employees->create($tenantId, $actorId ?? 0, [

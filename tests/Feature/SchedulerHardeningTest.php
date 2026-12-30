@@ -86,6 +86,8 @@ class SchedulerHardeningTest extends TestCase
             // verify 30) and the two Talent sweeps (fifteen-minute jobs 30).
             'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
             'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10, 'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30,
+            // The two doors of an exit (S2 / E, 30 Dec 2026): a fifteen-minute job, so 30 like the two Talent sweeps.
+            'exit:apply-access-doors' => 30,
         ];
         $seen = [];
 
@@ -105,11 +107,12 @@ class SchedulerHardeningTest extends TestCase
 
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
     {
-        $this->assertSame(['leave.escalate', 'documents.purge_trash'], config('platform_services.scheduler_hold'));
+        // the two permanent ones, and (S2 / E, 30 Dec 2026) the daily job of the two doors of an exit, which would close every old exit case at its first run
+        $this->assertSame(['leave.escalate', 'documents.purge_trash', 'exit.apply_access_doors'], config('platform_services.scheduler_hold'));
 
         foreach ($this->events() as $event) {
             $name = $this->nameOf($event);
-            $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
+            $held = in_array($name, ['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'], true);
 
             // the table guards are tested on their own; this loop is about the hold
             if (in_array($name, ['g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
@@ -165,7 +168,7 @@ class SchedulerHardeningTest extends TestCase
     {
         $tasks = collect(app(ScheduleReader::class)->tasks()['tasks'])->keyBy('command');
 
-        foreach (['leave:escalate', 'documents:purge-trash'] as $command) {
+        foreach (['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'] as $command) {
             $description = (string) $tasks[$command]['description'];
             $this->assertStringContainsString('HELD', $description, $command);
             $this->assertStringContainsString('SCHEDULER_HOLD', $description, "{$command}: it says how to release it");

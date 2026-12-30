@@ -353,6 +353,9 @@ class AttendanceAdminController extends Controller
             ->where('u.status', 1)
             ->whereNull('u.deleted_at');
 
+        // the month's grid keeps somebody who left in this month (or later), and drops somebody who left before it began (S2 / E: one rule, App\Support\CurrentEmployee)
+        \App\Support\CurrentEmployee::employedOn($employees, $month->toDateString(), 'u');
+
         $departmentId = $request->input('department_id');
 
         if ($departmentId !== null && $departmentId !== '' && $departmentId !== 'all') {
