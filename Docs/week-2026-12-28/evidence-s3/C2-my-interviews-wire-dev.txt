@@ -1,0 +1,34 @@
+counts before: {"schedules":21,"roster":0,"forms":124}
+fixture application id 964 (job 15), stage already Interview Scheduled
+POST /api/interview-schedules (admin) -> HTTP 200 
+fixture interview id 172; roster rows now: 2
+GET /api/me/talent/interviews (employee) -> HTTP 200; top keys of data: interviews,page,per_page,total,has_more,counts
+  list: 1 item(s) on page 1; counts = {"upcoming":0,"earlier":1,"feedback_due":1}; first item keys: feedback_state,feedback_due,overdue,interview_id,candidate_name,job_title,date,time,status,status_key,interview_no,group
+  the fixture is in the list; its bucket: {"status":"Scheduled","status_key":"scheduled","group":"earlier"}
+  fixture visible to the employee in the list: true
+GET /api/me/talent/interviews/172 (employee) -> HTTP 200, 2314 bytes
+  brief top-level keys: interview,candidate_pack,my_scorecard,others,feedback_state
+GET /api/talent/applications/964/report (admin) -> HTTP 200, 1444 bytes
+  HR report top-level keys: pack_version,audience,generated_at,application,resume,screening,assessment,verdict,interviews,scorecards,offer,history
+  key paths only in the employee brief (outside the wrapper keys): 0
+  forbidden key NAMES in the employee brief outside my_scorecard / others / interview: 0
+    match: HR path application.stage_key (value length 9, type string) sits in the brief at: candidate_pack.audience | candidate_pack.application.stage
+    match: HR path interviews[].interviewers[].name (value length 15, type string) sits in the brief at: interview.panel[].name
+    match: HR path interviews[].interviewers[].name (value length 13, type string) sits in the brief at: interview.panel[].name
+  HR-only values searched in the employee's raw body: 15; found: 3 -> application.stage_key | interviews[].interviewers[].name
+  employee opens an interview of a different panel -> HTTP 404; a missing id -> HTTP 404; same body: true
+  admin (second panel member) BEFORE anyone submits: others = {"visible":false,"submitted":0,"total":2}
+  employee my_scorecard keys: available,reason,message,status,scale,recommendations,criteria,recommendation,comments,strengths,concerns,submitted_at,edited,edited_at,can_amend,amend_until,locked,entered_by_hr,min_comment,max_criteria,edit_window_hours,feedback_due,overdue; criteria: 5; can_submit-like flags: {"status":"none","locked":false}
+  employee saves a draft -> HTTP 200 
+  employee submits (no HR rights) -> HTTP 200 
+  employee reads back: feedback_state = "submitted"; my_scorecard.submitted = 'submitted'
+  admin AFTER the employee submitted but BEFORE admin submits: others = {"visible":false,"submitted":1,"total":2}
+  admin submits -> HTTP 200 
+  admin AFTER own submit: others.visible = true; other cards shown = 1; card keys: name,kind,status,recommendation,recommendation_label,criteria,comments,strengths,concerns,submitted_at,edited,edited_at
+  forbidden key names inside the other person's card: 0
+  admin's brief (an interviewer's view, although the admin has HR rights) holds the candidate's e-mail / mobile / salary: 0 of 3
+cleanup: forms 2, roster 2, schedule 1
+(tokens deleted)
+counts after:  {"schedules":21,"roster":0,"forms":124}  (before: {"schedules":21,"roster":0,"forms":124})
+log storage/logs/laravel.log: grew by 0 bytes
+DONE

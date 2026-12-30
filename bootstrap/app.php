@@ -223,7 +223,10 @@ return Application::configure(basePath: dirname(__DIR__))
         //
         // The two localhost entries are kept, but only when APP_ENV is local,
         // so a production deployment cannot inherit them.
-        $csrfExcept = ['stripe/*'];
+        // `gemini_chat` (S1, 30 Dec 2026): behind `api.token` it authenticates by the bearer token ONLY and never by the session cookie, so CSRF (a cookie attack) has nothing to protect. Without
+        // this the web group's CSRF check runs BEFORE the route's gate: a signed-out POST answered 419 instead of 401, and the real callers (g2gv0 Assign Task, K12), which send a valid token
+        // and no `type=API`, answered 419 too (measured on a server whose APP_ENV is not local: 419 for no token, a fake token and a good token alike).
+        $csrfExcept = ['stripe/*', 'gemini_chat'];
 
         if (env('APP_ENV') === 'local') {
             $csrfExcept[] = 'http://localhost:8000/*';

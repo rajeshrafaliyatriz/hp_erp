@@ -1,0 +1,106 @@
+== host dev (202.47.117.220) database hp_erp; server 10.11.9-MariaDB
+
+-- SHOW COLUMNS FROM course_competency_map
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  sub_institute_id              bigint(20) unsigned         null=NO key=MUL default=NULL
+  course_id                     bigint(20) unsigned         null=NO key=MUL default=NULL
+  competency_id                 bigint(20) unsigned         null=NO key=MUL default=NULL
+  proficiency_level             tinyint(3) unsigned         null=YES key= default=NULL
+  is_primary                    tinyint(1)                  null=NO key= default='0'
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+
+-- SHOW COLUMNS FROM sub_std_map
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  subject_id                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  standard_id                   bigint(20) unsigned         null=YES key=MUL default=NULL
+  allow_grades                  varchar(20)                 null=YES key=MUL default=NULL
+  elective_subject              varchar(20)                 null=YES key=MUL default=NULL
+  jobrole                       longtext                    null=YES key= default=NULL
+  proficiency                   varchar(191)                null=YES key= default=NULL
+  display_name                  varchar(191)                null=YES key=MUL default=NULL
+  subject_code                  varchar(191)                null=YES key= default=NULL
+  subject_type                  varchar(191)                null=YES key= default=NULL
+  short_name                    varchar(191)                null=YES key= default=NULL
+  load                          varchar(20)                 null=YES key= default=NULL
+  optional_type                 varchar(20)                 null=YES key= default=NULL
+  add_content                   varchar(191)                null=NO key= default='1'
+  allow_content                 varchar(20)                 null=NO key= default='Yes'
+  subject_category              varchar(191)                null=YES key= default=NULL
+  display_image                 varchar(191)                null=YES key= default=NULL
+  sort_order                    int(11)                     null=YES key= default=NULL
+  sub_institute_id              bigint(20) unsigned         null=YES key=MUL default=NULL
+  status                        int(11)                     null=NO key=MUL default='1'
+  created_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  updated_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  deleted_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+  deleted_at                    timestamp                   null=YES key= default=NULL
+  content_quantity              varchar(50)                 null=YES key= default=NULL
+  certificate_validity_months   smallint(5) unsigned        null=YES key= default=NULL
+  content_version               int(10) unsigned            null=NO key= default='1'
+
+-- SHOW COLUMNS FROM competency
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  framework_id                  bigint(20) unsigned         null=YES key= default=NULL
+  sub_institute_id              bigint(20) unsigned         null=NO key=MUL default=NULL
+  code                          varchar(64)                 null=NO key= default=NULL
+  name                          varchar(191)                null=NO key= default=NULL
+  description                   text                        null=YES key= default=NULL
+  competency_type               varchar(64)                 null=YES key= default=NULL
+  criticality                   varchar(32)                 null=YES key= default=NULL
+  requires_assessment           tinyint(1)                  null=YES key= default=NULL
+  status                        varchar(32)                 null=NO key= default='active'
+  approve_status                varchar(20)                 null=YES key= default=NULL
+  version                       int(11)                     null=NO key= default='1'
+  created_by                    bigint(20) unsigned         null=YES key= default=NULL
+  updated_by                    bigint(20) unsigned         null=YES key= default=NULL
+  deleted_by                    bigint(20) unsigned         null=YES key= default=NULL
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+  deleted_at                    timestamp                   null=YES key= default=NULL
+
+-- total rows in course_competency_map: 98
+
+-- classification per organisation (org | links | course row missing | course soft-deleted | course org NULL | course other org | comp row missing | comp soft-deleted | comp other org | broken ANY)
+  org 1     48 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  org 3     8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  org 6     34 | 13 | 0 | 0 | 0 | 9 | 0 | 0 | 13
+  org 7     8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8
+  TOTAL      98 | 21 | 0 | 0 | 0 | 9 | 0 | 0 | 21
+
+-- competencies per organisation: all rows | not deleted | not deleted AND any link row | not deleted AND a WORKING link (course exists, same org, not deleted) | not deleted with NO link row at all
+  org 1     199 | 199 | 42 | 42 | 157
+  org 2     1 | 1 | 0 | 0 | 1
+  org 3     32 | 32 | 8 | 8 | 24
+  org 6     43 | 22 | 20 | 17 | 2
+  org 7     13 | 13 | 8 | 0 | 5
+  TOTAL      288 | 267 | 78 | 67 | 189
+
+-- broken rows: 21
+  {"map_id":59,"org":6,"course_id":45,"competency_id":397,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:25","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":60,"org":6,"course_id":47,"competency_id":398,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:25","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":61,"org":6,"course_id":123,"competency_id":399,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:25","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":62,"org":6,"course_id":126,"competency_id":400,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:25","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":63,"org":6,"course_id":127,"competency_id":401,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:26","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":64,"org":6,"course_id":132,"competency_id":402,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:26","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":65,"org":6,"course_id":133,"competency_id":403,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:26","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":66,"org":6,"course_id":134,"competency_id":404,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:26","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":67,"org":6,"course_id":135,"competency_id":405,"proficiency_level":3,"is_primary":1,"created_at":"2026-08-18 14:08:27","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":null,"k_org":null,"k_deleted_at":null}
+  {"map_id":70,"org":6,"course_id":180,"competency_id":423,"proficiency_level":null,"is_primary":0,"created_at":null,"c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":423,"k_org":6,"k_deleted_at":null}
+  {"map_id":71,"org":6,"course_id":180,"competency_id":424,"proficiency_level":null,"is_primary":0,"created_at":null,"c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":424,"k_org":6,"k_deleted_at":null}
+  {"map_id":72,"org":6,"course_id":180,"competency_id":425,"proficiency_level":null,"is_primary":0,"created_at":null,"c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":425,"k_org":6,"k_deleted_at":null}
+  {"map_id":73,"org":6,"course_id":181,"competency_id":429,"proficiency_level":3,"is_primary":1,"created_at":"2026-09-05 16:09:15","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":429,"k_org":6,"k_deleted_at":null}
+  {"map_id":74,"org":7,"course_id":183,"competency_id":456,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:01","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":456,"k_org":7,"k_deleted_at":null}
+  {"map_id":75,"org":7,"course_id":183,"competency_id":457,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:01","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":457,"k_org":7,"k_deleted_at":null}
+  {"map_id":76,"org":7,"course_id":184,"competency_id":461,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:01","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":461,"k_org":7,"k_deleted_at":null}
+  {"map_id":77,"org":7,"course_id":184,"competency_id":462,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:01","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":462,"k_org":7,"k_deleted_at":null}
+  {"map_id":78,"org":7,"course_id":185,"competency_id":459,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:02","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":459,"k_org":7,"k_deleted_at":null}
+  {"map_id":79,"org":7,"course_id":185,"competency_id":460,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:02","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":460,"k_org":7,"k_deleted_at":null}
+  {"map_id":80,"org":7,"course_id":186,"competency_id":465,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:02","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":465,"k_org":7,"k_deleted_at":null}
+  {"map_id":81,"org":7,"course_id":186,"competency_id":455,"proficiency_level":null,"is_primary":1,"created_at":"2026-10-01 07:13:02","c_id":null,"c_org":null,"c_name":null,"c_status":null,"c_deleted_at":null,"k_id":455,"k_org":7,"k_deleted_at":null}
+detail written to C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/c46f3397-073a-4c29-b12e-5a8b3a0c17a4/scratchpad/a_detail_dev.json
+
+DONE (read-only)
+

@@ -53,6 +53,9 @@ trait BuildsPayrollDaysWorld
             $t->date('from_date')->nullable();
             $t->date('to_date')->nullable();
             $t->string('department')->nullable();
+            // as on the real table: the working-days service reads day_type and skips deleted rows
+            $t->string('day_type')->default('full');
+            $t->timestamp('deleted_at')->nullable();
         });
         Schema::create('hrms_attendances', function (Blueprint $t) {
             $t->id();
@@ -168,7 +171,7 @@ trait BuildsPayrollDaysWorld
     protected function payroll(): PayrollController
     {
         return new class extends PayrollController {
-            public function getSaturdayLateCount($from_date, $to_date, $user_id)
+            public function getSaturdayLateCount($from_date, $to_date, $user_id, array $weeklyOffDates = [])
             {
                 return 0;
             }
@@ -199,7 +202,10 @@ trait BuildsPayrollDaysWorld
         return $this->days('2026-08-01', '2026-08-31');
     }
 
-    /** What the payslip PDF does with it: the month's days minus what payroll counted as payable (PayrollController::monthlyPayrollPdf, the `leave_without_pay` line). */
+    /**
+     * The loss of pay a payslip shows for a month: the month's days minus the days payroll counted as payable. Since S2 the payslip PDF reads the days SAVED with it instead of recounting
+     * (a saved payslip must not move), so this is what the payslip shows when it was saved from this counting, i.e. what the Monthly Payroll screen offered at save time.
+     */
     protected function payslipLossOfPay(string $month, string $year): float
     {
         $start = Carbon::createFromFormat('M Y', $month . ' ' . $year)->startOfMonth()->format('Y-m-d');

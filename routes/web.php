@@ -305,12 +305,18 @@ Route::get('api/get-all-subject-list', [AJAXController::class, 'getAllSubjectLis
 Route::get('api/get-exam-name-list', [AJAXController::class, 'getExamsList']);
 Route::get('api/get-exam-master-list', [AJAXController::class, 'getExamsMasterList']);
 
-Route::get('ckeditor/create', [CkeditorFileUploadController::class, 'create'])->name('ckeditor.create');
-Route::post('ckeditor', [CkeditorFileUploadController::class, 'store'])->name('uploadimage');
+// The editor's image upload sat outside every auth group and accepted ANY file type from an anonymous caller into a public folder (S1, 30 Dec 2026). Every page that uses it is a signed-in Blade page.
+Route::get('ckeditor/create', [CkeditorFileUploadController::class, 'create'])->middleware(['auth', 'session'])->name('ckeditor.create');
+Route::post('ckeditor', [CkeditorFileUploadController::class, 'store'])->middleware(['auth', 'session'])->name('uploadimage');
 Route::get('ajax_checkEmailExist', [AJAXController::class, 'ajax_checkEmailExist'])->name('ajax_checkEmailExist');
 Route::get('getUsersMappings', [AJAXController::class, 'getUsersMappings'])->name('getUsersMappings');
-Route::get('DeepSeekChat', [AJAXController::class, 'DeepSeekChat'])->name('DeepSeekChat');
-Route::get('AIassignTask', [AJAXController::class, 'AIassignTask'])->name('AIassignTask');
+/*
+ * THE FIVE AI ROUTES AND getSupervisor (S1, 30 Dec 2026). They sat outside every auth group; `api.token` is the same login-and-organisation gate routes/api.php uses, and
+ * LegacyRouteHitCounter (listed FIRST, so a refused call is counted too) writes `route / organisation-or-anonymous / status` per request: after a deploy, lines with
+ * `org=anonymous status=401` in storage/logs/legacy-route-hits.log are callers that are not our own front end (an n8n flow, say), which no grep of the repositories can find.
+ */
+Route::get('DeepSeekChat', [AJAXController::class, 'DeepSeekChat'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':deepseek-chat', 'api.token'])->name('DeepSeekChat');
+Route::get('AIassignTask', [AJAXController::class, 'AIassignTask'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':ai-assign-task', 'api.token'])->name('AIassignTask');
 
 /*Rajesh for only API temporary created for data fetch*/
 Route::get('getSkillCompetency', [AJAXController::class, 'getSkillCompetency'])->name('getSkillCompetency');
@@ -319,16 +325,20 @@ Route::get('getSkillCompetency', [AJAXController::class, 'getSkillCompetency'])-
 // confirmed to have zero live frontend callers before removal. See AJAXController's
 // own docblock on the removed method for the full reasoning.
 
-Route::post('gemini_chat',[AJAXController::class,'geminiChat']);
-Route::get('AICourseGeneration',[AJAXController::class,'AICourseGeneration']);
-Route::get('gammaContent',[AJAXController::class,'GammaContentGeneration']);
-Route::get('/import-data',[ImportController::class,'getImport'])->name('import.data');
-Route::get('/marks-import',[ImportController::class,'Import']);
-Route::post('/custom_import_parse', [ImportController::class,'customParseImport'])->name('custom_import_parse');
-Route::post('/import_parse', [ImportController::class,'parseImport'])->name('import_parse');
-Route::post('/import_parse_fields', [ImportController::class,'matchFields'])->name('update.match_fields');
-Route::post('/import_process', [ImportController::class,'processImport'])->name('import_process');
-Route::get('getSupervisor',[AJAXController::class,'getSupervisor']);
+// `gemini_chat` is the paid shared-key route behind Assign Task's "Autofill details": the token is the ONLY identity it accepts (never the cookie), so it is exempt from CSRF in bootstrap/app.php,
+// and a per-minute limit keeps one signed-in person from emptying the shared keys.
+Route::post('gemini_chat',[AJAXController::class,'geminiChat'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':gemini-chat', 'api.token', 'throttle:20,1']);
+Route::get('AICourseGeneration',[AJAXController::class,'AICourseGeneration'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':ai-course-generation', 'api.token']);
+Route::get('gammaContent',[AJAXController::class,'GammaContentGeneration'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':gamma-content', 'api.token']);
+// The Import screens (S1, 30 Dec 2026): Blade pages for a signed-in person. The organisation comes from the SESSION only, so an anonymous caller had no organisation at all, yet could park a CSV
+// (`import_parse`) and then have `import_process` insert its rows into the table the request names. Same login check as the Blade group around them; the only callers are resources/views/import/*.
+Route::get('/import-data',[ImportController::class,'getImport'])->middleware(['auth', 'session'])->name('import.data');
+Route::get('/marks-import',[ImportController::class,'Import'])->middleware(['auth', 'session']);
+Route::post('/custom_import_parse', [ImportController::class,'customParseImport'])->middleware(['auth', 'session'])->name('custom_import_parse');
+Route::post('/import_parse', [ImportController::class,'parseImport'])->middleware(['auth', 'session'])->name('import_parse');
+Route::post('/import_parse_fields', [ImportController::class,'matchFields'])->middleware(['auth', 'session'])->name('update.match_fields');
+Route::post('/import_process', [ImportController::class,'processImport'])->middleware(['auth', 'session'])->name('import_process');
+Route::get('getSupervisor',[AJAXController::class,'getSupervisor'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':get-supervisor', 'api.token']);
 
 /*
  * Group of institutes: enter a branch / come back. Web routes (not api.php) because they REPLACE the server session as well as the token; they pass CSRF only

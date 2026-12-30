@@ -1,0 +1,4 @@
+853af4651880f2bce1589ffef345298eb687b697011189268ae2c1fc4cc9c1c3 *Docs/week-2026-12-28/evidence-s2/golden-master-after/run1/T1-recompute-dev.csv
+c1686f504cfc258357d3ecd274c9182f4cd3ca7b72e59bad75f2a7354e8408d0 *Docs/week-2026-12-28/evidence-s2/golden-master-after/T1-after-run-1.txt
+ca7ecab798c21658af87da4a080aa6f4bbed5c15332d73e0809e0095b784a191 *Docs/week-2026-12-28/evidence-s2/payroll-diff-rows.csv
+fe91d91f8c94f266faa33e9cadb87a62a75d496ffb7e2f9e3c5feb6ce1aea484 *Docs/week-2026-12-28/evidence-s2/payroll-diff.md

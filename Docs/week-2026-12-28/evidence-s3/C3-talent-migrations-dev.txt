@@ -1,0 +1,52 @@
+== dev (202.47.117.220) database hp_erp; server 10.11.9-MariaDB
+migrations table: 815 rows; last batch 627
+
+-- the 10 Talent migrations: recorded?  tables and columns the source promises vs what the host has
+
+2027_02_03_100000_create_talent_team_roles_and_member_role_id           applied (batch 591)
+   (no table in the source: a data or menu migration)
+
+2027_02_03_110000_add_candidate_assessment_competency_scores            applied (batch 592)
+   (no table in the source: a data or menu migration)
+
+2027_02_04_080000_add_my_interviews_menu_and_rights                     applied (batch 600)
+   (no table in the source: a data or menu migration)
+
+2027_02_04_090000_add_shortlist_verdict_to_talent_job_applications      applied (batch 593)
+   table adds: MISSING on this host (alter in source)
+
+2027_02_04_100000_add_rounds_to_talent_assessments                      applied (batch 594)
+   table talent_assessment_blueprints (create): exists, 0 rows, 24 columns; promised columns present here: 9/13
+   table talent_candidate_assessments (create): exists, 0 rows, 35 columns; promised columns present here: 8/13
+
+2027_02_04_110000_create_talent_interview_interviewers                  applied (batch 595)
+   (no table in the source: a data or menu migration)
+
+2027_02_04_120000_add_scorecard_and_meeting_columns                     applied (batch 596)
+   (no table in the source: a data or menu migration)
+
+2027_02_04_130000_add_assessment_integrity                              applied (batch 597)
+   table talent_candidate_assessments (create): exists, 0 rows, 35 columns; promised columns present here: 2/2
+
+2027_02_04_140000_add_interview_notice_templates                        applied (batch 598)
+   (no table in the source: a data or menu migration)
+
+2027_02_04_150000_add_erasure_marker_to_talent_job_applications         applied (batch 599)
+   (no table in the source: a data or menu migration)
+
+-- the exact places the audit and the brief name
+  talent_team_roles: table present, table rows 0
+  talent_candidate_competency_scores: table present, table rows 0
+  talent_team_members.role_id: column present, table rows 6
+  talent_candidate_assessments.fit_percent: column present, table rows 0
+  talent_candidate_assessments.strategy: column present, table rows 0
+  talent_interview_interviewers: table present, table rows 0
+
+-- PENDING on dev: files of the shared main tree that this host has not recorded (814 files in the tree)
+pending: 1
+  2027_02_02_090000_drop_gtm_health_snapshots_and_renewals                                         DROPS-or-REMOVES + creates a table
+
+recorded on the host but with no file in this tree: 2 (e.g. 2026_12_15_000100_create_g2g_graph_outbox_tables, 2026_12_15_000200_create_g2g_graph_cdc_triggers)
+
+DONE (read-only)
+

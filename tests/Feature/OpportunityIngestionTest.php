@@ -1353,8 +1353,45 @@ Beta Works,Surat
         $this->assertStringNotContainsString('linkedin-access-token', $encrypted);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/posts')
             && $request['author'] === 'urn:li:organization:12345'
-            && ! isset($request->data()['q'])
+            && ($request->data()['q'] ?? null) === 'author'
+            && $request->hasHeader('X-RestLi-Method', 'FINDER')
             && $request->hasHeader('Linkedin-Version', '202610'));
+    }
+
+    public function test_linkedin_oauth_keeps_linkedins_own_status_when_the_page_check_is_refused(): void
+    {
+        $this->profile();
+        config([
+            'signals_connectors.linkedin.client_id' => 'liclient12345',
+            'signals_connectors.linkedin.client_secret' => 'WPL_AP1.0123456789',
+            'signals_connectors.linkedin.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/linkedin/callback',
+            'signals_connectors.linkedin.version' => '202610',
+            'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
+        ]);
+        Http::fake(function ($request) {
+            return str_contains($request->url(), '/oauth/v2/accessToken')
+                ? Http::response(['access_token' => 'linkedin-access-token', 'expires_in' => 3600], 200)
+                : Http::response(['status' => 400, 'message' => 'Unpermitted fields present in QUERY'], 400);
+        });
+
+        $headers = $this->h();
+        $connectorId = $this->postJson('/api/signals/ingestion/connectors', [
+            'type' => 'linkedin', 'name' => 'LinkedIn organization', 'external_account_id' => '12345',
+            'product_key' => 'scholarclone',
+        ], $headers)->assertCreated()->json('data.id');
+        $authorization = $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/oauth", [], $headers)
+            ->assertOk()->json('data.authorization_url');
+        parse_str((string) parse_url($authorization, PHP_URL_QUERY), $query);
+
+        $this->get('/api/signals/ingestion/connectors/oauth/linkedin/callback?' . http_build_query([
+            'state' => $query['state'], 'code' => 'oauth-code',
+        ]))->assertRedirect();
+
+        $row = DB::table('g2g_data_connectors')->where('id', $connectorId)->first();
+        $this->assertSame('error', $row->connection_status);
+        $this->assertStringContainsString('HTTP 400', (string) $row->last_error);
+        $this->assertStringContainsString('Unpermitted fields present in QUERY', (string) $row->last_error);
+        $this->assertStringNotContainsString('linkedin-access-token', (string) $row->last_error);
     }
 
     public function test_meta_oauth_paginates_authorized_accounts_and_never_returns_page_tokens(): void

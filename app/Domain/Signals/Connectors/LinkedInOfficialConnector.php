@@ -42,9 +42,11 @@ final class LinkedInOfficialConnector implements SocialDataConnectorAdapter
                 ->withHeaders([
                     'Linkedin-Version' => (string) config('signals_connectors.linkedin.version'),
                     'X-Restli-Protocol-Version' => '2.0.0',
+                    'X-RestLi-Method' => 'FINDER',
                 ])
                 ->get('https://api.linkedin.com/rest/posts', [
                     'author' => $author,
+                    'q' => 'author',
                     'start' => $start,
                     'count' => min($pageSize, $maxItems - count($items)),
                 ]);

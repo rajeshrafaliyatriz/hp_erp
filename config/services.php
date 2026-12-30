@@ -33,6 +33,9 @@ return [
         // API. Blank disables the call entirely. The old frontend fired this
         // same webhook from the browser.
         'task_webhook' => env('N8N_TASK_WEBHOOK_URL', ''),
+        // The old web route `PUT /task/{id}` (front_desk\taskController::update) posts the updated task here. It used to be an address written into the controller (S1, 30 Dec 2026).
+        // Blank (the default) disables the call entirely.
+        'task_update_webhook' => env('N8N_TASK_UPDATE_WEBHOOK_URL', ''),
     ],
 
     'slack' => [

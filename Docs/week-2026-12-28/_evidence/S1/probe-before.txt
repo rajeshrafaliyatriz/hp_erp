@@ -1,0 +1,12 @@
+# probe before  2026-12-30 11:06:06  base=http://127.0.0.1:8011  (statuses and key names only)
+gemini_chat  no token              POST  -> 419 | keys=['message'] message='CSRF token mismatch.'
+gemini_chat  fake token            POST  -> 419 | keys=['message'] message='CSRF token mismatch.'
+AIassignTask no token              GET   -> 200 | keys=['message', 'response', 'status'] message='No response from DeepSeek API'
+AICourseGeneration no token        GET   -> 400 | keys=['message', 'status_code'] message='The sub institute id field is required.'
+gammaContent no token              GET   -> 422 | keys=['errors', 'status'] message=''
+DeepSeekChat no token              GET   -> 401 | keys=['message', 'status'] message='Token not provided'
+getSupervisor no token             GET   -> 200 | keys=['data', 'message', 'status_code'] message='Supervisor found' data.keys=['email', 'id', 'mobile', 'name'] PII-fields-present=['name', 'email', 'mobile']
+gemini_chat  good token            POST  -> 419 | keys=['message'] message='CSRF token mismatch.'
+getSupervisor good token own       GET   -> 200 | keys=['data', 'message', 'status_code'] message='Supervisor found' data.keys=['email', 'id', 'mobile', 'name'] PII-fields-present=['name', 'email', 'mobile']
+getSupervisor good token OTHER org GET   -> 404 | keys=['message', 'status_code'] message='Supervisor not found'
+AIassignTask good token OTHER org  GET   -> 200 | keys=['message', 'response', 'status'] message='No response from DeepSeek API'
