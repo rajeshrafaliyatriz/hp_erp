@@ -1,0 +1,21 @@
+# the grade in the Employee Directory list: the real route on dev data, rolled back (organisation 2)
+
+The ladder in force: g1=G1, g2=G2, g3=G3, g4=G4, g5=G5
+Actor: the administrator, id 4. A plain employee: id 332. Person A (id 329) will be given g1, person B (id 330) g2.
+
+Gave the two grades through the real PUT: HTTP 200 and 200.
+
+GET the list as the administrator, no filter: HTTP 200, 44 people, meta.grade_filter = true, meta.total = 44
+  person A on the list: grade_code "g1", grade "G1"
+  person B on the list: grade_code "g2", grade "G2"
+  rows where the list and the Master Setup reader (DbSubjectFacts::grades) disagree: [] (none of 44)
+  people who hold a step of the ladder, by the reader: [329,330]
+GET ?grade=g1: HTTP 200, [329] (the reader says [329]: the same), meta.total 1
+GET ?grade=g2: HTTP 200, [330] (the reader says [330]: the same), meta.total 1
+GET ?grade=_none: HTTP 200, 42 people (everybody listed minus the holders = 42: the same people)
+GET ?grade=g9 (not on the ladder): HTTP 422 "That grade is not on your list."
+A plain employee asks ?grade=g1: HTTP 403 "Only HR and administrators can filter by grade."
+A plain employee asks the list with no filter: HTTP 200, 44 people, rows that carry a grade: 0, meta.grade_filter = false
+The "Hired on an offer" panel for person A: HTTP 200, grade "G1" (the Grade box says "G1")
+
+Rolled back. Grade rows of the organisation: 43 before, 43 now. Audit entries employee.grade_changed: 0 before, 0 now. Test tokens left: 0 (before: 0).
