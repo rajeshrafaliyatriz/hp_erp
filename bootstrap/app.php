@@ -141,6 +141,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // TASK_LINKS_ENABLED is off). Docs/task-integration/CONTRACT.md C3.
         $middleware->appendToGroup('api', [\App\Http\Middleware\MirrorCrmAssignments::class]);
 
+        // THE TWO DOORS OF AN EXIT (S2 / E, 30 Dec 2026): a person whose last working day has passed keeps only their payslips and documents, and when the grace window ends the login is dead.
+        // GLOBAL, for the reason given above (the token is turned into a person in 8 middlewares and ~150 controller methods, and two route files skip the `api` group), and AFTER HandleCors
+        // so a refusal still carries the CORS headers. It decides by DATE from the person's own row, so a daily job that did not run cannot leave a door open. App\Support\CurrentEmployee.
+        $middleware->append(\App\Http\Middleware\EnsureCurrentEmployee::class);
+
         // D1 (14 Dec 2026): the Add / Edit / Delete menu rights on the write routes of the modules named in config/menu_rights_enforcement.php, in SHADOW (count what would be refused,
         // refuse nothing: the default) or ENFORCE. GLOBAL rather than a group, for the reason given above (167 routes carry no group); it decides from the path, and a request no rule
         // names costs a method test and a few pattern tests. MENU_RIGHTS_MODE=off switches it off entirely. App\Support\MenuRightsEnforcement says what it never judges.

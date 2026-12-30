@@ -1,0 +1,209 @@
+{
+  "_note": "THE BOUNDARY TABLE of the overdue-task rule (App\\Services\\TaskManagement\\TaskOverdue). Read by tests/Unit/TaskOverdueTest.php and tests/Feature/TaskOverdueSqlTest.php here and by lib/task/overdue.test.ts in g2gv0 (the same file is kept in both repositories: change one, change the other). `days` = whole days late, 0 when not late.",
+  "today": "2026-12-30",
+  "cases": [
+    {
+      "name": "due yesterday, pending",
+      "status": "PENDING",
+      "task_date": "2026-12-29",
+      "overdue": true,
+      "days": 1
+    },
+    {
+      "name": "due today is not late",
+      "status": "PENDING",
+      "task_date": "2026-12-30",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "due tomorrow is not late",
+      "status": "PENDING",
+      "task_date": "2026-12-31",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "no due date",
+      "status": "PENDING",
+      "task_date": null,
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "an empty due date",
+      "status": "PENDING",
+      "task_date": "",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "a zero date",
+      "status": "PENDING",
+      "task_date": "0000-00-00",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "a date-time value of the column",
+      "status": "PENDING",
+      "task_date": "2026-12-29 00:00:00",
+      "overdue": true,
+      "days": 1
+    },
+    {
+      "name": "a year ago",
+      "status": "PENDING",
+      "task_date": "2025-12-30",
+      "overdue": true,
+      "days": 365
+    },
+    {
+      "name": "the oldest open task of organisation 6 on 30 Dec 2026",
+      "status": "PENDING",
+      "task_date": "2026-01-21",
+      "overdue": true,
+      "days": 343
+    },
+    {
+      "name": "the end of a month",
+      "status": "PENDING",
+      "task_date": "2026-11-30",
+      "overdue": true,
+      "days": 30
+    },
+    {
+      "name": "a leap day",
+      "status": "PENDING",
+      "task_date": "2024-02-29",
+      "overdue": true,
+      "days": 1035
+    },
+    {
+      "name": "a blank status is open",
+      "status": "",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "a missing status is open",
+      "status": null,
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "in progress, hyphen",
+      "status": "IN-PROGRESS",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "in progress, space",
+      "status": "IN PROGRESS",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "in progress, misspelt",
+      "status": "IN-PROGRES",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "pending in lower case with outer spaces",
+      "status": "  pending ",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "an unknown word is open",
+      "status": "WAITING",
+      "task_date": "2026-12-20",
+      "overdue": true,
+      "days": 10
+    },
+    {
+      "name": "completed",
+      "status": "COMPLETED",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "completed in lower case",
+      "status": "completed",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "completed with outer spaces",
+      "status": " Completed ",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "done",
+      "status": "DONE",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "complete",
+      "status": "COMPLETE",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "closed",
+      "status": "CLOSED",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "on hold is paused",
+      "status": "ON HOLD",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "on hold in lower case",
+      "status": "on hold",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "on-hold with a hyphen",
+      "status": "ON-HOLD",
+      "task_date": "2026-12-20",
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "a paused task with no due date",
+      "status": "ON HOLD",
+      "task_date": null,
+      "overdue": false,
+      "days": 0
+    },
+    {
+      "name": "a finished task due in the future",
+      "status": "COMPLETED",
+      "task_date": "2027-01-05",
+      "overdue": false,
+      "days": 0
+    }
+  ]
+}

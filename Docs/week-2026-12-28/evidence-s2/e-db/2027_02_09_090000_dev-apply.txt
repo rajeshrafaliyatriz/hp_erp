@@ -1,0 +1,99 @@
+=== 2027_02_09_090000_add_access_doors_to_talent_offboarding_cases on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-30 06:25:12 (this laptop's clock)
+--- BEFORE: talent_offboarding_cases
+CREATE TABLE `talent_offboarding_cases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) DEFAULT NULL,
+  `exit_type` varchar(30) NOT NULL DEFAULT 'resignation',
+  `exit_reason` text DEFAULT NULL,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT 0,
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text DEFAULT NULL,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdraw_note` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 3
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_09_090000_add_access_doors_to_talent_offboarding_cases .....................................................  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'access_closed_at' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'access_closed_by' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'login_closed_at' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'login_closed_by' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'access_restored_at' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'talent_offboarding_cases' AND COLUMN_NAME = 'access_before' LIMIT 1  
+  ⇂ ALTER TABLE `talent_offboarding_cases` ADD COLUMN `access_closed_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `access_closed_by` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `login_closed_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `login_closed_by` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `access_restored_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `access_before` LONGTEXT NULL  
+
+
+--- APPLY: exit 0 in 0.8 s
+INFO  Running migrations.  
+
+  2027_02_09_090000_add_access_doors_to_talent_offboarding_cases ....................................... 634.37ms DONE
+--- AFTER: talent_offboarding_cases
+CREATE TABLE `talent_offboarding_cases` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) DEFAULT NULL,
+  `exit_type` varchar(30) NOT NULL DEFAULT 'resignation',
+  `exit_reason` text DEFAULT NULL,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT 0,
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text DEFAULT NULL,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdraw_note` varchar(500) DEFAULT NULL,
+  `access_closed_at` datetime DEFAULT NULL,
+  `access_closed_by` bigint(20) unsigned DEFAULT NULL,
+  `login_closed_at` datetime DEFAULT NULL,
+  `login_closed_by` bigint(20) unsigned DEFAULT NULL,
+  `access_restored_at` datetime DEFAULT NULL,
+  `access_before` longtext DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 3
+--- migrations table: row id 863, batch 628

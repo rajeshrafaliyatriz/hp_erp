@@ -1,0 +1,7 @@
+  org 3  case 1  person 98  last day 2026-08-30  work  would close: Would close the work access of this person.
+  org 3  case 1  person 98  last day 2026-08-30  login  would close: Would switch off the login of this person.
+  org 3  case 2  person 88  last day 2026-08-30  work  would close: Would close the work access of this person.
+  org 3  case 2  person 88  last day 2026-08-30  login  would close: Would switch off the login of this person.
+  org 3  case 3  person 151  last day 2026-08-30  work  would close: Would close the work access of this person.
+  org 3  case 3  person 151  last day 2026-08-30  login  would close: Would switch off the login of this person.
+[32mDry run (nothing was written): work access to close 3, logins to switch off 3, left alone 0, blocked 0, failed 0.[39m

@@ -1,0 +1,12 @@
+{
+    "format": "competency-repair-course-links/1",
+    "connection": "mysql",
+    "mode": "apply",
+    "taken_at": "2026-12-30T07:10:09+00:00",
+    "institute": 7,
+    "institutes": [],
+    "review_sheet": "review-20261230-071008.md",
+    "applied": [],
+    "broken_after": 0,
+    "needs_person_after": 0
+}

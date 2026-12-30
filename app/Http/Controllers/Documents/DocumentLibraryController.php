@@ -544,6 +544,11 @@ class DocumentLibraryController extends Controller
             return $this->notFound();
         }
 
+        // A person whose last working day has passed (Door 1 of an exit) opens their OWN documents only, not the organisation's or a department's (S2 / E, 30 Dec 2026).
+        if ((int) $row->owner_id !== (int) $identity['user_id'] && \App\Support\CurrentEmployee::behindDoorOne($identity['user'] ?? null, (int) $identity['sub_institute_id'])) {
+            return $this->notFound();
+        }
+
         if (empty($row->storage_path)) {
             if (!empty($row->source_system)) {
                 return response()->json([

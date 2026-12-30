@@ -390,6 +390,13 @@ class HrmsController extends Controller
         // Now parse the date part
         $day = Carbon::parse($punchin_time)->format('Y-m-d');
 
+        // nobody punches in for a day after their last working day (S2 / E, 30 Dec 2026); this endpoint takes the person from the request, so the person's own row decides
+        if ($leftSentence = \App\Support\CurrentEmployee::punchRefusal((int) $userId, $day)) {
+            $res['status_code'] = 0;
+            $res['message'] = $leftSentence;
+            return is_mobile($type, "hrms_inout_time.index", $res, "redirect");
+        }
+
         // Check if a punchin already exists for this user on the same day
         $alreadyExists = HrmsAttendance::where('user_id', $userId)
             ->whereDate('day', $day)

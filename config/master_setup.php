@@ -26,6 +26,9 @@ return [
         // ---- BEGIN Talent interviewer programme, wave 4, slice S8a (28 Dec 2026): the interview rules, per organisation ----
         App\Domain\MasterSetup\Areas\InterviewRulesArea::class,
         // ---- END slice S8a ----
+        // ---- BEGIN S2 / E (30 Dec 2026): what happens to a person's access when they leave ----
+        App\Domain\MasterSetup\Areas\LeavingRulesArea::class,
+        // ---- END S2 / E ----
         App\Domain\MasterSetup\Areas\OutreachLimitsArea::class,
         App\Domain\MasterSetup\Areas\DocumentNumbersArea::class,
         App\Domain\MasterSetup\Areas\SalesTermsArea::class,

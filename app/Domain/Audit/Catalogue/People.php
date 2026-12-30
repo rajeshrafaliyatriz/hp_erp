@@ -49,6 +49,14 @@ return [
             'status' => ['label' => 'Account status', 'type' => 'status', 'kind' => 'status', 'map' => ['1' => 'Active', '0' => 'Suspended']],
         ] + $roster,
     ],
+    // The grade of a person (Master Setup > Designations and grades): the words of the step, before and after. Written by App\Services\People\EmployeeGrade inside the save that changes it.
+    'employee.grade_changed' => [
+        'module' => 'hrms', 'sub_module' => 'Employee profile', 'tier' => 'business', 'label' => 'Employee grade changed', 'subject' => 'employee',
+        'summary' => '{actor} changed the grade of {subject} from {old:grade|not set} to {new:grade|not set}',
+        'fields' => [
+            'grade' => ['label' => 'Grade', 'kind' => 'assignment'],
+        ],
+    ],
     'employee.role_changed' => [
         'module' => 'rbac', 'sub_module' => 'Role assignment', 'tier' => 'security', 'label' => 'Employee role changed', 'subject' => 'employee',
         'summary' => '{actor} changed the role of {subject} from {old:user_profile_id|none} to {new:user_profile_id}',

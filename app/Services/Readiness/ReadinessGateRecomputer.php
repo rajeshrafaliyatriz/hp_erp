@@ -3,6 +3,7 @@
 namespace App\Services\Readiness;
 
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
@@ -100,9 +101,10 @@ class ReadinessGateRecomputer
                     return $q;
                 };
                 $d = $work()->count();
+                // THE ONE OVERDUE RULE, in the organisation's own day (S1, 30 Dec 2026): TaskManagement\TaskOverdue. The old condition left out a task whose status was NULL (NOT IN with a NULL is never true) and
+                // counted a paused one; the rule counts the first (a blank is open) and not the second.
                 $overdue = $work()
-                    ->whereNotNull('task_date')->where('task_date', '<', now()->toDateString())
-                    ->whereNotIn(DB::raw('UPPER(TRIM(status))'), ['COMPLETED', 'COMPLETE', 'DONE', 'CLOSED'])
+                    ->whereRaw(TaskOverdue::sql('task'), [TaskOverdue::today((int) $tenant)])
                     ->count();
                 return [$this->pct($d - $overdue, $d), $d - $overdue, $d];
 

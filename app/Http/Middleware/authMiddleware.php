@@ -26,7 +26,12 @@ class authMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        if ($this->hasSession() || $this->hasValidToken($request)) {
+        if ($this->hasSession()) {
+            // a Blade session is not a token, so the global access gate (EnsureCurrentEmployee) does not see it: the same two doors are asked here (S2 / E, 30 Dec 2026)
+            return $this->exitDoorRefusal($request) ?? $next($request);
+        }
+
+        if ($this->hasValidToken($request)) {
             return $next($request);
         }
 
@@ -57,6 +62,69 @@ class authMiddleware
     private function hasSession(): bool
     {
         return session()->has('user_id') && session()->get('user_id');
+    }
+
+    /**
+     * THE TWO DOORS OF AN EXIT FOR A BROWSER SESSION (S2 / E, 30 Dec 2026). The person's own row is asked at most once in five minutes (the answer is kept in the session), so the cost is one
+     * small read per five minutes of use, not one per page.
+     *
+     *   Door 2 (the grace window is over, the account is switched off or deleted): the session is ended and the person goes to the login page, or gets a 401 if the caller wants JSON;
+     *   Door 1 (the last working day has passed): only the payslips and documents (ExitAccessRules) open, anything else is a 403 with the sentence.
+     *
+     * It never throws: a failure here is reported and the page is served as before (the layers behind still apply).
+     */
+    private function exitDoorRefusal(Request $request)
+    {
+        try {
+            $userId = (int) session()->get('user_id');
+            $seen = session()->get('_exit_door');
+
+            if (! is_array($seen) || (int) ($seen['at'] ?? 0) < time() - 300 || (int) ($seen['user'] ?? 0) !== $userId) {
+                $columns = ['id', 'sub_institute_id', 'status', 'deleted_at'];
+                foreach (['terminated_date', 'group_home_user_id'] as $optional) {
+                    if (\App\Services\Attendance\ShiftSchema::hasColumn('tbluser', $optional)) {
+                        $columns[] = $optional;
+                    }
+                }
+                $row = \Illuminate\Support\Facades\DB::table('tbluser')->where('id', $userId)->first($columns);
+                if ($row === null) {
+                    return null;
+                }
+
+                $tenant = (int) ($row->sub_institute_id ?? 0);
+                $left = \App\Support\CurrentEmployee::leavingDate($row->terminated_date ?? null);
+                $grace = $left !== null && $tenant > 0 ? \App\Services\People\LeavingPolicy::graceDays($tenant, $left) : 0;
+                $door = \App\Support\CurrentEmployee::doorOf($row, $tenant > 0 ? \App\Domain\MasterSetup\TenantClock::today($tenant) : gmdate('Y-m-d'), $grace);
+                $seen = ['at' => time(), 'user' => $userId, 'door' => $door, 'left' => $left, 'until' => $left !== null ? \App\Support\CurrentEmployee::loginUntil($left, $grace) : null];
+                session()->put('_exit_door', $seen);
+            }
+
+            if ($seen['door'] === \App\Support\CurrentEmployee::OPEN) {
+                return null;
+            }
+
+            $wantsJson = $request->expectsJson() || $request->header('Accept') === 'application/json' || $request->input('type') === 'API';
+
+            if ($seen['door'] === \App\Support\CurrentEmployee::LOGIN_CLOSED) {
+                $request->session()->flush();
+
+                return $wantsJson
+                    ? response()->json(['status' => 0, 'message' => 'Your login has been switched off. Please contact HR if you need something from your time here.', 'code' => 'login_switched_off'], 401)
+                    : redirect()->route('login.index');
+            }
+
+            if (\App\Support\ExitAccessRules::allows($request->method(), $request->path())) {
+                return null;
+            }
+
+            $message = 'Your last working day was ' . \App\Support\CurrentEmployee::say((string) $seen['left']) . '. You can still open your payslips and documents until ' . \App\Support\CurrentEmployee::say((string) $seen['until']) . '.';
+
+            return $wantsJson ? response()->json(['status' => 0, 'message' => $message, 'code' => 'former_employee'], 403) : response($message, 403);
+        } catch (\Throwable $caught) {
+            report($caught);
+
+            return null;
+        }
     }
 
     private function hasValidToken(Request $request): bool

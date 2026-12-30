@@ -11,6 +11,7 @@ use App\Domain\Social\SocialPostTarget;
 use App\Domain\Social\SocialPostWriter;
 use App\Domain\Social\SocialPublishAccess;
 use App\Domain\Social\SocialPublisher;
+use App\Domain\Social\SocialRemote;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Support\ColumnExists;
@@ -27,7 +28,7 @@ class SocialPostController extends Controller
 {
     use ResolvesApiIdentity;
 
-    private const STATUSES = ['draft', 'pending_approval', 'approved', 'scheduled', 'publishing', 'published', 'failed', 'needs_check'];
+    private const STATUSES = ['draft', 'pending_approval', 'approved', 'scheduled', 'publishing', 'published', 'failed', 'needs_check', 'removed'];
 
     /** A post that can still be planned, that is, one nobody has scheduled yet. */
     private const PLANNABLE = ['draft', 'pending_approval', 'approved'];
@@ -43,7 +44,7 @@ class SocialPostController extends Controller
         'media_kind' => null, 'media_size' => null, 'media_width' => null, 'media_height' => null, 'media_duration_ms' => null,
     ];
 
-    public function __construct(private readonly SocialPublisher $publisher, private readonly SocialMediaStore $media, private readonly SocialPostWriter $writer)
+    public function __construct(private readonly SocialPublisher $publisher, private readonly SocialMediaStore $media, private readonly SocialPostWriter $writer, private readonly SocialRemote $remote)
     {
     }
 
@@ -407,6 +408,24 @@ class SocialPostController extends Controller
         return $this->respond($post->fresh(), true);
     }
 
+    /** Deletes the post from ONE account of it, on the network itself (an administrator; the person has confirmed it cannot be undone). */
+    public function removeTarget(Request $request, int $id, int $targetId): JsonResponse
+    {
+        [$tenant, $userId] = $this->identity($request);
+        $post = $this->remote->remove($tenant, $id, $targetId, $userId, $request->boolean('confirm'));
+
+        return response()->json(['status' => 1, 'data' => $this->shape($post, true), 'message' => 'Deleted from the account.']);
+    }
+
+    /** Changes the words of a post that is already on its networks. One text for the post; the answer says what each account did. */
+    public function editPublished(Request $request, int $id): JsonResponse
+    {
+        [$tenant, $userId] = $this->identity($request);
+        $done = $this->remote->edit($tenant, $id, (string) $request->input('message', ''), $userId);
+
+        return response()->json(['status' => 1, 'data' => $this->shape($done['post'], true), 'results' => $done['results'], 'message' => $done['message']]);
+    }
+
     // ── helpers ──
 
     /** @return array{0: int, 1: int} organisation, user: always from the token */
@@ -703,11 +722,12 @@ class SocialPostController extends Controller
             'deletable' => $approvedAtSomePoint === null ? null : ! $approvedAtSomePoint,
             'scheduled_for' => $post->scheduled_for?->toIso8601String(), 'planned_for' => $post->planned_for?->toIso8601String(),
             'created_at' => $post->created_at?->toIso8601String(), 'updated_at' => $post->updated_at?->toIso8601String(),
-            'locked' => $post->status === 'publishing' || $post->targets->contains(fn (SocialPostTarget $t) => in_array($t->status, ['publishing', 'published', 'needs_check'], true) || ($t->status === 'pending' && $t->publish_started_at !== null)),
+            'locked' => $post->status === 'publishing' || $post->targets->contains(fn (SocialPostTarget $t) => in_array($t->status, ['publishing', 'published', 'needs_check', 'removed'], true) || ($t->status === 'pending' && $t->publish_started_at !== null)),
             'targets' => $post->targets->map(fn (SocialPostTarget $t) => [
                 'id' => (int) $t->id, 'connector_id' => (int) $t->connector_id, 'platform' => $t->platform, 'account_name' => $t->account_name,
                 'status' => $t->status, 'permalink' => $t->permalink, 'published_at' => $t->published_at?->toIso8601String(), 'error' => $t->error,
                 'error_code' => $t->error_code, 'attempts' => (int) $t->attempts, 'next_attempt_at' => $t->next_attempt_at?->toIso8601String(),
+                'remote' => $this->remote->capability($t),
             ])->values(),
         ];
     }

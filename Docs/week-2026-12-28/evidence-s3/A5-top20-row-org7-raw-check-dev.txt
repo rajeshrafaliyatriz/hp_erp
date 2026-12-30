@@ -1,0 +1,8 @@
+# S3 A: the one real row of the Top 20 on dev (organisation 7), checked against the raw tables (30 Dec 2026)
+# service answer:
+[{"competency_id":463,"name":"Administrative & Compliance Oversight","required":3,"mandatory":true,"people_below":1,"people_unmeasured":47,"worst_gap":0.29,"roles_needing":165}]
+# raw tables (requirement side only; people_below / people_unmeasured / worst_gap come from the rating engine and were NOT re-derived by hand):
+raw requirement side of competency 463 in organisation 7: {"roles":165,"min_level":3,"max_level":3,"any_mandatory":1,"rows_total":165}
+links of competency 463 (any organisation): []
+competency 463: {"id":463,"sub_institute_id":7,"name":"Administrative & Compliance Oversight","deleted_at":null,"approve_status":null}
+# tenant 6 (the admin test account): rows 0, total_without_course 5, without_course_with_gap 0, see A4-*.txt: nobody is below target on the 5 competencies without a course

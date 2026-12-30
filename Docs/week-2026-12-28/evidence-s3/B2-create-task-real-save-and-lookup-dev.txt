@@ -1,0 +1,45 @@
+S3 item B: one REAL "Create task" from the dashboard card, read back by SELECT, then the "Task created" lookup asked on the real wire.
+Host: DEV (202.47.117.220). Date: 30 Dec 2026. Evidence tag: VERIFIED (browser run + SELECT of the rows + HTTP calls with real tokens of the two accounts Milan named).
+
+How it was run (nothing can leave this machine)
+- My own back end: php -S 127.0.0.1:8013 with MAIL_MAILER=log, N8N_TASK_WEBHOOK_URL empty, TASK_LINKS_ENABLED=1. Front end: localhost:3000. Headless Chrome.
+- The browser script ABORTS every request to any host other than localhost:3000 / 127.0.0.1:8000. The only request it had to abort in the whole run: an avatar picture on a picture host. There was NO request to an n8n address (S1 had already taken the browser's n8n test post out), and no Firebase key file exists on this machine.
+- Session: a 3-hour token minted in memory for the admin test account (tenant 6), never written to a file, deleted at the end ("deleted 1 token row(s)").
+
+1. BEFORE: SELECT on task_management_idempotency_keys where idempotency_key like 'finding:%:u28:%' -> 0 rows.
+
+2. THE BROWSER RUN (admin, 1280 px, steps: open the form from the first row, pick an Observer, press "Assign task" once)
+   card visible: true, 5 "Create task" buttons, no horizontal overflow (scrollWidth 1280 = clientWidth 1280)
+   modal opened with: title = "17 CRM opportunities are stale or past their closing date"; description = the finding's suggested action + "From Needs your attention" + the screen path; due date 2027-01-06 (today + 7); Assign To = the admin test account; Observer empty (required)
+   observer options offered: 11 ; "Assign task" enabled: true
+   RESULT: "form closed after the save" ; right after the save the card says "Task created" on 1 row and still offers "Create task" on the other 4
+   AFTER A RELOAD: "Task created" on 1 row, "Create task" on 4 rows; the lookup call: GET /api/task-management/finding-tasks 200
+   api calls 25, non-2xx: none; console errors (leaving out the known 403 of /api/ai/action-requests): none; page errors: none
+
+3. READ BACK BY SELECT (the product's own tables)
+   task_management_idempotency_keys: 1 row, key finding:<24 hex>:u28:2026-W53 (45 characters) -> task 6879
+   task 6879: title "17 CRM opportunities are stale or past their closing date", status PENDING, task_date 2027-01-06, task_allocated = task_allocated_to = 28, created_by 28, sub_institute_id 6, deleted_at NULL
+   description: the suggested action, a blank line, "From Needs your attention: /module/crm/sales/opportunities" (a screen path; no evidence id, no person, no masked number)
+   every other table with a task id column (25 tables listed by information_schema): 0 rows for task 6879, except task_management_idempotency_keys (1). So this create writes NO in-app notification row and nothing else.
+   (The ISO week of 30 Dec 2026 is 2026-W53: the key ends W53 and the next week it will read 2027-W01, so the same finding offers the button again.)
+
+4. THE LOOKUP ON THE REAL WIRE (php s3_b_probes.php, real tokens for admin 28 and employee 63 minted inside the process, deleted at the end; one call at a time)
+   Run 2 (with the task deleted-and-restored step): 24 pass, 2 fail. The 2 fails were NOT the code: the employee's calls were answered 429, because run 1 of the same minute had just used up that person's 60 calls (the limit is per token OWNER, so a fresh token of the same person is still limited: that is the intended behaviour). Run 3, a minute later, only the employee part: 22 pass, 0 fail.
+   Together:
+   - no token -> 401
+   - admin, the five fingerprints of the card -> 200, 5 items, exactly ONE has a task (the CRM one) and it is task 6879 (PENDING, due 2027-01-06); Cache-Control contains no-store
+   - the key shape: finding:<24 hex>:u28:2026-W53
+   - the same call with &user_id=63&sub_institute_id=1&userid=63 added -> the answer is identical (those fields are not read)
+   - employee 63, the same five fingerprints -> 200, no task for any of them, keys are the employee's own (:u63:) and differ from the admin's
+   - bad input, each -> 422 with a plain sentence: 11 fingerprints; empty; a space inside; a semicolon; "../etc:x"; a bare number; a 300-character name; a quote; an array instead of a string
+   - the task soft-deleted (deleted_at set), asked again -> task null and the key moved on to attempt 2 (finding:<24 hex>:u28:2026-W53:a2); the task was then restored
+   - throttle (60 a minute per person): the 61st call of that token's minute -> 429 with a Retry-After header
+   - employee on GET /api/intelligence/insights?severity=attention&per_page=50: HTTP 200, 5 findings: ONE with audience "organization" (commercial.deal_health) and 4 "self" (capability_development, leave_attention, task_workflow x2); scope "self", detectors_run 10. The card keeps only the audience-not-self row, so the employee's card shows ONE row (seen in the render run); their own findings stay in the personal widget.
+
+5. CLEAN-UP (by id, not by counting: the shared dev totals move by themselves)
+   removed: notifications 0, idempotency rows 1, task rows 1 (id 6879). After: task 6879 absent; tasks titled "17 CRM opportunities are stale%" in tenant 6: 0; finding keys left (any user): 0; probe/render tokens named s3-% left: 0.
+
+6. NOT PROVEN HERE (said plainly)
+   - the three management tiers that have no real account on tenant 6 (reporting manager, department head, auditor): covered by PHPUnit with fake tokens only, see PROGRESS-S3.md
+   - the card on a screen of a real phone (390 px was rendered in headless Chrome only)
+   - two simultaneous creates: the create route writes its key AFTER the create (retry-safe, not race-safe); the modal disables Save while saving

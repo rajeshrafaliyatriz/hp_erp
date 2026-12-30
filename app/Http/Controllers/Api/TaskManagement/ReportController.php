@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\LinkedTaskService;
-use Carbon\Carbon;
+use App\Services\TaskManagement\TaskOverdue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +26,8 @@ class ReportController extends Controller
             return $context;
         }
 
-        $today = Carbon::today()->toDateString();
+        // The organisation's own day, and the one overdue rule (S1, 30 Dec 2026): App\Services\TaskManagement\TaskOverdue.
+        $today = TaskOverdue::today((int) $context['sub_institute_id']);
 
         $query = DB::table('task as t')
             // The assignee is a person OF THIS organisation: another organisation's user with the same id must not appear in (or lend a name to) this report.
@@ -46,7 +47,7 @@ class ReportController extends Controller
                 COUNT(*) as total,
                 SUM(CASE WHEN UPPER(COALESCE(t.status,'PENDING')) = 'COMPLETED' THEN 1 ELSE 0 END) as completed,
                 SUM(CASE WHEN UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED' THEN 1 ELSE 0 END) as open,
-                SUM(CASE WHEN t.task_date < ? AND UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED' THEN 1 ELSE 0 END) as overdue",
+                SUM(CASE WHEN " . TaskOverdue::sql('t') . " THEN 1 ELSE 0 END) as overdue",
                 [$today])
             ->orderByDesc('total')
             ->limit(200)
@@ -73,7 +74,7 @@ class ReportController extends Controller
         }
 
         $sid = $context['sub_institute_id'];
-        $today = Carbon::today()->toDateString();
+        $today = TaskOverdue::today((int) $sid);
 
         $held = DB::table('task')
             ->where('sub_institute_id', $sid)
@@ -97,8 +98,7 @@ class ReportController extends Controller
             ->where('t.sub_institute_id', $sid)
             ->where('t.SYEAR', $context['syear'])
             ->whereNull('t.deleted_at')
-            ->where('t.task_date', '<', $today)
-            ->whereRaw("UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED'");
+            ->whereRaw(TaskOverdue::sql('t'), [$today]);
         LinkedTaskService::whereNotOngoing($late, 't');
 
         $overdue = $late
@@ -114,7 +114,7 @@ class ReportController extends Controller
                 'status' => $row->status,
                 'delay_category' => $row->delay_category,
                 'assignee' => $row->assignee ?: 'Unassigned',
-                'days_overdue' => Carbon::parse($row->task_date)->diffInDays(Carbon::today()),
+                'days_overdue' => TaskOverdue::daysOverdue($row->status, $row->task_date, $today),
             ]);
 
         return $this->ok('Delay report.', [

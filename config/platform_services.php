@@ -41,7 +41,7 @@
 */
 
 // SCHEDULER_HOLD: comma separated task keys; absent = the default below; empty or `none` = hold nothing. See `scheduler_hold` further down.
-$schedulerHold = strtolower(trim((string) env('SCHEDULER_HOLD', 'leave.escalate,documents.purge_trash')));
+$schedulerHold = strtolower(trim((string) env('SCHEDULER_HOLD', 'leave.escalate,documents.purge_trash,exit.apply_access_doors')));
 $schedulerHold = ($schedulerHold === '' || $schedulerHold === 'none')
     ? []
     : array_values(array_unique(array_filter(array_map('trim', explode(',', $schedulerHold)), static fn ($key) => $key !== '')));
@@ -618,6 +618,18 @@ return [
             'component' => 'events.store',
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together; each reminder is judged on its own organisation\'s clock.',
+        ],
+        'exit.apply_access_doors' => [
+            'label' => 'Close the access of people who have left',
+            'description' => 'Every 15 minutes: for every exit case whose last working day has passed, closes the person\'s work access (they keep only their own payslips and documents) and, when the days chosen in '
+                . 'Master Setup > Leaving the company are over, switches their login off and ends their sign-ins. Nothing is deleted. It leaves alone the last administrator of an organisation, a person who joined after '
+                . 'the exit, and a leaving date HR changed by hand, and it is safe to run twice. HELD by default (see scheduler_hold below): a server with exit cases from months ago would close all of them in its first run. '
+                . '`php artisan exit:apply-access-doors --dry-run` prints exactly what it would do.',
+            'command' => 'exit:apply-access-doors',
+            'module' => 'talent',
+            'component' => 'talent.offboarding',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each person is judged on their own organisation\'s day and grace window.',
         ],
         'talent.assessment_sweep' => [
             'label' => 'Close timed tests nobody handed in',

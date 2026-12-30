@@ -289,6 +289,39 @@ class LinkedInPublisher
         }
     }
 
+    /**
+     * Takes a post of the page off LinkedIn. Deleting twice is safe: LinkedIn answers 204 for a post that is already gone, and a 404 is read the same way.
+     * An answer that is neither (a timeout, a 5xx) is `unknown`, and the caller may simply try again.
+     */
+    public function removePost(string $token, string $postUrn): PublishOutcome
+    {
+        if ($this->permalink($postUrn) === null) {
+            return PublishOutcome::refused('The saved LinkedIn post number is not one this system can delete. Delete the post on LinkedIn itself.');
+        }
+        try {
+            $response = $this->api($token)->withHeaders(['X-RestLi-Method' => 'DELETE'])->timeout(self::TIMEOUT)->delete($this->url('posts/' . rawurlencode($postUrn)));
+        } catch (\Throwable) {
+            return PublishOutcome::unknown('The connection to LinkedIn failed before an answer arrived.');
+        }
+
+        return $response->successful() || $response->status() === 404 ? PublishOutcome::ok($postUrn) : $this->failure($response, 'post');
+    }
+
+    /**
+     * Changes the words of a post that is already on the page. Only the words: LinkedIn lets the commentary of a post be updated, never its picture or video.
+     * The text is built exactly as it is when a post is made (the post carries the new words, not yet saved), so the escaping and the link rule are the same.
+     */
+    public function editPost(string $token, string $postUrn, SocialPost $post): PublishOutcome
+    {
+        if ($this->permalink($postUrn) === null) {
+            return PublishOutcome::refused('The saved LinkedIn post number is not one this system can edit. Edit the post on LinkedIn itself.');
+        }
+        $response = $this->send(fn () => $this->api($token)->withHeaders(['X-RestLi-Method' => 'PARTIAL_UPDATE'])->timeout(self::TIMEOUT)
+            ->post($this->url('posts/' . rawurlencode($postUrn)), ['patch' => ['$set' => ['commentary' => $this->commentary($post)]]]), 'post');
+
+        return $response instanceof PublishOutcome ? $response : PublishOutcome::ok($postUrn);
+    }
+
     /** An address the token may be sent to: LinkedIn's own, or the configured stand-in server (a rehearsal), never anything else. */
     private function ownAddress(string $url): bool
     {

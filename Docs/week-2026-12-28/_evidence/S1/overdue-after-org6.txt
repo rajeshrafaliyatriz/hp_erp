@@ -1,0 +1,12 @@
+organisation 6, today 2026-12-30, SYEAR in use: 2025
+A1                           662   HR dashboard tile, Group overview: the rule, this academic year
+A3                           551   My dashboard overdue card: the rule and a status that is not blank, this year
+A3b                          111   My dashboard "past due, no status": the rule and a blank status, this year
+A5-A7,A9,A12,A13,A15,A16     667   Task reports, workload, filters, Gantt feed, detector, AI sources: the rule
+A8                           671   Task Dashboard "Blocked / Overdue" card: ON HOLD (blocked), or the rule
+A10                          667   Milestones: the rule
+A11                          667   Workstream rollup (tasks of a workstream): the rule
+A14                          667   Nightly readiness gate: the rule
+F1-F3                        667   Calendar border, "Overdue Nd" chip, Gantt after a drag: the rule
+tasks ON HOLD: 4
+

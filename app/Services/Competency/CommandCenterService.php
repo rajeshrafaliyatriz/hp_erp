@@ -235,9 +235,10 @@ class CommandCenterService
      *
      * @param  ?array<int,int>  $scopeRoleIds  role filter result (null = no role filter)
      * @param  ?int  $teamManagerId  DA4: when set, the people are the direct reports of this manager (TeamScope) and nobody else; null = the whole organisation, exactly as before
+     * @param  bool  $courseless  asked only by courselessTop(): ALSO hand back, under `courseless`, every gap row with the course map that counts only a live course of this organisation. false = the answer is exactly what it always was
      * @return ?array{block: array<string,mixed>, roles: array{in_use:int, with_requirements:int}, people: int, location: ?array{id:int,name:string}}
      */
-    private function capabilityHealth(int $sid, ?array $scopeRoleIds, ?int $locationId, ?int $teamManagerId = null): ?array
+    private function capabilityHealth(int $sid, ?array $scopeRoleIds, ?int $locationId, ?int $teamManagerId = null, bool $courseless = false): ?array
     {
         try {
             $centersOn = OrgLocations::ready();
@@ -369,6 +370,12 @@ class CommandCenterService
                 }
             }
 
+            // COURSELESS TOP (only when asked): the same people, requirements, levels, evidence and switches, through the same engine once more - with a course map that counts a course only when it
+            // is this organisation's own and live (`$withCourse` above is looser: the row must exist and not be deleted, whoever's it is) and with no cut. Pure arithmetic over what is in memory.
+            $courselessRows = $courseless
+                ? CapabilityCoverage::summarise($people, $requirementsByRole, $levels, $centers, $this->workingCourses($sid, $competencyIds), PHP_INT_MAX, $evidence, $switches)['top_gaps']
+                : [];
+
             return [
                 'roles'    => $summary['roles'],
                 'people'   => $summary['people']['in_scope'],
@@ -383,7 +390,7 @@ class CommandCenterService
                     'evidence'     => $this->evidenceQuality($sid, array_column($inScope, 'id'), $engineOn ? $switches : null),
                     'diagnostics'  => $summary['diagnostics'],
                 ] + ($engineOn ? ['engine' => $switches] : []),   // FO1d: the only new top-level key, and only when a switch is on (requirements then also gain `unverified` and `stale`)
-            ];
+            ] + ($courseless ? ['courseless' => $courselessRows] : []);
         } catch (\Throwable $e) {
             Log::warning('Capability health block failed: ' . $e->getMessage(), ['sub_institute_id' => $sid]);
 
@@ -403,6 +410,93 @@ class CommandCenterService
         $summary['top_gaps'] = array_slice($summary['top_gaps'], 0, self::TOP_GAPS_SHOWN);
 
         return $summary;
+    }
+
+    /**
+     * THE COMPETENCIES PEOPLE ARE BELOW TARGET ON THAT HAVE NO WORKING COURSE, RANKED - the Dashboard's "Competencies without a course" and its "Add a course".
+     *
+     * It asks the one capability engine the Dashboard asks (capabilityHealth -> CapabilityCoverage::summarise), over the whole organisation, and keeps the gap rows the dashboard cuts to five.
+     * The only thing it decides itself is what "has a course" means: a link counts only when its course exists in `sub_std_map`, belongs to this organisation and is not deleted. So the list
+     * is right even before the broken links are repaired (a link to a course that is gone does not hide a real need).
+     *
+     * Order: the most people below the level first, then a mandatory requirement before an optional one, then the biggest shortfall, then the name. Only competencies somebody is below
+     * target on are listed (a competency nobody is measured on has no "who needs it").
+     *
+     * `total_without_course` is every competency of the organisation that counts (UsableCompetencies) and has no working course, with or without a gap; `without_course_with_gap` is how many of
+     * them somebody is below target on (the list before the cut). `roles_needing` is how many live job roles of the organisation list the competency as a requirement.
+     *
+     * @return ?array{rows: list<array<string,mixed>>, total_without_course:int, without_course_with_gap:int}  null = the capability block could not be measured (logged; the caller says so)
+     */
+    public function courselessTop(int $sid, int $limit = 20): ?array
+    {
+        $health = $this->capabilityHealth($sid, null, null, null, true);
+        if ($health === null) {
+            return null;
+        }
+
+        $gaps = array_values(array_filter($health['courseless'], fn (array $row) => $row['has_course'] === false));
+        usort($gaps, fn (array $a, array $b) => [$b['people_below'], (int) $b['mandatory'], $b['worst_gap'], mb_strtolower($a['name']), $a['competency_id']]
+            <=> [$a['people_below'], (int) $a['mandatory'], $a['worst_gap'], mb_strtolower($b['name']), $b['competency_id']]);
+
+        $shown = array_slice($gaps, 0, max(0, $limit));
+        $roles = $shown === [] ? [] : DB::table('jobrole_competency_map as m')
+            ->join('s_user_jobrole as r', 'r.id', '=', 'm.jobrole_id')
+            ->where('m.sub_institute_id', $sid)->where('r.sub_institute_id', $sid)->whereNull('r.deleted_at')
+            ->whereIn('m.competency_id', array_column($shown, 'competency_id'))
+            ->groupBy('m.competency_id')
+            ->selectRaw('m.competency_id as competency_id, COUNT(DISTINCT m.jobrole_id) as roles')
+            ->pluck('roles', 'competency_id')->all();
+
+        $without = UsableCompetencies::scope(
+            DB::table('competency as c')->where('c.sub_institute_id', $sid)->whereNull('c.deleted_at')
+                ->whereNotExists(function ($q) use ($sid) {
+                    $q->select(DB::raw(1))->from('course_competency_map as x')
+                        ->join('sub_std_map as s', 's.id', '=', 'x.course_id')
+                        ->whereColumn('x.competency_id', 'c.id')
+                        ->where('x.sub_institute_id', $sid)->where('s.sub_institute_id', $sid)->whereNull('s.deleted_at');
+                }),
+            $sid,
+            'c.id'
+        )->count();
+
+        return [
+            'rows' => array_map(fn (array $row) => [
+                'competency_id'     => (int) $row['competency_id'],
+                'name'              => (string) $row['name'],
+                'required'          => $row['required'],
+                'mandatory'         => (bool) $row['mandatory'],
+                'people_below'      => (int) $row['people_below'],
+                'people_unmeasured' => (int) $row['people_unmeasured'],
+                'worst_gap'         => (float) $row['worst_gap'],
+                'roles_needing'     => (int) ($roles[$row['competency_id']] ?? 0),
+            ], $shown),
+            'total_without_course'    => (int) $without,
+            'without_course_with_gap' => count($gaps),
+        ];
+    }
+
+    /**
+     * The competencies, of these, that have a WORKING course: a link whose course exists in `sub_std_map`, belongs to this organisation and is not deleted. Stricter than the dashboard's own
+     * `$withCourse` (the course row must exist and not be deleted, whoever's it is), so a link that crosses organisations never hides a real need.
+     *
+     * @param  list<int>  $competencyIds
+     * @return array<int, true>  competency id => true
+     */
+    private function workingCourses(int $sid, array $competencyIds): array
+    {
+        $found = [];
+        foreach (array_chunk($competencyIds, 500) as $chunk) {
+            $ids = DB::table('course_competency_map as x')
+                ->join('sub_std_map as s', 's.id', '=', 'x.course_id')
+                ->where('x.sub_institute_id', $sid)->where('s.sub_institute_id', $sid)->whereNull('s.deleted_at')
+                ->whereIn('x.competency_id', $chunk)
+                ->pluck('x.competency_id');
+            foreach ($ids as $id) {
+                $found[(int) $id] = true;
+            }
+        }
+
+        return $found;
     }
 
     /**

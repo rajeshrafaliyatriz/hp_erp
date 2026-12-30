@@ -1,0 +1,33 @@
+# D4: a grade through the real route on dev data, rolled back (organisation 6, day 2026-12-30)
+
+The table the grade lives in (`org_designation`), columns only:
+  id bigint(20) unsigned NOT NULL
+  branch varchar(191) NOT NULL
+  level varchar(191) NOT NULL
+  user_id bigint(20) unsigned NOT NULL
+  designation varchar(191) NOT NULL
+  sub_institute_id bigint(20) unsigned NOT NULL
+  created_by bigint(20) unsigned null
+  updated_by bigint(20) unsigned null
+  deleted_by bigint(20) unsigned null
+  created_at timestamp null
+  updated_at timestamp null
+  deleted_at timestamp null
+
+People of the organisation: 21. Actor: the administrator, id 28. Person A (no grade row yet): id 30. Person B (a row with text): none.
+
+Set up inside the transaction (rolled back below): a ladder G1 Trainee, G2 Executive, G3 Manager; probation 6 months and 30 days of notice for everybody; 3 months and 45 days for a G2.
+Before: 1 distinct answer(s) across 21 people: {"6 months \/ 30 days \/ organisation":21}
+
+PUT grade g2 for person A (id 30): HTTP 200, grade_code "g2", grade_text "G2"
+After: the answers that differ: [30] (EXACTLY ONE person, the one that was given the grade)
+  person 30: 6 months / 30 days / organisation  ->  3 months / 45 days / grade
+  rows for person A: 1; audit entries employee.grade_changed in this organisation: 1
+The same grade again: HTTP 200, rows for person A: 1, audit entries: 1 (no second row, no second entry)
+
+A step that is not on the ladder (g9): HTTP 422 - "That grade is not on your list."
+A plain employee tries to give a grade: HTTP 403
+A person of another organisation (id 1): HTTP 404
+Clearing the grade of person A: HTTP 200, its answer is back to: 6 months / 30 days / organisation, rows: 1
+
+Rolled back. Grade rows of the organisation: 0 before, 0 now. Policy versions: 0 before, 0 now. Audit entries employee.grade_changed: 0 before, 0 now. Test tokens left: 0 (before: 0).

@@ -570,6 +570,16 @@ class SocialPublisher
         return $stale->count();
     }
 
+    /**
+     * The same permission check a publish makes, for SocialRemote (deleting or editing what is already on the account).
+     *
+     * @return array{0: ?DataConnector, 1: string, 2: ?string, 3: string, 4: bool}
+     */
+    public function accessFor(SocialPostTarget $target): array
+    {
+        return $this->access($target);
+    }
+
     /** @return array{0: ?DataConnector, 1: string, 2: ?string, 3: string, 4: bool} connector, token, problem, plain code for the problem, whether the problem may pass by itself */
     private function access(SocialPostTarget $target): array
     {
@@ -726,6 +736,13 @@ class SocialPublisher
             $targets = $post->targets()->get(['id', 'status', 'publish_started_at']);
             $states = $targets->pluck('status')->all();
             if ($states === []) {
+                return;
+            }
+            // An account whose post was deleted from the network (SocialRemote) is history: it no longer decides what the post is. A post with nothing left on any account is "removed".
+            $states = array_values(array_filter($states, fn (string $s) => $s !== 'removed'));
+            if ($states === []) {
+                $post->forceFill(['status' => 'removed'])->save();
+
                 return;
             }
             // A target that waits AFTER "publish started" (a Facebook video Facebook has accepted, a YouTube upload that can be continued) is part of a post that is being published:

@@ -1,0 +1,90 @@
+
+=== admin at 1280px: path /dashboard, settled true in 35s
+card "Needs your attention" visible: true
+--- card text ---
+Needs your attention
+Last checked 30 Dec 2026, 07:29 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+Create task
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99.1% of their open tasks).
+Source: Tasks
+Create task
+High priority
+6 AI call(s) were refused by a quota
+6 AI call(s) in the last 30 days never reached a provider because a usage quota was exhausted.
+Source: AI usage
+Create task
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest run, 1 were skipped every time they were due, and 0 run(s) were opened and never closed (last 7 days).
+Source: Scheduled task runs
+Create task
+Needs a look
+65.4% of research runs found no qualified signal
+68 of the 104 research runs that finished without failing in the last 90 days ended with no qualified signal. Failed runs are not part of this count.
+Source: research runs
+Create task
+Provisional thresholds
+Showing 5 of 8 findings that need a look
+Open Intelligence
+--- end ---
+"Create task" buttons in the card: 5
+horizontal overflow: false (scrollWidth 1280, clientWidth 1280)
+modal opened: {"title":null,"inputs":[{"n":"Describe the task to be done","v":"17 CRM opportunities are stale or past their closing date"},{"n":"checkbox","v":"on"},{"n":"ai-auto-2","v":"Update the stage and closing date of each, or close the opportunity as lost.\n\nFrom Needs y"},{"n":"date","v":"2027-01-06"},{"n":"date","v":"2026-12-30"}],"text":"New Assignment Track and monitor task assignment 
+observer options offered: 11
+Assign task enabled: true
+form closed after the save
+card right after the save, rows that say Task created / Task completed: 1; Create task buttons left: 4
+AFTER A RELOAD: rows that say Task created: 1; Create task buttons: 4; lookup calls: ["GET /api/task-management/finding-tasks 200"]
+api calls: 25; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED by this script: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+
+=== admin at 390px: path /dashboard, settled true in 24s
+card "Needs your attention" visible: true
+--- card text ---
+Needs your attention
+Last checked 30 Dec 2026, 07:30 UTC
+High priority
+17 CRM opportunities are stale or past their closing date
+17 of 17 open opportunities have not been updated for 14 days or more (17) or have a closing date in the past (13); each is counted once.
+Source: CRM opportunities
+Task created
+Open task
+High priority
+Tasks are past their due date
+576 open task(s) assigned to 10 person(s) are past their due date (99% of their open tasks).
+Source: Tasks
+Create task
+High priority
+6 AI call(s) were refused by a quota
+6 AI call(s) in the last 30 days never reached a provider because a usage quota was exhausted.
+Source: AI usage
+Create task
+High priority
+2 scheduled task(s) need attention
+1 task(s) failed on their latest run, 1 were skipped every time they were due, and 0 run(s) were opened and never closed (last 7 days).
+Source: Scheduled task runs
+Create task
+Needs a look
+65.4% of research runs found no qualified signal
+68 of the 104 research runs that finished without failing in the last 90 days ended with no qualified signal. Failed runs are not part of this count.
+Source: research runs
+Create task
+Provisional thresholds
+Showing 5 of 8 findings that need a look
+Open Intelligence
+--- end ---
+"Create task" buttons in the card: 4
+horizontal overflow: false (scrollWidth 390, clientWidth 390)
+api calls: 26; non-2xx: []
+intelligence calls: ["GET /api/intelligence/insights 200","GET /api/intelligence/insights 200","GET /api/task-management/finding-tasks 200"]
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED by this script: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+deleted 1 token row(s)

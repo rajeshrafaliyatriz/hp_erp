@@ -84,6 +84,9 @@ class ShiftScheduleController extends Controller
             ->whereNull('u.deleted_at')
             ->when(GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'));
 
+        // somebody whose last working day has passed is no longer on the schedule (S2 / E: one rule, App\Support\CurrentEmployee)
+        \App\Support\CurrentEmployee::employedOn($people, \App\Domain\MasterSetup\TenantClock::today($tenantId), 'u');
+
         $departmentId = $request->input('department_id');
         if ($departmentId !== null && $departmentId !== '' && $departmentId !== 'all') {
             $people->where('u.department_id', (int) $departmentId);

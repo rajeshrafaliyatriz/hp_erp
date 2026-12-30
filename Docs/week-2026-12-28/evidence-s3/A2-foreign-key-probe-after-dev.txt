@@ -1,0 +1,25 @@
+== re-apply organisation 7 (final state of this run)
+APPLY on connection 'mysql'.
+Organisation 7: 8 link(s), 0 healthy, 8 broken (8 retire)
+Organisation 7: 0 relinked, 8 retired, 0 skipped (changed meanwhile). Before-image: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/before-image-org7-20261230-071111.json
+broken after: 0 (needs a person: 0)
+course_competency_map: checksum 1373783181, rows 90, max id 108, last updated_at 2026-12-25 09:28:41
+
+== foreign-key probe (after-org7-whole-table) on dev 2026-12-30 07:11:14
+  table competency: engine InnoDB
+  table course_competency_map: engine InnoDB
+  table sub_std_map: engine InnoDB
+  foreign_key_checks: 1; links in the real table: 90
+  FK course_id -> sub_std_map.id: the engine REFUSED the rows (orphans by anti-join: 13): SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`hp_erp`.`zz_probe_ccm`, CONSTRAINT `zz_fk` FOREIGN KEY (`course_id`) REFERENCES `sub_std_
+  FK competency_id -> competency.id: the engine REFUSED the rows (orphans by anti-join: 9): SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`hp_erp`.`zz_probe_ccm`, CONSTRAINT `zz_fk` FOREIGN KEY (`competency_id`) REFERENCES `comp
+  probe table dropped
+
+== foreign-key probe (after-org7-without-org6) on dev 2026-12-30 07:11:18
+  table competency: engine InnoDB
+  table course_competency_map: engine InnoDB
+  table sub_std_map: engine InnoDB
+  foreign_key_checks: 1; links in the real table: 90
+  (organisation 6 is left out of this probe)
+  FK course_id -> sub_std_map.id: the engine ACCEPTED every row (orphans by anti-join: 0)
+  FK competency_id -> competency.id: the engine ACCEPTED every row (orphans by anti-join: 0)
+  probe table dropped

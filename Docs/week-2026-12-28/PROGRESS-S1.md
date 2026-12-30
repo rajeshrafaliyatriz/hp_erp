@@ -14,10 +14,10 @@ Resume rule: read `00-CONTRACT.md`, `S1-security-and-tasks.md`, this file, then 
 | Item | What | Est. | Status |
 |---|---|---|---|
 | 0 | Progress file, evidence folder, baselines, own servers | 45 min | done |
-| A | Close the AI and data routes (6 web routes + editor + imports + Next routes + webhooks + secrets) | 6.5 h | built and proved; waiting to ship (commit, push, PR) |
-| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | not started |
-| D | Grade on Add / Edit Employee (written to `org_designation.level`) | 4 h | not started |
-| B | Duty links: suggest, edit, proposals, approve | 4.5 h | not started |
+| A | Close the AI and data routes (6 web routes + editor + imports + Next routes + webhooks + secrets) | 6.5 h | SHIPPED: hp_erp `83720fccd` (comment on PR #730), g2gv0 `3f5428f9` (PR #520); Milan merges both together |
+| C | One overdue rule `TaskOverdue`, places switched, decision page | 4 h | SHIPPED: hp_erp `614a03a1f` + `a0a4fbdbe` (PR #731), g2gv0 `dc270ae0` (comment on #521); Milan merges and answers four yes / no questions |
+| D | Grade on Add / Edit Employee (written to `org_designation.level`) | 4 h | SHIPPED: hp_erp `9dcd2d889` (comment on PR #731), g2gv0 `59eaa384` (comment on #521); an HR person checks one example |
+| B | Duty links: suggest, edit, proposals, approve | 4.5 h | built and proved (matcher by helper H1, API, Assign Task hints, Duty links tab, dry-run command); shipping |
 
 Sub-steps: A1 inventory, A2 back end, A3 tests, A4 front end, A5 secrets and records, A6 proof. C1 table, C2 rule, C3 switch places, C4 triggers, C5 proof and decision page. D1 baseline, D2 back end, D3 front end, D4 proof. B1 matcher and measurement, B2 API, B3 Assign Task, B4 old-task proposals, B5 proof.
 Cut order if time runs short: Duty links tab polish; `throttle`, `mcp/health`, `voice/*`, `mcp/capabilities`; Next-route ratchet; tenant scope of `queryBusinessData`; rule switches beyond the five biggest places; front-end `overdue.ts`. Never cut: the six locks and tests, `getSupervisor` / `ckeditor` / `eval` / key fixes, the rule class with the oracle, the Grade before / after proof, "no link written without a person".
@@ -33,6 +33,20 @@ Cut order if time runs short: Duty links tab polish; `throttle`, `mcp/health`, `
 | A4 front end | done: 8 Next routes + 2 callers + webhook removed; `node --test` 7 new OK, lib/task suite 565 OK | verified | with A | |
 | A5 secrets | done in the untracked `.env` (see below) | verified | n/a (not tracked) | rotate in Supabase / Vercel |
 | A6 proof | done | verified | with A | |
+| C1 table | done: `_evidence/S1/overdue-places.md` (17 back-end rows in 11 files, 3 front-end places, what stays and why) | verified (old definitions run on org 6), read in source | with C | |
+| C2 rule | done: `TaskOverdue` (PHP form + SQL form + helpers), `lib/task/overdue.ts`, one shared boundary table (29 cases) | verified (`TaskOverdueTest`, `TaskOverdueSqlTest`, `lib/task/overdue.test.ts`: 34 OK) | with C | |
+| C3 switch places | done: 11 back-end files, 5 front-end files | verified (359 back-end tests OK, 103 Security OK, front-end tests OK, tsc 19 errors none mine) | with C | |
+| C4 triggers | helpers only (`becameOverdueOn`, `isNewlyOverdue`, `triggerKey`); no sweep, because S4 chose `development_plan.overdue` for the first workflow and nothing consumes `task.overdue` | read in source (`PROGRESS-S4.md` D6) | with C | |
+| C5 proof + decision page | done: the helper agrees on 667 ids (sha256 `a4cc8e71...`), `DECISION-overdue-rule-owner.md` | verified | with C | four yes / no answers (all recommended yes) |
+| D1 baseline | done: `_evidence/S1/grade-before-org2.csv`, `grade-before-org6.csv` (ids and numbers): neither organisation has a ladder on dev, so every answer is the default and nobody holds a grade | verified (the real engine, dev, read-only) | with D | |
+| D2 back end | done: `EmployeeGrade` service, `grade` in rules / store / update / `checkReferences` / `referenceData` (HR and administrators only) / `show` + update answer (`grade_code`, `grade_text`), audit event `employee.grade_changed` + History group "Job" | verified (`EmployeeGradeTest` 11 OK) | with D | |
+| D3 front end | done: Grade box in the Add sheet (Employment step, review row, "grade could not be saved" notice) and the Edit drawer (Work part); drawn only when the organisation has a ladder; sends the code, `""` clears | verified (`employee-grade.test.tsx` 13 OK; drawer and Add-sheet tests 105 OK; eslint clean on my lines; tsc 19 errors none mine) | with D | |
+| D4 proof | done: the real route on dev data inside a rolled-back transaction: organisation 2 (44 people) and 6 (21): exactly one person's probation / notice answer differs; row counts, audit entries, policy versions and tokens back to what they were; live `org_designation` columns compared (same as dev; no unique index on `user_id`) | verified | with D | one HR person checks the worked example in `GRADE-on-employee-S1.md` |
+| B1 matcher + measurement | done by helper H1: `DutyMatcher` (words, no model) and the hit-rate against the 645 existing links of org 6: only 153 of 645 titles share a word with their duty, so it is a near-duplicate finder; at 0.50 it is right 18 of 20 (90%), at 0.40 21 of 27 (78%) | verified (the real data, read-only; I re-read the table and ran the helper's 12 tests) | with B | |
+| B2 API | done: `GET duty-suggestions`, `GET duty-link-proposals`, `POST .../approve`, `POST .../skip` (new route file + provider), Edit Task `jobrole_task_id` (sent only), legacy `PUT /task/{id}` keeps only an own-organisation duty, 3 audit events | verified (`DutyLinksTest` 12 OK) | with B | |
+| B3 Assign Task | done: hints under a typed title for ONE person (Attach / Ignore), the attached duty travels with the task while title and person are unchanged. Edit Task screen has no box for the duty yet (back end only) | verified (`duty-links.test.tsx` 14 OK) | with B | |
+| B4 old tasks | done: dry-run command `tasks:duty-link-proposals --org=6` and the "Duty links" tab (Approve / Skip / tick several); on org 6 the real service proposes **10 of 998** at 0.50 | verified (dev, read-only: `_evidence/S1/duty-proposals-org6.csv`) | with B | one manager checks the 10 |
+| B5 proof | done: +1 link +1 audit entry per approval, +0 for the second; refusals 403 / 404 / 422 write nothing; looking writes nothing | verified | with B | |
 
 ### A: what was measured (verified, `Docs/week-2026-12-28/_evidence/S1/probe-before.txt` and `probe-after.txt`, my own server on 8011, APP_ENV=staging so CSRF is real, every sending switch forced off, one 3-hour dev token for user 28 minted and deleted in the same command)
 
@@ -90,15 +104,136 @@ Not in git: the Supabase service-role line removed from g2gv0's untracked `.env`
 - `tsc --noEmit` on g2gv0 (whole project, 4 min 47 s, for the record; `next.config.mjs:45-47` keeps `ignoreBuildErrors: true` until March): **22 errors in 9 files**, none in a file I changed: `.next/types/validator.ts` 6 (generated), `lib/signals/outreach-model.ts` 3, `lib/signals/outreach-filters-model.test.ts` 3, `lib/automation/ready-made.test.ts` 3, `lib/signals/outreach-filters-people.test.tsx` 2, `lib/signals/outreach-filters-companies.test.tsx` 2, `lib/signals/signal-parts.test.tsx` 1, `components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx` 1, `components/domain/help-guides/help-guide-registry.test.tsx` 1 (verified, measured 30 Dec 2026 with other sessions' uncommitted files in the tree).
 - Other `NEXT_PUBLIC_` names in g2gv0's `.env` (names only): `API_BASE_URL_DEV`, `API_BASE_URL_PROD`, `HP_API_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`; `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` is no longer in `.env` (no source used it; `git log -S` found it in no commit; the whole Supabase block is unused: no `createClient` anywhere).
 
+### C: what was measured (verified; `_evidence/S1/overdue-places.md`, `overdue-before-org6.txt`, `overdue-after-org6.txt`, `overdue-rule-run-org6.txt`, `overdue-oracle-agreement.txt`; organisation 6 on the dev database, read-only, 30 Dec 2026, 1,643 live tasks)
+
+| Question | Answer |
+|---|---|
+| How many tasks did the old definitions call overdue? | 555 (My dashboard), 560 (nightly gate), 666 (HR tile, this year), 671 (most places), 667 (calendar). Three words made the difference: ON HOLD (4 tasks), a blank status (111), the day (server UTC day, never the organisation's). |
+| How many does the rule call overdue? | **667**, by the PHP form and by the SQL form (the two id lists are identical). |
+| Does anything else agree? | A helper given only the plain words wrote its own query and returned the same 667 ids (sha256 `a4cc8e71...` for both lists). |
+| Did anything become late recently? | No: none in the last 30 days; the oldest has been late 343 days. A future trigger must use `isNewlyOverdue`. |
+| Was the `TaskWorkflowDetector` right before? | It counted ON HOLD as late; now it does not (3 of 8 open tasks in its fixture instead of 4). |
+
+## Decisions (C)
+
+- Decision: the due date lasts to the end of that day in the organisation's time zone (`TenantClock`), because every old place read "due today = not late" and none used the organisation's day (an Indian organisation flipped at 05:30).
+- Decision: ON HOLD / ON-HOLD is paused, not late, because the calendar and the Gantt already said so and a paused task's clock is stopped (the owner is asked to confirm, question 1 of `DECISION-overdue-rule-owner.md`).
+- Decision: a blank, missing or unknown status is open, because the rest of the code reads a blank as PENDING; the rule can only under-state, never over-state.
+- Decision: the academic year (SYEAR) is a scope each screen keeps, not part of the verdict, so the HR tile (662) and My dashboard (551) stay smaller than the company-wide 667.
+- Decision: `time_end` and the SLA are not part of the rule, because no old place compared them and the SLA only fills a due date at creation.
+- Decision: the Gantt feed keeps the server's day for its own "today" (the verdict is the rule's), because the organisation's day costs one more query and `GanttQueryBudgetTest` / `GanttFeedBudgetTest` pin the feed's queries (8 to 13).
+- Decision: no `tasks:scan-overdue` sweep, because `PROGRESS-S4.md` (D6) shows the first workflow uses `development_plan.overdue` and nothing consumes `task.overdue`; `isNewlyOverdue` and `triggerKey` are ready for the day something does.
+- Decision: the extension request's "overdue at request" stays, because it is a snapshot on the request's own date, a different question.
+- Decision: the front end's `lib/task/overdue-cases.json` is a byte-identical copy of `tests/Fixtures/overdue_cases.json` and its test pins the sha256, because a cross-repository fixture cannot be shared by reference; a change to one must change the other.
+
+## Modified files (C)
+
+hp_erp: new `app/Services/TaskManagement/TaskOverdue.php`, `tests/Fixtures/overdue_cases.json`, `tests/Unit/TaskOverdueTest.php`, `tests/Feature/TaskOverdueSqlTest.php`; switched `app/Services/Dashboard/WorkforceMetricsService.php`, `app/Services/Dashboard/MeDashboardService.php`, `app/Http/Controllers/Api/TaskManagement/ReportController.php`, `WorkspaceController.php`, `DependencyController.php`, `app/Services/TaskManagement/WorkstreamRollup.php`, `GanttFeedService.php`, `app/Domain/Intelligence/Detectors/Hr/TaskWorkflowDetector.php`, `app/Services/Readiness/ReadinessGateRecomputer.php`, `app/Domain/AI/Examples/Sources/TaskSources.php`, `DashboardSources.php`; tests edited on purpose (ON HOLD is paused): `tests/Feature/TaskDashboardQuickFiltersTest.php`, `tests/Unit/Intelligence/Central/TaskWorkflowDetectorTest.php`; docs `DECISION-overdue-rule-owner.md`, `_evidence/S1/overdue-*`, `_evidence/S1/tools/overdue-*.php`.
+g2gv0: new `lib/task/overdue.ts`, `lib/task/overdue-cases.json`, `lib/task/overdue.test.ts`, `lib/task/overdue-screens.test.ts`; switched `components/domain/task/calendar-event-mapping.ts`, `components/domain/task/task-detail/date-utils.ts` (`dueBadge` third argument), `properties-list.tsx` (`DueChip` `paused`), `task-detail-panel.tsx`, `components/domain/task/task-workspace.tsx`, `lib/gantt/layout.ts` (`isOverdueOn` words).
+
+## Issues and fixes (C)
+
+- Pinned expectations said an ON HOLD task is overdue (quick-filter chip `[1,5]`, detector counts 4, role scopes 4/5/5/6, the reference list, the person count "3 person(s)"); all changed on purpose to the new rule and the reason written beside each.
+- The first full run of the switched tests died on a PHP fatal in another session's untracked file (`AutomationsSwitchOnTemplate::run()` was private; S4 fixed it at 12:02): not mine, not touched; re-run after the fix.
+- A shell command with two here-documents would not parse (twice); the front-end files were written with the editor tool instead. Nothing had run, so nothing was lost.
+
+## Test and verification results (C)
+
+- Back end (one run through the shared lock, 359 tests, 2,337 assertions): `TaskOverdueTest`, `TaskOverdueSqlTest`, GroupOverview, Ongoing* (4 files), WorkspaceOngoingAndVisibility, TaskDashboardQuickFilters, MyTasksTodayGroups, DeadlineExtensionApi, MyTalentOnboarding, Ws011 / Ws012, the five Gantt feed tests (budgets included), DependencySchedulePin, TaskPriorityWordsWritePaths, MeDashboardOwnReviewHeldBack, TaskWorkflowDetector (+Ongoing), OnboardingProbationDetector, DependencyScheduleRules, WorkstreamHealth: all OK after the expectation above was fixed (re-run of `TaskWorkflowDetectorTest`: 15 OK). Security `GroupXTaskManagementTest` 77 OK, `GroupXSourceGuardTest` 26 OK.
+- Front end: `lib/task/overdue.test.ts` 34 OK (29 table rows, the hash, 4 word tests), `lib/task/overdue-screens.test.ts` 7 OK, `lib/gantt/layout.test.ts` and `lib/task/calendar-ongoing.test.ts` OK (88 together with the first file); `tsc --noEmit`: 19 errors, none in a file I changed (22 before; the 3 in `lib/automation/ready-made.test.ts` were fixed by S4).
+
+### D: what was measured (verified)
+
+| Question | Answer |
+|---|---|
+| Where does a grade live? | `org_designation.level`, the first non-deleted row of the person (one row per person; no unique index on `user_id`, on dev and on live). `DbSubjectFacts::grades` reads it; `HireTerms` and a promotion write the grade's WORDS there. |
+| Who reads a grade today? | Only Probation and notice (and the Master Setup preview). Nothing else; it moves no money. |
+| Does the ladder exist on dev? | No: organisations 2 and 6 have 0 steps, so the box stays hidden there until HR saves a list; 5 people of organisation 2 hold words such as "Board of Director" in `level` (kept in the audit entry when replaced). |
+| Does giving one person a grade change anyone else? | No: on organisation 2 (44 people) and 6 (21) the engine's answer differs for exactly one person (6 months / 30 days becomes 3 months / 45 days), by the real route and middleware, rolled back. |
+| Are two saves at once safe? | The person's `tbluser` row is locked first (the pattern of the Employee record's level and responsibilities); the same grade twice is 1 row and 1 audit entry. A true two-process run was not done (sequential only). |
+
+## Decisions (D)
+
+- Decision: no `tbluser` column and no migration, because the readers already look at `org_designation.level` and a column on `tbluser` would be writable from the legacy forms and the CSV with no ladder check (owner decision D37).
+- Decision: the grade's WORDS are written (not the code), as the offer and a promotion already do; a later rewording of a step stops matching older rows, which already holds for every existing row.
+- Decision: `grade` carries the CODE; the server refuses a code that is not on the organisation's ladder today, and an organisation with no list gets one plain sentence for HR; clearing (empty) is always allowed.
+- Decision: HR and administrators only: the ladder in `reference-data` and `grade_code` / `grade_text` in `show` are sent only to them (both routes are open to any signed-in person).
+- Decision: the designation words on the row are not touched and a new row gets an empty designation, as `HireTerms` does for a posting without one: choosing a grade is not choosing a designation.
+- Decision: words on a person's row that name no step are shown ("Not on your list: Board of Director") and replaced only when a grade is chosen; "No grade" cannot wipe them, because the form compares with what it loaded.
+- Decision: a new person is made first and the grade written after, in its own transaction; if that write fails the answer says `grade_saved: false` and the person exists (like `schedule_saved`).
+- Decision: the audit entry is `employee.grade_changed` (words before and after), written in the same transaction as the change, listed under "Job" in the Employee record's History.
+
+## Modified files (D)
+
+hp_erp: new `app/Services/People/EmployeeGrade.php`, `tests/Feature/EmployeeGradeTest.php`, docs `GRADE-on-employee-S1.md`, `_evidence/S1/grade-*` and `_evidence/S1/tools/grade-*.php`; changed `app/Http/Controllers/HRMS/EmployeeDirectoryController.php` (rules, store, update, checkReferences, referenceData, show, two small helpers), `app/Domain/Audit/Catalogue/People.php` (one event), `app/Domain/EmployeeRecord/HistoryGroups.php` (group and title).
+g2gv0: new `lib/organization/employee-grade.test.tsx`; changed `services/organization/employee-directory.ts` (types), `components/domain/organization/edit-employee/profile/{profile-model,employee-model,lists-model,work-section,profile-tab}.ts(x)`, `components/domain/organization/employee-directory-parts/add-employee-sheet.tsx`, `lib/organization/employee-drawer-kit.ts` (a ladder for the tests), `lib/organization/employee-profile-model.test.ts` (the field count 24 to 25 and the lists shape, both because a field was added).
+
+## Issues and fixes (D)
+
+- The first run of `EmployeeGradeTest` failed on a table the directory's read asks for (`user_preferences`) and on the shape of the audit payload (`field_key`, `old_display`, `new_display`, not `old`/`new`): the test world and the helper were fixed, not the code.
+- The first dev run found no person without a grade row except the administrator, and `role_key` is empty on some rows: the proof now reads roles the way the product does (`RoleKey`) and lets the administrator be person A when nobody else qualifies; organisation 6 covers the insert path.
+- A first Python edit aborted on a regular-expression escape inside a quoted string (nothing written); redone with the editor tool.
+- ESLint reports one error in `add-employee-sheet.tsx:166` (`setStep(1)` in an effect): not my line, left alone (it was there before).
+
+## Test and verification results (D)
+
+- `tests/Feature/EmployeeGradeTest.php`: 11 OK (96 assertions). The neighbours (the nine grade tests, onboarding grade, hire terms, the whole Employee record folder, the whole Audit unit folder, the directory's role and experience tests) were run together with it: **922 tests, 9,330 assertions, all OK** (13 min 52 s through the shared lock).
+- Front end: `lib/organization/employee-grade.test.tsx` 13 OK; with `employee-profile-model`, `employee-profile-draft`, `employee-drawer-shell`, `employee-drawer-tabs`, `lib/fields/add-employee-sheet`, `lib/hrms/add-employee-schedule` and `closure-fe1-add-employee-gender`: 105 OK.
+- `tsc --noEmit`: 19 errors in 8 files, none of them mine (the same 19 as after item C). `eslint`: clean on every file I changed except the one old line above.
+
+### B: what was measured (verified; `_evidence/S1/duty-match-hitrate-org6.txt`, `duty-proposals-org6.csv`; organisation 6 on the dev database, read-only)
+
+| Question | Answer |
+|---|---|
+| How many tasks carry a duty today? | 645 of 1,643 (the audit's "21 of 1,683" was wrong); 998 have no duty and an assignee; 628 of the 645 have a title that differs from the duty's words. |
+| Can the matcher reach the true duty at all? | Among the duties of the assignee's own roles: 642 of 645 (99.5%). |
+| Does wording find it? | Only 153 of 645 titles share even one word with their duty. The 645 links point to 73 duties (top 20 hold 83%): loose links, not title copies. |
+| How right is it where it speaks? | 0.50: first suggestion right 18 of 20 (90%), 3.1% of tasks. 0.40: 21 of 27 (78%), 4.2%. 0.30: 60% right. 0.20: 25% right (not shown to anybody). |
+| How many proposals for the old tasks? | **10 of 998** at 0.50 (4 people, 4 duties); 29 at 0.40; 96 at 0.30. |
+| A stronger signal? | The duty a person is linked to most often is right for 54% of their tasks and in their top three for 80%; not built (it repeats past links): question 1 in `DUTY-LINKS-S1.md`. |
+| The candidate rule | Duties of the assignee's own roles (`jobtitle_id` + every id in `allocated_standards`). On dev organisations 3 and 1 only 31% and 27% of the existing links are to a duty of a role the assignee holds, so for them the rule, not the matcher, is the ceiling. |
+
+## Decisions (B)
+
+- Decision: nothing is linked on its own: suggestions and the list only READ; a link is a person's POST naming the task and the duty, one transaction, one audit entry, and a task that already has a duty is never overwritten, because a wrong link attaches somebody else's procedure and looks normal.
+- Decision: two cut-offs, 0.40 for the hint a person may ignore and 0.50 for the manager's list, because the hit-rate table says 78% and 90% right there and 60% at 0.30.
+- Decision: the candidates are the duties of the assignee's roles (both columns, all ids), by using `ResolvesTaskDuty::assigneeRoleIds` as it is, so the three creation paths and this one cannot disagree.
+- Decision: managers and HR only (`SubjectAuthority::TASK_PRIVILEGED`), and only for people the caller reaches (`PerformanceTeam`): HR and executives everybody, a line manager their team; another organisation's task is 404, somebody else's team 403, a plain employee 403.
+- Decision: a skip is an audit event, not a table; the list leaves out tasks with a skip event.
+- Decision: the Edit Task API writes the duty only when `jobrole_task_id` is sent (the form never sends it; it is a full replace of the other fields), and `null` removes it.
+- Decision: linking an old task does not copy the duty's skills into it (a second write nobody approved); question 2 in `DUTY-LINKS-S1.md`.
+- Decision: one person per suggestion (several assignees: none), because a duty belongs to a role.
+- Decision: the helper's one deviation from my formula stays: a title word no candidate duty uses weighs a quarter of the heaviest word (41 right of the 60 most confident tasks against 35, better in 98% of 300 resamplings).
+
+## Modified files (B)
+
+hp_erp: new `app/Services/TaskManagement/DutyMatcher.php` (H1), `DutyLinks.php`, `app/Http/Controllers/Api/TaskManagement/DutyLinksController.php`, `app/Console/Commands/TasksDutyLinkProposals.php`, `routes/duty_links.php`, `app/Providers/DutyLinksRoutesServiceProvider.php`, `tests/Feature/DutyLinksTest.php`, `tests/Unit/DutyMatcherTest.php` (H1), docs `DUTY-LINKS-S1.md`, `_evidence/S1/duty-match-hitrate-org6.txt`, `duty-proposals-org6.csv`, `tools/duty-match-eval.php` (H1), `tools/duty-proposals-dry-run.php`; changed `bootstrap/providers.php` (one line), `app/Domain/Audit/Catalogue/TaskManagement.php` (three events), `app/Http/Controllers/Api/TaskManagement/LegacyTaskController.php` (the duty on update), `app/Http/Controllers/front_desk/taskController.php` (the ownership guard on the legacy PUT).
+g2gv0: new `services/task/duty-links.ts`, `components/domain/task/duty-suggestions.tsx`, `components/domain/task/duty-links/duty-links-view.tsx`, `lib/task/duty-links.test.tsx`; changed `components/domain/task/task-workspace.tsx` (one tab), `components/domain/task/create-task-modal.tsx` (four small hunks; committed as HEAD plus only these, because another session has uncommitted hunks in the same file).
+
+## Issues and fixes (B)
+
+- The suggestions read their inputs from the query string; the first test sent them in a JSON body (a test client habit), so the controller now reads `input()` (query or body).
+- The list came back newest first and the first test assumed oldest first; the order is the product's choice (open work first, then the newest), the test compares the set.
+- `withHeaders` stays on the test client between requests: the unauthenticated check needed `flushHeaders()`.
+- `bootstrap/providers.php` and `create-task-modal.tsx` hold another session's uncommitted hunks: both are committed as HEAD plus my lines only.
+- Helper H1 changed one thing in my brief on purpose (the unused-word weight) and said so with numbers; I kept it.
+
+## Test and verification results (B)
+
+- `tests/Feature/DutyLinksTest.php` 12 OK and `tests/Unit/DutyMatcherTest.php` 12 OK (24 tests, 157 assertions). The audit store in the feature test is the real one.
+- Front end: `lib/task/duty-links.test.tsx` 14 OK; the whole `lib/task` and `lib/gantt` suites: **1,053 tests, all OK**; eslint clean on the new files (the one error in `create-task-modal.tsx` is an old line: `setState` in an effect).
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
 2. Gemini usage graph for the last 30 days; after deploy, the hit counter on the server (`storage/logs/legacy-route-hits.log`): `org=anonymous status=401` lines are outside callers.
 3. One question: the back-end task-edit webhook (default now OFF; set `N8N_TASK_UPDATE_WEBHOOK_URL` on the server to switch it on).
 4. Merge the hp_erp and g2gv0 pull requests of item A together.
-5. HR person for one Grade worked example; one manager for 20 duty proposals.
+4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
+5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. Also: the Grade box only appears once an organisation has saved a list in Master Setup > Designations and grades (none on dev yet).
+5b. One manager of organisation 6 checks the 10 duty proposals in Task Management > Duty links (`DUTY-LINKS-S1.md`: expect about 9 of 10 right; do not approve on dev unless meant, it writes) and answers its three questions (a second source from a person's own history; copy the duty's skills on an old link; hide the tab by role). Not 20 proposals: wording alone safely proposes 10.
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-Ship A: commit through `commit_private3.py` (hp_erp then g2gv0), fast-forward push, PR comment; then C1 (the table of overdue places with org-6 counts).
+S1 is built and shipped except item B, which is committed in the step after this file. After that: the final report to Milan. What waits for him is in "Waiting for Milan" above.

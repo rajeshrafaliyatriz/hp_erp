@@ -49,7 +49,10 @@ class SchedulerHardeningTest extends TestCase
     {
         $names = $this->events()->map(fn (Event $e) => $this->nameOf($e))->all();
 
-        $this->assertSame(array_values(array_unique($names)), $names, 'a command is scheduled twice');
+        // The SAME command with the same arguments twice is a mistake; one command with different arguments is not (`kg:ingest-hr-activity --source=leave` and `--source=payroll` are two
+        // entries on purpose, at 03:25 and 03:35), so what must be unique is the whole command line.
+        $lines = $this->events()->map(fn (Event $e) => (string) $e->command)->all();
+        $this->assertSame(array_values(array_unique($lines)), $lines, 'a command is scheduled twice');
         $known = array_keys(Artisan::all());
         foreach ($names as $name) {
             $this->assertContains($name, $known, "{$name} is scheduled but Artisan has no such command");
@@ -76,6 +79,15 @@ class SchedulerHardeningTest extends TestCase
             'ai:competency-course-autopilot' => 30, 'ai:task-role-mapping' => 10,
             // Social agent clock (29 Dec 2026): one bounded pass inside its own minute, like social:publish-due.
             'social:agent-tick' => 10,
+            // Outbox health alert (28 Dec 2026): a fast read-only check every five minutes, so a lock left by a killed run must not outlive two runs.
+            'g2g:graph-outbox-health-alert' => 10,
+            // Added between 25 and 29 Dec without being written down here, which left this test red at HEAD: the daily Enterprise Brain loads and the push (one hour, the house rule for a
+            // daily job that runs a few minutes), `social:publish-due` (one bounded pass inside its own minute, like social:agent-tick), the three audit jobs (five-minute jobs 10, the nightly
+            // verify 30) and the two Talent sweeps (fifteen-minute jobs 30).
+            'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
+            'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10, 'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30,
+            // The two doors of an exit (S2 / E, 30 Dec 2026): a fifteen-minute job, so 30 like the two Talent sweeps.
+            'exit:apply-access-doors' => 30,
         ];
         $seen = [];
 
@@ -89,19 +101,21 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame($expected[$name], $event->expiresAt, "{$name}: the overlap lock must expire in {$expected[$name]} minutes, not the framework's 1440");
         }
 
-        $this->assertEqualsCanonicalizing(array_keys($expected), $seen, 'a job lost or gained its overlap lock');
+        // A command registered twice with different arguments (`kg:ingest-hr-activity`) is one name here.
+        $this->assertEqualsCanonicalizing(array_keys($expected), array_values(array_unique($seen)), 'a job lost or gained its overlap lock');
     }
 
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
     {
-        $this->assertSame(['leave.escalate', 'documents.purge_trash'], config('platform_services.scheduler_hold'));
+        // the two permanent ones, and (S2 / E, 30 Dec 2026) the daily job of the two doors of an exit, which would close every old exit case at its first run
+        $this->assertSame(['leave.escalate', 'documents.purge_trash', 'exit.apply_access_doors'], config('platform_services.scheduler_hold'));
 
         foreach ($this->events() as $event) {
             $name = $this->nameOf($event);
-            $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
+            $held = in_array($name, ['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
+            if (in_array($name, ['g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));
@@ -154,7 +168,7 @@ class SchedulerHardeningTest extends TestCase
     {
         $tasks = collect(app(ScheduleReader::class)->tasks()['tasks'])->keyBy('command');
 
-        foreach (['leave:escalate', 'documents:purge-trash'] as $command) {
+        foreach (['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'] as $command) {
             $description = (string) $tasks[$command]['description'];
             $this->assertStringContainsString('HELD', $description, $command);
             $this->assertStringContainsString('SCHEDULER_HOLD', $description, "{$command}: it says how to release it");
@@ -169,7 +183,8 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame('0 7 * * *', $event->expression, $name);
             $this->assertSame('Asia/Kolkata', (string) $event->timezone, "{$name}: 07:00 India time, not 07:00 UTC");
             $this->assertTrue($event->onOneServer);
-            $this->assertTrue($event->runInBackground);
+            // In the background everywhere but on Windows, where TaskRunLedger::track() turns it off on purpose (a background entry freezes schedule:run on a Windows host).
+            $this->assertSame(! windows_os(), $event->runInBackground, "{$name}: background on Linux, inline on Windows");
         }
         $this->assertStringContainsString('--within-days=30', (string) $this->eventFor('competency:scan-overdue-plans')->command, 'a first run announces the last 30 days, not months of backlog');
         $this->assertSame('30 7 * * *', $this->eventFor('learning:scan-due-assignments')->expression, 'another team\'s job keeps its time');

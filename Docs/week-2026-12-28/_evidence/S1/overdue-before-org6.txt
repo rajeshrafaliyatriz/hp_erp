@@ -1,0 +1,14 @@
+organisation 6, today 2026-12-30 (the server's day), SYEAR in use: [{"y":"2025","n":1638},{"y":"2026","n":5}]
+total live tasks: 1643
+A1                           666   HR dashboard tile, Group overview (WorkforceMetricsService:247-254): past due and open, this academic year
+A1b                          671   the same, every year
+A3                           555   My dashboard overdue card (MeDashboardService:145-148): past due and status in the open list (PENDING, IN-PROGRESS, IN PROGRESS, ON HOLD), this year
+A3b                          111   My dashboard "past due, no status" (MeDashboardService:150-153): past due and a blank status
+A5-A7,A9,A12,A13,A15,A16     671   Task reports, workload, filters, Gantt, detector, AI sources: past due and not COMPLETED (blank counts, ON HOLD counts)
+A8                           671   Task Dashboard "Blocked / Overdue" card (WorkspaceController:1283): ON HOLD, or past due and open
+A10                          671   Milestones "at risk" (DependencyController:253): past due and status <> COMPLETED
+A14                          560   Nightly readiness gate (ReadinessGateRecomputer:88-107): past due and status not in COMPLETED, COMPLETE, DONE, CLOSED (a NULL status is never counted)
+F1                           667   Calendar border (calendar-event-mapping.ts:99-106): not COMPLETED, not ON HOLD, the later of due date and planned start before today
+F2                           671   "Overdue Nd" chip (date-utils.ts:38-61): not COMPLETED, due date before today (ON HOLD is not exempt)
+RULE                         667   THE RULE (S1): past due in the organisation's own day, not COMPLETED / DONE, not ON HOLD, blank = open
+

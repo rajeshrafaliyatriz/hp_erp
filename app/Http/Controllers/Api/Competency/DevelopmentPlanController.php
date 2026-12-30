@@ -340,10 +340,11 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        $query = DB::table('tbluser')
-            ->where('sub_institute_id', $sid)
-            ->where('status', 1)
-            ->whereNull('deleted_at');
+        // people who work here TODAY: signed in, not deleted, and whose last working day has not passed (S2 / E: one rule, App\Support\CurrentEmployee)
+        $query = \App\Support\CurrentEmployee::constrain(
+            DB::table('tbluser')->where('sub_institute_id', $sid),
+            \App\Domain\MasterSetup\TenantClock::today((int) $sid)
+        );
 
         if ($search = $this->activeFilter($request->input('search'))) {
             // every word must match the first name, the last name or the employee number, so "Asha Rao" finds Asha Rao

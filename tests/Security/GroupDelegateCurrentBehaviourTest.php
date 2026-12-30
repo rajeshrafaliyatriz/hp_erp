@@ -20,11 +20,14 @@ use Tests\Intelligence\Fixtures\ApiTables;
  * file pins what ALREADY happens today to a token owned by a status = 0 administrator, with no group code involved. Each test states the observation, not a hope.
  *
  * What is being measured (each is a claim from the design review, checked here instead of trusted):
- *   1. All six token gates accept the token. PersonalAccessTokenResolver::findToken returns on its happy path BEFORE the status check further down the
- *      method, so the check is dead code for any token Sanctum finds. A delegate therefore works today only by accident; this test is what fails if somebody
- *      "fixes" the resolver without giving delegates an explicit exemption.
- *   2. IntelligenceIdentity REFUSES the same token (403), because it checks status itself.
- *   3. RequireTwoFactorEnrolment holds the token back when the branch's policy is on, because it keys on the delegate's own id.
+ *   1. All six token gates REFUSE the token (401): a status = 0 owner is not signed in. (Before the resolver and the access gate refused it, all six accepted it by accident.)
+ *   2. The resolver does not hand the token back at all.
+ *   3. IntelligenceIdentity and RequireTwoFactorEnrolment never see the owner: the answer is the same 401 before either of them runs.
+ *
+ * REPAIRED 30 Dec 2026 (S2 / E, "exit closes the doors"). The three claims above described the code BEFORE the resolver refused a switched-off owner (`PersonalAccessTokenResolver::ownerIsUsable`)
+ * and before the global access gate (`EnsureCurrentEmployee`): at HEAD they were already red. What this file pins now is the TRUTH of today: a status = 0 administrator who is NOT marked as a
+ * group delegate (no `group_home_user_id`) is refused by every token gate with 401, the resolver does not hand back their token, and the Intelligence and two-factor gates never see them.
+ * The delegate itself (switched off on purpose, marked by `group_home_user_id`) is exempt from all of it and is pinned in `tests/Feature/GroupDelegateGatesTest.php`.
  *
  * Run: php -d memory_limit=1G vendor/bin/phpunit --no-configuration --bootstrap tests/Intelligence/bootstrap.php tests/Security/GroupDelegateCurrentBehaviourTest.php
  */
@@ -40,22 +43,18 @@ class GroupDelegateCurrentBehaviourTest extends TokenTestCase
     }
 
     #[DataProvider('callerProvider')]
-    public function test_a_status_zero_administrators_token_is_accepted_by_every_token_gate(string $caller): void
+    public function test_a_status_zero_administrators_token_is_refused_by_every_token_gate(string $caller): void
     {
         $token = $this->delegateToken();
 
-        $this->callWithToken($caller, $token)->assertOk();
+        $this->callWithToken($caller, $token)->assertStatus(401);
     }
 
-    public function test_the_resolver_returns_the_token_of_a_status_zero_owner(): void
+    public function test_the_resolver_does_not_hand_back_the_token_of_a_status_zero_owner(): void
     {
         $token = $this->delegateToken();
 
-        $found = PersonalAccessTokenResolver::findToken($token);
-
-        $this->assertNotNull($found, 'the resolver hands back the token: its status check is not reached on the normal path');
-        $this->assertSame(0, (int) $found->tokenable->status);
-        $this->assertSame(2, (int) $found->tokenable->sub_institute_id);
+        $this->assertNull(PersonalAccessTokenResolver::findToken($token), 'a switched-off owner is not signed in: the resolver refuses the token, whatever the route');
     }
 
     public function test_the_same_token_would_be_refused_if_the_status_check_were_reached(): void
@@ -78,7 +77,7 @@ class GroupDelegateCurrentBehaviourTest extends TokenTestCase
         $active = $this->issueToken($this->makeUser(31, 2, 4, ['is_admin' => 1, 'status' => 1]));
 
         $refused = $this->getJson('/__a1/intel', ['Authorization' => 'Bearer ' . $delegate]);
-        $this->assertSame(403, $refused->getStatusCode(), 'IntelligenceIdentity.php:61-64 refuses status != 1');
+        $this->assertSame(401, $refused->getStatusCode(), 'the owner is refused before IntelligenceIdentity runs (the access gate and the resolver both judge a status = 0 owner)');
 
         // Control: an ACTIVE administrator must not get the same refusal, otherwise the 403 above says nothing about status.
         $control = $this->getJson('/__a1/intel', ['Authorization' => 'Bearer ' . $active]);
@@ -109,7 +108,7 @@ class GroupDelegateCurrentBehaviourTest extends TokenTestCase
         $token = $this->delegateToken();
         DB::table('tenant_setting')->insert(['sub_institute_id' => 2, 'setting_key' => 'security.require_two_factor', 'setting_value' => 'administrators']);
 
-        $this->callWithToken('tfa_alone', $token)->assertStatus(403)->assertJsonPath('two_factor_setup_required', true);
+        $this->callWithToken('tfa_alone', $token)->assertStatus(401);   // refused before the two-factor gate: a switched-off owner is not signed in
 
         $property->setValue(null, []);
     }

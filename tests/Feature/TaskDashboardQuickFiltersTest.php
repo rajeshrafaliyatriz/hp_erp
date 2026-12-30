@@ -72,7 +72,7 @@ class TaskDashboardQuickFiltersTest extends TestCase
             2 => [self::ME, '2026-11-24', 'IN-PROGRESS', 'High', null, '2026-11-02'],     // due today
             3 => [9, '2026-11-27', 'PENDING', 'High', null, '2026-11-03'],                // due this week
             4 => [0, '2026-12-30', 'PENDING', 'Low', null, '2026-11-04'],                 // unassigned, later
-            5 => [9, '2026-11-22', 'ON HOLD', 'Medium', null, '2026-11-05'],              // blocked, and overdue
+            5 => [9, '2026-11-22', 'ON HOLD', 'Medium', null, '2026-11-05'],              // blocked: past its date, but PAUSED, so not overdue (S1, the one overdue rule); still in "attention"
             6 => [self::ME, '2026-11-23', 'COMPLETED', 'Medium', null, '2026-11-10'],     // finished, waiting for approval, this month
             7 => [9, '2026-10-01', 'COMPLETED', 'Medium', 'approved', '2026-10-01'],      // finished long ago and approved
             8 => [self::ME, null, 'IN PROGRESS', 'Critical', 'rejected', '2026-11-06'], // the spelling real rows have        // no due date; its last completion was sent back
@@ -125,7 +125,7 @@ class TaskDashboardQuickFiltersTest extends TestCase
     public function test_each_chip_lists_what_its_label_says(): void
     {
         $this->assertSame([1, 2, 6, 8], $this->ids('mine'));
-        $this->assertSame([1, 5], $this->ids('overdue'), 'past its date and not finished: the finished one (6) is not overdue');
+        $this->assertSame([1], $this->ids('overdue'), 'past its date and not finished: the finished one (6) is not overdue, and neither is the one on hold (5): its clock is stopped');
         $this->assertSame([2], $this->ids('due_today'));
         $this->assertSame([2, 3], $this->ids('due_week'), 'today up to and including six days on');
         $this->assertSame([4], $this->ids('unassigned'));
