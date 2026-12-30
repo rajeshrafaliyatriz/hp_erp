@@ -1,0 +1,41 @@
+# B ground truth, dev, 30 Dec 2026: the five findings the Intelligence service gave the admin (org 6, scope organization, generated 2026-12-30T05:38:01Z), recomputed BY HAND from the raw tables with my own SQL.
+# Service said: deal_health 17 open / 17 untouched / 13 past closing; task overdue 580 (580 open, 10 owners, 343 days, 4 on hold by 2); ai_usage 6 refused, 83 of 816 failed (agent_builder 73, social_agent 8, conversational_ai 2); scheduler 3230 runs, failing g2g:push-competency-relationships-to-eb, stuck audit:seal, 0 open; signal_yield 104 finished without failing, 68 with no qualified signal, 81 qualified, 111 finished.
+# TRAP FOUND: the app writes UTC strings but the DB server's NOW() is IST (+5:30), so a NOW()-based window does not line up: block 1 (NOW() windows) shows AI failed 166 and scheduler 2129 and is WRONG for comparison; block 2 uses the service's exact UTC cut-offs and matches.
+
+######## block 1: first pass (tasks, deals and signals are right; the AI and scheduler lines use NOW() and are superseded by block 2)
+ground truth taken 2026-12-30 06:24:22 UTC (today = 2026-12-30)
+
+-- 3. task workflow (hr.task_workflow), organisation scope
+   [without the ongoing exclusion] open 581; overdue 580 by 10 person(s); oldest 2026-01-21 = 343 days ago; on hold 4 by 2; all tasks in scope 1520
+   [excluding tasks that carry ANY task_links row] open 580; overdue 580 by 10 person(s); oldest 2026-01-21 = 343 days ago; on hold 4 by 2; all tasks in scope 1518
+
+-- 1. CRM deal health (commercial.deal_health), open opportunities of org 6
+   columns present: sales_stage,updated_at,closing_date,deleted_at,sub_institute_id
+   open 17; not updated for 14 days or more 17; closing date passed 13; either (each once) 17; no updated_at 0
+
+-- 4. AI usage (platform.ai_usage), last 30 days, org 6
+   outcome failed: 166
+   outcome refused: 6
+   outcome success: 753
+   failed in module agent_builder: 156
+   failed in module social_agent: 8
+   failed in module conversational_ai: 2
+
+-- 2. scheduler reliability (platform.scheduler_reliability), last 7 days, runs of org 6 plus installation-wide runs
+   runs in the window: 2129
+   latest run failed: g2g:push-competency-relationships-to-eb
+   skipped 74 times and never completed: audit:seal
+   opened and never closed (status NULL, finished_at NULL): 0
+
+-- 5. signal research yield (commercial.signal_yield), finished runs of org 6 in the last 90 days
+   status failed: runs 7; with no qualified signal 7; qualified signals 0
+   status partial: runs 1; with no qualified signal 0; qualified signals 3
+   status success: runs 103; with no qualified signal 68; qualified signals 78
+
+DONE (read-only)
+
+######## block 2: the AI and scheduler findings with the service's exact UTC cut-offs
+scheduler: runs of org 6 or installation-wide, started 2026-12-23 05:38:01 .. 2026-12-30 05:38:01: 3249   (service said 3230)
+AI usage, org 6, created 2026-11-30 05:38:01 .. 2026-12-30 05:38:01: failed=83 refused=6 success=733   (service said refused 6, failed 83 of 816 that reached a provider)
+  failed by module: agent_builder=73 social_agent=8 conversational_ai=2   (service said agent_builder 73, social_agent 8, conversational_ai 2)
+AI events after the service call, by module / outcome: agent_builder/failed=83 agent_builder/success=20 
