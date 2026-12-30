@@ -10,7 +10,10 @@ use Illuminate\Database\QueryException;
  *
  * Everything that obeys the area asks HERE, so the Master Setup preview and the modules can never disagree:
  *   - `graceDays`           how many days after the last working day a leaver can still open their payslips and documents before the login is switched off
- *                           (`CurrentEmployee::doorOf`, which the access gate and the exit case ask; `ExitAccessService`, which the daily command and the buttons use);
+ *                           (`CurrentEmployee::doorOf`, which the access gate and the exit case ask; `ExitAccessService`, which the daily command and the buttons use). It is the days HR chose
+ *                           (`access_grace_days`) OR the days until payroll for the leaver's last month is generated (`payroll_ready_day`), whichever is MORE: payroll and the attendance grid list only people
+ *                           whose login is on, so the login must not be switched off before the last payroll has been run. Every caller passes the LEAVING day, so the larger number reaches all of
+ *                           them without a change at any call site;
  *   - `dayOfPayBasis`       what "one day of pay" is divided by when a day is worked out outside payroll: every calendar day of the month (what payroll does), a fixed 30,
  *                           or the working days of the person's own shift (`DayOfPay::divisor`, which final dues and leave cash-in use);
  *   - `recoverUnservedNotice`  whether, and on which pay, a voluntary leaver is charged for notice they did not serve (`FinalDuesDraft`): not at all, or at their BASIC per day. Not decided until HR chooses.
@@ -26,6 +29,12 @@ final class LeavingPolicy
     public const DEFAULT_GRACE_DAYS = 30;
 
     public const MAX_GRACE_DAYS = 365;
+
+    /** Payroll is generated once a month, for the month before: by default by the 10th. 0 means "do not wait for payroll": only the days above count. */
+    public const DEFAULT_PAYROLL_DAY = 10;
+
+    /** Not the 29th to the 31st: those days do not exist in every month. */
+    public const MAX_PAYROLL_DAY = 28;
 
     public const BASIS_CALENDAR = 'calendar_days';
 
@@ -49,16 +58,57 @@ final class LeavingPolicy
     {
     }
 
-    /** @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, source: string} what applies when nothing has been saved */
+    /** @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, payroll_ready_day: int, source: string} what applies when nothing has been saved */
     public static function defaults(): array
     {
-        return ['access_grace_days' => self::DEFAULT_GRACE_DAYS, 'day_of_pay_basis' => self::BASIS_CALENDAR, 'recover_unserved_notice' => null, 'source' => self::SOURCE_DEFAULT];
+        return ['access_grace_days' => self::DEFAULT_GRACE_DAYS, 'day_of_pay_basis' => self::BASIS_CALENDAR, 'recover_unserved_notice' => null, 'payroll_ready_day' => self::DEFAULT_PAYROLL_DAY, 'source' => self::SOURCE_DEFAULT];
     }
 
-    /** The grace days that applied on a day (the shortcut the access gate and the exit case use). */
+    /**
+     * The days after the LEAVING day (`$onDate`) the login stays on: what the access gate, the exit case and the daily job use. The larger of the days HR chose and the days until payroll for the
+     * leaver's last month is generated (`effectiveGraceDays`).
+     */
     public static function graceDays(int $tenant, string $onDate): int
     {
-        return app(self::class)->forOrganisation($tenant, $onDate)['access_grace_days'];
+        return self::effectiveGraceDays(app(self::class)->forOrganisation($tenant, $onDate), $onDate);
+    }
+
+    /**
+     * The day payroll for the month of `$leftDate` is generated: day `payroll_ready_day` of the month AFTER it. Null when HR chose 0 (do not wait for payroll) or the date is not a day.
+     *
+     * @param  array<string, mixed>  $rules  as `forOrganisation` / `from` give them
+     */
+    public static function payrollReadyDate(array $rules, string $leftDate): ?string
+    {
+        $day = (int) ($rules['payroll_ready_day'] ?? 0);
+        if ($day <= 0 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $leftDate) !== 1) {
+            return null;
+        }
+
+        // gmmktime folds month 13 into January of the next year
+        $firstOfNext = gmmktime(0, 0, 0, (int) substr($leftDate, 5, 2) + 1, 1, (int) substr($leftDate, 0, 4));
+
+        return gmdate('Y-m-d', $firstOfNext + (min($day, self::MAX_PAYROLL_DAY) - 1) * 86400);
+    }
+
+    /**
+     * How many days after the leaving day the login stays on: the days HR chose, or the days until `payrollReadyDate`, whichever is more. A person who leaves on 2 December with 30 days and
+     * payroll ready by the 10th is kept until 10 January (39 days), not 1 January, so December's payroll can still list them.
+     *
+     * @param  array<string, mixed>  $rules  as `forOrganisation` / `from` give them
+     */
+    public static function effectiveGraceDays(array $rules, string $leftDate): int
+    {
+        $days = (int) ($rules['access_grace_days'] ?? self::DEFAULT_GRACE_DAYS);
+        $ready = self::payrollReadyDate($rules, $leftDate);
+
+        if ($ready === null) {
+            return $days;
+        }
+
+        $needed = (int) round((strtotime($ready . ' 00:00:00 UTC') - strtotime($leftDate . ' 00:00:00 UTC')) / 86400);
+
+        return max($days, $needed);
     }
 
     /** What "one day of pay" is divided by, on a day. */
@@ -74,12 +124,12 @@ final class LeavingPolicy
     }
 
     /**
-     * The three settings of an organisation on a day.
+     * The four settings of an organisation on a day.
      *
      * The numbers are re-checked on the way out: a stored payload that was hand-edited into something impossible falls back to the default for that setting, so a bad row can never lock
      * somebody out sooner than intended or break a final-dues draft.
      *
-     * @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, source: string}
+     * @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, payroll_ready_day: int, source: string}
      */
     public function forOrganisation(int $tenant, string $onDate): array
     {
@@ -103,7 +153,7 @@ final class LeavingPolicy
 
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, source: string}
+     * @return array{access_grace_days: int, day_of_pay_basis: string, recover_unserved_notice: ?string, payroll_ready_day: int, source: string}
      */
     public static function from(array $payload): array
     {
@@ -114,6 +164,7 @@ final class LeavingPolicy
             'access_grace_days'       => self::whole($payload['access_grace_days'] ?? null, 0, self::MAX_GRACE_DAYS) ?? self::DEFAULT_GRACE_DAYS,
             'day_of_pay_basis'        => is_string($basis) && in_array($basis, self::BASES, true) ? $basis : self::BASIS_CALENDAR,
             'recover_unserved_notice' => is_string($recover) && in_array($recover, self::RECOVERIES, true) ? $recover : null,
+            'payroll_ready_day'       => self::whole($payload['payroll_ready_day'] ?? null, 0, self::MAX_PAYROLL_DAY) ?? self::DEFAULT_PAYROLL_DAY,
             'source'                  => 'organisation',
         ];
     }

@@ -182,7 +182,7 @@ class ExitAccessEndpointsTest extends TestCase
 
         $response->assertOk()->assertJsonPath('status', 1);
         $data = $response->json('data');
-        $this->assertSame(['case_id', 'available', 'person', 'exit_status', 'withdrawn', 'last_working_day', 'grace_days', 'work_access', 'login', 'restored_at', 'can', 'why_not'], array_keys($data));
+        $this->assertSame(['case_id', 'available', 'person', 'exit_status', 'withdrawn', 'last_working_day', 'grace_days', 'payroll_note', 'work_access', 'login', 'restored_at', 'can', 'why_not'], array_keys($data));
         $this->assertSame(['state', 'enforced', 'closes_after', 'closed_at', 'closed_by'], array_keys($data['work_access']));
         $this->assertSame(['state', 'enforced', 'switches_off_after', 'closed_at', 'closed_by'], array_keys($data['login']));
         $this->assertSame(['close_work', 'switch_off_login', 'restore'], array_keys($data['can']));

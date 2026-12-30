@@ -149,6 +149,17 @@ class DirectoryFormerEmployeesTest extends TestCase
         $this->assertSame(6, $default['meta']['total'], 'the count is of the same list');
     }
 
+    public function test_every_row_carries_the_weekly_off_of_the_person_from_the_one_working_days_service(): void
+    {
+        // this world has no shift tables, so nobody has a schedule of their own: the rows say Sunday, and that it is the default (the shift-world test pins the five-day and six-day weeks)
+        $rows = collect($this->list(['former' => 'show'])['data'])->keyBy('id');
+
+        foreach ([1, 2, 3, 4, 5, 6, 7, 8] as $id) {
+            $this->assertSame(['Sun'], $rows[$id]['weekly_off'], "person {$id}");
+            $this->assertTrue($rows[$id]['weekly_off_is_default'], "person {$id}: the default is said");
+        }
+    }
+
     public function test_show_lists_everybody_and_only_lists_the_people_who_left(): void
     {
         $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->ids($this->list(['former' => 'show'])));

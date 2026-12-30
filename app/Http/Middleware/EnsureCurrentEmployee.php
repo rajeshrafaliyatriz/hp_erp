@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\MasterSetup\TenantClock;
+use App\Services\Attendance\ShiftSchema;
 use App\Services\People\LeavingPolicy;
 use App\Support\CurrentEmployee;
 use App\Support\ExitAccessRules;
@@ -43,6 +44,9 @@ use Throwable;
  */
 class EnsureCurrentEmployee
 {
+    /** Asked for in the one query, optimistically; a host that lacks one answers "unknown column" and is asked again for the ones it has. */
+    private const OPTIONAL_COLUMNS = ['u.terminated_date', 'u.group_home_user_id'];
+
     public function handle(Request $request, Closure $next): Response
     {
         try {
@@ -129,13 +133,18 @@ class EnsureCurrentEmployee
     private function personOf(string $raw): ?object
     {
         try {
-            return $this->lookup($raw, true);
+            return $this->lookup($raw, self::OPTIONAL_COLUMNS);
         } catch (QueryException $e) {
             if (! $this->isUnknownColumn($e)) {
                 throw $e;
             }
 
-            return $this->lookup($raw, false);   // this host cannot hold a leaving date or a delegate marker: judge by status and deletion only
+            // This host lacks one of the optional columns: ask for the ones it HAS. A host with the delegate marker but no leaving date (an older schema, a test world) must still read the marker,
+            // or a group admin's delegate (a technical identity whose own row is not an employee's) would be judged as an ordinary switched-off account. The probes are memoised per process and
+            // only a host that is missing a column ever reaches them.
+            $have = array_values(array_filter(self::OPTIONAL_COLUMNS, static fn (string $column): bool => ShiftSchema::hasColumn('tbluser', substr($column, 2))));
+
+            return $this->lookup($raw, $have);
         }
     }
 
@@ -145,16 +154,16 @@ class EnsureCurrentEmployee
         return ($e->errorInfo[0] ?? '') === '42S22' || (int) ($e->errorInfo[1] ?? 0) === 1054 || str_contains($e->getMessage(), 'no such column');
     }
 
-    /** @param bool $full also read the leaving date and the delegate marker */
-    private function lookup(string $raw, bool $full): ?object
+    /** @param list<string> $optional the optional columns of `tbluser` to read as well (the leaving date and the delegate marker, when the host has them) */
+    private function lookup(string $raw, array $optional): ?object
     {
         $query = DB::table('personal_access_tokens as t')
             ->join('tbluser as u', 'u.id', '=', 't.tokenable_id')
             ->where('t.tokenable_type', 'like', '%tbluser%')
             ->select('t.token as token_hash', 't.expires_at', 'u.sub_institute_id', 'u.status', 'u.deleted_at');
 
-        if ($full) {
-            $query->addSelect('u.terminated_date', 'u.group_home_user_id');
+        if ($optional !== []) {
+            $query->addSelect($optional);
         }
 
         if (str_contains($raw, '|')) {

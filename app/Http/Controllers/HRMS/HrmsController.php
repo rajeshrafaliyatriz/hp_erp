@@ -19,6 +19,9 @@ use function App\Helpers\getSubCordinates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\PersonalAccessToken;
+use App\Support\RoleKey;
+use App\Support\SubjectAuthority;
+use App\Support\UserOrganization;
 
 
 class HrmsController extends Controller
@@ -304,6 +307,52 @@ class HrmsController extends Controller
         //return view('HRMS.hrms_inout_time.index', compact('hrmsInOutTime'));
     }
 
+    /**
+     * WHO A PUNCH THROUGH THE OLD IN/OUT ROUTES IS FOR (S2 / E, 30 Dec 2026, the owner's yes).
+     *
+     * These two routes (`hrms-in-time/store`, `hrms-out-time/store`) took the person from the REQUEST (`user_id`), so any caller the route lets in (administrator, HR, executive, auditor)
+     * could punch for anybody, of ANY organisation: only the organisation written on the row came from the token. The token decides now:
+     *   - a caller always may punch for themselves;
+     *   - for somebody else only an administrator or HR (SubjectAuthority::RECORD_OWNERS: executive and auditor read the organisation and change nothing), and only for a person of their
+     *     OWN organisation;
+     *   - anything else is refused in one plain sentence and nothing is written.
+     * The web screens (a session, no token) never come here with `type=API`, so they are unchanged.
+     *
+     * @return array{user_id: ?int, tenant: ?int, actor: ?int, refusal: ?\Illuminate\Http\JsonResponse}
+     */
+    private function punchSubject(Request $request): array
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return ['user_id' => null, 'tenant' => null, 'actor' => null, 'refusal' => $identity];
+        }
+
+        $actor = (int) $identity['user_id'];
+        $tenant = (int) $identity['sub_institute_id'];
+        $asked = (int) $request->input('user_id');
+
+        if ($asked <= 0 || $asked === $actor) {
+            return ['user_id' => $actor, 'tenant' => $tenant, 'actor' => $actor, 'refusal' => null];
+        }
+
+        if (! SubjectAuthority::roleSatisfies(RoleKey::forUser($identity['user']), SubjectAuthority::RECORD_OWNERS)) {
+            return ['user_id' => null, 'tenant' => $tenant, 'actor' => $actor, 'refusal' => response()->json([
+                'status' => '0', 'message' => 'You can punch only for yourself.',
+            ], 403)];
+        }
+
+        $person = DB::table('tbluser')->where('id', $asked)->first(['id', 'sub_institute_id']);
+
+        if (! $person || UserOrganization::idOf($person) !== $tenant) {
+            return ['user_id' => null, 'tenant' => $tenant, 'actor' => $actor, 'refusal' => response()->json([
+                'status' => '0', 'message' => 'That person was not found in your organisation.',
+            ], 404)];
+        }
+
+        return ['user_id' => $asked, 'tenant' => $tenant, 'actor' => $actor, 'refusal' => null];
+    }
+
     public function hrmsInTimeStore(Request $request)
     {
         $type = $request->type;
@@ -376,6 +425,15 @@ class HrmsController extends Controller
                 $res['message'] = $validator->messages()->first();
                 return is_mobile($type, "hrms_inout_time.index", $res, "redirect");
             }
+
+            // the token decides who the punch is for, never the request alone (see punchSubject)
+            $subject = $this->punchSubject($request);
+            if ($subject['refusal'] !== null) {
+                return $subject['refusal'];
+            }
+            $userId = $subject['user_id'];
+            $sub_institute_id = $subject['tenant'];
+            $actorId = $subject['actor'];
         } else {
             $userId = $request->session()->get('user_id');
             $sub_institute_id = $request->session()->get('sub_institute_id');
@@ -417,7 +475,7 @@ class HrmsController extends Controller
         $hrmsInOutTime->punchin_time = $punchin_time;
         $hrmsInOutTime->ipaddress_in = $address_in;
         $hrmsInOutTime->photo_in = $photo_in;
-        $hrmsInOutTime->created_by = $userId;
+        $hrmsInOutTime->created_by = $actorId ?? $userId; // whoever pressed it: HR punching for somebody is on the record
         $hrmsInOutTime->save();
 
         $res['status_code'] = 1;
@@ -495,6 +553,15 @@ class HrmsController extends Controller
                 $res['message'] = $validator->messages()->first();
                 return is_mobile($type, "hrms_inout_time.index", $res, "redirect");
             }
+
+            // the token decides who the punch is for, never the request alone (see punchSubject)
+            $subject = $this->punchSubject($request);
+            if ($subject['refusal'] !== null) {
+                return $subject['refusal'];
+            }
+            $userId = $subject['user_id'];
+            $sub_institute_id = $subject['tenant'];
+            $actorId = $subject['actor'];
         } else {
             $userId = $request->session()->get('user_id');
             $sub_institute_id = $request->session()->get('sub_institute_id');
@@ -558,7 +625,7 @@ class HrmsController extends Controller
             // $hrmsInOutTime->overtime = $overtime;
             $hrmsInOutTime->ipaddress_out = $address_out;
             $hrmsInOutTime->photo_out = $photo_out;
-            $hrmsInOutTime->updated_by = $userId;
+            $hrmsInOutTime->updated_by = $actorId ?? $userId; // whoever pressed it
             $hrmsInOutTime->save();
         }
 
@@ -1941,10 +2008,20 @@ class HrmsController extends Controller
             ->orderBy('tu.first_name')
             ->groupBy('tu.id')->get()->toArray();
 
+        // THE WEEKLY OFF OF EACH PERSON COMES FROM THE ONE WORKING-DAYS SERVICE payroll and the Attendance grid read (S2, the owner's yes, 30 Dec 2026): a five-day person's Saturday is a
+        // weekly off here too, not an absent day, and the "Week Off" column agrees with payroll. A person with no roster keeps Sunday, so nobody who worked Monday to Saturday changes.
+        // A range the service refuses (not two dates, or longer than it takes) keeps the old Sunday count.
+        $calendars = [];
+        try {
+            $calendars = \App\Services\Attendance\WorkingDays::forUsers((int) $sub_institute_id, array_map(fn ($row) => (int) $row->user_id, $empData), (string) $from_date, (string) $to_date);
+        } catch (\InvalidArgumentException $e) {
+            $calendars = [];
+        }
+
         $newEmpData = [];
         foreach ($empData as $key => $value) {
             $newEmpData[] = $value;
-            // add half days 
+            // add half days
             $ab = $value->ab_days ?? 0;
             $totAb = $value->total_ab_day ?? 0;
             $getHlafDays = DB::table('hrms_emp_leaves')->whereRaw('id in (' . $ab . ')')->where('day_type', '0.5')->count();
@@ -1984,11 +2061,14 @@ class HrmsController extends Controller
             $endDate = Carbon::parse($to_date);
 
             $countSundays = $totalDays = $attAb = 0;
+            $ownCalendar = $calendars[(int) $value->user_id] ?? null;
+            $weeklyOff = $ownCalendar !== null ? array_flip($ownCalendar->weekOffFlagDates()) : null;
 
             for ($date = $startDate; $date->lte($endDate); $date->addDay()) {
                 $totalDays++;
 
-                if ($date->isSunday()) {
+                // `$countSundays` is the weekly off of the person's own week now (Sundays only for a person without a roster, and for the old fallback)
+                if ($weeklyOff !== null ? isset($weeklyOff[$date->format('Y-m-d')]) : $date->isSunday()) {
                     $countSundays++;
                 } else {
                     // Check if the current date is in $punchDates
