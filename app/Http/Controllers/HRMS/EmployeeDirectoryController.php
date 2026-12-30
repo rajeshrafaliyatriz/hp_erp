@@ -149,6 +149,9 @@ class EmployeeDirectoryController extends Controller
     /** Keys of an update that are read by their own code rather than copied by writableFrom(): never reported as ignored. */
     private const HANDLED_ELSEWHERE = ['allocated_standards', 'status', 'schedule', 'location_id', 'grade'];
 
+    /** `?grade=_none` on the list: the people who hold no step of the ladder. Never a code: the server never makes one that starts with an underscore. */
+    private const NO_GRADE = '_none';
+
     private const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
     /**
@@ -254,6 +257,31 @@ class EmployeeDirectoryController extends Controller
         // than a truthiness test - `status=0` must not be read as unset.
         if ($request->filled('status') || $request->input('status') === '0') {
             $query->where('u.status', (int) $request->input('status'));
+        }
+
+        /*
+         * THE GRADE (S1, 30 Dec 2026). `?grade=<code of a step of the organisation's ladder>` keeps the people who hold that grade; `?grade=_none` keeps the people who hold no step of it. A person's grade
+         * is what the readers of Probation and notice see (`EmployeeGrade::holders`, the first live row of the person turned into a step), so a list filtered by a grade is exactly the people that grade's
+         * rules reach. HR and administrators only, as for the grade on the record: for anybody else the filter is refused rather than quietly ignored, so no colleague can find out who holds a grade by
+         * asking. `_none` cannot be a code (the server never makes a code that starts with an underscore). A code that is not on the ladder today is a plain 422, not an empty list.
+         */
+        $mayGrades = $this->mayHandleGrades((int) $identity['user_id']);
+        $gradeAsked = trim((string) $request->input('grade', ''));
+        if ($gradeAsked !== '') {
+            if (! $mayGrades) {
+                return response()->json(['status' => 0, 'message' => 'Only HR and administrators can filter by grade.'], 403);
+            }
+            if ($gradeAsked !== self::NO_GRADE && ! app(DesignationGrades::class)->hasCode((int) $tenantId, $gradeAsked)) {
+                return response()->json(['status' => 0, 'message' => 'That grade is not on your list.', 'errors' => ['grade' => ['That grade is not on your list.']]], 422);
+            }
+            $holders = app(EmployeeGrade::class)->holders((int) $tenantId);
+            if ($gradeAsked === self::NO_GRADE) {
+                if ($holders !== []) {
+                    $query->whereNotIn('u.id', array_keys($holders));
+                }
+            } else {
+                $query->whereIn('u.id', array_keys(array_filter($holders, static fn (string $code): bool => $code === $gradeAsked)) ?: [0]);
+            }
         }
 
         /*
@@ -391,6 +419,25 @@ class EmployeeDirectoryController extends Controller
             return $row;
         });
 
+        /*
+         * THE GRADE ON EACH ROW, for HR and administrators, and only when the organisation has a ladder (S1, 30 Dec 2026): `grade_code` (a step of the ladder, or null) and `grade` (its words, "G2").
+         * One read for the whole page, by the reader every module uses. A person whose record holds words that name no step shows no grade here (the Edit drawer says what the words are).
+         */
+        $steps = $mayGrades ? app(DesignationGrades::class)->steps((int) $tenantId) : [];
+        if ($mayGrades) {
+            if ($steps !== []) {
+                $words = array_column($steps, 'grade', 'code');
+                $codes = app(EmployeeGrade::class)->codesOf((int) $tenantId, $rows->pluck('id')->map(static fn ($id): int => (int) $id)->all());
+                $rows = $rows->map(static function ($row) use ($codes, $words) {
+                    $code = $codes[(int) $row->id] ?? null;
+                    $row->grade_code = $code;
+                    $row->grade = $code !== null ? ($words[$code] ?? null) : null;
+
+                    return $row;
+                });
+            }
+        }
+
         return response()->json([
             'status'  => 1,
             'message' => 'Success',
@@ -410,9 +457,12 @@ class EmployeeDirectoryController extends Controller
                         . ' are shown. Use per_page and page, or filter with q, department_id, '
                         . 'jobrole_id or status.'
                     : null,
-                'empty_is_expected' => $rows->isEmpty() && !$request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former']),
+                // True when this answer can be filtered by `grade` and its rows carry `grade_code` and `grade`: the caller is HR or an administrator and the organisation has a ladder. The screen
+                // draws its Grade filter and column only on this word, so a screen newer than this server never shows a filter that does nothing.
+                'grade_filter'      => $steps !== [],
+                'empty_is_expected' => $rows->isEmpty() && !$request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former', 'grade']),
                 'empty_reason'      => $rows->isEmpty()
-                    ? ($request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former'])
+                    ? ($request->hasAny(['q', 'department_id', 'jobrole_id', 'status', 'former', 'grade'])
                         ? 'No employees match these filters.'
                         : 'No employees have been added to this organisation yet.')
                     : null,

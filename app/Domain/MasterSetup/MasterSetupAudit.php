@@ -15,8 +15,9 @@ final class MasterSetupAudit
     /**
      * @param  list<array{key: string, label: string, sentence: string, short: string}>  $before  the sentences of the version that was in force (empty if none)
      * @param  list<array{key: string, label: string, sentence: string, short: string}>  $after  the sentences of the new version (empty when it only ends an exception)
+     * @param  int|null  $actorId  the person who saved it; null when nobody was signed in (an artisan command run for the owner: the log then says "The system")
      */
-    public function version(int $tenant, int $actorId, Area $area, Version $version, string $appliesTo, array $before, array $after): void
+    public function version(int $tenant, ?int $actorId, Area $area, Version $version, string $appliesTo, array $before, array $after): void
     {
         $ended = ! $version->isSet();
 

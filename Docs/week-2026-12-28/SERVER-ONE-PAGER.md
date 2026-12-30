@@ -1,11 +1,11 @@
 # Live server: the clock and the queue worker
 
-For the person who looks after the server. From Milan's G2G team, 30 December 2026. Two parts: **A. the clock has been failing since 29 Dec (look, then fix), B. nothing runs the queue (start a worker, but only after Milan says go).** Every command is copy-paste. Please send the output of the commands marked "send back".
+For the person who looks after the server. From Milan's G2G team, 30 December 2026. Two parts: **A. the clock failed from 29 Dec 11:54 to 30 Dec 13:06 India time and is right again (keep it right: see the update below), B. nothing runs the queue (start a worker: Milan said go on 30 Dec at about 15:20 IST).** Every command is copy-paste. Please send the output of the commands marked "send back".
 
 App folder (as the owner typed it on 29 Dec; confirm with `ls /var/www/html/hp_erp/artisan`): `/var/www/html/hp_erp`. PHP: `/usr/bin/php`. In the commands below, `<web user>` is the user PHP-FPM runs as (`ps -o user= -C php-fpm | sort -u`).
 
 **Update, 30 December 2026, 15:15 India time: part A has already come right, and what is left is to keep it right.** The live database shows the clock working again since **13:07 India time today** (the first good start after the failures is 07:37 UTC; the newest failed one 07:36 UTC; the outage lasted about 25 hours, from 29 Dec 11:54 India time), and since then every minute is ok (60 of 60 in the last hour). The listing the server person sent back shows every `schedule-*.log` owned by `apache:apache`, mode 664, and nothing owned by root. We do not know what changed at about 13:05 today (a deploy, or somebody's `chown`).
-What is left for A: (1) **please tell us what was changed at about 13:05 today.** (2) **After every deploy, run the two lines of step 2 at once** (`chown` and `chmod`, below): the clock broke 24 minutes after a new scheduled task, added by a deploy, first ran on the server (29 Dec 11:30 India time), which points at a deploy or a command run as root, but that is not proved. (3) Run the three checks below after the next deploy. Step 1 (look) is no longer needed. Part B (the queue worker) is unchanged.
+What is left for A: (1) **please tell us what was changed at about 13:05 today.** (2) **After every deploy, run the two lines of step 2 at once** (`chown` and `chmod`, below): the clock broke 24 minutes after a new scheduled task, added by a deploy, first ran on the server (29 Dec 11:30 India time), which points at a deploy or a command run as root, but that is not proved. (3) Run the three checks below after the next deploy. Step 1 (look) is no longer needed. **Part B (the queue worker) is now approved: Milan said yes on 30 Dec at about 15:20 IST** (the numbers he said yes to are under B; they were read again at 15:26 IST and are the same: 8 old jobs in `documents`, nothing in `default` or `signals`, no failed jobs).
 
 ## A. The clock
 
@@ -47,7 +47,7 @@ cd /var/www/html/hp_erp
 /usr/bin/php artisan queue:monitor default,documents,signals --max=100
 ps -eo user,pid,etime,cmd | grep "queue:work" | grep -v grep
 ```
-Start nothing until Milan has seen these numbers and said go. The 8 old jobs cost nothing, but from then on the worker runs everything the app queues: OCR and AI sorting of every new upload (AI quota), and any e-mail job (a newsletter, a scheduled report) really goes out.
+**Milan has said go (30 Dec, about 15:20 IST), so step 0 is now only for your own eyes.** Live at 15:26 IST (read from the database, nothing changed): `documents` 8 jobs from 6 Oct, none tried, none held; `default` 0; `signals` 0; `failed_jobs` 0. The 8 old jobs cost nothing (their documents are gone and the job returns at once). From then on the worker runs everything the app queues: OCR and AI sorting of every new upload (AI quota), and any e-mail job (a newsletter, a scheduled report; both are behind the app's own mail gate).
 
 **Step 1: a systemd unit (the host looks like a RHEL family machine).** `/etc/systemd/system/hp-queue-worker.service`:
 ```
@@ -56,17 +56,17 @@ Description=hp_erp queue worker
 After=network-online.target
 
 [Service]
-User=<web user>
-Group=<web user>
+User=apache
+Group=apache
 WorkingDirectory=/var/www/html/hp_erp
-ExecStart=/usr/bin/php artisan queue:work database --queue=default,documents,signals --sleep=3 --tries=3 --timeout=900 --max-time=3600
+ExecStart=/usr/bin/php artisan queue:work database --queue=default,documents,signals --sleep=3 --tries=1 --timeout=900 --max-time=3600
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 ```
-`systemctl daemon-reload && systemctl enable --now hp-queue-worker`. `--timeout=900` must stay below the queue's `retry_after` (960). The worker leaves after an hour (`--max-time`) and systemd starts it again, so a leaked job never lives long. After **every deploy** run `/usr/bin/php artisan queue:restart` (the worker finishes its job and loads the new code).
+`systemctl daemon-reload && systemctl enable --now hp-queue-worker`. `--timeout=900` must stay below the queue's `retry_after` (960). `--tries=1` on purpose: the jobs that set their own number of tries keep it (documents 2, the signal jobs 1 to 4, IDMS 3), but the two e-mail jobs (newsletter, scheduled report) set none, and a second try of a half-sent e-mail would send it twice, so they are tried once and a failure shows in `queue:failed`. The worker leaves after an hour (`--max-time`) and systemd starts it again, so a leaked job never lives long. After **every deploy** run `/usr/bin/php artisan queue:restart` (the worker finishes its job and loads the new code).
 Supervisor, if you prefer it: the same command in a `[program:hp-queue-worker]` block with `user=<web user>`, `autorestart=true`, `stopwaitsecs=960`.
 
 **The three checks.**

@@ -13,7 +13,7 @@ HR can now give a person a **grade** (G1, G2, G3 ... the organisation's own list
 | Add Employee, step "Employment" | A **Grade** box after "Level of Responsibility": "No grade", then G1 · Trainee, G2 · Executive, G3 · Manager. The review step says the grade. |
 | Edit Employee drawer, part "Work" | The same box, after "User profile", showing the grade the person holds. "No grade" clears it. |
 | A person whose record already holds words that are on no step (for example "Board of Director") | The box says "Not on your list: Board of Director" and "Choosing a grade replaces this text." Saving without touching the box changes nothing. |
-| An organisation with no list yet | **No box at all.** (Dev organisations 2 and 6 have no list today, so the box appears only after HR saves one.) |
+| An organisation with no list yet | **No box at all.** The box appears once HR saves a list. **Organisations 2 and 6 have the starter list (G1 to G5) since 30 Dec 2026, on dev and on live (db3)**: see the last section. |
 | Who | Administrators and HR only, as for the rest of the form. A plain employee cannot save a grade (403) and is not even sent the list. |
 
 ## What it writes
@@ -34,7 +34,9 @@ HR can now give a person a **grade** (G1, G2, G3 ... the organisation's own list
 
 ## One example for an HR person to check
 
-With a list G1 Trainee, G2 Executive, G3 Manager, and in Probation and notice: **6 months and 30 days for everybody, 3 months and 45 days for a G2**. Give one employee G2 (Edit > Work > Grade). Their probation becomes 3 months and their notice 45 days; the person next to them keeps 6 months and 30 days. *Is that the answer your policy expects?*
+With the starter list (G1 Trainee, G2 Executive, G3 Senior Executive, G4 Manager, G5 Senior Manager) and, in Probation and notice, **6 months and 30 days for everybody, 3 months and 45 days for a G2**. Give one employee G2 (Edit > Work > Grade). Their probation becomes 3 months and their notice 45 days; the person next to them keeps 6 months and 30 days. *Is that the answer your policy expects?*
+
+The list now exists on live for organisations 2 and 6; **the Probation and notice rule does not** (no organisation has saved one on live), because those numbers are HR's to choose. To see the example, HR saves a rule first: Master Setup > Probation and notice > the organisation's rule (6 months, 30 days) and, "applies to" grade G2 (3 months, 45 days). Until then a grade is saved and shown but changes no answer.
 
 ## Things to know
 
@@ -43,3 +45,13 @@ With a list G1 Trainee, G2 Executive, G3 Manager, and in Probation and notice: *
 - **A grade moves no money.** Probation and notice are the only things that read it today.
 - The Employee record's own tabs do not show the grade yet; the History tab shows each change.
 - **The live table** (one read-only look at its columns and indexes, no rows): `org_designation` on live has the same columns as dev (`branch`, `level`, `designation`, `user_id`, `sub_institute_id` NOT NULL, which is what the insert writes) and **no unique index on `user_id`**, which is why the save takes the row lock. 43 rows today, all of organisation 2.
+
+## The starter list on live and dev (30 Dec 2026, at your order: "db3 live kr ane ... ladder add kri de")
+
+- **What was saved:** the screen's own one-click example, G1 Trainee, G2 Executive, G3 Senior Executive, G4 Manager, G5 Senior Manager, as version 1 of Master Setup > Designations and grades, for **organisations 2 (Finance) and 6 (Scholar Clone)**, on **dev** and on **live (db3)**. No other organisation was touched; on live none had a list and none had a Probation and notice rule.
+- **How:** `php artisan master-setup:seed-grade-ladder --org=2 --org=6 --connection=live --apply --confirm-live`. It goes through the same path as the Master Setup screen (the same cleaning, the same version store, the same audit entry, one transaction per organisation), so the history and the audit log show it exactly as if HR had pressed the example button; the writer is "the system" and the note on the version says why. It never replaces a list an organisation has saved (even an empty one), and a second run changes nothing.
+- **What it changes, and what it does not:** HR now sees the Grade box on Add / Edit Employee, the Grade filter and column in the Employee Directory, and the Grade pick in Recruitment and Mobility for those two organisations. **It gives nobody a grade** (checked: nobody's record reads as G1 to G5; the five words in organisation 2's `level` are job-title words that are on no step) and **moves no probation or notice answer**.
+- **Rehearsal first:** the same command with `--apply` ran on dev and on live inside one transaction that was rolled back; every count was back to what it was (`_evidence/S1/grade-ladder-before-and-rehearsal-2026-12-30.txt`). **Read back after:** `_evidence/S1/grade-ladder-seed-2026-12-30.txt` (plain SELECTs: 2 versions, 2 audit entries on each host, no other organisation has a list).
+- **To take it back:** `php artisan master-setup:seed-grade-ladder --org=2 --org=6 --connection=live --undo --apply --confirm-live` (the store never deletes: this saves an empty list, which is "no list"), only while the newest version is still the starter. Or HR changes the list on the screen like any list.
+- **To change the words** ("Trainee"...): Master Setup > Designations and grades > edit the list and save. A new version; the old one stays in the history. Do it **before people are given grades**: a person's record keeps the WORDS they were given ("G2"), so renaming a step after people hold it stops matching them (the rule under "Things to know"); they would have to be given the grade again. Changing only a designation ("Trainee") is safe.
+- Where else the grade connects, and what was left alone: `GRADE-CONNECTIONS-S1.md`.
