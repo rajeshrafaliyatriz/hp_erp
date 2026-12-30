@@ -1,0 +1,33 @@
+# S3 item A in a real browser (dev, 30 Dec 2026): the Competency dashboard section 'Competencies without a course' and the 'Add a course' dialog
+# Run 1: the REAL Top 20 read (tenant 6 admin test account): the empty state
+# Run 2: the Top 20 READ is answered by a fake that names a real competency (446) because tenant 6 has no gap on a competency without a course; the WRITE is REAL (POST /api/competency/course-map/append on my server, mail log driver); the link was removed afterwards through the product's DELETE route (checksum back to 1373783181 / 90 rows)
+
+## run 1 (real read)
+section text: Competencies without a course / Where people are below the level their role needs. / This list covers the whole organisation; the choices at the top of the page do not change it. / Every competency that people have a gap on already has a course. 5 other competencies have no course yet, but nobody who has been measured is below the level they need.
+31 API calls, 0 non-2xx, 0 console errors (leaving out the known 403 of /api/ai/action-requests), no horizontal overflow at 1280 px
+
+## run 2 (faked read, real write)
+=== admin at 1280px: path /module/capability-intelligence/dashboard, settled true in 47s; Top 20 read faked: true
+section "Competencies without a course" present: true
+--- section text ---
+Competencies without a course
+1 competency with a gap has no course yet.
+This list covers the whole organisation; the choices at the top of the page do not change it.
+Software Testing and Quality
+Required
+3 people are below the level their role needs; 2 roles need it
+Add a course
+--- end ---
+horizontal overflow: false (scrollWidth 1280, clientWidth 1280)
+dialog title: Add a course for Software Testing and Quality
+published courses offered: 9 ["Precision Analytics and Reporting Delive","Effective Customer Communication for Tec","Advanced Data Engineering Pipelines","ScholarClone Sales","G2G Sales","Back-End Design and Development","ML Pipeline Engineering","Model Development and Evaluation","Software Testing and Quality"]
+consequence sentence: People who asked HR for a course for this competency are given this course as soon as you add it.
+confirm button enabled after picking: true
+dialog closed after the add
+confirmation on screen: Course added. Software Testing and Quality now has “Back-End Design and Development”.
+keyboard focus is on the confirmation: true
+API calls after pressing confirm: ["POST /api/competency/course-map/append 201","GET /api/competency/command-center/courseless-top 200","GET /api/competency/command-center 200"]
+api calls: 3; non-2xx: []; Top 20 reads answered by the fake: 3
+console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+requests to other hosts, ABORTED by this script: ["GET s3-triz.fra1.digitaloceanspaces.com/public/hp_user/28_LpJSA8uXRMfcjRfNkjsCAh8d.jpg"]
+deleted 1 token row(s)

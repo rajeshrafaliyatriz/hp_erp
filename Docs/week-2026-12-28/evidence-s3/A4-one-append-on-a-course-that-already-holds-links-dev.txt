@@ -1,0 +1,45 @@
+== before: what nobody may be disturbed by
+  PASS nobody waits for competency 447 (no request row of any status)  [requests: 0]
+  PASS course 228 is a published course of tenant 6
+  {"links of tenant 6":34,"lms_assignments of tenant 6":58,"capability_course_requests of tenant 6":0,"capability_course_request_subjects":0,"g2g_event of tenant 6":7882,"g2g_event learning.auto_assigned of tenant 6":0}
+== the Top 20 on the real wire
+  PASS no token -> 401  [401]
+  PASS employee -> 403  [403]
+  PASS admin -> 200  [200]
+  admin answer (keys ["rows","total_without_course","without_course_with_gap"]): total_without_course 5, without_course_with_gap 0, rows 0
+== the course's list before
+  PASS read the course map 200  [200]
+  competencies linked to the course now: [430,434,437]
+== who may append
+  PASS employee -> 403  [403]
+  PASS no token -> 401  [401]
+== refusals that write nothing
+  PASS a DRAFT course (223) -> 422 with a sentence  [422 This course is not published yet. Publish it first: the peop]
+  PASS another organisation's course (1) -> 404  [404]
+  PASS a course that does not exist -> 404  [404]
+  PASS another organisation's competency (21) -> 404  [404]
+  PASS nothing was written by the refusals  [[]]
+== ONE real append
+  PASS append -> 201 and already_linked false  [201 Competency added to the course.]
+  the new link: map id 111, {"course_id":228,"competency_id":447,"competency_code":"FSD-REQ","proficiency_level":null,"is_primary":false}
+== read it back through OTHER routes
+  PASS the course's list = what it was + competency 447, none lost  [[430,434,437,447]]
+  PASS the Top 20 total went down by one (the competency is covered now)  [5 -> 4]
+  PASS SELECT: one row, tenant 6, the right pair
+== the events (SELECT)
+  event 19350 competency.course_mapped on sub_std_map 228 by 28 {"course_id":228,"competency_ids":[447],"resolved_request_ids":[]}
+  event 19351 course_competency_map.changed on course 228 by 28 {"items (competency ids)":[434,430,437,447]}
+  PASS exactly the two events, in order  [["competency.course_mapped","course_competency_map.changed"]]
+  PASS the graph event carries the course's COMPLETE list  [[430,434,437,447]]
+== what it did to people (it must be nothing: nobody waited)
+  PASS no assignment, no request, no waiting person, no learning.auto_assigned  [{"links of tenant 6":"34 -> 35","g2g_event of tenant 6":"7882 -> 7884"}]
+== the second click
+  PASS second POST -> 200 already_linked true  [200]
+  PASS no new event, no second row
+== put it back through the product's own DELETE route
+  PASS DELETE -> 200  [200]
+  PASS the course's list is what it was before  [[430,434,437]]
+  PASS the Top 20 total is back
+  PASS links, assignments, requests, subjects are exactly as before (events stay: they are history)  [{"g2g_event of tenant 6":7885}]
+== cleanup: deleted 2 token row(s)
+RESULT: 26 pass, 0 fail

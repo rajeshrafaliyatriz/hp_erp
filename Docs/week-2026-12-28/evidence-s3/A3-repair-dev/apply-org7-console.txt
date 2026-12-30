@@ -1,0 +1,35 @@
+### dev (202.47.117.220), 30 Dec 2026, organisation 7 only (see the note about organisation 6 in PROGRESS-S3.md)
+
+== 1. BEFORE
+course_competency_map: checksum 406477684, rows 98, max id 108, last updated_at 2026-12-25 09:28:41
+
+== 2. APPLY, organisation 7 only
+APPLY on connection 'mysql'.
+Organisation 7: 8 link(s), 0 healthy, 8 broken (8 retire)
++--------------+--------+--------+------------+----------------+----------+---------+
+| organisation | map id | course | competency | what is wrong  | proposal | goes to |
++--------------+--------+--------+------------+----------------+----------+---------+
+| 7            | 74     | 183    | 456        | course_missing | retire   |         |
+| 7            | 75     | 183    | 457        | course_missing | retire   |         |
+| 7            | 76     | 184    | 461        | course_missing | retire   |         |
+| 7            | 77     | 184    | 462        | course_missing | retire   |         |
+| 7            | 78     | 185    | 459        | course_missing | retire   |         |
+| 7            | 79     | 185    | 460        | course_missing | retire   |         |
+| 7            | 80     | 186    | 465        | course_missing | retire   |         |
+| 7            | 81     | 186    | 455        | course_missing | retire   |         |
++--------------+--------+--------+------------+----------------+----------+---------+
+Organisation 7: 0 relinked, 8 retired, 0 skipped (changed meanwhile). Before-image: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/before-image-org7-20261230-071001.json
+broken after: 0 (needs a person: 0)
+Review sheet: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-071001.md
+
+== 3. AFTER the apply
+course_competency_map: checksum 1373783181, rows 90, max id 108, last updated_at 2026-12-25 09:28:41
+
+== 4. APPLY AGAIN (must change nothing)
+APPLY on connection 'mysql'.
+There are no course-to-competency links.
+broken after: 0 (needs a person: 0)
+Review sheet: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-071008.md
+
+== 5. AFTER the second apply
+course_competency_map: checksum 1373783181, rows 90, max id 108, last updated_at 2026-12-25 09:28:41

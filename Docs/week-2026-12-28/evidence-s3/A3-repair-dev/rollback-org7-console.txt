@@ -1,0 +1,44 @@
+
+== 6. ROLLBACK, dry run (says what it would do, writes nothing)
+DRY RUN of the rollback of organisation 7.
++--------+--------+-----------------------------+------------------+
+| map id | was    | restore to                  | result           |
++--------+--------+-----------------------------+------------------+
+| 74     | retire | course 183 / competency 456 | will be put back |
+| 75     | retire | course 183 / competency 457 | will be put back |
+| 76     | retire | course 184 / competency 461 | will be put back |
+| 77     | retire | course 184 / competency 462 | will be put back |
+| 78     | retire | course 185 / competency 459 | will be put back |
+| 79     | retire | course 185 / competency 460 | will be put back |
+| 80     | retire | course 186 / competency 465 | will be put back |
+| 81     | retire | course 186 / competency 455 | will be put back |
++--------+--------+-----------------------------+------------------+
+8 row(s) would be put back, 0 skipped. Add --apply to do it.
+
+== 7. checksum after the rollback dry run
+course_competency_map: checksum 1373783181, rows 90, max id 108, last updated_at 2026-12-25 09:28:41
+
+== 8. ROLLBACK --apply
+ROLLBACK of organisation 7.
++--------+--------+-----------------------------+------------------+
+| map id | was    | restore to                  | result           |
++--------+--------+-----------------------------+------------------+
+| 74     | retire | course 183 / competency 456 | will be put back |
+| 75     | retire | course 183 / competency 457 | will be put back |
+| 76     | retire | course 184 / competency 461 | will be put back |
+| 77     | retire | course 184 / competency 462 | will be put back |
+| 78     | retire | course 185 / competency 459 | will be put back |
+| 79     | retire | course 185 / competency 460 | will be put back |
+| 80     | retire | course 186 / competency 465 | will be put back |
+| 81     | retire | course 186 / competency 455 | will be put back |
++--------+--------+-----------------------------+------------------+
+Restored 8 row(s), skipped 0.
+
+== 9. AFTER the rollback: the checksum must be the ORIGINAL one (406477684) and 98 rows
+course_competency_map: checksum 406477684, rows 98, max id 108, last updated_at 2026-12-25 09:28:41
+
+== 10. the rollback again (rows are back, so each one is skipped)
+| 80     | retire | course 186 / competency 465 | skipped: a link with this id exists already |
+| 81     | retire | course 186 / competency 455 | skipped: a link with this id exists already |
++--------+--------+-----------------------------+---------------------------------------------+
+Restored 0 row(s), skipped 8.

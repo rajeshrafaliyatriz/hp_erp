@@ -1,0 +1,31 @@
+[32mDRY RUN on connection 'mysql'.[39m
+Organisation 1: 48 link(s), 48 healthy, 0 broken (nothing to do)
+Organisation 3: 8 link(s), 8 healthy, 0 broken (nothing to do)
+Organisation 6: 34 link(s), 21 healthy, 13 broken (13 retire)
+Organisation 7: 8 link(s), 0 healthy, 8 broken (8 retire)
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+|[32m organisation [39m|[32m map id [39m|[32m course [39m|[32m competency [39m|[32m what is wrong                       [39m|[32m proposal [39m|[32m goes to [39m|
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+| 6            | 59     | 45     | 397        | course_missing + competency_missing | retire   |         |
+| 6            | 60     | 47     | 398        | course_missing + competency_missing | retire   |         |
+| 6            | 61     | 123    | 399        | course_missing + competency_missing | retire   |         |
+| 6            | 62     | 126    | 400        | course_missing + competency_missing | retire   |         |
+| 6            | 63     | 127    | 401        | course_missing + competency_missing | retire   |         |
+| 6            | 64     | 132    | 402        | course_missing + competency_missing | retire   |         |
+| 6            | 65     | 133    | 403        | course_missing + competency_missing | retire   |         |
+| 6            | 66     | 134    | 404        | course_missing + competency_missing | retire   |         |
+| 6            | 67     | 135    | 405        | course_missing + competency_missing | retire   |         |
+| 6            | 70     | 180    | 423        | course_missing                      | retire   |         |
+| 6            | 71     | 180    | 424        | course_missing                      | retire   |         |
+| 6            | 72     | 180    | 425        | course_missing                      | retire   |         |
+| 6            | 73     | 181    | 429        | course_missing                      | retire   |         |
+| 7            | 74     | 183    | 456        | course_missing                      | retire   |         |
+| 7            | 75     | 183    | 457        | course_missing                      | retire   |         |
+| 7            | 76     | 184    | 461        | course_missing                      | retire   |         |
+| 7            | 77     | 184    | 462        | course_missing                      | retire   |         |
+| 7            | 78     | 185    | 459        | course_missing                      | retire   |         |
+| 7            | 79     | 185    | 460        | course_missing                      | retire   |         |
+| 7            | 80     | 186    | 465        | course_missing                      | retire   |         |
+| 7            | 81     | 186    | 455        | course_missing                      | retire   |         |
++--------------+--------+--------+------------+-------------------------------------+----------+---------+
+Review sheet: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/review-20261230-070731.md

@@ -1,0 +1,19 @@
+== R: repaired state (organisation 7 retired)
+organisation 7 (repaired): total_without_course 13, without_course_with_gap 1, rows 1, ids [463]
+  map rows of this organisation: 0
+organisation 6 (repaired-org6-untouched): total_without_course 5, without_course_with_gap 0, rows 0, ids []
+  map rows of this organisation: 34
+
+== roll back to the ORIGINAL state
+Restored 8 row(s), skipped 0.
+course_competency_map: checksum 406477684, rows 98, max id 108, last updated_at 2026-12-25 09:28:41
+== O: original state (the 8 broken links are back)
+organisation 7 (original): total_without_course 13, without_course_with_gap 1, rows 1, ids [463]
+  map rows of this organisation: 8
+organisation 6 (original-org6): total_without_course 5, without_course_with_gap 0, rows 0, ids []
+  map rows of this organisation: 34
+
+== repair organisation 7 again (the state this run leaves dev in)
+Organisation 7: 0 relinked, 8 retired, 0 skipped (changed meanwhile). Before-image: C:\Users\MILAN\Downloads\hp_erp\Docs/week-2026-12-28/evidence-s3/A3-repair-dev/before-image-org7-20261230-071202.json
+broken after: 0 (needs a person: 0)
+course_competency_map: checksum 1373783181, rows 90, max id 108, last updated_at 2026-12-25 09:28:41

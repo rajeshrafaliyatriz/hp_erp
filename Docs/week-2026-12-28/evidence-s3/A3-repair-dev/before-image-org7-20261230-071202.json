@@ -1,0 +1,132 @@
+{
+    "format": "competency-repair-course-links/1",
+    "connection": "mysql",
+    "where": {
+        "host": "202.47.117.220",
+        "database": "hp_erp"
+    },
+    "institute": 7,
+    "taken_at": "2026-12-30T07:12:02+00:00",
+    "rows": [
+        {
+            "action": "retire",
+            "row": {
+                "id": 74,
+                "sub_institute_id": 7,
+                "course_id": 183,
+                "competency_id": 456,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:01",
+                "updated_at": "2026-10-01 07:13:01"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 75,
+                "sub_institute_id": 7,
+                "course_id": 183,
+                "competency_id": 457,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:01",
+                "updated_at": "2026-10-01 07:13:01"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 76,
+                "sub_institute_id": 7,
+                "course_id": 184,
+                "competency_id": 461,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:01",
+                "updated_at": "2026-10-01 07:13:01"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 77,
+                "sub_institute_id": 7,
+                "course_id": 184,
+                "competency_id": 462,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:01",
+                "updated_at": "2026-10-01 07:13:01"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 78,
+                "sub_institute_id": 7,
+                "course_id": 185,
+                "competency_id": 459,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:02",
+                "updated_at": "2026-10-01 07:13:02"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 79,
+                "sub_institute_id": 7,
+                "course_id": 185,
+                "competency_id": 460,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:02",
+                "updated_at": "2026-10-01 07:13:02"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 80,
+                "sub_institute_id": 7,
+                "course_id": 186,
+                "competency_id": 465,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:02",
+                "updated_at": "2026-10-01 07:13:02"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        },
+        {
+            "action": "retire",
+            "row": {
+                "id": 81,
+                "sub_institute_id": 7,
+                "course_id": 186,
+                "competency_id": 455,
+                "proficiency_level": null,
+                "is_primary": 1,
+                "created_at": "2026-10-01 07:13:02",
+                "updated_at": "2026-10-01 07:13:02"
+            },
+            "to": null,
+            "why": "The course row is gone, so there is no title to match. The link cannot be made healthy, so it is retired."
+        }
+    ]
+}

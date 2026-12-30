@@ -587,6 +587,8 @@ Route::get('/competency/command-center', [CompetencyCommandCenterController::cla
 // The Dashboard's calendar: counts of what falls due on which day (assessments, credentials, plans, learning, cycles), the same people and filters as the read above, so the same tier.
 Route::get('/competency/command-center/calendar', [CompetencyCommandCenterController::class, 'calendar'])->middleware('subject:record_readers');
 Route::get('/competency/command-center/analytics', [CompetencyCommandCenterController::class, 'analytics'])->middleware('subject:record_readers');
+// The competencies somebody is below target on that have NO working course, ranked: the Dashboard's "Competencies without a course". Its own read because the dashboard payload's keys are pinned; same people, same tier.
+Route::get('/competency/command-center/courseless-top', [\App\Http\Controllers\Api\Competency\CourselessTopController::class, 'index'])->middleware('subject:record_readers');
 // OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
 // (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
@@ -799,6 +801,8 @@ Route::get('/competency/task-needs', [\App\Http\Controllers\Api\Competency\RoleN
 Route::get('/competency/reports/development-plans', [\App\Http\Controllers\Api\Competency\DevelopmentPlanReportController::class, 'index']);
 Route::get('/competency/course-map', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'index']);
 Route::post('/competency/course-map', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'store'])->middleware('profile:admin,hr');
+// ADD ONE competency to a course (store above is a SYNC that deletes what the list leaves out): same gate as store, one row in, nothing out.
+Route::post('/competency/course-map/append', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'append'])->middleware('profile:admin,hr');
 Route::delete('/competency/course-map/{id}', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'destroy'])->whereNumber('id')->middleware('profile:admin,hr');
 
 /*
