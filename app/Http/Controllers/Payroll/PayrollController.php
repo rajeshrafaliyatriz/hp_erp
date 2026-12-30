@@ -20,6 +20,9 @@ use function App\Helpers\is_mobile;
 use function App\Helpers\employeeDetails;
 use function App\Helpers\countDays;
 use App\Support\PersonalAccessTokenResolver;
+use App\Services\Attendance\ShiftWeek;
+use App\Services\Attendance\WorkingCalendar;
+use App\Services\Attendance\WorkingDays;
 use Illuminate\Support\Facades\DB;
 use PDF;
 use Illuminate\Support\Facades\Validator;
@@ -2208,14 +2211,11 @@ if($type=="API"){
                     $loopDate->addDay();
                 }
             }
-            // if not attandance found add day in lwp 01-03-2025
-            $request2 = new Request(['type'=>"API",'sub_institute_id'=>$sub_institute_id ,'syear'=>$syear,'from_date'=>$startOfMonth,'to_date'=>$endOfMonth,'department_id'=>$get_user_detail->department_id,'emp_id'=>$get_user_detail->id]);
-            $emp_att = $this->getTotalDays($request2, $sub_institute_id);
-            if(isset($emp_att['totalDays'])){
-                $carbonDate = Carbon::createFromFormat('M Y', $request->month . ' ' . $request->year);
-                $totalMonthDays = $carbonDate->daysInMonth;
-                $lwpCounts = $totalMonthDays - $emp_att['totalDays'];
-            }
+            // S2: loss of pay = the days of the month minus the days this payslip PAID, which are the `total_day` saved with it (printed above). It used to recount the days
+            // here with getTotalDays, so a later change of roster, holidays or rules rewrote a payslip that was already saved, and a few saved payslips (six on dev and live)
+            // printed a loss of pay that contradicted their own paid days. A saved month reads its saved days.
+            $totalMonthDays = Carbon::createFromFormat('M Y', $request->month . ' ' . $request->year)->daysInMonth;
+            $lwpCounts = $totalMonthDays - (float) $employeeSalaryData->total_day;
 
             $employeeData['leave_without_pay'] = $lwpCounts;
 
@@ -2900,6 +2900,22 @@ public function payrollTypeReport(Request $request)
             ->get()
             ->keyBy('employee_id');
 
+        // S2 / W: the weekly offs and holidays of everybody who still has to be counted, loaded ONCE for the organisation and month (F-121: never one set of queries per
+        // employee). The range is the one the loop below uses for every employee: the first of the month to today (this month) or to the end of the month.
+        $needCounting = [];
+        foreach ($employeeDetails as $value) {
+            if (! isset($monthlyByEmployee->get($value['id'])->total_day)) {
+                $needCounting[] = (int) $value['id'];
+            }
+        }
+        $workingDays = [];
+        if ($needCounting !== []) {
+            $rangeMonth = (int) date('n', strtotime('1-' . ($month ?? Carbon::now()->format('M'))));
+            $rangeFrom = Carbon::createFromDate($searchedYear, $rangeMonth, 1);
+            $rangeTo = ($rangeMonth == date('n') && $searchedYear == date('Y')) ? now() : $rangeFrom->copy()->endOfMonth();
+            $workingDays = WorkingDays::forUsers((int) $sub_institute_id, $needCounting, $rangeFrom->format('Y-m-d'), $rangeTo->format('Y-m-d'));
+        }
+
         foreach ($employeeDetails as $key => $value) {
             # store all details of employee
             $newData[$key] = $value;
@@ -2932,7 +2948,7 @@ public function payrollTypeReport(Request $request)
                 // $AttTotalAb = isset($attResponse['empData'][0]['total_ab_day']) ? $attResponse['empData'][0]['total_ab_day'] : 0;
 
                 // $emp_att = ($AttTotalDays - $AttTotalAb);
-                $emp_att = $this->getTotalDays($request2, $sub_institute_id);
+                $emp_att = $this->getTotalDays($request2, $sub_institute_id, $workingDays[(int) $value['id']] ?? null);
                 $newData[$key]['totalDay'] = round($emp_att['totalDays'],2);
                 $newData[$key]['json'] = $emp_att['json'] ?? '';
             }
@@ -3856,6 +3872,17 @@ public function deleteMonthlyPayrolls(Request $request, $month)
     $deleteIds = $request->deleteId;
     $deletedCount = 0;
 
+    // S2: a locked month cannot be deleted either. The save and the lock endpoint ask the lock; this path did not, so the payslips of a month Milan's team had locked could be
+    // removed. Same month spelling and same payroll year as the save uses.
+    $lockMonth = \App\Traits\Helpers::canonicalMonth($month) ?? $month;
+    $lockYear = (int) (\App\Traits\Helpers::isNextCalendarYearMonth($lockMonth) ? ($year + 1) : $year);
+    if (app(\App\Services\Payroll\PayrollMonthLock::class)->isLocked((int) $sub_institute_id, $lockMonth, $lockYear)) {
+        return [
+            'status' => '0',
+            'message' => $lockMonth . ' ' . $lockYear . ' is locked. Reopen the month with a reason before deleting its payroll.',
+        ];
+    }
+
     try {
         DB::transaction(function () use ($deleteIds, $month, $year, $sub_institute_id, $request, &$deletedCount) {
             foreach ($deleteIds as $value) {
@@ -3941,7 +3968,7 @@ public function deleteMonthlyPayrolls(Request $request, $month)
      * asking a request that cannot answer. The route call is unchanged and
      * still resolves identity the strict way.
      */
-    public function getTotalDays(Request $request, ?int $tenantId = null){
+    public function getTotalDays(Request $request, ?int $tenantId = null, ?WorkingCalendar $calendar = null){
 
         $sub_institute_id = $tenantId ?: $this->payrollTenantId($request);
         $syear=$request->syear;
@@ -3950,53 +3977,39 @@ public function deleteMonthlyPayrolls(Request $request, $month)
         $to_date = $request->input('to_date') ? Carbon::parse($request->input('to_date')) : null;
         //echo $from_date."-".$to_date;exit;
         $user_id=$request->emp_id;
-        $department_id=$request->department_id;
         /*
          * F-121. `$userData` is assigned here and never read again anywhere in
          * this method - grep it - so it was one wasted round trip per employee,
          * 122 of them per month on tenant 3. Removed rather than left as
          * decoration; the variable had no other reader.
          */
-        // get weekDays
+        /*
+         * S2 / W. THE WEEKLY OFFS AND THE HOLIDAYS OF THIS PERSON COME FROM THE ONE WORKING-DAYS SERVICE (App\Services\Attendance\WorkingDays).
+         *
+         * This used to be "every Sunday of the window" for everybody, with holidays read by a query that needed the holiday to start AND end inside the window, matched the
+         * department with a FIND_IN_SET spliced into the SQL text (so an empty department, the newer "whole organisation", matched nothing) and counted soft-deleted rows.
+         * A five-day person's Saturday was therefore an ordinary absence, about four paid days a month short, because the weekly off is a PAID day (see $totalDays below).
+         * Now each person's own week decides, date by date (a shift change in the middle of the month works), and the holidays are read the way attendance and leave read
+         * them. A person with no roster still gets Sunday as the weekly off, so nothing moves for them. The calendar may be handed in (monthlyPayrollCreate loads the whole
+         * organisation's in one go, F-121); otherwise this person's own is loaded here.
+         */
         $startDate = Carbon::parse($from_date);
         $endDate = Carbon::parse($to_date);
-        $weekDays = [];
-        $countSundays = $totalDays = $attAb = 0;
-        for ($date = $startDate; $date->lte($endDate); $date->addDay()) {
-            if ($date->isSunday()) {
-                $countSundays++;
-                $weekDays[] = $date->format('Y-m-d');
-            }
+        $fromDay = $startDate->format('Y-m-d');
+        $toDay = $endDate->format('Y-m-d');
+        if ($toDay < $fromDay) {
+            $calendar = new WorkingCalendar([]);
+        } elseif ($calendar === null || $calendar->on($fromDay) === null || $calendar->on($toDay) === null) {
+            $calendar = WorkingDays::forUsers((int) $sub_institute_id, [(int) $user_id], $fromDay, $toDay)[(int) $user_id]
+                ?? WorkingDays::classify(
+                    static fn (string $date): array => ['week' => ShiftWeek::allOff(), 'source' => WorkingDays::SOURCE_NONE, 'recorded' => false],
+                    [], null, $fromDay, $toDay, ['fallback_week' => WorkingDays::sundayOffWeek()]
+                );
         }
-        $weekday_off = $countSundays;
-        // echo "<br>weekDays<br>";
-        // echo "<pre>";print_r($weekDays);
-        // get Holidays 
-        $get_hrms_holidays = DB::table('hrms_holidays')
-        ->where('sub_institute_id', $sub_institute_id)
-        ->whereBetween('from_date',[$from_date->format('Y-m-d'),$to_date->format('Y-m-d')])
-        ->whereBetween('to_date',[$from_date->format('Y-m-d'),$to_date->format('Y-m-d')])
-        ->whereRaw('FIND_IN_SET("'.$department_id.'", department)')
-        ->get()->toArray();
-        
-        $holiday = 0;
-        // $hstartDate = Carbon::parse($from_date);
-        // $hendDate = Carbon::parse($to_date);
-        $holidayDates = [];
-        foreach ($get_hrms_holidays as $key => $value) {
-            $hstartDate = Carbon::parse($value->from_date);
-            $hendDate = Carbon::parse($value->to_date);
-            for ($date = $hstartDate; $date->lte($hendDate); $date->addDay()) {
-                $holiday++;
-                $holidayDates[] = $date->format('Y-m-d');
-            }
-        }
-        //RAJESH 29-11-2024 make unique array of holiday
-        $holidayDates = array_values(array_unique($holidayDates));
-        // Remove holidays that fall on Sundays
-        // if date is holiday then remove  it from week day as per user att report added by uma 27-06-2025
-        $weekDays = array_values(array_diff($weekDays, $holidayDates));
-        $weekday_off = count($weekDays); // update Sunday count after removing holidays
+        $weekDays = $calendar->weeklyOffDates();   // the weekly offs that are not also a holiday: what "the Sundays minus the holiday Sundays" used to be
+        $holidayDates = $calendar->holidayDates();
+        $holiday = count($holidayDates);
+        $weekday_off = count($weekDays);
 
         // echo "<br>Holidays<br>";
         //echo "<pre>";print_r($holidayDates);exit();
@@ -4039,22 +4052,22 @@ public function deleteMonthlyPayrolls(Request $request, $month)
             ->mapWithKeys(fn ($count, $day) => [Carbon::parse($day)->format('Y-m-d') => (int) $count])
             ->all();
 
-        for ($date = $astartDate; $date->lte($aendDate); $date->addDay()) {
-            if ($date->isSunday()) {
-                $countSundays++;
-            }else{
-                $searchDate = Carbon::parse($date)->format('Y-m-d');
-                $attData = $attendanceCounts[$searchDate] ?? 0;
-                if($attData>0){
-                    if(!in_array($searchDate,$holidayDates)){
-                        $totalAtt += $attData;
-                        $attArr[]= $searchDate;
-                    }
-                }else{
-                    $noAtt[] = $searchDate;
-                }
+        // S2 / W: one pass over this person's own days. A weekly off is never a day of attendance: a punch on a Sunday never counted, and now neither does a punch on the
+        // Saturday that is this person's weekly off (that Saturday is paid as a weekly off instead). Holidays and everything else are as they were.
+        foreach ($calendar->dates() as $searchDate) {
+            if ($calendar->on($searchDate)['weekly_off']) {
+                continue;
             }
-        }   
+            $attData = $attendanceCounts[$searchDate] ?? 0;
+            if($attData>0){
+                if(!in_array($searchDate,$holidayDates)){
+                    $totalAtt += $attData;
+                    $attArr[]= $searchDate;
+                }
+            }else{
+                $noAtt[] = $searchDate;
+            }
+        }
         // echo "<br>Attendance<br>";
         // echo "<pre>";print_r($attArr);
         // echo "<br>No Att<br>";
@@ -4203,7 +4216,7 @@ $sat_late_day = DB::table('general_data')
     ->first();
 
 // 2. Get the number of Saturday late occurrences
-$sat_late_count = $this->getSaturdayLateCount($from_date, $to_date, $user_id);
+$sat_late_count = $this->getSaturdayLateCount($from_date, $to_date, $user_id, $calendar->weekOffFlagDates());
 
 // 3. Calculate cutoff (defaults to 0 if setting not found)
 $sat_cutoff_value = $sat_late_day->fieldvalue ?? 0;
@@ -4256,33 +4269,41 @@ $sat_late = $sat_cutoff_value * $sat_late_count;
         sort($allDates); // Sorts in ascending order
 
        // added by uma on 2025-05-20
-       foreach ($allDates as $allDate) {
-            $prevDay = date('Y-m-d', strtotime('-1 day', strtotime($allDate)));
-            $nextDay = date('Y-m-d', strtotime('+1 day', strtotime($allDate)));
-
-            if ( !in_array($prevDay, $allDates) && !in_array($nextDay, $allDates) && !in_array($prevDay, $presentDates) && !in_array($nextDay, $presentDates) && !in_array($allDate, $leaveDates)) 
-            {
-                /*echo "<pre>";
-                print_r($allDates);
-                print_r($presentDates);
-                print_r($leaveDates);
-
-                echo "prevDay:".$prevDay."-nextDay:".$nextDay;
-                */
-                $sandwichLeaveCount++;
+        /*
+         * S2 / W: A RUN OF TOUCHING WEEKLY OFFS IS ONE BLOCK, cut or kept as a whole by the test a lone Sunday always had.
+         *
+         * The test: an off day is cut when neither neighbour is an off day or a day the person was present, and the day is not a leave day. For a Sunday that is the whole rule.
+         * For a five-day person the Saturday's neighbour is the Sunday and the Sunday's is the Saturday, so neither could ever be cut: somebody who was absent on the Friday and the
+         * Monday was still paid for the weekend between, while a six-day person absent around a Sunday was not (a five-day person who attended ONE day of a month was paid for
+         * every weekend of it). Now the weekly offs that touch each other are judged together, by the day before the block and the day after it, and all of them are cut or
+         * none. A lone off day is a block of one, so nothing changes for a week with a single weekly off (every Sunday-only person), and a holiday is still judged on its own.
+         */
+        $weekOffSet = array_flip($weekOffDates);
+        $blocks = [];
+        foreach ($allDates as $allDate) {
+            $previous = date('Y-m-d', strtotime('-1 day', strtotime($allDate)));
+            $last = count($blocks) - 1;
+            if (isset($weekOffSet[$allDate]) && $last >= 0 && $blocks[$last]['weekly'] && end($blocks[$last]['dates']) === $previous) {
+                $blocks[$last]['dates'][] = $allDate;
+            } else {
+                $blocks[] = ['weekly' => isset($weekOffSet[$allDate]), 'dates' => [$allDate]];
             }
-            /* Add by Uma - ulta adapav Hide from rajesh
-            if (in_array($allDate, $leaveDates) && in_array($allDate,$holidays)) 
+        }
+        foreach ($blocks as $block) {
+            $prevDay = date('Y-m-d', strtotime('-1 day', strtotime(reset($block['dates']))));
+            $nextDay = date('Y-m-d', strtotime('+1 day', strtotime(end($block['dates']))));
+
+            if ( !in_array($prevDay, $allDates) && !in_array($nextDay, $allDates) && !in_array($prevDay, $presentDates) && !in_array($nextDay, $presentDates) && array_intersect($block['dates'], $leaveDates) === [])
             {
-                $sandwichLeaveCount++;
+                $sandwichLeaveCount += count($block['dates']);
             }
-            */
         }
 
         // Output results
         return $sandwichLeaveCount;
     }
-    function getSaturdayLateCount($from_date, $to_date, $user_id)
+    // S2 / W: a Saturday the person's own week marks as a weekly off cannot be "late", so those dates are left out. For somebody whose weekly off is Sunday nothing is left out.
+    function getSaturdayLateCount($from_date, $to_date, $user_id, array $weeklyOffDates = [])
     {
         $result = DB::table('hrms_attendances as a')
             ->join('tbluser as u', function ($join) {
@@ -4291,6 +4312,7 @@ $sat_late = $sat_cutoff_value * $sat_late_count;
             })
             ->where('a.user_id', $user_id)
             ->whereBetween('a.day', [$from_date, $to_date])
+            ->when($weeklyOffDates !== [], fn ($q) => $q->whereNotIn('a.day', $weeklyOffDates))
             ->whereRaw('DAYOFWEEK(a.day) = 7') // Saturday = 7
             ->whereRaw('
                 (

@@ -71,6 +71,19 @@ final class WorkingCalendar
         return $this->datesOf(WorkingDays::WEEKLY_OFF);
     }
 
+    /** @return list<string> every date the person's own week marks as off, including one a holiday also covers (payroll's Saturday-late rule needs exactly this) */
+    public function weekOffFlagDates(): array
+    {
+        $out = [];
+        foreach ($this->days as $date => $day) {
+            if ($day['weekly_off']) {
+                $out[] = $date;
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<string> */
     public function workingDates(): array
     {

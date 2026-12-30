@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -172,6 +173,23 @@ class MonthlyPayrollPdfResponseTest extends TestCase
         $this->assertInstanceOf(Response::class, $result);
         $this->assertStringStartsWith('attachment', (string) $result->headers->get('Content-Disposition'));
         $this->assertStringContainsString('.pdf', (string) $result->headers->get('Content-Disposition'));
+    }
+
+    public function test_the_loss_of_pay_is_the_months_days_minus_the_days_saved_with_the_payslip_not_a_fresh_recount(): void
+    {
+        $this->seedPayslip();
+        DB::table('employee_monthly_salary_data')->update(['total_day' => 20]);   // a recount of August gives 26, so only the saved figure can give 20
+
+        $seen = null;
+        View::composer('payroll.monthly_payroll_report.employeeSalaryPdf', function ($view) use (&$seen) {
+            $seen = $view->getData()['employeeData'] ?? null;
+        });
+
+        $this->download();
+
+        $this->assertNotNull($seen, 'the payslip view was rendered');
+        $this->assertEquals(11, $seen['leave_without_pay'], 'August has 31 days and the payslip paid 20 of them');
+        $this->assertSame('20.0', $seen['total_day']);
     }
 
     public function test_the_blade_screen_gets_the_same_pdf_response(): void
