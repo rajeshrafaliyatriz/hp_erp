@@ -1,0 +1,252 @@
+MUTATION RESULTS for the clock health rule and preflight step 8 (helper H1, 30 Dec 2026; the lead re-ran 7 of the first 77 and then ran the 10 added after the cold review (last block of this file; 88 of 88 CAUGHT in the end): b120-minus, x-anyok-gone, bgrace-uses-running, x-msg-failing-slow, p-stale-6, p-win-16, p-failing-fail, all CAUGHT).
+Every mutant is applied IN MEMORY through a PHPUnit --bootstrap file (tools/clock-mutants/mutant_bootstrap.php): no file of the shared tree is ever edited. Batches are in the order they were run; a later batch re-runs mutants that first SURVIVED after the tests were strengthened.
+
+######## h1clock-mutation-batch1
+CAUGHT | b120-op | 120 s (running age) | running: age <= running  ->  age < running | FAILURES! Tests: 69, Assertions: 10488, Failures: 7. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 120th se;
+CAUGHT | b120-plus | 120 s (running age) | every-minute running allowance 120 -> 121 | FAILURES! Tests: 69, Assertions: 10494, Failures: 6. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 121st se;
+CAUGHT | b120-minus | 120 s (running age) | every-minute running allowance 120 -> 119 | FAILURES! Tests: 69, Assertions: 10491, Failures: 4. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 120th se;
+CAUGHT | b300-op | 300 s (late age) | late: age <= late  ->  age < late | FAILURES! Tests: 69, Assertions: 10496, Failures: 5. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 300th se;
+CAUGHT | b300-plus | 300 s (late age) | every-minute late allowance 300 -> 301 | FAILURES! Tests: 69, Assertions: 10501, Failures: 3. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 301st se;
+CAUGHT | b300-minus | 300 s (late age) | every-minute late allowance 300 -> 299 | FAILURES! Tests: 69, Assertions: 10498, Failures: 3. 
+        e.g. ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 300th se;
+CAUGHT | b90-op | 90 s (slow above) | slow: cadence > 90  ->  cadence >= 90 | FAILURES! Tests: 69, Assertions: 10510, Failures: 1. 
+        e.g. ClockHealthTest::test_a_clock_is_slow_only_above_ninety_seconds_and_a_slow_one_gets_a_longer_allowan;
+CAUGHT | b90-plus | 90 s (slow above) | slow above 90 -> above 91 | FAILURES! Tests: 69, Assertions: 10508, Failures: 2. 
+        e.g. ClockHealthTest::test_a_clock_is_slow_only_above_ninety_seconds_and_a_slow_one_gets_a_longer_allowan;ClockHealthTest::test_every_state_has_its_sentence_from_the_contract_and_the_slow_one_names_the_minu;
+CAUGHT | b90-minus | 90 s (slow above) | slow above 90 -> above 89 | FAILURES! Tests: 69, Assertions: 10510, Failures: 1. 
+        e.g. ClockHealthTest::test_a_clock_is_slow_only_above_ninety_seconds_and_a_slow_one_gets_a_longer_allowan;
+
+######## h1clock-mutation-batch2
+CAUGHT | bgrace-run-plus | +120 s grace | slow running: gap + 120 -> gap + 121 | FAILURES! Tests: 69, Assertions: 10508, Failures: 3. 
+        e.g. ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;
+CAUGHT | bgrace-run-minus | +120 s grace | slow running: gap + 120 -> gap + 119 | FAILURES! Tests: 69, Assertions: 10508, Failures: 3. 
+        e.g. ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;
+CAUGHT | bgrace-run-none | +120 s grace | slow running: gap + 120 -> gap (no grace) | FAILURES! Tests: 69, Assertions: 10508, Failures: 5. 
+        e.g. ClockHealthTest::test_a_clock_is_slow_only_above_ninety_seconds_and_a_slow_one_gets_a_longer_allowan;ClockHealthTest::test_a_clock_is_slow_only_above_ninety_seconds_and_a_slow_one_gets_a_longer_allowan;
+CAUGHT | bgrace-late-plus | +120 s grace | slow late: 2 gaps + 120 -> 2 gaps + 121 | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;
+CAUGHT | bgrace-late-minus | +120 s grace | slow late: 2 gaps + 120 -> 2 gaps + 119 | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;
+CAUGHT | bgrace-late-one-gap | +120 s grace | slow late: 2 gaps + 120 -> 1 gap + 120 | FAILURES! Tests: 69, Assertions: 10507, Failures: 4. 
+        e.g. ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;ClockHealthTest::test_a_slow_clock_may_be_one_gap_plus_the_grace_old_to_be_running_and_two_gaps_plus;
+SURVIVED | bgrace-uses-running | +120 s grace | slow running uses the running number (120) where the grace is meant, and a mutated grace is then not seen | OK (69 tests, 10511 assertions) 
+CAUGHT | bwin-op | 10-minute window | start in window: at >= window start  ->  at > window start | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_clock_that_started_within_ten_minutes_and_never_succeeded_is_failing_and_one;ClockHealthTest::test_one_ok_start_in_the_last_ten_minutes_means_the_clock_is_not_failing with data ;
+CAUGHT | bwin-plus | 10-minute window | window 10 min -> 10 min + 1 s | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_clock_that_started_within_ten_minutes_and_never_succeeded_is_failing_and_one;ClockHealthTest::test_one_ok_start_in_the_last_ten_minutes_means_the_clock_is_not_failing with data ;
+CAUGHT | bwin-minus | 10-minute window | window 10 min -> 10 min - 1 s | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_clock_that_started_within_ten_minutes_and_never_succeeded_is_failing_and_one;ClockHealthTest::test_one_ok_start_in_the_last_ten_minutes_means_the_clock_is_not_failing with data ;
+CAUGHT | bwin-minutes-11 | 10-minute window | window 10 -> 11 minutes | FAILURES! Tests: 69, Assertions: 10509, Failures: 2. 
+        e.g. ClockHealthTest::test_a_clock_that_started_within_ten_minutes_and_never_succeeded_is_failing_and_one;ClockHealthTest::test_one_ok_start_in_the_last_ten_minutes_means_the_clock_is_not_failing with data ;
+CAUGHT | bmin-op | three-start minimum | fewer than 3 starts -> 3 or fewer | FAILURES! Tests: 69, Assertions: 2400, Failures: 6. 
+        e.g. ClockHealthTest::test_a_real_30_minute_clock_reads_running_and_slow_at_every_minute_once_it_has_thre;ClockHealthTest::test_a_real_per_minute_clock_reads_running_every_minute_at_every_minute_of_the_heal;
+CAUGHT | bmin-two | three-start minimum | three-start minimum -> two | FAILURES! Tests: 69, Assertions: 10502, Failures: 2. 
+        e.g. ClockHealthTest::test_the_first_two_starts_of_a_slow_clock_cannot_claim_a_rhythm_and_the_old_numbers;ClockHealthTest::test_a_rhythm_is_claimed_only_from_three_starts;
+
+######## h1clock-mutation-batch2b
+CAUGHT | bgrace-uses-running | +120 s grace | slow running uses the running number (120) where the grace is meant, and a mutated grace is then not seen | FAILURES! Tests: 70, Assertions: 10518, Failures: 1. 
+        e.g. ClockHealthTest::test_every_number_comes_from_the_configuration_each_from_its_own_key;
+
+######## h1clock-mutation-batch3
+CAUGHT | x-gaps-19 | extra: the newest 20 gaps | 20 gaps -> 19 | FAILURES! Tests: 70, Assertions: 10525, Failures: 1. 
+        e.g. ClockHealthTest::test_only_the_newest_twenty_gaps_count;
+CAUGHT | x-gaps-21 | extra: the newest 20 gaps | 20 gaps -> 21 | FAILURES! Tests: 70, Assertions: 10525, Failures: 1. 
+        e.g. ClockHealthTest::test_only_the_newest_twenty_gaps_count;
+CAUGHT | x-gaps-30 | extra: the newest 20 gaps | 20 gaps -> 30 | FAILURES! Tests: 70, Assertions: 10525, Failures: 2. 
+        e.g. ClockHealthTest::test_only_the_newest_twenty_gaps_count;ClockHealthTest::test_the_median_of_the_newest_twenty_ignores_a_long_ago_change_of_rhythm;
+CAUGHT | x-median-upper | extra: the median | even count: average of the two middle gaps -> the upper one | FAILURES! Tests: 70, Assertions: 10523, Failures: 2. 
+        e.g. ClockHealthTest::test_the_cadence_is_the_median_of_the_gaps_the_average_of_the_two_middle_ones_when_;ClockHealthTest::test_only_the_newest_twenty_gaps_count;
+CAUGHT | x-round-floor | extra: the median | whole seconds: round -> floor | FAILURES! Tests: 70, Assertions: 10526, Failures: 1. 
+        e.g. ClockHealthTest::test_the_cadence_is_rounded_to_the_nearest_whole_second_from_the_starts_to_the_mill;
+SURVIVED | x-ms-lost | extra: the median | gaps in whole seconds (milliseconds dropped) | OK (70 tests, 10526 assertions) 
+CAUGHT | x-notfresh-late | extra: failing needs a stale heartbeat | 'not fresh' measured against the late age instead of the running age | FAILURES! Tests: 70, Assertions: 10524, Failures: 2. 
+        e.g. ClockHealthTest::test_failed_starts_with_a_fresh_heartbeat_are_not_failing_because_the_clock_is_aliv;ClockHealthTest::test_failed_starts_with_a_fresh_heartbeat_are_not_failing_because_the_clock_is_aliv;
+CAUGHT | x-notfresh-gone | extra: failing needs a stale heartbeat | failing ignores the heartbeat age | FAILURES! Tests: 70, Assertions: 10524, Failures: 2. 
+        e.g. ClockHealthTest::test_failed_starts_with_a_fresh_heartbeat_are_not_failing_because_the_clock_is_aliv;ClockHealthTest::test_failed_starts_with_a_fresh_heartbeat_are_not_failing_because_the_clock_is_aliv;
+CAUGHT | x-anyok-gone | extra: failing needs no ok start | failing ignores ok starts | FAILURES! Tests: 70, Assertions: 10468, Failures: 14. 
+        e.g. ClockHealthTest::test_the_first_two_starts_of_a_slow_clock_cannot_claim_a_rhythm_and_the_old_numbers;ClockHealthTest::test_after_the_last_healthy_start_of_the_real_per_minute_series_the_old_numbers_dec;
+CAUGHT | x-recent-gone | extra: failing needs a recent start | failing without any start in the window | FAILURES! Tests: 70, Assertions: 10447, Failures: 22. 
+        e.g. ClockHealthTest::test_a_gap_of_forty_minutes_in_an_every_minute_series_is_stopped_with_no_failure_to;ClockHealthTest::test_no_ledger_and_no_heartbeat_is_never_and_every_new_key_is_still_there;
+CAUGHT | x-never-or | extra: never | never: no heartbeat AND no start -> OR | FAILURES! Tests: 70, Assertions: 10457, Failures: 13. 
+        e.g. ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "just now" (0;ClockHealthTest::test_a_heartbeat_with_no_ledger_is_the_old_rule_exactly with data set "the 120th se;
+
+######## h1clock-mutation-batch4
+CAUGHT | x-ms-lost | extra: the median | gaps in whole seconds (milliseconds dropped) | FAILURES! Tests: 70, Assertions: 10527, Failures: 1. 
+        e.g. ClockHealthTest::test_the_cadence_is_rounded_to_the_nearest_whole_second_from_the_starts_to_the_mill;
+CAUGHT | x-ticks-op | extra: the one-hour picture | tick in window: at >= from -> at > from | FAILURES! Tests: 70, Assertions: 10504, Failures: 4. 
+        e.g. ClockHealthTest::test_a_gap_of_forty_minutes_in_an_every_minute_series_is_stopped_with_no_failure_to;ClockHealthTest::test_the_ticks_are_the_last_hour_oldest_first_each_with_its_outcome;
+CAUGHT | x-ticks-win-plus | extra: the one-hour picture | ticks window 60 min -> 60 min + 1 s | FAILURES! Tests: 70, Assertions: 10504, Failures: 4. 
+        e.g. ClockHealthTest::test_a_gap_of_forty_minutes_in_an_every_minute_series_is_stopped_with_no_failure_to;ClockHealthTest::test_the_ticks_are_the_last_hour_oldest_first_each_with_its_outcome;
+CAUGHT | x-ticks-win-minus | extra: the one-hour picture | ticks window 60 min -> 60 min - 1 s | FAILURES! Tests: 70, Assertions: 10526, Failures: 2. 
+        e.g. ClockHealthTest::test_the_ticks_are_the_last_hour_oldest_first_each_with_its_outcome;ClockHealthTest::test_every_number_comes_from_the_configuration_each_from_its_own_key;
+CAUGHT | x-ticks-max-59 | extra: the one-hour picture | at most 60 ticks -> 59 | FAILURES! Tests: 70, Assertions: 10499, Failures: 6. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;ClockHealthTest::test_the_real_failing_series_reads_stopped_and_failing_at_every_minute_with_the_hea;
+CAUGHT | x-ticks-max-61 | extra: the one-hour picture | at most 60 ticks -> 61 | FAILURES! Tests: 70, Assertions: 10525, Failures: 2. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;ClockHealthTest::test_the_ticks_never_hold_more_than_sixty_the_newest_sixty;
+CAUGHT | x-ticks-oldest-last | extra: the one-hour picture | ticks newest first instead of oldest first | FAILURES! Tests: 70, Assertions: 10500, Failures: 7. 
+        e.g. ClockHealthTest::test_the_real_failing_series_reads_stopped_and_failing_at_every_minute_with_the_hea;ClockHealthTest::test_the_ticks_are_the_last_hour_oldest_first_each_with_its_outcome;
+CAUGHT | x-24h-23 | extra: the ledger window | 24 hours -> 23 | FAILURES! Tests: 70, Assertions: 10522, Failures: 2. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;ClockHealthTest::test_a_start_older_than_24_hours_is_not_in_the_ledger_the_rule_reads;
+CAUGHT | x-24h-25 | extra: the ledger window | 24 hours -> 25 | FAILURES! Tests: 70, Assertions: 10524, Failures: 2. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;ClockHealthTest::test_a_start_older_than_24_hours_is_not_in_the_ledger_the_rule_reads;
+UNKNOWN | x-24h-op | extra: the ledger window | 24 hours: at >= oldest -> at > oldest | 
+UNKNOWN | x-rows-119 | extra: the ledger window | 120 rows -> 119 | 
+UNKNOWN | x-rows-121 | extra: the ledger window | 120 rows -> 121 | 
+UNKNOWN | x-no-sort | extra: the ledger window | starts not sorted newest first | 
+
+######## h1clock-mutation-batch4b
+UNKNOWN | x-24h-op | extra: the ledger window | 24 hours: at >= oldest -> at > oldest | 
+UNKNOWN | x-rows-119 | extra: the ledger window | 120 rows -> 119 | 
+UNKNOWN | x-rows-121 | extra: the ledger window | 120 rows -> 121 | 
+UNKNOWN | x-no-sort | extra: the ledger window | starts not sorted newest first | 
+
+######## h1clock-mutation-batch5
+CAUGHT | x-24h-op | extra: the ledger window | 24 hours: at >= oldest -> at > oldest | FAILURES! Tests: 70, Assertions: 10524, Failures: 1. 
+        e.g. ClockHealthTest::test_a_start_older_than_24_hours_is_not_in_the_ledger_the_rule_reads;
+CAUGHT | x-rows-119 | extra: the ledger window | 120 rows -> 119 | FAILURES! Tests: 70, Assertions: 10526, Failures: 1. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;
+CAUGHT | x-rows-121 | extra: the ledger window | 120 rows -> 121 | FAILURES! Tests: 70, Assertions: 10526, Failures: 1. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;
+CAUGHT | x-no-sort | extra: the ledger window | starts not sorted newest first | FAILURES! Tests: 70, Assertions: 2414, Failures: 6. 
+        e.g. ClockHealthTest::test_a_real_30_minute_clock_reads_running_and_slow_at_every_minute_once_it_has_thre;ClockHealthTest::test_a_real_per_minute_clock_reads_running_every_minute_at_every_minute_of_the_heal;
+CAUGHT | x-msg-n-floor | extra: the words | {N} = floor instead of round | FAILURES! Tests: 70, Assertions: 3323, Failures: 2. 
+        e.g. ClockHealthTest::test_a_real_30_minute_clock_reads_running_and_slow_at_every_minute_once_it_has_thre;ClockHealthTest::test_every_state_has_its_sentence_from_the_contract_and_the_slow_one_names_the_minu;
+CAUGHT | x-msg-running-swap | extra: the words | running-every-minute sentence swapped with the plain one | FAILURES! Tests: 70, Assertions: 9825, Failures: 4. 
+        e.g. ClockHealthTest::test_a_real_per_minute_clock_reads_running_every_minute_at_every_minute_of_the_heal;ClockHealthTest::test_every_state_has_its_sentence_from_the_contract_and_the_slow_one_names_the_minu;
+CAUGHT | x-limits-default | extra: the copy of the numbers | default of the 90 s number changed in LIMITS (the shipped config unchanged) | FAILURES! Tests: 70, Assertions: 10522, Failures: 2. 
+        e.g. ClockHealthTest::test_the_shipped_numbers_are_the_contracts_and_the_rule_carries_the_same_defaults;ClockHealthTest::test_a_number_missing_from_the_configuration_falls_back_to_the_default_and_text_num;
+CAUGHT | l-no-taskkey | extra: the ledger read | ClockLedger reads every task, not only the clock's | FAILURES! Tests: 70, Assertions: 10493, Failures: 4. 
+        e.g. ClockHealthEndpointTest::test_a_healthy_every_minute_clock_reads_running_every_minute_and_only_the_a;ClockHealthEndpointTest::test_a_real_thirty_minute_clock_reads_running_and_slow_where_the_old_rule_s;
+CAUGHT | l-oldest-first | extra: the ledger read | ClockLedger takes the OLDEST 120 rows | FAILURES! Tests: 70, Assertions: 10524, Failures: 1. 
+        e.g. ClockHealthEndpointTest::test_a_ledger_with_more_than_120_rows_is_read_from_its_newest_end;
+CAUGHT | l-rows-5 | extra: the ledger read | ClockLedger reads only 5 rows | FAILURES! Tests: 70, Assertions: 10509, Failures: 4. 
+        e.g. ClockHealthEndpointTest::test_a_healthy_every_minute_clock_reads_running_every_minute_and_only_the_a;ClockHealthEndpointTest::test_a_clock_that_starts_every_minute_and_fails_every_time_reads_stopped_an;
+CAUGHT | l-hours-1 | extra: the ledger read | ClockLedger reads only the last hour | FAILURES! Tests: 70, Assertions: 10519, Failures: 1. 
+        e.g. ClockHealthEndpointTest::test_a_real_thirty_minute_clock_reads_running_and_slow_where_the_old_rule_s;
+SURVIVED | l-no-guard | extra: the ledger read | ClockLedger lets a read error out (no catch) | OK (70 tests, 10527 assertions) 
+
+######## h1clock-mutation-batch5b
+CAUGHT | l-no-guard | extra: the ledger read | ClockLedger lets a read error out (no catch) | FAILURES! Tests: 70, Assertions: 10523, Failures: 1. 
+        e.g. ClockHealthEndpointTest::test_the_endpoint_still_answers_when_the_ledger_table_cannot_be_read;
+
+######## h1clock-mutation-preflight
+CAUGHT | p-stale-op | preflight: 5 minutes | stale only when the start is MORE than 5 minutes after the file: <= -> < | FAILURES! Tests: 23, Assertions: 174, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_judges_a_task_by_whether_its_start_came_more_than_;
+CAUGHT | p-stale-6 | preflight: 5 minutes | 5 minutes -> 6 | FAILURES! Tests: 23, Assertions: 174, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_judges_a_task_by_whether_its_start_came_more_than_;
+CAUGHT | p-stale-4 | preflight: 5 minutes | 5 minutes -> 4 | FAILURES! Tests: 23, Assertions: 171, Failures: 2. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_judges_a_task_by_whether_its_start_came_more_than_;Tests\Feature\SchedulerPreflightTest::test_step_8_judges_a_task_by_whether_its_start_came_more_than_;
+SURVIVED | p-win-op | preflight: 15 minutes | window: started_at >= -> > | OK (23 tests, 177 assertions) 
+CAUGHT | p-win-16 | preflight: 15 minutes | 15 minutes -> 16 | FAILURES! Tests: 23, Assertions: 171, Failures: 4. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_warns_when_a_task_started_but_its_output_file_did_;Tests\Feature\SchedulerPreflightTest::test_step_8_leaves_a_held_task_and_a_guarded_one_alone_however;
+CAUGHT | p-win-14 | preflight: 15 minutes | 15 minutes -> 14 | FAILURES! Tests: 23, Assertions: 171, Failures: 4. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_warns_when_a_task_started_but_its_output_file_did_;Tests\Feature\SchedulerPreflightTest::test_step_8_leaves_a_held_task_and_a_guarded_one_alone_however;
+CAUGHT | p-skipped | preflight: what is not a start | a skipped row counts as a start | FAILURES! Tests: 23, Assertions: 173, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_count_a_skipped_row_a_start_and_looks_onl;
+CAUGHT | p-held | preflight: what is not a start | a held or guarded task is judged like any other | FAILURES! Tests: 23, Assertions: 172, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_leaves_a_held_task_and_a_guarded_one_alone_however;
+CAUGHT | p-append | preflight: what is not a start | an appended-to file is judged too | FAILURES! Tests: 23, Assertions: 174, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_judge_a_file_that_is_only_appended_to;
+SURVIVED | p-default-output | preflight: what is not a start | an entry with no output file is judged too | OK (23 tests, 177 assertions) 
+CAUGHT | p-missing-warn | preflight: levels | a missing file is a WARN, not an INFO | FAILURES! Tests: 23, Assertions: 174, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_calls_a_missing_output_file_information_and_not_a_;
+CAUGHT | p-failing-fail | preflight: levels | a failing clock is a FAIL, not a WARN | FAILURES! Tests: 23, Assertions: 169, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_reads_a_clock_that_starts_every_minute_and_fails_e;
+CAUGHT | p-slow-pass | preflight: levels | a slow clock is a PASS | FAILURES! Tests: 23, Assertions: 176, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_reads_a_healthy_per_minute_clock_as_a_pass_and_a_s;
+CAUGHT | p-tried-info | preflight: levels | rows with attempts above 0 are only INFO | FAILURES! Tests: 23, Assertions: 162, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_lists_each_queue_with_its_rows_its_oldest_age_and_;
+CAUGHT | p-no-ps | preflight: the worker line | the ps command is gone | FAILURES! Tests: 23, Assertions: 164, Failures: 2. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_lists_each_queue_with_its_rows_its_oldest_age_and_;Tests\Feature\SchedulerPreflightTest::test_step_8_says_so_when_there_is_no_jobs_table_or_nothing_in_;
+CAUGHT | p-tried-sum | preflight: the queue numbers | attempts above 0 counted as above 1 | FAILURES! Tests: 23, Assertions: 162, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_lists_each_queue_with_its_rows_its_oldest_age_and_;
+CAUGHT | p-oldest-max | preflight: the queue numbers | oldest age taken from the newest row | FAILURES! Tests: 23, Assertions: 163, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_lists_each_queue_with_its_rows_its_oldest_age_and_;
+CAUGHT | p-last-hour | preflight: the clock line | the failed starts are counted as ok | FAILURES! Tests: 23, Assertions: 171, Failures: 2. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_reads_a_healthy_per_minute_clock_as_a_pass_and_a_s;Tests\Feature\SchedulerPreflightTest::test_step_8_reads_a_clock_that_starts_every_minute_and_fails_e;
+
+######## h1clock-mutation-preflight2
+CAUGHT | p-win-op | preflight: 15 minutes | window: started_at >= -> > | FAILURES! Tests: 25, Assertions: 186, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_looks_back_exactly_fifteen_minutes;
+CAUGHT | p-default-output | preflight: what is not a start | an entry with no output file is judged too | FAILURES! Tests: 25, Assertions: 183, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_judge_an_entry_whose_output_goes_nowhere;
+
+######## h1clock-mutation-final-1
+CAUGHT | b120-op | 120 s (running age) | running: age <= running  ->  age < running | FAILURES! Tests: 70, Assertions: 10492, Failures: 8. 
+CAUGHT | b120-plus | 120 s (running age) | every-minute running allowance 120 -> 121 | FAILURES! Tests: 70, Assertions: 10499, Failures: 7. 
+CAUGHT | b120-minus | 120 s (running age) | every-minute running allowance 120 -> 119 | FAILURES! Tests: 70, Assertions: 10495, Failures: 5. 
+CAUGHT | b300-op | 300 s (late age) | late: age <= late  ->  age < late | FAILURES! Tests: 70, Assertions: 10502, Failures: 6. 
+CAUGHT | b300-plus | 300 s (late age) | every-minute late allowance 300 -> 301 | FAILURES! Tests: 70, Assertions: 10508, Failures: 4. 
+CAUGHT | b300-minus | 300 s (late age) | every-minute late allowance 300 -> 299 | FAILURES! Tests: 70, Assertions: 10504, Failures: 4. 
+CAUGHT | b90-op | 90 s (slow above) | slow: cadence > 90  ->  cadence >= 90 | FAILURES! Tests: 70, Assertions: 10518, Failures: 2. 
+CAUGHT | b90-plus | 90 s (slow above) | slow above 90 -> above 91 | FAILURES! Tests: 70, Assertions: 10517, Failures: 3. 
+CAUGHT | b90-minus | 90 s (slow above) | slow above 90 -> above 89 | FAILURES! Tests: 70, Assertions: 10518, Failures: 2. 
+CAUGHT | bgrace-run-plus | +120 s grace | slow running: gap + 120 -> gap + 121 | FAILURES! Tests: 70, Assertions: 10519, Failures: 4. 
+CAUGHT | bgrace-run-minus | +120 s grace | slow running: gap + 120 -> gap + 119 | FAILURES! Tests: 70, Assertions: 10518, Failures: 4. 
+CAUGHT | bgrace-run-none | +120 s grace | slow running: gap + 120 -> gap (no grace) | FAILURES! Tests: 70, Assertions: 10518, Failures: 6. 
+CAUGHT | bgrace-late-plus | +120 s grace | slow late: 2 gaps + 120 -> 2 gaps + 121 | FAILURES! Tests: 70, Assertions: 10522, Failures: 3. 
+CAUGHT | bgrace-late-minus | +120 s grace | slow late: 2 gaps + 120 -> 2 gaps + 119 | FAILURES! Tests: 70, Assertions: 10521, Failures: 3. 
+CAUGHT | bgrace-late-one-gap | +120 s grace | slow late: 2 gaps + 120 -> 1 gap + 120 | FAILURES! Tests: 70, Assertions: 10518, Failures: 5. 
+CAUGHT | bgrace-uses-running | +120 s grace | slow running uses the running number (120) where the grace is meant, and a mutated grace is then not seen | FAILURES! Tests: 70, Assertions: 10521, Failures: 1. 
+CAUGHT | bwin-op | 10-minute window | start in window: at >= window start  ->  at > window start | FAILURES! Tests: 70, Assertions: 10525, Failures: 3. 
+CAUGHT | bwin-plus | 10-minute window | window 10 min -> 10 min + 1 s | FAILURES! Tests: 70, Assertions: 10525, Failures: 3. 
+CAUGHT | bwin-minus | 10-minute window | window 10 min -> 10 min - 1 s | FAILURES! Tests: 70, Assertions: 10526, Failures: 3. 
+CAUGHT | bwin-minutes-11 | 10-minute window | window 10 -> 11 minutes | FAILURES! Tests: 70, Assertions: 10526, Failures: 3. 
+CAUGHT | bmin-op | three-start minimum | fewer than 3 starts -> 3 or fewer | FAILURES! Tests: 70, Assertions: 2414, Failures: 7. 
+CAUGHT | bmin-two | three-start minimum | three-start minimum -> two | FAILURES! Tests: 70, Assertions: 10516, Failures: 3. 
+CAUGHT | x-gaps-19 | extra: the newest 20 gaps | 20 gaps -> 19 | FAILURES! Tests: 70, Assertions: 10528, Failures: 1. 
+CAUGHT | x-gaps-21 | extra: the newest 20 gaps | 20 gaps -> 21 | FAILURES! Tests: 70, Assertions: 10528, Failures: 1. 
+CAUGHT | x-gaps-30 | extra: the newest 20 gaps | 20 gaps -> 30 | FAILURES! Tests: 70, Assertions: 10528, Failures: 2. 
+CAUGHT | x-median-upper | extra: the median | even count: average of the two middle gaps -> the upper one | FAILURES! Tests: 70, Assertions: 10526, Failures: 2. 
+CAUGHT | x-round-floor | extra: the median | whole seconds: round -> floor | FAILURES! Tests: 70, Assertions: 10528, Failures: 1. 
+
+
+######## final re-run by the lead after the step 8 wording was corrected (30 Dec, ~13:45): the mutants that target the corrected line, re-aimed, and the one sentence mutant that had no recorded result
+CAUGHT | p-php-sentence | preflight: the php line | the advice about the same copy and machine is cut off (re-aimed by the lead after the wording was corrected) | FAILURES! Tests: 26, Assertions: 192, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_begins_by_saying_where_the_file_names_are_built_an;
+CAUGHT | p-php-binary | preflight: the php line | the line names no php (the lead's corrected line still prints PHP_BINARY) | FAILURES! Tests: 26, Assertions: 192, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_begins_by_saying_where_the_file_names_are_built_an;
+CAUGHT | p-php-base-path | preflight: the php line | the line names no folder (added by the lead with the corrected wording) | FAILURES! Tests: 26, Assertions: 192, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_begins_by_saying_where_the_file_names_are_built_an;
+CAUGHT | p-php-first | preflight: the php line | the php line is printed second, not first | FAILURES! Tests: 26, Assertions: 188, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_begins_by_saying_where_the_file_names_are_built_an;
+CAUGHT | p-php-line-gone | preflight: the php line | the php line is not printed | FAILURES! Tests: 26, Assertions: 188, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_begins_by_saying_where_the_file_names_are_built_an;
+CAUGHT | x-msg-failing-unknown | extra: the words | a failing clock of unknown rhythm says "every N minutes" | FAILURES! Tests: 62, Assertions: 8380, Failures: 2. 
+        e.g. ClockHealthTest::test_the_real_failing_series_reads_stopped_and_failing_at_every_minute_with_the_hea;ClockHealthTest::test_the_failing_sentence_names_the_rhythm_of_a_slow_clock_and_is_the_contracts_own;
+CAUGHT | x-msg-failing-slow | extra: the words | a failing slow clock says "every minute" | FAILURES! Tests: 62, Assertions: 10392, Failures: 2. 
+        e.g. ClockHealthTest::test_the_failing_sentence_names_the_rhythm_of_a_slow_clock_and_is_the_contracts_own;ClockHealthTest::test_no_sentence_uses_a_word_the_screens_do_not_say;
+
+######## the lead's own earlier spot-check (30 Dec ~13:10), 7 mutants through the same harness, all CAUGHT: b120-minus, x-anyok-gone, bgrace-uses-running, x-msg-failing-slow, p-stale-6, p-win-16, p-failing-fail
+
+######## second cold-review round (30 Dec ~14:45): mutants for the new cap, the new sentence, the --database skip and the queue warning, run by the lead
+CAUGHT | x-cap-op | cap on a rhythm (1 h) | cap: more than an hour -> an hour or more | FAILURES! Tests: 64, Assertions: 10411, Failures: 2. 
+        e.g. ClockHealthTest::test_a_rhythm_of_exactly_an_hour_is_still_a_rhythm_and_a_second_more_is_not;ClockHealthTest::test_every_number_comes_from_the_configuration_each_from_its_own_key;
+CAUGHT | x-cap-plus | cap on a rhythm (1 h) | cap + 1 | FAILURES! Tests: 64, Assertions: 10415, Failures: 2. 
+        e.g. ClockHealthTest::test_a_rhythm_of_exactly_an_hour_is_still_a_rhythm_and_a_second_more_is_not;ClockHealthTest::test_every_number_comes_from_the_configuration_each_from_its_own_key;
+CAUGHT | x-cap-minus | cap on a rhythm (1 h) | cap - 1 | FAILURES! Tests: 64, Assertions: 10411, Failures: 2. 
+        e.g. ClockHealthTest::test_a_rhythm_of_exactly_an_hour_is_still_a_rhythm_and_a_second_more_is_not;ClockHealthTest::test_every_number_comes_from_the_configuration_each_from_its_own_key;
+CAUGHT | x-cap-gone | cap on a rhythm (1 h) | no cap at all | FAILURES! Tests: 64, Assertions: 10411, Failures: 3. 
+        e.g. ClockHealthTest::test_a_ledger_of_a_few_starts_far_apart_claims_no_rhythm_so_a_clock_that_died_does_;ClockHealthTest::test_a_rhythm_of_exactly_an_hour_is_still_a_rhythm_and_a_second_more_is_not;
+CAUGHT | x-msg-latest | extra: the words | the failing sentence says every run fails again | FAILURES! Tests: 64, Assertions: 8390, Failures: 4. 
+        e.g. ClockHealthTest::test_the_real_failing_series_reads_stopped_and_failing_at_every_minute_with_the_hea;ClockHealthTest::test_a_clock_that_started_within_ten_minutes_and_never_succeeded_is_failing_and_one;
+CAUGHT | p-db-skip-gone | preflight: --database | the file check is made against another database too | FAILURES! Tests: 28, Assertions: 214, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_compare_this_machines_output_files_with_a;
+CAUGHT | p-warn-on-tried | preflight: queue | a job being worked on is a WARN again | FAILURES! Tests: 28, Assertions: 204, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_call_a_job_a_healthy_worker_is_working_on;
+CAUGHT | p-cutoff-future | preflight: queue | nothing is ever "being worked on" | FAILURES! Tests: 28, Assertions: 205, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_call_a_job_a_healthy_worker_is_working_on;
+CAUGHT | p-stuck-null | preflight: queue | a job taken and put back (never reserved) is not stuck | FAILURES! Tests: 28, Assertions: 200, Failures: 2. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_lists_each_queue_with_its_rows_its_oldest_age_and_;Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_call_a_job_a_healthy_worker_is_working_on;
+CAUGHT | p-working-hidden | preflight: queue | the "being worked on now" count is not said | FAILURES! Tests: 28, Assertions: 205, Failures: 1. 
+        e.g. Tests\Feature\SchedulerPreflightTest::test_step_8_does_not_call_a_job_a_healthy_worker_is_working_on;
+=== a last plain run of the preflight test file
+
+Time: 00:25.848, Memory: 112.00 MB
+
+OK (28 tests, 217 assertions)

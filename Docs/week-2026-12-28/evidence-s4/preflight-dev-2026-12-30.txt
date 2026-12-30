@@ -1,0 +1,137 @@
+scheduler:preflight --dns on DEV, 30 Dec 2026, 14:46 IST, with the FINAL code of step 8 (after the cold review). Read-only: nothing written, nothing sent. Organisation names removed. Run from the owner's laptop, which is also the dev clock; see PROGRESS-S4 E27 for why the output-file lines there are not about a server.
+
+Scheduler pre-flight. Read-only: nothing is written, nothing is sent, no address is printed.
+  connection: mysql (mysql)
+
+STEP 0  The schedule
+  PASS  scheduled lines                       42 line(s)
+  PASS  a command scheduled twice             none
+  PASS  a scheduled command that does not exist  none
+  PASS  sync:data                             not scheduled any more (it named a command that does not exist)
+  PASS  overlap locks with the 24-hour default  0
+  INFO  is a clock already running?           This command cannot see the server's cron. Look BEFORE adding one (there must be none or exactly one): crontab -l -u <web user>; grep -R "schedule:run" /etc/cron* /var/spool/cron; supervisorctl status | grep -i schedule. Then ONE line, as the web user: * * * * * cd /path/to/app && php artisan schedule:run
+
+STEP 1  Held tasks (they stay on the schedule and do not start)
+  PASS  held tasks                            leave.escalate, documents.purge_trash, exit.apply_access_doors
+  INFO  leave.escalate                        HELD: escalating a waiting leave step is permanent, and a backlog of waiting steps exists, so the first start of the clock must not act on it. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.
+  INFO  documents.purge_trash                 HELD: it deletes trashed documents and their files for good, and a backlog of them is waiting, so the first start of the clock must not act on it. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.
+  INFO  exit.apply_access_doors               HELD: it was held back on purpose until its backlog has been looked at. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.
+  INFO  documents due for purge               0 row(s) trashed more than 30 days ago: documents:purge-trash would delete them and their files for good
+  INFO  leave steps waiting                   39 step(s) pending for more than 24 hours and never escalated: organisation 3: 37, organisation 99501: 2 (the shipped setting; an organisation may use another). leave:escalate would escalate them, permanently, in its first run
+
+STEP 2  The e-mail valve
+  PASS  e-mail mode                           off (event notices are in-app only). The scheduled events:react line carries --email=off whatever this says
+  INFO  allowlist entries                     0 (counted, never printed)
+  PASS  age cutoff                            events older than 7 days are skipped for good
+  INFO  e-mails per run, at most              25
+  PASS  G2G_NOTIFY_EMAIL (every organisation)  off
+  INFO  organisations open for e-mail         6 (name removed), 15 (name removed)
+
+STEP 3  What the reactors have waiting
+  INFO  notification_dispatcher               3 event(s) waiting
+  INFO  learning_assigner                     0 event(s) waiting
+  INFO  certificate_issuer                    0 event(s) waiting
+  INFO  achievement_awarder                   0 event(s) waiting
+  INFO  remediation_recommender               0 event(s) waiting
+  INFO  onboarding_launcher                   0 event(s) waiting
+  INFO  offer_letter_filer                    0 event(s) waiting
+  INFO  resume_filer                          0 event(s) waiting
+  INFO  gtm_workflow_runner                   0 event(s) waiting
+  INFO  capability_gap_responder              0 event(s) waiting
+  INFO  dispatcher backlog                    3 event(s), 0 older than 7 days (would be skipped), 0 in-app notice(s) for 0 distinct people; looked at 3 of 3
+  INFO  e-mails the scheduled line sends      0 (it runs with --email=off)
+  INFO  e-mails if e-mail were fully open     0 (mode on, organisations open for e-mail only; the age cutoff and the per-run limit would still apply)
+
+STEP 4  Credentials
+  WARN  stale credential status               105 credential(s) past their valid-until date and still not marked expired (organisation 1: 19, organisation 3: 2, organisation 7: 84). Fix the status alone, with no event and no notice, by hand and only on the owner's go: php artisan certifications:scan-expiry --status-only --image-dir=<a writable folder outside the web root> (add --dry-run first)
+
+STEP 5  Development plans
+  INFO  plans due in the last 30 days         0 (the scheduled plan scan announces these on its first run; each person is told once, in-app only)
+  INFO  plans due earlier                     54 (left out on purpose: --within-days=30)
+
+STEP 6  The machinery
+  PASS  cache store                           database (database): can hold a lock that every server sees
+  PASS  stuck overlap locks                   0
+  PASS  graph outbox table                    exists
+  INFO  run ledger                            4610 row(s), 15 open
+  WARN  queued jobs waiting                   30 (do not start a worker for the default queue yet: it would run them, and a scheduled report e-mail would be queued behind them)
+  PASS  GTM outreach scheduler                off
+  WARN  GTM outreach sending                  ON
+  PASS  CRM e-mail sending                    off
+  PASS  scheduled signal research             off
+  INFO  gtm:tick, first pass                  at least 13 "opportunity overdue" event(s) will be recorded once, then weekly (organisation 6: 13), more for quiet ones; delivered in-app only while the e-mail mode is off
+
+STEP 7  Sending readiness
+  INFO  what this step does                   reads settings only: it connects to no mail or SMS server, logs in nowhere and sends nothing; --dns asks DNS about each SMTP host name, one question each
+  WARN  mail driver (mail.default)            array: delivers nothing (it writes to a log). CRM e-mail is refused whatever an organisation saved, and so is GTM outreach for an organisation with no SMTP profile of its own
+  INFO  switch: GTM outreach sending          ON (GTM_OUTREACH_SENDING_ENABLED)
+  INFO  switch: GTM scheduled send            off (GTM_OUTREACH_SCHEDULER_ENABLED): the clock does not send approved messages that have come due
+  INFO  switch: CRM e-mail sending            off (CRM_EMAIL_SENDING_ENABLED): a CRM e-mail, a campaign e-mail and a quote e-mail are saved as Queued and never leave
+  INFO  switch: task links                    off (TASK_LINKS_ENABLED): a ticket or a CRM record makes no task in My Tasks
+  WARN  switch: GTM local unsubscribe link    ON (GTM_OUTREACH_ALLOW_LOCAL_UNSUBSCRIBE): the check that a recipient can reach the unsubscribe link is switched off; use it on a test server only
+  PASS  switch: CRM local unsubscribe link    off (CRM_EMAIL_ALLOW_LOCAL_UNSUBSCRIBE)
+  WARN  unsubscribe link reachable (APP_URL)  GTM: yes, CRM: NO. APP_URL is a local address, so every real e-mail of that kind would be refused: set it to the public API address
+  PASS  last gtm:tick                         4 minute(s) ago (it runs every 5 minutes)
+  INFO  organisations that could send         4 (open for e-mail, or holding an SMTP profile or an SMS gateway)
+  INFO  organisation 1 e-mail gate            closed (school_setup.outbound_email_enabled is 0): no e-mail of any kind leaves for this organisation
+  INFO  organisation 1 SMTP gtm_outreach      no profile: the server's own mail account is used (GTM outreach)
+  INFO  organisation 1 SMTP crm               no profile: the server's own mail account is used (CRM e-mail and quote e-mail)
+  INFO  organisation 1 SMTP default           no profile: the server's own mail account is used (everything else)
+  PASS  organisation 1 SMS gateway            configured (not tested: nothing is sent from here)
+  INFO  organisation 1 sending limits         at most 50 GTM and 50 CRM e-mails a day (the installation's numbers); no quiet hours
+  WARN  organisation 1 GTM outreach send      blocked: Outbound email is disabled for this organisation (G2G_NOTIFY_EMAIL is off and this tenant is not in G2G_NOTIFY_EMAIL_TENANTS). (+1 more)
+  WARN  organisation 1 CRM e-mail send        blocked: CRM e-mail sending is switched off (CRM_EMAIL_SENDING_ENABLED): an e-mail is saved as Queued and never leaves (+3 more)
+  INFO  organisation 3 e-mail gate            closed (school_setup.outbound_email_enabled is 0): no e-mail of any kind leaves for this organisation
+  INFO  organisation 3 SMTP gtm_outreach      no profile: the server's own mail account is used (GTM outreach)
+  INFO  organisation 3 SMTP crm               no profile: the server's own mail account is used (CRM e-mail and quote e-mail)
+  INFO  organisation 3 SMTP default           no profile: the server's own mail account is used (everything else)
+  PASS  organisation 3 SMS gateway            configured (not tested: nothing is sent from here)
+  INFO  organisation 3 sending limits         at most 50 GTM and 50 CRM e-mails a day (the installation's numbers); no quiet hours
+  WARN  organisation 3 GTM outreach send      blocked: Outbound email is disabled for this organisation (G2G_NOTIFY_EMAIL is off and this tenant is not in G2G_NOTIFY_EMAIL_TENANTS). (+1 more)
+  WARN  organisation 3 CRM e-mail send        blocked: CRM e-mail sending is switched off (CRM_EMAIL_SENDING_ENABLED): an e-mail is saved as Queued and never leaves (+3 more)
+  PASS  organisation 6 e-mail gate            open (school_setup.outbound_email_enabled is 1)
+  PASS  organisation 6 SMTP gtm_outreach      no profile of its own, the default profile is used, host smtp.gmail.com: resolves
+  PASS  organisation 6 SMTP crm               no profile of its own, the default profile is used, host smtp.gmail.com: resolves
+  PASS  organisation 6 SMTP default           own profile, host smtp.gmail.com: resolves
+  PASS  organisation 6 SMS gateway            configured (not tested: nothing is sent from here)
+  INFO  organisation 6 sending limits         at most 50 GTM and 50 CRM e-mails a day (the installation's numbers); no quiet hours
+  PASS  organisation 6 GTM outreach send      no setting stops it, through smtp.gmail.com (the login is not tested here)
+  WARN  organisation 6 CRM e-mail send        blocked: CRM e-mail sending is switched off (CRM_EMAIL_SENDING_ENABLED): an e-mail is saved as Queued and never leaves (+2 more)
+  PASS  organisation 15 e-mail gate           open (school_setup.outbound_email_enabled is 1)
+  INFO  organisation 15 SMTP gtm_outreach     no profile: the server's own mail account is used (GTM outreach)
+  INFO  organisation 15 SMTP crm              no profile: the server's own mail account is used (CRM e-mail and quote e-mail)
+  INFO  organisation 15 SMTP default          no profile: the server's own mail account is used (everything else)
+  PASS  organisation 15 SMS gateway           configured (not tested: nothing is sent from here)
+  INFO  organisation 15 sending limits        at most 50 GTM and 50 CRM e-mails a day (the installation's numbers); no quiet hours
+  WARN  organisation 15 GTM outreach send     blocked: The mail driver is 'array', which writes to a log instead of delivering.
+  WARN  organisation 15 CRM e-mail send       blocked: CRM e-mail sending is switched off (CRM_EMAIL_SENDING_ENABLED): an e-mail is saved as Queued and never leaves (+2 more)
+
+STEP 8  The clock and the queues
+  INFO  where the file names are built        C:\xampp\php\php.exe in C:\Users\MILAN\Downloads\hp_erp: the output files are in storage/logs of the copy of the application that runs the cron line, on that machine (their names come from the command, not from the php program); run this command from that copy, on that machine, or the lines below will not match what the clock does
+  WARN  automation clock                      running late (a start every minute; newest heartbeat 2 min ago)
+  INFO  automation clock, last hour           53 start(s): 53 ok, 0 failed, 0 skipped, 0 not finished; newest start 2026-12-30T09:12:47Z
+  WARN  output files of the tasks             1 of 1 task(s) that started in the last 15 minutes did not write to their output file: see the lines below
+  INFO  output file: ai:competency-course-autopilot  recorded as started, but it has no output file yet (storage/logs/schedule-4ceeab290fda224f019a347bcbd3506275e3d055.log): the first run has not written it, or somebody removed it
+  INFO  output file: approvals:escalate       recorded as started, but it has no output file yet (storage/logs/schedule-f89b4abf20b4d7e4ed3b765ed208dfafec00b685.log): the first run has not written it, or somebody removed it
+  INFO  output file: audit:spool-drain        recorded as started, but it has no output file yet (storage/logs/schedule-cdefe176bfca0dd69994ceee37f8b555fd3db655.log): the first run has not written it, or somebody removed it
+  WARN  stale output: automations:tick        recorded as started, but its output file has not changed for 21658 minutes: look at who owns the file and at its permissions (owner uid 0, mode 0666, storage/logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log)
+  INFO  output file: calendar:fire-reminders  recorded as started, but it has no output file yet (storage/logs/schedule-eaad17dc1b8108e9372af062fea4d82a00f52dac.log): the first run has not written it, or somebody removed it
+  INFO  output file: communications:dispatch  recorded as started, but it has no output file yet (storage/logs/schedule-e6a06463ec30f559483c4af0126980cc7f1e7356.log): the first run has not written it, or somebody removed it
+  INFO  output file: crm:tickets-escalate-sla  recorded as started, but it has no output file yet (storage/logs/schedule-7aa0fd2d1540bec8fb786d12ca5fc5f06129f80e.log): the first run has not written it, or somebody removed it
+  INFO  output file: events:project           recorded as started, but it has no output file yet (storage/logs/schedule-b2e184a06d6854aa906255c9fd5706b4b22a80bf.log): the first run has not written it, or somebody removed it
+  INFO  output file: events:react             recorded as started, but it has no output file yet (storage/logs/schedule-e41c2ecb2c05c12d55f0723f890abb2246be3833.log): the first run has not written it, or somebody removed it
+  INFO  output file: g2g:eb-crossref-sync     recorded as started, but it has no output file yet (storage/logs/schedule-438265723abca397c637ca06cd474673866f15f2.log): the first run has not written it, or somebody removed it
+  INFO  output file: g2g:graph-drain          recorded as started, but it has no output file yet (storage/logs/schedule-7971ae918b058350e842e37a2f22b77260a9b797.log): the first run has not written it, or somebody removed it
+  INFO  output file: g2g:graph-outbox-health-alert  recorded as started, but it has no output file yet (storage/logs/schedule-d5aaf551d054c26a412b1613fa9a0a4be24f30c7.log): the first run has not written it, or somebody removed it
+  INFO  output file: group:reap               recorded as started, but it has no output file yet (storage/logs/schedule-1075ab62cdc7a75436e3a4a6f8d705a40c70afc1.log): the first run has not written it, or somebody removed it
+  INFO  output file: gtm:tick                 recorded as started, but it has no output file yet (storage/logs/schedule-b18a16e147734b2e82d539a289016a06234f8553.log): the first run has not written it, or somebody removed it
+  INFO  output file: process-runs:scan-due    recorded as started, but it has no output file yet (storage/logs/schedule-37b4e19c2c19ebdfd827f1f9802e1832d223db8d.log): the first run has not written it, or somebody removed it
+  INFO  output file: reports:send-scheduled   recorded as started, but it has no output file yet (storage/logs/schedule-9abee8d1913177041db5fde8f88544cb0ca7e56e.log): the first run has not written it, or somebody removed it
+  INFO  output file: signals:connectors:sync-scheduled  recorded as started, but it has no output file yet (storage/logs/schedule-c96796513320972b4006569026206d9f71ae576c.log): the first run has not written it, or somebody removed it
+  INFO  output file: tasks:sync-crm-assignments  recorded as started, but it has no output file yet (storage/logs/schedule-10bdc62a5c0b835f70ad169998a06598b4f61ed8.log): the first run has not written it, or somebody removed it
+  INFO  queue connection                      database: waiting jobs are rows of the jobs table, listed below
+  INFO  queue: documents                      30 row(s) waiting; oldest 85 days old (2026-10-06 08:42 UTC); 0 row(s) with attempts above 0
+  INFO  failed jobs                           2 row(s); the newest failed at 2026-10-10 12:12:55
+  INFO  queue worker                          cannot be seen from here: this command reads the database only. To look for one, on the server run: ps -eo user,pid,etime,cmd | grep "queue:work" (the grep itself is one of the lines it prints)
+
+0 failing, 16 warning(s). Nothing was written and nothing was sent.

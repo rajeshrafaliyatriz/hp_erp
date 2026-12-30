@@ -217,13 +217,10 @@ final class AutomationQuery
     public function health(Caller $by): array
     {
         $now = Utc::now();
+        // The word (`status`), the sentence (`message`) and the clock's rhythm (`rhythm`, `cadence_seconds`, `problem`, `ticks`, `ledger_last_start_at`) are decided once, in ClockHealth, from the
+        // heartbeat and the run ledger; the screen only draws them. The old keys keep their meaning and their four words, so a screen that is not updated yet reads them as before. The clock is the
+        // installation's, not the organisation's: the new keys are the same for everybody who may open the page, and carry no server name.
         $status = Heartbeat::status($now, $by->tenantId);
-        $status['message'] = match ($status['status']) {
-            'running' => 'The clock is running.',
-            'late' => 'The clock is running late. Workflows may start a few minutes after their time.',
-            'stopped' => 'The clock is not running. Scheduled workflows will not start until it is switched on again. Ask the person who looks after the server.',
-            default => 'The clock has never run on this system, so no scheduled workflow has started yet. Ask the person who looks after the server.',
-        };
 
         // The servers' own names and the text of what went wrong (it can name tables and queries) are for the person who looks after the servers; everyone else who may open the
         // screen hears that a server reported a problem, and how many servers there are.
