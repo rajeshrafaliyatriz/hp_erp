@@ -4102,6 +4102,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         });
         // Writing a message saves a draft in the send engine, so it needs the signals tier AND the GTM Outreach add right (the same one the Outreach screen asks for).
         Route::post('/message-drafts', [$out, 'messageDrafts'])->middleware(['throttle:30,1', ModuleGate::signals('/gtm/outreach', 'add', 'read'), ModuleGate::gtm('/gtm/outreach', 'add')]);
+        // The send box's E-mail (30 Dec 2026, docs/agentic-crm/briefs/OUTREACH-EMAIL-CONTRACT.md): makes or takes the outreach message, records the sender's approval of exactly that text and hands it to the
+        // gated mailer, so every safeguard of the GTM engine stays in force. Needs the signals tier AND the GTM Outreach edit right (the one approving and sending use).
+        Route::post('/send-email', [\App\Http\Controllers\Api\Signals\SignalOutreachSendController::class, 'email'])->middleware(['throttle:20,1', ModuleGate::signals('/gtm/outreach', 'edit', 'read'), ModuleGate::gtm('/gtm/outreach', 'edit')]);
     });
 
     Route::middleware(ModuleGate::signals('/signals', 'add', 'write'))->group(function () use ($opp) {

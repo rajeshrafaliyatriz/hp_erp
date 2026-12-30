@@ -12,6 +12,7 @@ use App\Services\Account\ProfileVisibility;
 use App\Services\Attendance\RosterProvenance;
 use App\Services\Attendance\RosterWriter;
 use App\Services\Attendance\ShiftSchema;
+use App\Services\Attendance\WorkingDays;
 use App\Services\Events\EventRecorder;
 use App\Services\HRMS\EmployeeFactory;
 use App\Services\HRMS\EmployeeNumbering;
@@ -406,8 +407,14 @@ class EmployeeDirectoryController extends Controller
          * Mapped in the same pass as redaction rather than a second one - on a
          * 2000-row page that is one traversal instead of two.
          */
-        $rows = $rows->map(function ($row) use ($leaving, $today) {
+        // THE WEEKLY OFF OF EACH PERSON (S2, the owner's yes, 30 Dec 2026: the directory is connected to the employee's own week): the same service payroll, the Attendance grid and the
+        // department attendance report read, one batch for the page
+        $weeklyOff = $this->weeklyOffOf($rows->all(), (int) $tenantId, $today);
+
+        $rows = $rows->map(function ($row) use ($leaving, $today, $weeklyOff) {
             $row->image_url = $this->avatarUrl($row->image ?? null);
+            $row->weekly_off = $weeklyOff[(int) $row->id]['days'] ?? null;
+            $row->weekly_off_is_default = $weeklyOff[(int) $row->id]['default'] ?? false;
 
             if ($leaving) {
                 $left = CurrentEmployee::leavingDate($row->terminated_date ?? null);
@@ -468,6 +475,41 @@ class EmployeeDirectoryController extends Controller
                     : null,
             ],
         ]);
+    }
+
+    /**
+     * The weekly off of each person, from the one working-days service: the weekdays their own week marks as off, in week order ("Sat", "Sun"), read over the next seven days so every
+     * weekday is seen once. `default` is true when the person has no schedule of their own and Sunday is counted for them, the way payroll has always counted it. A page the service
+     * refuses gives nothing and the row simply has no weekly off.
+     *
+     * @param  list<object>  $rows
+     * @return array<int, array{days: list<string>, default: bool}>
+     */
+    private function weeklyOffOf(array $rows, int $tenantId, string $today): array
+    {
+        $ids = array_values(array_filter(array_map(fn ($row) => (int) ($row->id ?? 0), $rows)));
+        if ($ids === []) {
+            return [];
+        }
+
+        try {
+            $calendars = WorkingDays::forUsers($tenantId, $ids, $today, gmdate('Y-m-d', strtotime($today . ' 00:00:00 UTC') + 6 * 86400));
+        } catch (\InvalidArgumentException $e) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($calendars as $id => $calendar) {
+            $days = [];
+            foreach ($calendar->weekOffFlagDates() as $date) {
+                $days[(int) gmdate('N', strtotime($date . ' 00:00:00 UTC'))] = gmdate('D', strtotime($date . ' 00:00:00 UTC'));
+            }
+            ksort($days);
+            $sources = $calendar->sources();
+            $out[(int) $id] = ['days' => array_values($days), 'default' => $sources !== [] && array_keys($sources) === [WorkingDays::SOURCE_ORG_DEFAULT]];
+        }
+
+        return $out;
     }
 
     /**

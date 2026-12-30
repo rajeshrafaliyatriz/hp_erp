@@ -27,9 +27,9 @@ if (str_contains((string) config('database.connections.mysql.host'), '128.199.17
     exit(2);
 }
 
-[$script, $mode, $file] = array_pad($argv, 3, null);
+[$script, $mode, $file, $daysAgo] = array_pad($argv, 4, null);
 if (! in_array($mode, ['seed', 'clean'], true) || ! $file) {
-    fwrite(STDERR, "usage: browser_seed.php seed|clean <out.json>\n");
+    fwrite(STDERR, "usage: browser_seed.php seed|clean <out.json> [days ago the last working day was, default 3]\n");
     exit(2);
 }
 
@@ -47,11 +47,12 @@ if ($mode === 'seed') {
         exit(2);
     }
     $today = TenantClock::today($org);
+    $lastAgo = is_numeric($daysAgo) && (int) $daysAgo > 0 ? (int) $daysAgo : 3;   // a last working day early in the month shows the payroll note on the card
     $ago = fn (int $d) => gmdate('Y-m-d', strtotime($today . ' 00:00:00 UTC') - $d * 86400);
 
     $caseId = (int) DB::table('talent_offboarding_cases')->insertGetId([
         'sub_institute_id' => $org, 'employee_id' => (int) $leaver->id, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'exit_reason' => 'Browser pass',
-        'notice_date' => $ago(33), 'last_working_day' => $ago(3), 'created_by' => (int) $hr->id, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
+        'notice_date' => $ago($lastAgo + 30), 'last_working_day' => $ago($lastAgo), 'created_by' => (int) $hr->id, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
     ]);
 
     $session = fn ($u, string $role) => (function () use ($u, $org, $role) {
@@ -67,7 +68,7 @@ if ($mode === 'seed') {
         ];
     })();
 
-    file_put_contents($file, json_encode(['org' => $org, 'case_id' => $caseId, 'hr' => $session($hr, 'hr_manager'), 'leaver' => $session($leaver, 'employee'), 'last_working_day' => $ago(3)], JSON_PRETTY_PRINT));
+    file_put_contents($file, json_encode(['org' => $org, 'case_id' => $caseId, 'hr' => $session($hr, 'hr_manager'), 'leaver' => $session($leaver, 'employee'), 'last_working_day' => $ago($lastAgo)], JSON_PRETTY_PRINT));
     echo "seeded: exit case $caseId of organisation $org for person {$leaver->id}, HR person {$hr->id}; tokens written to the out file only\n";
     exit(0);
 }
