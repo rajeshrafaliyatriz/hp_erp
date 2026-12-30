@@ -7,7 +7,8 @@
 // development-database test person; real names are masked in the log.
 //
 // The stages run in this order, and each one starts from what the one before it left behind (the doors are real rows on dev): hr390 (the exit case on a phone, read only), hr1440 (the case, the
-// handover list, the draft final dues, then "Close work access"), leaver1 (the person behind the first door, at both sizes), door2 (HR switches the login off), leaver2 (the same person,
+// handover list, the draft final dues, then "Close work access"), handover (the hand over box: opened, a person chosen, the question read, then cancelled), leaver1 (the person behind the
+// first door, at both sizes, with the documents card), card (only that card, with its Download pressed), door2 (HR switches the login off), leaver2 (the same person,
 // now with the login off), directory (HR: the Directory with and without former employees), master (Master Setup, the new rules). Pass a comma list as the last argument to run only some.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
@@ -18,7 +19,7 @@ const { chromium } = require('playwright')
 
 const [, , seedFile, outDir, baseArg, stageArg] = process.argv
 const BASE = baseArg || 'http://127.0.0.1:3080'
-const STAGES = (stageArg || 'hr390,hr1440,handover,leaver1,door2,leaver2,directory,master').split(',')
+const STAGES = (stageArg || 'hr390,hr1440,handover,leaver1,card,door2,leaver2,directory,master').split(',')
 const seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'))
 fs.mkdirSync(outDir, { recursive: true })
 
@@ -145,6 +146,28 @@ async function pressDoor(p, buttonName, wantWord, shotBefore, shotAfter, noteKey
   say(`  card after (${noteKey}): ` + flat(await cardOf(p).innerText(), 520))
 }
 
+/** The card of the documents filed on their record, on My HR, for a person behind Door 1 (read only, one Download button each). */
+async function filedCardStep(p, label) {
+  await p.goto(`${BASE}/module/hrit-solutions/my-hr`, { waitUntil: 'domcontentloaded' })
+  const card = vis(p, /Documents filed for you/)
+  await card.waitFor({ timeout: LONG })
+  await p.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {})
+  await settle(p, 3500)
+  // the card in the middle of the screen, so its rows are in the picture on a phone too
+  await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await settle(p, 800)
+  const downloads = await p.getByRole('button', { name: /^Download/ }).count()
+  const attendance = await p.getByRole('button', { name: /My attendance/ }).count()
+  const apply = await p.getByRole('button', { name: /Apply for leave/ }).count()
+  say(`  the card shows ${downloads} Download button(s); "My attendance" drawn: ${attendance}; "Apply for leave" drawn: ${apply} (both must be 0 for a person who has left)`)
+  // the titles of the documents are covered, the buttons stay readable
+  await shot(p, `e18-leaver-my-hr-filed-documents-${label}`, [p.locator('ul li p.font-semibold')])
+  // Pressing the first Download: a real file arrives through the one route the server keeps open for it (only the extension and the size are written down).
+  const [saved] = await Promise.all([p.waitForEvent('download', { timeout: 90000 }), p.getByRole('button', { name: /^Download/ }).first().click()])
+  const file = await saved.path()
+  say(`  pressing the first Download: a file arrived (${path.extname(saved.suggestedFilename())}, ${file ? fs.statSync(file).size : 0} bytes)`)
+}
+
 const browser = await chromium.launch({ headless: true, channel: 'chrome' })
 
 // ── HR on a phone: the case as it stands before anything is pressed
@@ -254,6 +277,8 @@ if (STAGES.includes('leaver1')) {
       say(`  My HR (${label}) path: ${new URL(p.url()).pathname}`)
       say(`  My HR (${label}) text: ` + flat(await p.locator('body').innerText(), 520))
     })
+    // The documents filed on their record (a relieving letter...): a read-only card on My HR, one Download button each; the two buttons that lead to closed pages are not drawn.
+    await step('the documents filed for them (a card on My HR)', () => filedCardStep(p, label))
     await step('the Directory (closed to them)', async () => {
       await p.goto(`${BASE}/organization/employees`, { waitUntil: 'domcontentloaded' })
       await p.waitForLoadState('networkidle', { timeout: 90000 }).catch(() => {})
@@ -273,6 +298,16 @@ if (STAGES.includes('leaver1')) {
       say(`  documents (${label}) path after 12 s: ${new URL(p.url()).pathname} (the same path twice means no loop)`)
       say(`  documents (${label}) text: ` + flat(await p.locator('body').innerText(), 360))
     })
+    await context.close()
+  }
+}
+
+// ── only the documents card: a quick re-run for the pictures when Door 1 is already closed
+if (STAGES.includes('card')) {
+  for (const label of ['1440', '390']) {
+    say(`\n## the documents card, behind Door 1 (${label} px)`)
+    const { context, page: p } = await open(browser, 'leaver', SIZE[label])
+    await step('the documents filed for them (a card on My HR)', () => filedCardStep(p, label))
     await context.close()
   }
 }
