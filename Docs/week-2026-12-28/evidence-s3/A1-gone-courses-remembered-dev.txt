@@ -1,0 +1,14 @@
+== dev: distinct (org, course_id) pairs whose course row is gone: 15
+   course ids: 45,47,123,126,127,132,133,134,135,180,181,183,184,185,186
+
+-- every table with a column course_id (or subject_id named like a course) and how many rows mention those course ids
+  ai_course_outlines.course_id                         rows: 1
+  course_competency_map.course_id                      rows: 21
+  course_jobrole_map.course_id                         rows: 7
+
+-- events that recorded these courses (competency.course_mapped / course_competency_map.changed): count by type
+  competency.course_mapped: 10
+  course_competency_map.changed: 10
+
+DONE (read-only)
+

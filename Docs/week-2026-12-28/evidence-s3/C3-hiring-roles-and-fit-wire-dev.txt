@@ -1,0 +1,15 @@
+# C.3 hiring roles save + competency fit read, on dev (30 Dec 2026), real HTTP against S3's own server; my role row removed by id.
+# Note: the FIRST read of GET talent/hiring-roles seeds the 3 built-in roles of an organisation (the product's own lazy seed), so 'rows before 0' became 3; the role I made (id 4) was removed.
+
+talent_team_roles rows of org 6 before: 0
+GET hiring-roles -> HTTP 200; ready=true; roles 3; permissions {"can_manage":true,"can_add":true,"can_edit":true,"can_delete":true}
+POST hiring-roles -> HTTP 201 id 4
+  read back from the table: name 'S3 smoke role', can_recruit 1, can_interview 1, organisation 6
+  the new role is in the list: true
+PUT hiring-roles/4 (rename, can_interview off) -> HTTP 200
+  read back: name 'S3 smoke role renamed', can_interview 0
+POST with an empty name -> HTTP 422 'Give the role a name.'
+GET /api/talent/applications/964/assessment -> HTTP 200; top-level keys: status,data
+  rounds: 0 (dev holds 0 sittings: 0 rows in talent_candidate_assessments)
+cleanup: role rows removed 1; token deleted; talent_team_roles rows of org 6 after: 3 (before 0)
+DONE
