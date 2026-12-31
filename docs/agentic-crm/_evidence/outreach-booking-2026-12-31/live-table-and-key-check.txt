@@ -1,0 +1,35 @@
+=== live 128.199.17.97 10.1.48-MariaDB sql_mode=NO_ENGINE_SUBSTITUTION
+CREATE TABLE `gtm_outreach_bookings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `contact_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned DEFAULT NULL,
+  `starts_at` datetime NOT NULL,
+  `ends_at` datetime NOT NULL,
+  `minutes` smallint(5) unsigned NOT NULL DEFAULT '15',
+  `timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'booked',
+  `active_slot` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active_contact` bigint(20) unsigned DEFAULT NULL,
+  `contact_name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contact_email` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `company_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_status` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_note` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_sent_at` timestamp NULL DEFAULT NULL,
+  `cancelled_at` timestamp NULL DEFAULT NULL,
+  `cancelled_by` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cancel_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `gtm_book_slot_uq` (`sub_institute_id`,`active_slot`),
+  UNIQUE KEY `gtm_book_contact_uq` (`sub_institute_id`,`active_contact`),
+  KEY `gtm_book_start_idx` (`sub_institute_id`,`starts_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+two rows with NULL keys: allowed
+one call per slot: refused, code 23000
+one call per person: refused, code 23000
+rows left for the check organisation: 0
+
