@@ -19,11 +19,12 @@ use Throwable;
  */
 final class OrganisationBranding
 {
-    /** @return array{institute_name: string|null, logo_url: string|null, sub_institute_id: int|string|null} */
+    /** @return array{institute_name: string|null, logo_url: string|null, logo_path: string|null, sub_institute_id: int|string|null} `logo_path` is where the file is on the `digitalocean` disk (for a mail that attaches the logo itself) */
     public function for(int|string|null $institute): array
     {
         $name = null;
         $logo = null;
+        $logoPath = null;
 
         try {
             $name = DB::table('institute_detail')->where('sub_institute_id', $institute)->value('organization_name');
@@ -32,13 +33,14 @@ final class OrganisationBranding
             $name = trim((string) ($name ?? '')) !== '' ? trim((string) $name) : (trim((string) ($setup->SchoolName ?? '')) ?: null);
 
             if (trim((string) ($setup->Logo ?? '')) !== '') {
-                $logo = Storage::disk('digitalocean')->url('public/hp_logo/' . trim((string) $setup->Logo));
+                $logoPath = 'public/hp_logo/' . trim((string) $setup->Logo);
+                $logo = Storage::disk('digitalocean')->url($logoPath);
             }
         } catch (Throwable) {
             // Branding is decoration. A lookup failure leaves the letterhead blank rather
             // than failing the options call every template screen depends on.
         }
 
-        return ['institute_name' => $name, 'logo_url' => $logo, 'sub_institute_id' => $institute];
+        return ['institute_name' => $name, 'logo_url' => $logo, 'logo_path' => $logoPath, 'sub_institute_id' => $institute];
     }
 }

@@ -38,6 +38,50 @@ class EmailLayoutTest extends TestCase
         $this->assertStringNotContainsString(str_repeat('a', 301), $long, 'cut at 300 characters');
     }
 
+    public function test_a_long_word_can_never_stretch_the_mail_wider_than_its_column(): void
+    {
+        $brand = ['institute_name' => 'Scholar Clone', 'logo_url' => null];
+        foreach (array_keys(EmailLayout::DESIGNS) as $design) {
+            $html = EmailLayout::render($brand, $design, '#2563eb', 'milanbaldaniya29@gmail.com', 'hel'.str_repeat('o', 120), self::URL);
+
+            $this->assertStringContainsString('table-layout:fixed', $html, $design.': a table keeps the width it is given');
+            $this->assertStringContainsString('overflow-wrap:anywhere', $html, $design.': a word breaks instead of stretching the card');
+            $this->assertStringContainsString('word-break:break-word', $html, $design);
+        }
+    }
+
+    public function test_a_headline_with_one_very_long_word_is_set_smaller_so_it_fits_and_the_phone_rule_never_makes_it_bigger(): void
+    {
+        $brand = ['institute_name' => 'Scholar Clone', 'logo_url' => null];
+
+        $address = EmailLayout::render($brand, 'editorial', '#2563eb', 'milanbaldaniya29@gmail.com', 'Hello', self::URL);
+        $this->assertSame(1, preg_match('~<h1 class="([^"]+)" style="[^"]*font-size:(\d+)px~', $address, $m));
+        $this->assertLessThan(36, (int) $m[2], 'an address of 26 letters is not set at 40 px');
+        $this->assertGreaterThanOrEqual(30, (int) $m[2], 'but still bigger than the phone size, so the phone rule only makes it smaller');
+        $this->assertSame('h1', $m[1]);
+
+        $huge = EmailLayout::render($brand, 'editorial', '#2563eb', 'averyveryverylongaddress.something@example-organisation.com', 'Hello', self::URL);
+        $this->assertSame(1, preg_match('~<h1 class="([^"]+)" style="[^"]*font-size:(\d+)px~', $huge, $m));
+        $this->assertSame([20, 'h1 h1s'], [(int) $m[2], $m[1]], 'a 59-letter word is set as small as a headline goes and takes the smaller phone size');
+
+        $short = EmailLayout::render($brand, 'editorial', '#2563eb', 'A quick idea for your team', 'Hello', self::URL);
+        $this->assertSame(1, preg_match('~<h1 class="([^"]+)" style="[^"]*font-size:(\d+)px~', $short, $m));
+        $this->assertSame([40, 'h1'], [(int) $m[2], $m[1]], 'an ordinary subject keeps its size');
+        $this->assertStringContainsString('.h1s{font-size:22px!important', $short);
+    }
+
+    public function test_the_logo_can_be_a_web_address_an_attached_picture_or_an_embedded_one_and_nothing_else(): void
+    {
+        $render = fn (string $src): string => EmailLayout::render(['institute_name' => 'Scholar Clone', 'logo_url' => $src], 'plain', '#2563eb', 'Hi', 'Hello', self::URL);
+
+        $this->assertStringContainsString('<img src="https://cdn.example.test/a%20b.png"', $render('https://cdn.example.test/a b.png'));
+        $this->assertStringContainsString('<img src="cid:org-logo"', $render('cid:org-logo'));
+        $this->assertStringContainsString('<img src="data:image/png;base64,iVBORw0KGgo="', $render('data:image/png;base64,iVBORw0KGgo='));
+        foreach (['javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=', 'data:image/svg+xml;base64,PHN2Zz4=', 'cid:a b', 'cid:"><script>', 'file:///etc/passwd'] as $bad) {
+            $this->assertStringNotContainsString('<img', $render($bad), $bad.' is not trusted into the page');
+        }
+    }
+
     public function test_the_unsubscribe_address_is_a_button_not_a_bare_link(): void
     {
         foreach (array_keys(EmailLayout::DESIGNS) as $design) {
@@ -132,9 +176,9 @@ same paragraph", $html);
         $this->assertStringContainsString('Hello', $html);
     }
 
-    public function test_a_logo_that_is_not_a_web_address_is_dropped(): void
+    public function test_a_logo_that_is_not_a_picture_or_a_web_address_is_dropped(): void
     {
-        foreach (['javascript:alert(1)', 'data:image/png;base64,AAAA', '/storage/logo.png', 'ftp://x.test/a.png', ''] as $bad) {
+        foreach (['javascript:alert(1)', 'data:text/html;base64,AAAA', '/storage/logo.png', 'ftp://x.test/a.png', ''] as $bad) {
             $html = $this->html('plain', '#2563eb', 'Hello', ['institute_name' => 'Acme', 'logo_url' => $bad]);
 
             $this->assertStringNotContainsString('<img', $html, $bad);

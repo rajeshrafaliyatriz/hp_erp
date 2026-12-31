@@ -5,6 +5,7 @@ namespace App\Domain\Gtm;
 use App\Domain\Gtm\Outreach\EmailCopies;
 use App\Domain\Gtm\Outreach\EmailLayout;
 use App\Domain\Gtm\Outreach\EmailLayoutSettings;
+use App\Domain\Gtm\Outreach\EmailLogo;
 use App\Domain\Gtm\Outreach\SendFailure;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\OutreachGate\DraftFactory;
@@ -229,7 +230,11 @@ final class OutreachMailer
                 $headers->addTextHeader('List-Unsubscribe', "<{$unsubscribeUrl}>");
                 $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
                 if ($html !== null) {
-                    $message->getSymfonyMessage()->html($html);
+                    $message->getSymfonyMessage()->html($html['html']);
+                    if ($html['logo'] !== null) {
+                        // The logo travels inside the mail (`cid:org-logo`), so it shows even where a web address would not load.
+                        $message->getSymfonyMessage()->embed($html['logo']['bytes'], EmailLogo::CID, $html['logo']['mime']);
+                    }
                 }
             });
         } catch (\Throwable $e) {
@@ -323,13 +328,23 @@ final class OutreachMailer
         return str_contains($from, '@') ? substr($from, strrpos($from, '@') + 1) : 'gtm.local';
     }
 
-    /** The HTML of the mail in the organisation's chosen design with its own logo and name, or null (the mail then goes as plain text) when it cannot be built: dressing a mail never stops it. */
-    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl): ?string
+    /**
+     * The HTML of the mail in the organisation's chosen design with its own logo and name, and the logo file to attach (null: the layout then uses the logo's web address), or null (the mail
+     * then goes as plain text) when it cannot be built: dressing a mail never stops it.
+     *
+     * @return array{html: string, logo: ?array{bytes: string, mime: string}}|null
+     */
+    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl): ?array
     {
         try {
             $look = EmailLayoutSettings::for($tenant);
+            $brand = app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant);
+            $logo = EmailLogo::load($brand);
+            if ($logo !== null) {
+                $brand['logo_url'] = 'cid:'.EmailLogo::CID;
+            }
 
-            return EmailLayout::render(app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant), $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl, $look['footer_note']);
+            return ['logo' => $logo, 'html' => EmailLayout::render($brand, $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl, $look['footer_note'])];
         } catch (\Throwable) {
             return null;
         }
