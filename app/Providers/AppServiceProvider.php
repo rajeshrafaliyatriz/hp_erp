@@ -186,6 +186,7 @@ class AppServiceProvider extends ServiceProvider
         $this->recordScheduledTaskRuns();
 
         $this->limitSimulationUploads();
+        $this->limitBookingPage();
 
         // A switched-on course autopilot must work without anyone starting a scheduler: after each web response, see whether one is due.
         // Never in the console or in tests, never allowed to break a request.
@@ -203,6 +204,17 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
         }
+    }
+
+    /**
+     * `throttle:booking-read` and `throttle:booking-write`: the public "Book a call" page (31 Dec 2026). Named so each has its own counter (two plain `throttle:N,M` on one request share the caller's single key and
+     * count it twice) and so a refusal answers in the page's own envelope, `{ success, message, code, data }`, with `code: "rate_limited"`, which the page reads.
+     */
+    private function limitBookingPage(): void
+    {
+        $answer = fn (Request $request, array $headers) => response()->json(['success' => false, 'message' => 'Too many tries. Please wait a minute and try again.', 'code' => 'rate_limited', 'data' => null], 429, $headers);
+        RateLimiter::for('booking-read', fn (Request $request) => Limit::perMinute(60)->by('booking-read:' . $request->ip())->response($answer));
+        RateLimiter::for('booking-write', fn (Request $request) => Limit::perMinute(12)->by('booking-write:' . $request->ip())->response($answer));
     }
 
     /**

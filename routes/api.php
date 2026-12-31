@@ -4080,6 +4080,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
             Route::get('/people', [$out, 'people']);
             Route::get('/people/{id}', [$out, 'person'])->whereNumber('id');
             Route::get('/people/{id}/messages', [$out, 'personMessages'])->whereNumber('id');
+            // The Calls view (31 Dec 2026): the calls people booked from the e-mail button.
+            Route::get('/calls', [\App\Http\Controllers\Api\Signals\SignalOutreachCallsController::class, 'index']);
         });
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'add', 'read'))->group(function () use ($out) {
             Route::post('/companies', [$out, 'storeCompany'])->middleware('throttle:30,1');
@@ -4092,6 +4094,7 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
             Route::patch('/people/{id}', [$out, 'updatePerson'])->whereNumber('id');
             Route::post('/people/{id}/consent', [$out, 'consent'])->whereNumber('id');
             Route::post('/assign', [$out, 'assign']);
+            Route::post('/calls/{id}/cancel', [\App\Http\Controllers\Api\Signals\SignalOutreachCallsController::class, 'cancel'])->whereNumber('id')->middleware('throttle:30,1');
             Route::post('/companies/find-contacts', [$out, 'findContactsBulk'])->middleware('throttle:20,1,outreach-find-bulk');
             Route::post('/companies/{id}/find-contacts', [$out, 'findContacts'])->whereNumber('id')->middleware('throttle:20,1');
             Route::post('/companies/{id}/convert-to-lead', [$out, 'convertToLead'])->whereNumber('id')->middleware('throttle:30,1');
@@ -4302,6 +4305,15 @@ Route::post('gtm/inbound', [\App\Http\Controllers\Api\Gtm\InboundController::cla
 Route::post('crm/inbound', [\App\Http\Controllers\Api\Crm\InboundController::class, 'webhook'])->middleware('throttle:120,1')->name('crm.inbound');
 
 Route::get('gtm/unsubscribe/{contact}', \App\Http\Controllers\Api\Gtm\UnsubscribeController::class)->whereNumber('contact')->middleware(['signed', 'throttle:30,1'])->name('gtm.unsubscribe');
+
+// "Book a call" (31 Dec 2026, docs/agentic-crm/briefs/OUTREACH-BOOKING-CONTRACT.md): PUBLIC, the token in the address is the only key (App\Domain\Gtm\Booking\BookingLinks); one answer for every bad link.
+Route::prefix('gtm/booking')->middleware('throttle:booking-read')->group(function () {
+    $booking = \App\Http\Controllers\Api\Gtm\BookingPublicController::class;
+    Route::get('{token}', [$booking, 'show'])->where('token', '[A-Za-z0-9._-]+');
+    Route::get('{token}/calendar.ics', [$booking, 'calendar'])->where('token', '[A-Za-z0-9._-]+');
+    Route::post('{token}/book', [$booking, 'book'])->where('token', '[A-Za-z0-9._-]+')->middleware('throttle:booking-write');
+    Route::post('{token}/cancel', [$booking, 'cancel'])->where('token', '[A-Za-z0-9._-]+')->middleware('throttle:booking-write');
+});
 
 Route::get('crm/email-unsubscribe/{type}/{id}', [\App\Http\Controllers\Api\Crm\CrmEmailController::class, 'unsubscribe'])->whereNumber('id')->middleware(['signed', 'throttle:30,1'])->name('crm.email.unsubscribe');
 
