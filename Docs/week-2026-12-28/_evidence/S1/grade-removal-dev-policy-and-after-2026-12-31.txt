@@ -1,0 +1,37 @@
+=== DRY RUN
+host: dev (READ ONLY session) mode: policy-rows
+-- g2g_ms_policy_version: 4 version(s) of the removed area or of a grade scope
+   id 102: org 2, org.grades / organisation, version 1, state set
+   id 103: org 6, org.grades / organisation, version 1, state set
+   id 104: org 2, org.grades / organisation, version 2, state set
+   id 105: org 6, org.grades / organisation, version 2, state set
+   the backup folder holds 4 version(s); every one of them is in it
+DRY RUN: nothing was deleted. Add --apply to delete exactly these ids.
+
+
+=== APPLY
+host: dev (WRITE session: --apply) mode: policy-rows
+-- g2g_ms_policy_version: 4 version(s) of the removed area or of a grade scope
+   id 102: org 2, org.grades / organisation, version 1, state set
+   id 103: org 6, org.grades / organisation, version 1, state set
+   id 104: org 2, org.grades / organisation, version 2, state set
+   id 105: org 6, org.grades / organisation, version 2, state set
+   the backup folder holds 4 version(s); every one of them is in it
+DELETED 4 version(s); 0 left. Every other area's versions are untouched.
+
+
+=== INVENTORY AFTER (dev)
+host: dev (READ ONLY session) mode: inventory
+-- talent_job_postings: 140 rows; grade columns still here: (none)
+-- s_mobility_jobs: 1 rows; grade columns still here: (none)
+-- s_mobility_promotions: 0 rows; grade columns still here: (none)
+-- s_performance_appraisals: 5 rows; grade columns still here: (none)
+-- talent_internal_jobs: 0 rows; grade columns still here: (none)
+-- talent_succession_plans: 0 rows; grade columns still here: (none)
+-- org_designation: 43 rows; grade columns still here: (none)
+-- g2g_ms_policy_version: versions of the removed area, or scoped to a grade
+   (none)
+-- menu rows whose name or link mentions grade (the school ERP has its own; they are listed to be looked at, nothing here touches a menu)
+   (none)
+done (nothing was written)
+

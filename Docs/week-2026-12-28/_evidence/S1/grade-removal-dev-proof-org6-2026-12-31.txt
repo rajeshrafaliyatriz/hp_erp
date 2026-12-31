@@ -1,0 +1,55 @@
+# the grade system is gone: the real routes on dev data, rolled back (organisation 6)
+PASS  the column s_mobility_jobs.grade is gone on this host
+PASS  the column s_mobility_promotions.proposed_grade is gone on this host
+PASS  the column s_performance_appraisals.current_grade is gone on this host
+PASS  the column org_designation.level is gone on this host
+PASS  the column talent_job_postings.grade_id is gone on this host
+Actors: administrator 28, plain employee 29, the person the writes are about 33.
+PASS  Employee Directory list (administrator)  [HTTP 200, 21 rows]
+PASS    no grade key anywhere in the list answer
+PASS    an old screen's ?grade=g1 keeps everybody and breaks nothing  [HTTP 200]
+PASS    an old screen's ?grade=_none keeps everybody and breaks nothing  [HTTP 200]
+PASS    an old screen's ?grade=nonsense keeps everybody and breaks nothing  [HTTP 200]
+PASS  Employee reference data  [HTTP 200, grade keys: ]
+PASS  One employee  [HTTP 200, grade keys: ]
+PASS  Hired on (hire terms)  [HTTP 200, keys: employee_id,employment_type,designation,ctc,salary_structure]
+PASS  an old screen's grade on an edit breaks nothing  [HTTP 200]
+PASS  the Employee record's History  [HTTP 200]
+PASS  Mobility filters have no grade list  [HTTP 200, keys: departments,employees,jobroles,locations,job_types,critical_roles_flagged,critical_jobroles]
+PASS  Internal jobs list (an old screen still filters by grade)  [HTTP 200, 0 rows]
+PASS  Create an internal job (no grade; an old screen sends one)  [HTTP 201]
+PASS  Edit an internal job  [HTTP 200]
+PASS  Mobility overview  [HTTP 200]
+PASS  Record a promotion (no grade; an old screen sends one)  [HTTP 201]
+PASS  Complete the promotion (writes the person's designation)  [HTTP 200]
+PASS    the first live designation row now says the promotion's role  [live rows: 1]
+PASS  Promotions list  [HTTP 200]
+PASS  Promotion readiness  [HTTP 200]
+PASS  Appraisals list  [HTTP 200, grade keys: ]
+PASS  Create an appraisal (an old screen sends grades)  [HTTP 201]
+PASS  Requisitions list  [HTTP 200, grade keys: ]
+PASS  Create a requisition (an old screen sends ladder codes)  [HTTP 200 ]
+PASS  Master Setup areas list  [HTTP 200, 15 areas]
+PASS    "Designations and grades" (org.grades) is not among them
+PASS    asking for org.grades is a plain 404  [HTTP 404]
+PASS  Every Master Setup area opens (15)
+PASS  Probation and notice area: scope levels have no grade  [scopes: ["organisation","department","category","employee"]]
+PASS  Probation and notice for one person (the resolver)  [HTTP 200]
+PASS  Probation and notice history  [HTTP 200]
+PASS  Probation and notice impact  [HTTP 200]
+PASS  Master Setup people picker  [HTTP 200]
+PASS  Onboarding probation list  [HTTP 200]
+PASS  Offboarding notice default  [HTTP 200]
+PASS  Talent dashboard  [HTTP 200]
+PASS  Audit Log list  [HTTP 200]
+PASS  Audit Log: the old "saved Designations and grades" entries (of versions that are gone) still open  [2 entries, 2 opened]
+PASS  A plain employee still cannot record a promotion  [HTTP 403]
+PASS  A plain employee still reads the filters  [HTTP 200]
+
+PASS  NOTHING IS LEFT: every count is the same after the rollback  [{"org_designation":43,"s_mobility_jobs":1,"s_mobility_promotions":0,"s_performance_appraisals":5,"talent_job_postings":140,"personal_access_tokens":135,"g2g_event":9610,"tbluser":559}]
+PASS  the person's designation rows are exactly as before
+PASS  the person's own record is exactly as before
+
+ALL PASSED
+[2026-12-31 04:58:44] local.INFO: Promotion completed without changing the job role: designation is not a job role {"promotion":9,"designation":"S1 proof role","tenant":6} 
+

@@ -1,0 +1,358 @@
+# R10: ticking Add on the Task Management Dashboard row (the right to create a task) for administrators, HR and managers, on LIVE (db3), at Milan's word of 31 Dec 2026
+# ("haaa admin hr ane managers hoi ene tu tick kri de add task ma"). Applied 31 Dec 2026 05:25 UTC by task-management:grant-create-right (dry run first, before-image saved first, ONE transaction).
+# The undo is the before-image in task-create-right-live/ : php artisan task-management:grant-create-right --rollback=<that file> --apply --connection=live
+
+######## 1. BEFORE: who holds the right (TaskCreateRight::holds on every active person, real rows)
+== live host 128.199.17.97 version 10.1.48-MariaDB
+active people: 475
+role_key               people      may  may not
+administrator              63       63        0
+auditor                     1        0        1
+department_head            15        0       15
+employee                  352       10      342
+executive                   7        0        7
+hr_executive                1        0        1
+hr_manager                 14        0       14
+recruiter                   1        0        1
+reporting_manager          21        0       21
+
+management roles (the people who see the card): 123, offered the button: 63, not offered: 60
+
+
+######## 2. BEFORE: Assign Task reach (R9, 31 Dec 04:33 UTC)
+== live host 128.199.17.97 version 10.1.48-MariaDB
+rows: {"module":204,"dashboard":210,"calendar":214,"projects":212}
+role_key              people  dashboard   any screen   keeps   loses
+administrator             63         49           49      49       0
+auditor                    1          0            0       0       0
+department_head           15          0            0       0       0
+employee                 352        193          193      10     183
+executive                  7          0            0       0       0
+hr_executive               1          0            0       0       0
+hr_manager                14         14           14       0      14
+recruiter                  1          0            0       0       0
+reporting_manager         21          0            0       0       0
+
+TOTAL: 475 active people; 256 see an Assign Task entry point today (dashboard, calendar or projects, with the module); 59 would keep it; 197 would lose it until Add is ticked for their role
+
+
+######## 3. DRY RUN on live (read-only): every profile and what would happen
+task-management:grant-create-right - DRY RUN (nothing is written) on connection live, menu row 210
+tenant 1  profile 1 "Admin" (administrator, 1 active user(s)): Add turned on (row 5461)
+tenant 1  profile 2 "HR" (hr_manager, 1 active user(s)): Add turned on (row 295)
+tenant 2  profile 4 "Admin" (administrator, 4 active user(s)): Add turned on (row 595)
+tenant 2  profile 5 "HR" (hr_manager, 0 active user(s)): Add turned on (row 745)
+tenant 3  profile 7 "Admin" (administrator, 31 active user(s)): Add turned on (row 5383)
+tenant 3  profile 8 "HR" (hr_manager, 12 active user(s)): Add turned on (row 1195)
+tenant 4  profile 10 "Admin" (administrator, 1 active user(s)): Add turned on (row 1495)
+tenant 4  profile 11 "HR" (hr_manager, 0 active user(s)): Add turned on (row 1645)
+tenant 5  profile 13 "Admin" (administrator, 1 active user(s)): Add turned on (row 1945)
+tenant 5  profile 14 "HR" (hr_manager, 0 active user(s)): Add turned on (row 2095)
+tenant 6  profile 16 "Admin" (administrator, 2 active user(s)): already right
+tenant 6  profile 18 "HR" (hr_manager, 0 active user(s)): Add turned on (row 15577)
+tenant 6  profile 46 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 47 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 48 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 49 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 7  profile 19 "Admin" (administrator, 1 active user(s)): Add turned on (row 2845)
+tenant 7  profile 21 "HR" (hr_manager, 1 active user(s)): Add turned on (row 3145)
+tenant 7  profile 52 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 53 "Department Head" (department_head, 13 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 54 "HR Executive" (hr_executive, 1 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 55 "Executive" (executive, 3 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 8  profile 22 "Admin" (administrator, 1 active user(s)): Add turned on (row 3295)
+tenant 8  profile 24 "HR" (hr_manager, 0 active user(s)): Add turned on (row 3595)
+tenant 9  profile 25 "Admin" (administrator, 1 active user(s)): Add turned on (row 3745)
+tenant 9  profile 27 "HR" (hr_manager, 0 active user(s)): Add turned on (row 4045)
+tenant 10  profile 28 "Admin" (administrator, 1 active user(s)): Add turned on (row 4195)
+tenant 10  profile 29 "HR" (hr_manager, 0 active user(s)): Add turned on (row 4345)
+tenant 13  profile 37 "Admin" (administrator, 2 active user(s)): no row, none added: an administrator always holds it
+tenant 13  profile 39 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '13')
+tenant 14  profile 40 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 14  profile 42 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '14')
+tenant 15  profile 59 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 60 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 61 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 62 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 63 "Admin" (administrator, 1 active user(s)): already right
+tenant 15  profile 64 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 16  profile 68 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 69 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 70 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 71 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 72 "Admin" (administrator, 1 active user(s)): already right
+tenant 16  profile 73 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 17  profile 77 "Reporting Manager" (reporting_manager, 12 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 78 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 79 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 80 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 81 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 17  profile 82 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 18  profile 86 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 87 "Department Head" (department_head, 2 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 88 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 89 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 90 "Admin" (administrator, 3 active user(s)): already right
+tenant 18  profile 91 "Executive" (executive, 4 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 19  profile 95 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 96 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 97 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 98 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 99 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 19  profile 100 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 20  profile 104 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 105 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 106 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 107 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 108 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 20  profile 109 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 21  profile 113 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 114 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 115 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 116 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 117 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 21  profile 118 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 22  profile 122 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 123 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 124 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 125 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 126 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 22  profile 127 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 23  profile 131 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 132 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 133 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 134 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 135 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 23  profile 136 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 24  profile 140 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 141 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 142 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 143 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 144 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 24  profile 145 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 25  profile 149 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 150 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 151 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 152 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 153 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 25  profile 154 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 26  profile 158 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 159 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 160 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 161 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 162 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 26  profile 163 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 27  profile 167 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 168 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 169 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 170 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 171 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 27  profile 172 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 28  profile 176 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 177 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 178 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 179 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 180 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 28  profile 181 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '28')
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| role              | profiles | active people | already right | Add turned on | new add-only row | deny: a person | admin, no row | people who gain it |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| administrator     | 26       | 63            | 4             | 9             | 0                | 0              | 13            | 42                 |
+| department_head   | 16       | 15            | 0             | 0             | 16               | 0              | 0             | 15                 |
+| executive         | 16       | 7             | 0             | 0             | 16               | 0              | 0             | 7                  |
+| hr_executive      | 16       | 1             | 0             | 0             | 16               | 0              | 0             | 1                  |
+| hr_manager        | 26       | 14            | 0             | 10            | 16               | 0              | 0             | 14                 |
+| reporting_manager | 16       | 21            | 0             | 0             | 16               | 0              | 0             | 21                 |
+| TOTAL             | 116      | 121           | 4             | 19            | 80               | 0              | 13            | 100                |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+Nothing was written. Add --apply (with --tenant=...) to write them; a before-image is saved first.
+
+
+######## 4. APPLY on live
+task-management:grant-create-right - APPLY on connection live, menu row 210
+tenant 1  profile 1 "Admin" (administrator, 1 active user(s)): Add turned on (row 5461)
+tenant 1  profile 2 "HR" (hr_manager, 1 active user(s)): Add turned on (row 295)
+tenant 2  profile 4 "Admin" (administrator, 4 active user(s)): Add turned on (row 595)
+tenant 2  profile 5 "HR" (hr_manager, 0 active user(s)): Add turned on (row 745)
+tenant 3  profile 7 "Admin" (administrator, 31 active user(s)): Add turned on (row 5383)
+tenant 3  profile 8 "HR" (hr_manager, 12 active user(s)): Add turned on (row 1195)
+tenant 4  profile 10 "Admin" (administrator, 1 active user(s)): Add turned on (row 1495)
+tenant 4  profile 11 "HR" (hr_manager, 0 active user(s)): Add turned on (row 1645)
+tenant 5  profile 13 "Admin" (administrator, 1 active user(s)): Add turned on (row 1945)
+tenant 5  profile 14 "HR" (hr_manager, 0 active user(s)): Add turned on (row 2095)
+tenant 6  profile 16 "Admin" (administrator, 2 active user(s)): already right
+tenant 6  profile 18 "HR" (hr_manager, 0 active user(s)): Add turned on (row 15577)
+tenant 6  profile 46 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 47 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 48 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 6  profile 49 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '6')
+tenant 7  profile 19 "Admin" (administrator, 1 active user(s)): Add turned on (row 2845)
+tenant 7  profile 21 "HR" (hr_manager, 1 active user(s)): Add turned on (row 3145)
+tenant 7  profile 52 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 53 "Department Head" (department_head, 13 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 54 "HR Executive" (hr_executive, 1 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 7  profile 55 "Executive" (executive, 3 active user(s)): new ADD-ONLY row (stamp '7')
+tenant 8  profile 22 "Admin" (administrator, 1 active user(s)): Add turned on (row 3295)
+tenant 8  profile 24 "HR" (hr_manager, 0 active user(s)): Add turned on (row 3595)
+tenant 9  profile 25 "Admin" (administrator, 1 active user(s)): Add turned on (row 3745)
+tenant 9  profile 27 "HR" (hr_manager, 0 active user(s)): Add turned on (row 4045)
+tenant 10  profile 28 "Admin" (administrator, 1 active user(s)): Add turned on (row 4195)
+tenant 10  profile 29 "HR" (hr_manager, 0 active user(s)): Add turned on (row 4345)
+tenant 13  profile 37 "Admin" (administrator, 2 active user(s)): no row, none added: an administrator always holds it
+tenant 13  profile 39 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '13')
+tenant 14  profile 40 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 14  profile 42 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '14')
+tenant 15  profile 59 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 60 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 61 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 62 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 15  profile 63 "Admin" (administrator, 1 active user(s)): already right
+tenant 15  profile 64 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '15')
+tenant 16  profile 68 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 69 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 70 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 71 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 16  profile 72 "Admin" (administrator, 1 active user(s)): already right
+tenant 16  profile 73 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '16')
+tenant 17  profile 77 "Reporting Manager" (reporting_manager, 12 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 78 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 79 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 80 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 17  profile 81 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 17  profile 82 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '17')
+tenant 18  profile 86 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 87 "Department Head" (department_head, 2 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 88 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 89 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 18  profile 90 "Admin" (administrator, 3 active user(s)): already right
+tenant 18  profile 91 "Executive" (executive, 4 active user(s)): new ADD-ONLY row (stamp '18')
+tenant 19  profile 95 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 96 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 97 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 98 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 19  profile 99 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 19  profile 100 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '19')
+tenant 20  profile 104 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 105 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 106 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 107 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 20  profile 108 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 20  profile 109 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '20')
+tenant 21  profile 113 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 114 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 115 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 116 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 21  profile 117 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 21  profile 118 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '21')
+tenant 22  profile 122 "Reporting Manager" (reporting_manager, 1 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 123 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 124 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 125 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 22  profile 126 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 22  profile 127 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '22')
+tenant 23  profile 131 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 132 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 133 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 134 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 23  profile 135 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 23  profile 136 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '23')
+tenant 24  profile 140 "Reporting Manager" (reporting_manager, 2 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 141 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 142 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 143 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 24  profile 144 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 24  profile 145 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '24')
+tenant 25  profile 149 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 150 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 151 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 152 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 25  profile 153 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 25  profile 154 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '25')
+tenant 26  profile 158 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 159 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 160 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 161 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 26  profile 162 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 26  profile 163 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '26')
+tenant 27  profile 167 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 168 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 169 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 170 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 27  profile 171 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 27  profile 172 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '27')
+tenant 28  profile 176 "Reporting Manager" (reporting_manager, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 177 "Department Head" (department_head, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 178 "HR Executive" (hr_executive, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 179 "HR" (hr_manager, 0 active user(s)): new ADD-ONLY row (stamp '28')
+tenant 28  profile 180 "Admin" (administrator, 1 active user(s)): no row, none added: an administrator always holds it
+tenant 28  profile 181 "Executive" (executive, 0 active user(s)): new ADD-ONLY row (stamp '28')
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| role              | profiles | active people | already right | Add turned on | new add-only row | deny: a person | admin, no row | people who gain it |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| administrator     | 26       | 63            | 4             | 9             | 0                | 0              | 13            | 42                 |
+| department_head   | 16       | 15            | 0             | 0             | 16               | 0              | 0             | 15                 |
+| executive         | 16       | 7             | 0             | 0             | 16               | 0              | 0             | 7                  |
+| hr_executive      | 16       | 1             | 0             | 0             | 16               | 0              | 0             | 1                  |
+| hr_manager        | 26       | 14            | 0             | 10            | 16               | 0              | 0             | 14                 |
+| reporting_manager | 16       | 21            | 0             | 0             | 16               | 0              | 0             | 21                 |
+| TOTAL             | 116      | 121           | 4             | 19            | 80               | 0              | 13            | 100                |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+Before-image saved to C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-live/grant-create-right-20261231-052548-297d-before.json
+Summary saved to C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-live/grant-create-right-20261231-052548-297d-summary.json
+DONE: 19 row(s) updated, 80 row(s) inserted, 0 skipped (changed meanwhile). Read again: 0 left to do, 0 waiting for a person. To undo: --rollback=C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-live/grant-create-right-20261231-052548-297d-before.json --apply
+
+
+######## 5. AFTER: who holds the right
+== live host 128.199.17.97 version 10.1.48-MariaDB
+active people: 475
+role_key               people      may  may not
+administrator              63       63        0
+auditor                     1        0        1
+department_head            15       15        0
+employee                  352       10      342
+executive                   7        7        0
+hr_executive                1        1        0
+hr_manager                 14       14        0
+recruiter                   1        0        1
+reporting_manager          21       21        0
+
+management roles (the people who see the card): 123, offered the button: 121, not offered: 2
+
+
+######## 6. AFTER: Assign Task reach
+== live host 128.199.17.97 version 10.1.48-MariaDB
+rows: {"module":204,"dashboard":210,"calendar":214,"projects":212}
+role_key              people  dashboard   any screen   keeps   loses
+administrator             63         49           49      49       0
+auditor                    1          0            0       0       0
+department_head           15          0            0       0       0
+employee                 352        193          193      10     183
+executive                  7          0            0       0       0
+hr_executive               1          0            0       0       0
+hr_manager                14         14           14      14       0
+recruiter                  1          0            0       0       0
+reporting_manager         21          0            0       0       0
+
+TOTAL: 475 active people; 256 see an Assign Task entry point today (dashboard, calendar or projects, with the module); 73 would keep it; 183 would lose it until Add is ticked for their role
+
+
+######## 7. AFTER: a dry run finds nothing left to do
+task-management:grant-create-right - DRY RUN (nothing is written) on connection live, menu row 210
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| role              | profiles | active people | already right | Add turned on | new add-only row | deny: a person | admin, no row | people who gain it |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| administrator     | 26       | 63            | 13            | 0             | 0                | 0              | 13            | 0                  |
+| department_head   | 16       | 15            | 16            | 0             | 0                | 0              | 0             | 0                  |
+| executive         | 16       | 7             | 16            | 0             | 0                | 0              | 0             | 0                  |
+| hr_executive      | 16       | 1             | 16            | 0             | 0                | 0              | 0             | 0                  |
+| hr_manager        | 26       | 14            | 26            | 0             | 0                | 0              | 0             | 0                  |
+| reporting_manager | 16       | 21            | 16            | 0             | 0                | 0              | 0             | 0                  |
+| TOTAL             | 116      | 121           | 103           | 0             | 0                | 0              | 13            | 0                  |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+Nothing to do. Nothing was written.
+
+
+######## 8. THE UNDO, as a dry run on live (read-only): what --rollback would do with the before-image
+task-management:grant-create-right ROLLBACK - DRY RUN (nothing is written) - 19 row(s) to restore and 80 inserted row(s) to remove, from the image taken 2026-12-31T05:25:48+00:00
+19 row(s) would be put back, 80 inserted row(s) removed. Nothing was written. Add --apply to put the rights back.
+

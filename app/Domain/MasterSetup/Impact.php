@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 final class Impact
 {
     /** Narrowest is the smallest number; `none` (nothing configured) is wider than every level, and so is anything not in this list. */
-    private const RANK = [Scope::EMPLOYEE => 0, Scope::DEPARTMENT => 1, Scope::GRADE => 2, Scope::CATEGORY => 3, Scope::ORGANISATION => 4, 'none' => 5];
+    private const RANK = [Scope::EMPLOYEE => 0, Scope::DEPARTMENT => 1, Scope::CATEGORY => 2, Scope::ORGANISATION => 3, 'none' => 4];
 
     public function __construct(private readonly Resolver $resolver)
     {
@@ -26,11 +26,10 @@ final class Impact
     {
         $people = DB::table('tbluser')->where('sub_institute_id', $tenant)->where('status', 1)->whereNull('deleted_at')->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        // a grade rule that does not exist yet still has to find the people of that grade: their grades are asked for although the area holds no grade rule
         $widest = self::RANK['none'];
 
         $affected = [];
-        foreach ($this->resolver->resolveMany($tenant, $area, $people, $asOf, $scopeType === Scope::GRADE) as $userId => $resolution) {
+        foreach ($this->resolver->resolveMany($tenant, $area, $people, $asOf) as $userId => $resolution) {
             $inChain = false;
             foreach ($resolution->considered as $level) {
                 if ($level['scope_type'] === $scopeType && $level['scope_id'] === $scopeId) {

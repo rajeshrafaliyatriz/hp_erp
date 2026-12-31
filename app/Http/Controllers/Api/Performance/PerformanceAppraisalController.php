@@ -27,8 +27,6 @@ class PerformanceAppraisalController extends Controller
         'recommendation'       => 'Recommendation',
         'current_designation'  => 'Current Designation',
         'proposed_designation' => 'Proposed Designation',
-        'current_grade'        => 'Current Grade',
-        'proposed_grade'       => 'Proposed Grade',
         'effective_date'       => 'Effective Date',
         'status'               => 'Status',
         'remarks'              => 'Remarks',
@@ -103,8 +101,6 @@ class PerformanceAppraisalController extends Controller
             'recommendation'       => 'nullable|in:promote,retain,pip,exit,lateral_move',
             'current_designation'  => 'nullable|string|max:191',
             'proposed_designation' => 'nullable|string|max:191',
-            'current_grade'        => 'nullable|string|max:60',
-            'proposed_grade'       => 'nullable|string|max:60',
             'effective_date'       => 'nullable|date',
             'status'               => 'nullable|in:draft,pending_approval,approved,rejected',
             'remarks'              => 'nullable|string',
@@ -143,15 +139,6 @@ class PerformanceAppraisalController extends Controller
             if ($exists) {
                 return $this->performanceError('This employee already has an appraisal in this cycle', 422);
             }
-        }
-
-        // The grade the person holds today fills a blank "current grade" (S1, 30 Dec 2026): the box is free text and starts empty, so an appraisal used to say nothing about where the person is now.
-        // What was typed is never changed.
-        $heldGrade = trim((string) ($validated['current_grade'] ?? '')) === ''
-            ? app(\App\Services\People\EmployeeGrade::class)->held((int) $tenant, $appraiseeId)['grade']
-            : null;
-        if ($heldGrade !== null) {
-            $validated['current_grade'] = mb_substr($heldGrade, 0, 60);
         }
 
         $appraisal = PerformanceAppraisal::create(array_merge($validated, [
@@ -228,8 +215,6 @@ class PerformanceAppraisalController extends Controller
             'recommendation'       => 'nullable|in:promote,retain,pip,exit,lateral_move',
             'current_designation'  => 'nullable|string|max:191',
             'proposed_designation' => 'nullable|string|max:191',
-            'current_grade'        => 'nullable|string|max:60',
-            'proposed_grade'       => 'nullable|string|max:60',
             'effective_date'       => 'nullable|date',
             'status'               => 'nullable|in:draft,pending_approval,approved,rejected',
             'remarks'              => 'nullable|string',
@@ -548,8 +533,6 @@ class PerformanceAppraisalController extends Controller
             'recommendation_label' => $this->recommendationLabel($row->recommendation),
             'current_designation'  => $row->current_designation,
             'proposed_designation' => $row->proposed_designation,
-            'current_grade'        => $row->current_grade,
-            'proposed_grade'       => $row->proposed_grade,
             'is_promotion'         => $row->recommendation === 'promote',
             'effective_date'       => $row->effective_date,
             'effective_label'      => $this->dateLabel($row->effective_date),

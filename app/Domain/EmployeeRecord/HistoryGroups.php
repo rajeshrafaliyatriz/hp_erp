@@ -22,7 +22,6 @@ final class HistoryGroups
     /** type => group */
     public const TYPE_GROUP = [
         'employee.role_changed' => 'job',
-        'employee.grade_changed' => 'job',
         'employee.role_assigned' => 'job',
         'employee.department_assigned' => 'job',
         'employee.department_unassigned' => 'job',
@@ -43,7 +42,6 @@ final class HistoryGroups
     /** type => the title of its item. */
     public const TITLE = [
         'employee.role_changed' => 'Role changed',
-        'employee.grade_changed' => 'Grade changed',
         'employee.role_assigned' => 'Promotion completed',
         'employee.department_assigned' => 'Moved into a department',
         'employee.department_unassigned' => 'Removed from a department',

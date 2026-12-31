@@ -1,0 +1,53 @@
+S1 grade removal: the final search for any word of the grade system, 31 Dec 2026 (read only).
+
+== BACK END (hp_erp): identifiers of the system, in app/ config/ routes/ database/(not migrations) resources/ bootstrap/ lang/
+app/Helpers/helpers.php:176:                            if(!in_array($v->grade_id,$subjectTeacherGrdArr)){
+app/Helpers/helpers.php:177:                                $subjectTeacherGrdArr[] = $v->grade_id;
+app/Helpers/helpers.php:227:                $query->whereIn('id', [$getClass->grade_id ?? 0 ]);
+app/Helpers/helpers.php:231:                $query->where('id', [$studentData->grade_id ?? 0 ]);
+app/Helpers/helpers.php:273:                        $query->whereIn("id", $std_val)->whereIn('grade_id',$g_id);                    
+app/Helpers/helpers.php:275:                        $query->whereIn("grade_id", $grade_val);
+app/Helpers/helpers.php:304:                    $query->where("grade_id", $grade_val);
+app/Helpers/helpers.php:689:                ->where("grade_id", $grade_val)
+app/Http/Controllers/AJAXController.php:665:        $explode = explode(',', $request->grade_id);
+app/Http/Controllers/AJAXController.php:698:        // $query->where("grade_id", $request->grade_id);
+app/Http/Controllers/AJAXController.php:701:            //$query->whereIn("grade_id", $explode);
+app/Http/Controllers/AJAXController.php:732:           // $query->where("grade_id", $request->grade_id);
+app/Http/Controllers/HRMS/departmentController.php:500:                                'grade_id'          => $gradeId,
+app/Http/Controllers/Import/ExcelDownloadController.php:58:                $join->whereRaw('ac.id = se.grade_id AND ac.sub_institute_id = se.sub_institute_id');
+app/Http/Controllers/Import/ExcelDownloadController.php:69:            ->where('se.grade_id', $grade)
+app/Http/Controllers/Import/ImportController.php:402:                    if (isset($prepareData['grade_id'])) {
+app/Http/Controllers/Import/ImportController.php:404:                        if ($grade_id) $student_enroll_data['grade_id'] = $grade_id->id;
+app/Http/Controllers/Import/ImportController.php:543:                        if (isset($prepareData['grade_id'])) {
+app/Http/Controllers/Import/ImportController.php:545:                            if ($grade_id) $student_enroll_data['grade_id'] = $grade_id->id;
+app/Http/Controllers/Import/ImportController.php:647:                        if (isset($prepareData['grade_id'])) {
+app/Http/Controllers/Import/ImportController.php:649:                            if ($grade_id) $student_enroll_data['grade_id'] = $grade_id->id;
+app/Http/Controllers/school_setup/masterSetupController.php:363:    //         $st_grade_id = $request->st_grade ; 
+app/Http/Controllers/school_setup/masterSetupController.php:369:    //         $st_next_grade_id=$request->st_next_grade;
+app/Http/Controllers/school_setup/masterSetupController.php:374:    //                 "grade_id"=>$st_grade_id,
+app/Http/Controllers/school_setup/masterSetupController.php:381:    //                 "next_grade_id"=>$st_next_grade_id ?? null,
+app/Models/skill/AssessmentLibrary.php:13:        'grade_id',
+(end of list; the school ERP's grade_id lines were filtered by their words)
+
+== the same words in database/migrations (history, by design)
+database/migrations/2025_06_02_093404_create_standard_table.php
+database/migrations/2025_06_02_093441_create_chapter_master_table.php
+database/migrations/2025_06_03_065349_create_lms_content_master_table.php
+database/migrations/2025_06_03_071253_create_question_paper_table.php
+database/migrations/2025_06_03_071927_create_lms_question_master_table.php
+database/migrations/2025_06_03_072925_create_lms_curriculum_table.php
+database/migrations/2025_06_03_090620_create_lms_syllabus_table.php
+database/migrations/2025_06_03_091245_create_lms_virtual_classroom_table.php
+database/migrations/2025_06_04_120957_create_lessonplan_table.php
+database/migrations/2025_06_04_123355_create_syllabus_table.php
+database/migrations/2025_12_27_120000_create_baseline_talent_job_postings_table.php
+database/migrations/2026_07_30_100000_create_performance_module_tables.php
+database/migrations/2026_08_01_100000_create_internal_mobility_tables.php
+database/migrations/2027_01_29_130000_add_designation_and_grade_to_talent_job_postings.php
+database/migrations/2027_02_10_090000_remove_the_grade_system_columns.php
+
+== tests that still name them
+tests/Feature/EmployeeWithoutGradeTest.php
+tests/Feature/GradeColumnsRemovalMigrationTest.php
+tests/Feature/Mobility/MobilityWithoutGradeTest.php
+tests/Feature/Talent/PostingWithoutGradeTest.php

@@ -325,7 +325,7 @@ class TeamScopeColdReviewTest extends TeamScopeWorldTestCase
     {
         for ($i = 0; $i < $count; $i++) {
             DB::table('s_mobility_jobs')->insert([
-                'sub_institute_id' => self::ORG, 'job_id' => 'INT-' . $tag . $i, 'title' => 'Job ' . $tag . $i, 'department' => 'Development', 'location' => 'Ahmedabad', 'grade' => 'G5', 'job_type' => 'Permanent',
+                'sub_institute_id' => self::ORG, 'job_id' => 'INT-' . $tag . $i, 'title' => 'Job ' . $tag . $i, 'department' => 'Development', 'location' => 'Ahmedabad', 'job_type' => 'Permanent',
                 'posted_on' => '2026-12-18', 'vacancies' => 1, 'relocation_required' => 'No', 'status' => 'Open', 'current_incumbent' => 'Incumbent ' . $i, 'hiring_manager_id' => $this->hema,
                 'created_at' => '2026-12-18 10:00:00', 'updated_at' => '2026-12-18 10:00:00',
             ]);

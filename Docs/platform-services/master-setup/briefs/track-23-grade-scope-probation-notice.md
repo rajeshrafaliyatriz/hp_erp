@@ -1,5 +1,8 @@
 # Track 23: Designations and grades PART B3 (the `grade` scope, probation and notice only), owner's answers of 24 Dec 2026
 
+> **REMOVED on 31 Dec 2026.** The grade system this file describes was taken out of the back end, the front end and the database at the owner's word ("grade ne kadhi nakh ... dead code ane dead table nai rakhvu"). Kept as history only. What went, why and the proof: `Docs/week-2026-12-28/GRADE-REMOVAL-PLAN-S1.md`.
+
+
 Owner's answers (24 Dec 2026): (Q2) when a person is both "Contract" (category) and "G3" (grade) and both have a rule, **the grade rule wins**: precedence **employee > department > grade > category > organisation**. (Q5) **only probation and notice** differ by grade in this slice; leave days, the leave engine and task deadlines stay exactly as they are. (Q3) HR will set a person's grade on Add and Edit Employee: **that form is NOT part of this track** (another session is rewriting those files); this track only READS a person's grade from where it is stored today.
 
 Part A (done, in the code): the grade LIST: area `org.grades`, payload `{grades: [{code, label}]}` in order, reader `app/Services/People/DesignationGrades.php` (`steps`), Master Setup screen `designation-grades-form.tsx`. READ them first (`rg -n "DesignationGrades|org.grades" app config tests`).

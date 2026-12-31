@@ -88,11 +88,6 @@ class MobilityJobController extends Controller
                 $query->where('location', $loc);
             }
         }
-        if ($grade = $request->input('grade')) {
-            if (strtolower($grade) !== 'all') {
-                $query->where('grade', $grade);
-            }
-        }
         if ($jobType = $request->input('job_type')) {
             if (strtolower($jobType) !== 'all') {
                 $query->where('job_type', $jobType);
@@ -145,7 +140,7 @@ class MobilityJobController extends Controller
             /*
              * ONLY THE TITLE IS REQUIRED.
              *
-             * location, grade, job_type, vacancies, relocation_required and
+             * location, job_type, vacancies, relocation_required and
              * status were all `required`, so an internal vacancy could not be
              * drafted before every one was decided. Four of them carry a
              * database default and the other two accept an empty string, so
@@ -157,7 +152,6 @@ class MobilityJobController extends Controller
             'title' => 'required|string|max:191',
             'department_id' => 'nullable|integer',
             'location' => 'nullable|string|max:191',
-            'grade' => 'nullable|string|max:50',
             'job_type' => 'nullable|string|in:Permanent,Contract,Temporary',
             'posted_on' => 'nullable|date',
             'deadline' => 'nullable|date',
@@ -225,17 +219,15 @@ class MobilityJobController extends Controller
         $postedOn = $request->input('posted_on') ?: now()->toDateString();
 
         /*
-         * location and grade are NOT NULL with no default, so an omitted one
+         * location is NOT NULL with no default, so an omitted one
          * becomes an empty string rather than a rejected save. The rest
          * (job_type, vacancies, relocation_required, status) have column
          * defaults and are simply left out when absent.
          */
         $values = $validator->validated();
 
-        foreach (['location', 'grade'] as $field) {
-            if (!isset($values[$field]) || $values[$field] === null) {
-                $values[$field] = '';
-            }
+        if (!isset($values['location'])) {
+            $values['location'] = '';
         }
 
         foreach (['job_type', 'vacancies', 'relocation_required', 'status'] as $field) {
@@ -302,7 +294,6 @@ class MobilityJobController extends Controller
             'title' => 'sometimes|required|string|max:191',
             'department_id' => 'nullable|integer',
             'location' => 'sometimes|required|string|max:191',
-            'grade' => 'sometimes|required|string|max:50',
             'job_type' => 'sometimes|required|string|in:Permanent,Contract,Temporary',
             'posted_on' => 'sometimes|required|date',
             'deadline' => 'nullable|date|after_or_equal:posted_on',

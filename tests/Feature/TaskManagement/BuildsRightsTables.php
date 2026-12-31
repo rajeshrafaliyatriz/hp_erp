@@ -34,11 +34,15 @@ trait BuildsRightsTables
             $t->tinyInteger('can_add')->default(0);
             $t->tinyInteger('can_edit')->default(0);
             $t->tinyInteger('can_delete')->default(0);
+            $t->tinyInteger('dashboard_right')->default(0);
+            $t->tinyInteger('is_mobile')->default(0);
             $t->string('sub_institute_id')->nullable();
+            $t->timestamp('created_at')->nullable();
             $t->string('right_view')->nullable();
             $t->string('right_add')->nullable();
             $t->string('right_edit')->nullable();
             $t->string('right_delete')->nullable();
+            $t->string('right_dashboard')->nullable();
         });
 
         $this->forgetRowIds();

@@ -32,7 +32,6 @@ class MasterSetupWiringCommand extends Command
         'crm.sales_terms' => 'WiringLedgerSalesTermsTest',
         'crm.loss_reasons' => 'WiringLedgerLossReasonsTest',
         'crm.deal_outcomes' => 'WiringLedgerDealOutcomesTest',
-        'org.grades' => 'WiringLedgerDesignationGradesTest',
         'documents.retention' => 'WiringLedgerDocumentRetentionTest',
     ];
 

@@ -280,6 +280,38 @@ Milan's words: "but aa kadhi nakh nai jotu grade vali system ne remove kr apdi p
 
 Delete the grade code too? "Only mine" = the Grade box on Add / Edit Employee, the Directory filter and column, the starter-list command, the grade defaults on promotions and appraisals; "everything" = also Master Setup > Designations and grades, "Applies to: grade" in Probation and notice, and the Recruitment and Mobility grade picks. My recommendation: everything, in two steps (mine first), because a half-removed grade is more confusing than none.
 
+## Follow-up 3 (30 to 31 Dec): "grade kadhi nakh ... frontend, backend and database mathi" - the grade system is REMOVED
+
+Milan's words: "nai apde koi dead code ane dead table nai rakhvu, tu ee system ne kadhi j nakh, ane grade atyre je features, cycle, module ni process sathe connected hoi e tya thi kadhi ane proper kr, frontend, backend and database mathi kadhi nakh, clean kr, but carefully double check kri ne ... ek bhi jagya e process, cycle, feature break na thavo joiye." He answered the open question of Follow-up 2: everything goes. The full list, the database table, the decisions, the deploy order and the proof are in `GRADE-REMOVAL-PLAN-S1.md`.
+
+| Step | What | Status (evidence tag) |
+|---|---|---|
+| R1 back end | Master Setup core without the grade level (`Scope`, `Resolver`, `Impact`, `ScopeLabels`, `SubjectFacts`, `DbSubjectFacts`, Probation and notice); the area, `EmployeeGrade`, `DesignationGrades`, the starter-list command deleted; Employee Directory, hire terms, Mobility (jobs, promotions, filters), appraisals, requisitions, audit catalogues, History, seeder, field labels, the AI job-board source cleaned | done (read in source; `php -l` clean; final search clean: `_evidence/S1/grade-removal-final-search-backend-2026-12-31.txt`) |
+| R2 front end | Add / Edit Employee, the directory list / filter / column / download, hire terms, Mobility, Performance, Recruitment, the Master Setup grade form and copy, types, services, three presentation sentences | done (verified: `tsc` 21 errors, none in a touched file; `eslint` the same 2 errors as before; 4,895 of 4,895 tests pass; `_evidence/S1/grade-removal-final-search-frontend-2026-12-31.txt`) |
+| R3 database, DEV | the migration and the data tool; copy first, apply, rollback, restore, apply again; the four policy versions deleted | done, DB-CHANGELOG rows S1-G3 and S1-G4 (verified: `_evidence/S1/grade-removal-dev-*-2026-12-31.txt`) |
+| R4 proof | back end: 6,314 of 6,317 tests of every file that mentions anything the removal touched pass; the 3 that fail belong to other sessions' work (OrgAccountsApiTest query count; two static scans of the new Intelligence/Findings files); the real routes on the dev schema for organisations 6 and 2: ALL PASSED, everything rolled back, every count equal | verified (`_evidence/S1/grade-removal-dev-proof-org6-2026-12-31.txt`, `...org2...`) |
+| R5 database, LIVE | read and copied (live holds the same data as dev: 1 job, 5 appraisals, 43 `level` texts, 4 policy versions); nothing written | **waits for Milan's word after the deploy** (`_evidence/S1/grade-removal-live-before-2026-12-31.txt`) |
+
+### Decisions (follow-up 3)
+
+All in `GRADE-REMOVAL-PLAN-S1.md` ("Decisions"). The four that matter most: `org_designation.level` is dropped with the system (copied first, 5 real texts); the policy versions are deleted by a tool, the audit log is kept; the promotion keeps its first-live-row write, without a grade; an old screen that still sends a grade is ignored, never an error.
+
+### Modified files (follow-up 3)
+
+Back end: see `GRADE-REMOVAL-PLAN-S1.md` "Files". New: `database/migrations/2027_02_10_090000_remove_the_grade_system_columns.php`, `tests/Feature/GradeColumnsRemovalMigrationTest.php`, `tests/Feature/Mobility/MobilityWithoutGradeTest.php`, `tests/Feature/Talent/PostingWithoutGradeTest.php`, `tests/Feature/EmployeeWithoutGradeTest.php`, the three tools in `_evidence/S1/tools/`, the evidence files `_evidence/S1/grade-removal-*`. Docs: banners on the older grade documents, the Master Setup Gujarati guide (7n and 7r now say "removed"), `docs/agentic-crm/DB-CHANGELOG.md` (S1-G3, S1-G4).
+
+### Issues and fixes (follow-up 3) and lessons
+
+- A background task dies when the session restarts (it happened three times). Long test runs now start as a detached process (`Start-Process`, a progress file), not as a Bash background task.
+- The helper agent that was removing the front end was cut off mid-way by a restart: the directory list, the services types and the copy file were not done, and its report never came. A final search of the whole repo, not the helper's report, is the check. All of it is now done and searched.
+- `w4_apply.php` needs a scratch tree that no longer exists; `grade-removal-apply.php` boots the main tree with the child environment of `w4db.py` instead (mail `array`, queue `sync`, the host proved first).
+- The migration's `--pretend` shows nothing if it asks the schema first (every read answers nothing under `--pretend`): it is pretend-aware now, and a test pins it.
+- DB-RULES.md says: in a migration ask for a column with information_schema (bound), not `ColumnExists::has`, because a deploy that still has the old helper fails on live's MariaDB 10.1. The migration does that.
+- The legacy requisition routes answer JSON only with `type=API` and a `token` in the request, as the front end sends them; a proof without them gets a 500 "View [talent.index] not found". That is not a defect of the removal.
+- The old audit entries of another organisation are a 404 for this organisation's administrator, by design: the proof counts only its own.
+- The test worlds that build the Mobility and Performance tables from the ORIGINAL migrations must run the new migration after them, or a job insert without `grade` fails on the NOT NULL column (three worlds do now).
+- Two comments in another session's weekly-off files (`employee-directory-parts/weekly-off.tsx`, `lib/organization/weekly-off-screen.test.tsx`) still say "the Grade column"; only words, left for that session.
+
 ## Waiting for Milan
 
 1. Rotate the Supabase service key (and delete it from Vercel), the Gamma key that sat in `AJAXController` (3 places, in git history), and the OpenRouter keys that sat in git history (G-SEC-25: ever rotated?). Set `GAMMA_API_KEY` on the servers after rotating.
@@ -289,9 +321,9 @@ Delete the grade code too? "Only mine" = the Grade box on Add / Edit Employee, t
 4b. Four yes / no answers on `DECISION-overdue-rule-owner.md` (paused tasks are not late; the due day ends at the company's midnight; a blank status is open; DONE / COMPLETE / CLOSED are finished). My answer is yes to all four; nothing is blocked on them.
 5. HR person for one Grade worked example (`GRADE-on-employee-S1.md`: G2 means 3 months and 45 days, the person next to them keeps 6 months and 30 days; is that what the policy expects?); one manager for 20 duty proposals. The starter list (G1 to G5) is now saved for organisations 2 and 6 on dev and live, so the Grade box, filter and column show there; **no Probation and notice rule exists on live**: HR saves one to see the example. Two questions in `GRADE-CONNECTIONS-S1.md`: leave days by grade (my advice: not yet) and a ladder pick in the appraisal (my advice: yes, next).
 5b. One manager of organisation 6 checks the 10 duty proposals in Task Management > Duty links (`DUTY-LINKS-S1.md`: expect about 9 of 10 right; do not approve on dev unless meant, it writes) and answers its three questions (a second source from a person's own history; copy the duty's skills on an old link; hide the tab by role). Not 20 proposals: wording alone safely proposes 10.
-5c. **The grade system is switched OFF** (the starter list is taken back on live and dev; code still in `main`). One question: delete the grade code too, only mine or everything (see "Follow-up 2"). My advice: everything, in two steps.
+5c. **The grade system is REMOVED in the code and on dev** (Follow-up 3). Merge the back-end PR first and the front-end PR second (the old back end still demands a promotion's `proposed_grade`), deploy, then tell me "deployed": only then I run, on live, one step at a time and each on your word: the copy again, the migration, the deletion of the four policy versions (`GRADE-REMOVAL-PLAN-S1.md`, "The order that keeps the live site working"). Until then live still has the columns and the (switched-off) data, and works exactly as before.
 6. Next week: `AIassignTask`, `conversation/history`, `queryBusinessData`, `voice/*` have no caller (delete?); the AI chat's MCP tool still reads leave rows of all companies; the frozen routes above.
 
 ## Next step
 
-S1 items A, C, D, B are merged (hp_erp #731, g2gv0 #521). The grade follow-ups are in `main` (hp_erp #735) and g2gv0 #524, switched off on live and dev. Next: Milan's answer on how far to delete the grade code; then remove it in two steps (mine first, each with its tests). What waits for Milan is in "Waiting for Milan" above.
+The grade removal (Follow-up 3) is built, proved and committed for review in both repos. Next: Milan merges the hp_erp PR, then the g2gv0 PR, deploys, and says "deployed"; then the live database steps in `GRADE-REMOVAL-PLAN-S1.md` (copy, migration, policy versions), one at a time on his word, each with a row in `docs/agentic-crm/DB-CHANGELOG.md` (S1-G3 and S1-G4 hold the dev rows). What waits for Milan is in "Waiting for Milan" above.

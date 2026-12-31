@@ -63,6 +63,8 @@ trait BuildsDomainApprovalWorld
         ] as $migration) {
             (require base_path("database/migrations/{$migration}.php"))->up();
         }
+        // the grade system's columns are gone (S1, 30 Dec 2026)
+        (require base_path('database/migrations/2027_02_10_090000_remove_the_grade_system_columns.php'))->up();
         // The leave module's gate (approve_leave + scope) is asked by the list. By default every role of both test organisations holds the right at Organization scope, so a
         // test about whose row it is stays about that; the tests about the gate itself narrow one row with sdLeaveMatrix().
         foreach ([self::T, 2] as $tenant) {
