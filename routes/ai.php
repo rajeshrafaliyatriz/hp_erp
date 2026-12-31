@@ -12,7 +12,6 @@ use App\Http\Controllers\AI\AiToolAgentController;
 use App\Http\Controllers\AI\AiPolicyController;
 use App\Http\Controllers\AI\AiTemplateController;
 use App\Http\Controllers\AI\AiDesignTemplateController;
-use App\Http\Controllers\AI\AiEmailTemplateController;
 use App\Http\Controllers\AI\AiModuleRegistryController;
 use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
@@ -215,17 +214,16 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::get('/design-templates/merge-data', [AiDesignTemplateController::class, 'mergeData']);
             Route::get('/design-templates/people', [AiDesignTemplateController::class, 'people']);
             Route::post('/design-templates/ai-edit', [AiDesignTemplateController::class, 'aiEdit'])->middleware('throttle:20,1');
+            // E-mail templates are a category of the same gallery (31 Dec 2026): the pictures of every template, a live preview of the one being edited, and which one Outreach uses (administrators only).
+            Route::get('/design-templates/email/previews', [AiDesignTemplateController::class, 'emailPreviews']);
+            Route::post('/design-templates/email/preview', [AiDesignTemplateController::class, 'emailPreview'])->middleware('throttle:60,1');
+            Route::put('/design-templates/email/default', [AiDesignTemplateController::class, 'setEmailDefault']);
             Route::get('/design-templates/{id}', [AiDesignTemplateController::class, 'show'])->whereNumber('id');
             Route::get('/design-templates/{id}/versions', [AiDesignTemplateController::class, 'versions'])->whereNumber('id');
             Route::post('/design-templates/{id}/duplicate', [AiDesignTemplateController::class, 'duplicate'])->whereNumber('id');
             Route::post('/design-templates/{id}/restore/{version}', [AiDesignTemplateController::class, 'restore'])->whereNumber(['id', 'version']);
             Route::put('/design-templates/{id}', [AiDesignTemplateController::class, 'update'])->whereNumber('id');
             Route::delete('/design-templates/{id}', [AiDesignTemplateController::class, 'destroy'])->whereNumber('id');
-            // E-mail templates (31 Dec 2026): the design and accent colour of the organisation's outreach e-mail, same capability and screen. Saving also needs an administrator (checked in the controller).
-            Route::get('/email-templates', [AiEmailTemplateController::class, 'index']);
-            Route::post('/email-templates/preview', [AiEmailTemplateController::class, 'preview'])->middleware('throttle:60,1');
-            Route::post('/email-templates/previews', [AiEmailTemplateController::class, 'previews'])->middleware('throttle:60,1');
-            Route::put('/email-templates/outreach', [AiEmailTemplateController::class, 'update']);
         });
 
         /*

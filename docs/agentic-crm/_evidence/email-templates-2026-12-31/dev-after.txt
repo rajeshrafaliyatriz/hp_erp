@@ -1,0 +1,39 @@
+=== dev: 202.47.117.220 / hp_erp / 10.11.9-MariaDB
+document_templates exists: yes
+  col id bigint(20) unsigned null=NO default=NULL
+  col sub_institute_id bigint(20) unsigned null=NO default=NULL
+  col name varchar(255) null=NO default=NULL
+  col category varchar(60) null=NO default='general'
+  col description varchar(500) null=YES default=NULL
+  col content longtext null=NO default=NULL
+  col version int(10) unsigned null=NO default='1'
+  col status enum('draft','published','archived') null=NO default='draft'
+  col syear varchar(20) null=YES default=NULL
+  col created_by bigint(20) unsigned null=YES default=NULL
+  col updated_by bigint(20) unsigned null=YES default=NULL
+  col created_at timestamp null=YES default=NULL
+  col updated_at timestamp null=YES default=NULL
+rows per sub_institute_id / category:
+  org 0 | certificate | published | 3
+  org 0 | circular | published | 3
+  org 0 | email | published | 4
+  org 0 | general | published | 3
+  org 0 | id_card | published | 3
+  org 6 | certificate | draft | 3
+  org 6 | id_card | draft | 2
+email rows:
+  #18 org 0 | Editorial email | published | {"v":1,"kind":"email","design":"editorial","accent":"#2563eb","footer_note":""}
+  #19 org 0 | Spotlight email | published | {"v":1,"kind":"email","design":"spotlight","accent":"#16a34a","footer_note":""}
+  #20 org 0 | Minimal email | published | {"v":1,"kind":"email","design":"minimal","accent":"#6d28d9","footer_note":""}
+  #21 org 0 | Plain email | published | {"v":1,"kind":"email","design":"plain","accent":"#0f766e","footer_note":""}
+migrations rows:
+  2026_11_24_084200_create_crm_email_templates_table (batch 343)
+  2026_11_25_090000_create_crm_email_templates_menu_right (batch 344)
+  2027_01_21_000001_create_document_templates_tables (batch 585)
+  2027_01_21_000002_seed_design_template_samples (batch 587)
+  2027_02_10_090000_remove_the_grade_system_columns (batch 629)
+  2027_02_11_090000_seed_email_template_samples (batch 630)
+tenant_setting exists: yes
+tenant_setting outreach_email.* rows: 0
+latest migrations batch: 630
+

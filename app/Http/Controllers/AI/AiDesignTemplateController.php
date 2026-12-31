@@ -6,12 +6,17 @@ use App\Domain\AI\Support\AiModelClient;
 use App\Domain\AI\Support\AiNotConfiguredException;
 use App\Domain\AI\Support\AiQuotaExceededException;
 use App\Domain\AI\Templates\DesignTemplateAiEditor;
+use App\Domain\AI\Templates\OrganisationBranding;
+use App\Domain\Gtm\Outreach\EmailLayout;
+use App\Domain\Gtm\Outreach\EmailLayoutSettings;
+use App\Domain\Gtm\Outreach\EmailTemplates;
 use App\Models\DocumentTemplate;
 use App\Models\DocumentTemplateVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -33,12 +38,103 @@ class AiDesignTemplateController extends AiController
         'circular' => 'Circulars and notices',
         'ai' => 'AI templates',
         'general' => 'General documents',
+        // 31 Dec 2026: the look of the organisation's outreach e-mail. Its `content` is a small JSON text (see EmailTemplates), not a drawing.
+        'email' => 'Email templates',
     ];
 
     public function __construct(
         private readonly AiModelClient $models,
         private readonly DesignTemplateAiEditor $editor,
+        private readonly OrganisationBranding $branding,
     ) {
+    }
+
+    // -----------------------------------------------------------------------
+    // Email templates — the look of the organisation's outreach e-mail
+    // -----------------------------------------------------------------------
+
+    /**
+     * Every e-mail template the organisation can see (its own and the ready-made samples) as the e-mail itself: HTML with the organisation's real logo and name, ready to be shown
+     * in a small frame. Also which template Outreach uses now, so the gallery can say so. Saves nothing.
+     */
+    public function emailPreviews(Request $request)
+    {
+        try {
+            $tenant = (int) $this->scope($request)->selectedInstituteId;
+            $brand = $this->branding->for($tenant);
+            $rows = DocumentTemplate::where('category', EmailTemplates::CATEGORY)
+                ->where(fn ($q) => $q->where('sub_institute_id', $tenant)->orWhere(fn ($s) => $s->where('sub_institute_id', 0)->where('status', 'published')))
+                ->get(['id', 'content']);
+            $previews = [];
+            foreach ($rows as $row) {
+                $previews[$row->id] = EmailTemplates::sample($brand, EmailTemplates::parse($row->content));
+            }
+
+            return $this->success('Email previews built.', [
+                'previews' => (object) $previews,
+                'in_use_template_id' => EmailLayoutSettings::for($tenant)['template_id'],
+                'designs' => collect(EmailLayout::DESIGNS)->map(fn (array $d, string $key) => ['key' => $key] + $d)->values()->all(),
+                'default_accent' => EmailLayout::DEFAULT_ACCENT,
+                'branding' => ['name' => $brand['institute_name'], 'logo_url' => $brand['logo_url']],
+            ]);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    /** All four designs in the colour and footer line being edited, so the editor's cards and its large preview come from one answer. Saves nothing. */
+    public function emailPreview(Request $request)
+    {
+        try {
+            $data = $request->validate(['accent' => 'nullable|string|max:7', 'footer_note' => 'nullable|string|max:'.EmailTemplates::NOTE_MAX]);
+            $brand = $this->branding->for((int) $this->scope($request)->selectedInstituteId);
+            $out = [];
+            foreach (array_keys(EmailLayout::DESIGNS) as $key) {
+                $out[$key] = EmailTemplates::sample($brand, ['design' => $key, 'accent' => EmailLayout::accent($data['accent'] ?? null), 'footer_note' => (string) ($data['footer_note'] ?? '')]);
+            }
+
+            return $this->success('Previews built.', ['designs' => $out]);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    /**
+     * Chooses the e-mail template Outreach uses for this organisation (or, with null, goes back to the default look). Administrators only, because it changes what every contact of the
+     * organisation receives. The template must be one the organisation may use: its own, or a published sample.
+     */
+    public function setEmailDefault(Request $request)
+    {
+        try {
+            $scope = $this->scope($request);
+            if (! $scope->isAdmin && ! $scope->isPlatformOwner) {
+                return $this->failure('Only an administrator can choose the e-mail template used for Outreach.', 403);
+            }
+            $data = $request->validate(['template_id' => 'nullable|integer|min:1']);
+            $tenant = (int) $scope->selectedInstituteId;
+            $id = isset($data['template_id']) ? (int) $data['template_id'] : null;
+            if ($id !== null) {
+                $usable = DocumentTemplate::where('id', $id)->where('category', EmailTemplates::CATEGORY)
+                    ->where(fn ($q) => $q->where('sub_institute_id', $tenant)->orWhere(fn ($s) => $s->where('sub_institute_id', 0)->where('status', 'published')))->exists();
+                if (! $usable) {
+                    return $this->failure('Email template not found.', 404);
+                }
+            }
+            EmailLayoutSettings::setTemplate($tenant, $id);
+
+            return $this->success($id === null ? 'Outreach goes back to the default e-mail look.' : 'Outreach now uses this e-mail template.', ['in_use_template_id' => $id]);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    /** A save of an e-mail template must say no, in words, to a content that is not one. Anything else about the template is validated as for every category. */
+    private function checkEmailContent(string $content): void
+    {
+        $problem = EmailTemplates::problem($content);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['content' => $problem]);
+        }
     }
 
     /**
@@ -298,6 +394,9 @@ class AiDesignTemplateController extends AiController
                 'content' => 'required|string',
                 'status' => ['nullable', Rule::in(['draft', 'published', 'archived'])],
             ]);
+            if (($data['category'] ?? null) === EmailTemplates::CATEGORY) {
+                $this->checkEmailContent($data['content']);
+            }
 
             $t = DocumentTemplate::create([
                 'sub_institute_id' => $scope->selectedInstituteId,
@@ -333,6 +432,10 @@ class AiDesignTemplateController extends AiController
                 'content' => 'sometimes|required|string',
                 'status' => ['sometimes', Rule::in(['draft', 'published', 'archived'])],
             ]);
+            // An e-mail template's content is checked whenever the content is sent, or when an existing template is moved into the e-mail category.
+            if (($data['category'] ?? $t->category) === EmailTemplates::CATEGORY && (array_key_exists('content', $data) || ($data['category'] ?? $t->category) !== $t->category)) {
+                $this->checkEmailContent($data['content'] ?? (string) $t->content);
+            }
 
             DB::transaction(function () use ($t, $data, $scope) {
                 // Snapshot what is being replaced so any save can be rolled back.
@@ -366,6 +469,10 @@ class AiDesignTemplateController extends AiController
                 return $this->failure('Template not found.', 404);
             }
             $t->delete();
+            // A deleted template can no longer be the one Outreach uses: Outreach goes back to the default look rather than keep pointing at nothing.
+            if ($t->category === EmailTemplates::CATEGORY && EmailLayoutSettings::templateId((int) $t->sub_institute_id) === (int) $t->id) {
+                EmailLayoutSettings::setTemplate((int) $t->sub_institute_id, null);
+            }
 
             return $this->success('Template deleted.');
         } catch (Throwable $e) {

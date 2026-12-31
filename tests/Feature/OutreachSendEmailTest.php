@@ -486,9 +486,35 @@ class OutreachSendEmailTest extends TestCase
         $this->assertStringContainsString('Hello Meera', $text);
     }
 
-    public function test_the_design_and_accent_an_organisation_saved_are_the_ones_its_mail_uses(): void
+    /** The e-mail templates of Template Management are rows of `document_templates` (category email); this world has no such table until a test asks for it. */
+    private function emailTemplate(string $design, string $accent, string $footerNote = '', int $tenant = self::T, string $status = 'draft', string $category = 'email'): int
     {
-        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'spotlight', '#16a34a');
+        if (! Schema::hasTable('document_templates')) {
+            Schema::create('document_templates', function ($t) {
+                $t->id();
+                $t->unsignedBigInteger('sub_institute_id');
+                $t->string('name');
+                $t->string('category', 60)->default('general');
+                $t->string('description', 500)->nullable();
+                $t->longText('content');
+                $t->unsignedInteger('version')->default(1);
+                $t->string('status')->default('draft');
+                $t->string('syear', 20)->nullable();
+                $t->unsignedBigInteger('created_by')->nullable();
+                $t->unsignedBigInteger('updated_by')->nullable();
+                $t->timestamps();
+            });
+        }
+
+        return (int) DB::table('document_templates')->insertGetId([
+            'sub_institute_id' => $tenant, 'name' => 'Email '.$design, 'category' => $category, 'content' => \App\Domain\Gtm\Outreach\EmailTemplates::encode($design, $accent, $footerNote),
+            'status' => $status, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_the_template_an_organisation_chose_for_outreach_is_the_one_its_mail_uses(): void
+    {
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, $this->emailTemplate('spotlight', '#16a34a', '12 MG Road, Ahmedabad'));
         $person = $this->person($this->company());
 
         $this->send(['person_ids' => [$person], 'subject' => 'A quick idea', 'body' => self::CLEAN_BODY])->assertOk();
@@ -497,6 +523,7 @@ class OutreachSendEmailTest extends TestCase
         $this->assertStringContainsString('<h1', $html);
         $this->assertStringContainsString('A quick idea</h1>', $html);
         $this->assertStringContainsString('background-color:#16a34a', $html);
+        $this->assertStringContainsString('12 MG Road, Ahmedabad', $html, "the template's footer line is in the mail");
     }
 
     public function test_an_organisation_with_no_logo_or_name_still_sends_a_mail_with_the_button_and_no_made_up_header(): void
@@ -510,16 +537,37 @@ class OutreachSendEmailTest extends TestCase
         $this->assertStringNotContainsString('<img', $html);
     }
 
-    public function test_saving_and_reading_the_design_settings(): void
+    public function test_which_template_outreach_uses_is_read_safely_and_falls_back_to_the_default_look(): void
     {
-        $this->assertSame(['design' => 'editorial', 'accent' => '#2563eb'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T));
+        $default = ['design' => 'editorial', 'accent' => '#2563eb', 'footer_note' => '', 'template_id' => null];
+        $this->assertSame($default, \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T), 'nothing chosen (and no templates table at all): the default look');
 
-        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'spotlight', '#F59E0B');
-        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'minimal', '#16a34a');
+        $own = $this->emailTemplate('minimal', '#16a34a', 'Our address');
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, $own);
+        $this->assertSame(['design' => 'minimal', 'accent' => '#16a34a', 'footer_note' => 'Our address', 'template_id' => $own], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T));
+        $this->assertSame($default, \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(2), 'another organisation keeps the default');
 
-        $this->assertSame(['design' => 'minimal', 'accent' => '#16a34a'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T));
-        $this->assertSame(2, DB::table('tenant_setting')->where('sub_institute_id', self::T)->where('setting_key', 'like', 'outreach_email.%')->count(), 'one row per setting, updated in place');
-        $this->assertSame(['design' => 'editorial', 'accent' => '#2563eb'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(2), 'another organisation keeps the defaults');
+        $sample = $this->emailTemplate('plain', '#0f766e', '', 0, 'published');
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, $sample);
+        $this->assertSame('plain', \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T)['design'], 'a published ready-made sample can be chosen without copying it');
+        $this->assertSame(1, DB::table('tenant_setting')->where('sub_institute_id', self::T)->where('setting_key', 'outreach_email.template_id')->count(), 'one row, updated in place');
+
+        foreach ([
+            'an unpublished sample' => $this->emailTemplate('plain', '#0f766e', '', 0, 'draft'),
+            "another organisation's template" => $this->emailTemplate('plain', '#0f766e', '', 2),
+            'a template of another category' => $this->emailTemplate('plain', '#0f766e', '', self::T, 'draft', 'certificate'),
+            'a template that is not there' => 99999,
+        ] as $why => $id) {
+            \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, $id);
+            $this->assertSame($default, \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T), $why.' is not used');
+        }
+
+        DB::table('document_templates')->where('id', $own)->update(['content' => '{"kind":"email","design":"neon","accent":"red","footer_note":5}']);
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, $own);
+        $this->assertSame(['design' => 'editorial', 'accent' => '#2563eb', 'footer_note' => '', 'template_id' => $own], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T), 'a damaged content is read part by part, never an error');
+
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::setTemplate(self::T, null);
+        $this->assertSame(0, DB::table('tenant_setting')->where('setting_key', 'outreach_email.template_id')->count(), 'cleared');
     }
 
     public function test_the_capture_transport_is_the_only_transport_in_this_file(): void
