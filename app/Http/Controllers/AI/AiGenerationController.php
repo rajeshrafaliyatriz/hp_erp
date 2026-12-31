@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\AI;
 
+use App\Domain\AI\Configuration\AiConfigurationResolver;
 use App\Domain\AI\Support\AiModelClient;
 use App\Domain\AI\Support\AiNotConfiguredException;
 use App\Domain\AI\Support\AiQuotaExceededException;
@@ -32,6 +33,7 @@ class AiGenerationController extends AiController
     public function __construct(
         private readonly TemplateCatalog $templates,
         private readonly AiModelClient $models,
+        private readonly AiConfigurationResolver $configuration,
     ) {
     }
 
@@ -81,6 +83,13 @@ class AiGenerationController extends AiController
             }
             $messages[] = ['role' => 'user', 'content' => $rendered['user']];
 
+            // Generative AI is pinned to one model (config ai.generative_ai). Without a key for it, the old choice answers.
+            $pinned = $this->configuration->forProvider(
+                (string) config('ai.generative_ai.provider'),
+                (string) config('ai.generative_ai.model'),
+                $institute
+            );
+
             $completion = $this->models->complete(
                 'conversational_ai',
                 $messages,
@@ -93,7 +102,8 @@ class AiGenerationController extends AiController
                     'thinking_budget' => 512,
                     // gemini-3.6-flash is slow (17-28 s) and often 503s or answers with nothing; a one-field edit is low-stakes, so it goes
                     // to the lite model that answers in seconds (the same choice the course agent makes). Same provider and credential.
-                    'model' => (string) config('ai.field_edit_model', 'gemini-3.1-flash-lite'),
+                    'model' => $pinned === null ? (string) config('ai.field_edit_model', 'gemini-3.1-flash-lite') : null,
+                    'configuration' => $pinned,
                     'timeout' => 40,
                     'related_type' => 'ai_templates',
                     'related_id' => (int) $template->id,

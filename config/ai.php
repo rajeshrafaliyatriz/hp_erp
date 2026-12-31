@@ -180,6 +180,14 @@ return [
     // Gemini models to fall back to, in order, when the one above is used up (the free allowance is per model).
     'agent_builder_models' => env('G2G_AGENT_MODELS', 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest'),
     // The model for the field assistant (the sparkle beside a form field). Lite, because a thinking model returned 0 tokens.
+    // The "Generative AI" box (field assistant, Create tab, /ai/generate) answers on this provider and model, whatever the
+    // module's other AI features use. `deepseek-flash` is DeepSeek V4.1 Flash, the id DeepSeek's /models lists
+    // (`deepseek-v4-flash` is only routed to it). An empty provider goes back to the Models screen's choice.
+    'generative_ai' => [
+        'provider' => env('AI_GENERATIVE_PROVIDER', 'deepseek'),
+        'model' => env('AI_GENERATIVE_MODEL', 'deepseek-flash'),
+    ],
+
     'field_edit_model' => env('G2G_FIELD_EDIT_MODEL', 'gemini-3.1-flash-lite'),
 
     // Measured, approved improvement of agents (App\Domain\AI\Improvement). Records are files; no migration.
@@ -201,6 +209,10 @@ return [
 
     // The universal agent (App\Domain\AI\Agent): what tools each product offers it.
     'agent' => [
+        // 'universal': the task screen runs on the shared engine. 'classic': the older G2G task agent.
+        'task_engine' => env('AI_TASK_ENGINE', 'universal'),
+        // The data.change tool (a few records, after a yes, never money, marks or accounts).
+        'direct_changes' => (bool) env('AI_AGENT_DIRECT_CHANGES', true),
         'providers' => [
             'default' => [
                 \App\Services\Ai\Agent\G2gToolProvider::class,

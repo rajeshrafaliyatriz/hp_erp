@@ -61,7 +61,7 @@ class G2gAgentAi
         }
     }
 
-    private const PROVIDER_PROBLEM = '/\b(?:429|503|402|401|403)\b|quota|rate.?limit|timed? ?out|timeout|unavailable|overloaded|insufficient|balance|billing|credit|api.?key|permission denied|refused the request|not configured/i';
+    public const PROVIDER_PROBLEM = '/\b(?:429|503|402|401|403)\b|quota|rate.?limit|timed? ?out|timeout|unavailable|overloaded|insufficient|balance|billing|credit|api.?key|permission denied|refused the request|not configured/i';
 
     /** @return list<string> the configured model first, then the others to fall back to */
     private function geminiModels(): array

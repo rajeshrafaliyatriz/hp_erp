@@ -47,7 +47,7 @@ final class G2gRoleTaskDoer
             throw new InvalidArgumentException('That job role is not in this organisation.');
         }
         $rows = DB::table('s_user_jobrole_task')->where('jobrole_id', $roleId)->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotNull('task')->where('task', '<>', '')
-            ->orderBy('critical_work_function')->orderBy('id')->limit(self::MAX_TASKS)->get(['critical_work_function', 'task']);
+            ->orderBy('critical_work_function')->orderBy('id')->limit(self::MAX_TASKS)->get(['id', 'critical_work_function', 'task']);
         $totalTasks = DB::table('s_user_jobrole_task')->where('jobrole_id', $roleId)->where('sub_institute_id', $inst)->whereNull('deleted_at')->whereNotNull('task')->where('task', '<>', '')->count();
         if ($rows->isEmpty()) {
             throw new InvalidArgumentException('This job role has no tasks recorded, so there is nothing to do.');
@@ -55,7 +55,7 @@ final class G2gRoleTaskDoer
         $dept = $role->department_id ? DB::table('hrms_departments')->where('id', $role->department_id)->where('sub_institute_id', $inst)->value('department') : null;
         $tasks = [];
         foreach ($rows as $i => $r) {
-            $tasks[] = ['n' => $i + 1, 'function' => trim((string) $r->critical_work_function), 'task' => trim((string) $r->task), 'status' => 'queued', 'deliverable' => '', 'reason' => '', 'blocker' => '', 'data' => [], 'attempts' => 0];
+            $tasks[] = ['n' => $i + 1, 'duty_id' => (int) ($r->id ?? 0), 'function' => trim((string) $r->critical_work_function), 'task' => trim((string) $r->task), 'status' => 'queued', 'deliverable' => '', 'reason' => '', 'blocker' => '', 'data' => [], 'attempts' => 0];
         }
         $run = ['id' => 'roletask-' . bin2hex(random_bytes(6)), 'by' => $scope->userId, 'at' => now()->toIso8601String(), 'role' => ['id' => (int) $role->id, 'name' => trim((string) $role->jobrole),
             'description' => mb_substr((string) $role->description, 0, 500), 'department' => $dept], 'tasks' => $tasks, 'total_tasks' => $totalTasks, 'status' => 'working', 'message' => ''];
@@ -102,9 +102,15 @@ final class G2gRoleTaskDoer
 
             return $this->view($run);
         }
-        $batch = array_slice($todo, 0, self::CHUNK);
         $run['status'] = 'working';
         $run['message'] = '';
+        // A task with a Published procedure is done by that procedure, one per request (it takes more than one model call).
+        foreach ($todo as $idx) {
+            if (($eso = $this->procedureFor($inst, $run['tasks'][$idx])) !== null) {
+                return $this->byProcedure($run, $idx, $eso, $scope);
+            }
+        }
+        $batch = array_slice($todo, 0, self::CHUNK);
         // What the organisation really has for each task is read first (read-only, as the person); the model only judges and writes from that.
         $facts = [];
         foreach ($batch as $idx) {
@@ -154,6 +160,62 @@ final class G2gRoleTaskDoer
         return $this->view($run);
     }
 
+    /** The published procedure of this task that an agent may follow, or null. */
+    private function procedureFor(int $inst, array $task): ?array
+    {
+        // A test replaces the data lookup and the model; it has no database to read procedures from.
+        if ($this->data !== null || empty($task['duty_id'])) {
+            return null;
+        }
+        try {
+            $eso = app(\App\Services\Competency\EsoRunService::class)->forDuty($inst, (int) $task['duty_id']);
+        } catch (Throwable $e) {
+            // No procedure can be read: the task is done the ordinary way.
+            report($e);
+
+            return null;
+        }
+
+        return $eso !== null && \App\Services\Competency\EsoTaskAgent::refusal($eso, $eso['mode']) === null ? $eso : null;
+    }
+
+    /** @return array<string,mixed> */
+    private function byProcedure(array $run, int $idx, array $eso, AiRequestScope $scope): array
+    {
+        $inst = $scope->selectedInstituteId;
+        $t = &$run['tasks'][$idx];
+        $facts = $this->dataFor($scope, $t['task'] . ' ' . $t['function']);
+        try {
+            $done = app(\App\Services\Competency\EsoRunService::class)->run($eso, ['id' => 0, 'title' => $t['task']], $facts, '', $inst, $scope->userId);
+        } catch (Throwable $e) {
+            $run['status'] = 'paused';
+            $run['message'] = 'The AI model could not answer just now (' . mb_substr($e->getMessage(), 0, 200) . '). Press continue to try again; the tasks done so far are kept.';
+            $this->save($inst, $run);
+
+            return $this->view($run);
+        }
+        $finished = in_array($done['status'], ['ready', 'auto'], true);
+        $t['status'] = $finished ? ($done['left_for_person'] === [] ? 'completed' : 'partly') : ($done['status'] === 'needs_person' ? 'partly' : 'not_done');
+        $t['deliverable'] = $t['status'] === 'not_done' ? '' : $done['result'];
+        $t['blocker'] = $t['status'] === 'completed' ? '' : ($done['status'] === 'need_info' ? 'not_enough_data' : 'needs_person');
+        $t['reason'] = mb_substr(match (true) {
+            $done['status'] === 'escalated' => 'Stopped by the procedure: ' . $done['escalation'],
+            $done['status'] === 'need_info' => 'Missing: ' . implode('; ', $done['missing']),
+            $done['status'] === 'needs_person' => 'The result did not pass the procedure check.',
+            $done['left_for_person'] !== [] => 'Left for a person: ' . implode('; ', $done['left_for_person']),
+            default => 'Done as the procedure says.',
+        }, 0, 400);
+        $t['data'] = array_map(static fn ($f) => ['source' => $f['source'], 'total' => $f['total']], $facts);
+        $t['eso'] = ['id' => (int) $eso['id'], 'version' => (int) $eso['version']];
+        unset($t);
+        if (count(array_filter($run['tasks'], static fn ($x) => $x['status'] === 'queued')) === 0) {
+            $run['status'] = 'done';
+        }
+        $this->save($inst, $run);
+
+        return $this->view($run);
+    }
+
     /** @param array<string,mixed> $run @param list<int> $batch @param array<int,list<array{source:string,description:string,total:int,sample:list<string>}>> $facts @return array<int,array{role:string,content:string}> */
     private function messages(array $run, array $batch, array $facts): array
     {
@@ -182,7 +244,7 @@ final class G2gRoleTaskDoer
     }
 
     /** @return list<array{source:string,description:string,total:int,sample:list<string>}> the data this organisation has that relates to a task; empty when nothing does */
-    private function dataFor(AiRequestScope $scope, string $taskText): array
+    public function dataFor(AiRequestScope $scope, string $taskText): array
     {
         if ($this->data !== null) {
             return ($this->data)($scope, $taskText);

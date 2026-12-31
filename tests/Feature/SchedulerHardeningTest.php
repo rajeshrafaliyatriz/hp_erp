@@ -47,9 +47,10 @@ class SchedulerHardeningTest extends TestCase
 
     public function test_no_command_is_scheduled_twice_and_every_scheduled_command_exists(): void
     {
+        // "Twice" means the same command line: kg:ingest-hr-activity runs once for leave and once for payroll.
+        $lines = $this->events()->map(fn (Event $e) => (string) $e->command)->all();
+        $this->assertSame(array_values(array_unique($lines)), $lines, 'a command is scheduled twice');
         $names = $this->events()->map(fn (Event $e) => $this->nameOf($e))->all();
-
-        $this->assertSame(array_values(array_unique($names)), $names, 'a command is scheduled twice');
         $known = array_keys(Artisan::all());
         foreach ($names as $name) {
             $this->assertContains($name, $known, "{$name} is scheduled but Artisan has no such command");
@@ -74,6 +75,11 @@ class SchedulerHardeningTest extends TestCase
             'g2g:eb-crossref-sync' => 60,
             // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
             'ai:competency-course-autopilot' => 30, 'ai:task-role-mapping' => 10,
+            'g2g:graph-outbox-health-alert' => 10,
+            // Enterprise Brain ingestion: daily jobs, one-hour lock.
+            'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
+            'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10,
+            'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30, 'ai:improve' => 120,
         ];
         $seen = [];
 
@@ -87,7 +93,7 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame($expected[$name], $event->expiresAt, "{$name}: the overlap lock must expire in {$expected[$name]} minutes, not the framework's 1440");
         }
 
-        $this->assertEqualsCanonicalizing(array_keys($expected), $seen, 'a job lost or gained its overlap lock');
+        $this->assertEqualsCanonicalizing(array_keys($expected), array_values(array_unique($seen)), 'a job lost or gained its overlap lock');
     }
 
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
@@ -99,7 +105,7 @@ class SchedulerHardeningTest extends TestCase
             $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
+            if (in_array($name, ['ai:improve', 'g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));
@@ -167,7 +173,8 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame('0 7 * * *', $event->expression, $name);
             $this->assertSame('Asia/Kolkata', (string) $event->timezone, "{$name}: 07:00 India time, not 07:00 UTC");
             $this->assertTrue($event->onOneServer);
-            $this->assertTrue($event->runInBackground);
+            // TaskRunLedger runs everything inline on Windows, where a background process hangs the scheduler.
+            $this->assertSame(! windows_os(), $event->runInBackground);
         }
         $this->assertStringContainsString('--within-days=30', (string) $this->eventFor('competency:scan-overdue-plans')->command, 'a first run announces the last 30 days, not months of backlog');
         $this->assertSame('30 7 * * *', $this->eventFor('learning:scan-due-assignments')->expression, 'another team\'s job keeps its time');

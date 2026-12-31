@@ -507,6 +507,11 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         /*
         | Centralized AI Orchestration (Master Agent, Central Registry, Neo4j, DAG execution).
         */
+        // An agent doing an assigned task from its Published ESO: the assignee or an administrator, checked in the controller.
+        Route::get('/eso-agent/tasks/{taskId}', [\App\Http\Controllers\AI\EsoTaskController::class, 'show'])->whereNumber('taskId');
+        Route::post('/eso-agent/tasks/{taskId}', [\App\Http\Controllers\AI\EsoTaskController::class, 'run'])->whereNumber('taskId')->middleware('throttle:20,1');
+        Route::post('/eso-agent/tasks/{taskId}/submitted', [\App\Http\Controllers\AI\EsoTaskController::class, 'submitted'])->whereNumber('taskId');
+
         // A person's own agent: open to every signed-in user; the controller decides who may give it work.
         Route::get('/personal-agents', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep']);
         Route::post('/personal-agents/{step}', [\App\Http\Controllers\AI\PersonalAgentController::class, 'handleStep'])->where('step', 'design|create|skip|ask');
@@ -555,7 +560,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 Route::get('/task/agents', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskAgents']);
                 Route::post('/task', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'taskStart']);
                 foreach (['continue' => 'taskContinue', 'answer' => 'taskAnswer', 'decide' => 'taskDecide', 'resume' => 'taskResume', 'feedback' => 'taskFeedback'] as $step => $method) {
-                    Route::post('/task/{id}/' . $step, [\App\Http\Controllers\AI\ModuleAutomationController::class, $method])->where('id', 'task-[a-f0-9]+');
+                    Route::post('/task/{id}/' . $step, [\App\Http\Controllers\AI\ModuleAutomationController::class, $method])->where('id', '(task|run)-[a-f0-9]+'); // run-: the shared engine, task-: the older agent
                 }
                 Route::post('/engine/role-tasks/{id}/continue', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleTasksContinue'])->where('id', 'roletask-[a-f0-9]+');
                 Route::get('/engine/role-tasks/{id}', [\App\Http\Controllers\AI\ModuleAutomationController::class, 'roleTasksShow'])->where('id', 'roletask-[a-f0-9]+');
