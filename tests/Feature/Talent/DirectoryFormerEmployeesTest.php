@@ -348,6 +348,41 @@ class DirectoryFormerEmployeesTest extends TestCase
         $this->assertSame([null, null], [$rows[32]['exit_case_id'], $rows[32]['exit_type']], 'another organisation\'s case is never told');
     }
 
+    public function test_a_person_deactivated_by_hand_left_on_the_day_their_exit_case_says(): void
+    {
+        $this->addInactive();
+        foreach ([[34, 'Tara', 'Ahead'], [35, 'Uma', 'Zero'], [36, 'Vik', 'Today']] as [$id, $first, $last]) {
+            DB::table('tbluser')->insert(['id' => $id, 'sub_institute_id' => self::TENANT, 'first_name' => $first, 'last_name' => $last, 'email' => strtolower($first) . '@example.test', 'status' => 0, 'terminated_date' => null]);
+        }
+        Schema::create('talent_offboarding_cases', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('employee_id');
+            $t->string('exit_type')->nullable();
+            $t->string('status')->nullable();
+            $t->string('last_working_day')->nullable();
+            $t->string('deleted_at')->nullable();
+        });
+        DB::table('talent_offboarding_cases')->insert([
+            ['sub_institute_id' => self::TENANT, 'employee_id' => 30, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'last_working_day' => '2026-12-10', 'deleted_at' => null],
+            ['sub_institute_id' => self::TENANT, 'employee_id' => 32, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'last_working_day' => '2026-12-01', 'deleted_at' => null],
+            ['sub_institute_id' => self::TENANT, 'employee_id' => 34, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'last_working_day' => '2027-01-15', 'deleted_at' => null],
+            ['sub_institute_id' => self::TENANT, 'employee_id' => 35, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'last_working_day' => '0000-00-00', 'deleted_at' => null],
+            ['sub_institute_id' => self::TENANT, 'employee_id' => 36, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'last_working_day' => '2026-12-21', 'deleted_at' => null],
+        ]);
+
+        $rows = collect($this->list(['former' => 'only'])['data'])->keyBy('id');
+
+        $this->assertSame('2026-12-10', $rows[30]['last_working_day'], 'deactivated, no date of their own: the day the exit case says they left');
+        $this->assertSame('inactive', $rows[30]['former_reason'], 'what it says about WHY is not changed by the day');
+        $this->assertSame('login_off', $rows[30]['access']);
+        $this->assertSame('2027-03-01', $rows[32]['last_working_day'], 'their own leaving date always wins over the case');
+        $this->assertNull($rows[34]['last_working_day'], 'a last working day still ahead is not "left on"');
+        $this->assertNull($rows[35]['last_working_day'], 'a zero date in the case is no date');
+        $this->assertSame('2026-12-21', $rows[36]['last_working_day'], 'the last working day is today: they have left by the end of it');
+        $this->assertSame('2026-06-30', $rows[31]['last_working_day'], 'a person with their own date and no case is told as before');
+    }
+
     public function test_a_host_without_the_leaving_date_column_has_no_tab_numbers(): void
     {
         Schema::table('tbluser', fn ($t) => $t->dropColumn('terminated_date'));

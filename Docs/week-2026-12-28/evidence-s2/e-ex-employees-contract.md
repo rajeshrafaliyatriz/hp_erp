@@ -25,7 +25,7 @@ New or changed members of each row (all absent on an older server: read them as 
 | Member | Type | Meaning |
 |---|---|---|
 | `is_former` | boolean | `true` for an ex-employee of EITHER kind (was: left only). |
-| `last_working_day` | `"YYYY-MM-DD"` or null | as before. Null for a person who was deactivated and has no leaving date. |
+| `last_working_day` | `"YYYY-MM-DD"` or null | The person's own leaving date. For an ex-employee who has none (deactivated by hand), the last working day of their exit case, once that day is today or past (a day still ahead is not "left on"); the person's own date always wins. Null when neither exists. |
 | `former_reason` | `"left"` / `"inactive"` / absent | `left` = their last working day has passed; `inactive` = deactivated, no leaving date passed. Only on ex-employees. |
 | `access` | `"login_off"` / `"payslips_only"` / absent | only on ex-employees. `login_off`: they cannot sign in. `payslips_only`: they can still open their own payslips and documents (the grace window). |
 | `access_until` | `"YYYY-MM-DD"` or null | with `payslips_only`: the last day they can sign in. |
