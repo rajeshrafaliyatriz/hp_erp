@@ -757,22 +757,10 @@ TaskRunLedger::track(
 );
 
 /*
- * THE TWO DOORS OF AN EXIT (S2 / E, 30 Dec 2026): closes the work access, and then the login, of people whose last working day, and grace window, have passed.
- *
- * LEVEL-TRIGGERED: it does not ask "did I run at midnight?" but "what is due now?", so a clock that stopped for a day or ticks every 30 minutes catches up on its next run and a second run does
- * nothing. A quarter-hour cadence is enough (a door closes at most a quarter-hour after the organisation's midnight, and the access gate follows the calendar by itself once the leaving date is
- * written). HELD by default (config `platform_services.scheduler_hold`): the first real run on a server with old exit cases would close all of them at once, so the owner reads
- * `php artisan exit:apply-access-doors --dry-run` first and then releases it with `SCHEDULER_HOLD`. A host without the exit-case columns has nothing to do and the command says so and ends.
- * The overlap lock expires after 30 minutes, before the next-but-one pass (a lock left behind by a killed run must not block the next ones).
+ * THE TWO DOORS OF AN EXIT close ONLY when an administrator presses the button on the exit case (or deactivates the person in the Employee Directory). Nothing closes them by itself: the
+ * owner's rule of 31 Dec 2026 is "until an administrator removes a person they stay". `php artisan exit:apply-access-doors` still exists as a tool to READ what would be due
+ * (`--dry-run`), but it is deliberately NOT scheduled here, so no setting on a server can start it; `SchedulerHardeningTest` pins that.
  */
-TaskRunLedger::track(
-    Schedule::command('exit:apply-access-doors')
-        ->everyFifteenMinutes()
-        ->withoutOverlapping(30)
-        ->onOneServer()
-        ->runInBackground(),
-    'exit.apply_access_doors'
-);
 
 /*
  * TIMED TESTS NOBODY HANDED IN (Talent interviewer programme, wave 4, 26 Dec 2026, slice S7b).

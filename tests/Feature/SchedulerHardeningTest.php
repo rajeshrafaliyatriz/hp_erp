@@ -86,8 +86,6 @@ class SchedulerHardeningTest extends TestCase
             // verify 30) and the two Talent sweeps (fifteen-minute jobs 30).
             'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
             'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10, 'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30,
-            // The two doors of an exit (S2 / E, 30 Dec 2026): a fifteen-minute job, so 30 like the two Talent sweeps.
-            'exit:apply-access-doors' => 30,
         ];
         $seen = [];
 
@@ -105,14 +103,26 @@ class SchedulerHardeningTest extends TestCase
         $this->assertEqualsCanonicalizing(array_keys($expected), array_values(array_unique($seen)), 'a job lost or gained its overlap lock');
     }
 
+    public function test_nothing_closes_the_doors_of_an_exit_by_itself(): void
+    {
+        // The owner's rule of 31 Dec 2026: a person stays until an administrator removes them. The command that CAN close the doors is a tool to read and run by hand; no scheduler entry,
+        // no catalogue entry and no setting on a server can start it.
+        foreach ($this->events() as $event) {
+            $this->assertStringNotContainsString('exit:apply-access-doors', (string) $event->command, 'the exit doors job must not be on the schedule');
+        }
+        $this->assertArrayNotHasKey('exit.apply_access_doors', (array) config('platform_services.tasks'), 'and not in the catalogue of scheduled tasks');
+        $this->assertNotContains('exit.apply_access_doors', (array) config('platform_services.scheduler_hold'));
+        $this->assertTrue(class_exists(\App\Console\Commands\ExitApplyAccessDoorsCommand::class), 'the command itself stays, for a person to read its dry run');
+    }
+
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
     {
-        // the two permanent ones, and (S2 / E, 30 Dec 2026) the daily job of the two doors of an exit, which would close every old exit case at its first run
-        $this->assertSame(['leave.escalate', 'documents.purge_trash', 'exit.apply_access_doors'], config('platform_services.scheduler_hold'));
+        // the two permanent ones. (The job of the two doors of an exit is not held, it is not scheduled at all: see test_nothing_closes_the_doors_of_an_exit_by_itself.)
+        $this->assertSame(['leave.escalate', 'documents.purge_trash'], config('platform_services.scheduler_hold'));
 
         foreach ($this->events() as $event) {
             $name = $this->nameOf($event);
-            $held = in_array($name, ['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'], true);
+            $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
             if (in_array($name, ['g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
@@ -168,7 +178,7 @@ class SchedulerHardeningTest extends TestCase
     {
         $tasks = collect(app(ScheduleReader::class)->tasks()['tasks'])->keyBy('command');
 
-        foreach (['leave:escalate', 'documents:purge-trash', 'exit:apply-access-doors'] as $command) {
+        foreach (['leave:escalate', 'documents:purge-trash'] as $command) {
             $description = (string) $tasks[$command]['description'];
             $this->assertStringContainsString('HELD', $description, $command);
             $this->assertStringContainsString('SCHEDULER_HOLD', $description, "{$command}: it says how to release it");
