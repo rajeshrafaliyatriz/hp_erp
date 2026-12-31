@@ -1,5 +1,8 @@
 # Track 18: the thirteenth area, "Designations and grades" part A: the ordered list and its first reader (Stage B, B14, D29 and D32), ONE agent for back end and front end
 
+> **REMOVED on 31 Dec 2026.** The grade system this file describes was taken out of the back end, the front end and the database at the owner's word ("grade ne kadhi nakh ... dead code ane dead table nai rakhvu"). Kept as history only. What went, why and the proof: `Docs/week-2026-12-28/GRADE-REMOVAL-PLAN-S1.md`.
+
+
 Owner's answers, 23 Dec 2026 (`02-DECISIONS-GUJARATI.md` D29 and D32): the organisation keeps **one ladder in order, each step a grade WITH its designation** (G1 = Trainee, G2 = Executive, G3 = Manager); **the first reader is Mobility** (the grade drop-down of internal jobs and promotions shows the list, in order; **no enforcing yet**: a typed grade still saves); **HR will later set a person's grade on Add / Edit Employee and on the offer, and probation and notice will later differ BY grade** (that is Part B, NOT this track). **Until an organisation saves a list nothing changes**: Mobility offers the grades already typed, as it does today. An area is whole or absent: the one setting has a reader, a flip case and a screen.
 
 ## Raw evidence (read in source on 23 Dec 2026 by a read-only agent; full report `Docs/platform-services/master-setup/_evidence/b14-grade-evidence-20261223.md`, sections 1 and 5; RE-READ every line you rely on)

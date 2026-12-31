@@ -40,6 +40,8 @@ class EmployeeNoDirectoryTest extends TestCase
         (require base_path('database/migrations/2026_07_30_100000_create_performance_module_tables.php'))->up();
         (require base_path('database/migrations/2026_08_11_000600_add_competency_to_performance_goals.php'))->up();
         (require base_path('database/migrations/2026_08_01_100000_create_internal_mobility_tables.php'))->up();
+        // the grade system's columns are gone (S1, 30 Dec 2026): a job has no NOT NULL grade, a promotion and an appraisal no grade, a person's row no `level`
+        (require base_path('database/migrations/2027_02_10_090000_remove_the_grade_system_columns.php'))->up();
 
         Schema::create('tbluser', function ($t) {
             $t->increments('id');
@@ -236,7 +238,7 @@ class EmployeeNoDirectoryTest extends TestCase
     public function test_an_employee_is_not_told_who_holds_a_job_or_how_many_others_applied(): void
     {
         $job = DB::table('s_mobility_jobs')->insertGetId([
-            'sub_institute_id' => self::ORG, 'job_id' => 'INT-1', 'title' => 'Senior Developer', 'department' => 'Development', 'location' => 'Ahmedabad', 'grade' => 'G5',
+            'sub_institute_id' => self::ORG, 'job_id' => 'INT-1', 'title' => 'Senior Developer', 'department' => 'Development', 'location' => 'Ahmedabad',
             'job_type' => 'Permanent', 'posted_on' => '2026-12-18', 'vacancies' => 1, 'relocation_required' => 'No', 'status' => 'Open', 'current_incumbent' => 'Somebody Else',
             'created_at' => '2026-12-18 10:00:00', 'updated_at' => '2026-12-18 10:00:00',
         ]);

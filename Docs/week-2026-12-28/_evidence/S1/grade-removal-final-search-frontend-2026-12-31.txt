@@ -1,0 +1,15 @@
+S1 grade removal: the final search in the FRONT END (g2gv0), 31 Dec 2026 (read only).
+
+== identifiers of the system in components/ lib/ services/ types/ app/ hooks/ (the tests that assert the grade is gone, and unrelated words, are listed after)
+lib/talent/job-posting-payload.test.tsx:5: * and nothing about a grade or a designation step of a ladder: the form draws no Grade or Designation box, a new posting and an edit send no `grade_id` and n
+lib/talent/job-posting-payload.test.tsx:128:  it('a new posting sends what it says about the job and no grade_id and no designation_id', async () => {
+lib/talent/job-posting-payload.test.tsx:138:    assert.equal(data.has('designation_id'), false)
+lib/talent/job-posting-payload.test.tsx:144:  it('an edit sends no grade_id and no designation_id either', async () => {
+lib/talent/job-posting-payload.test.tsx:152:    assert.equal(data.has('designation_id'), false)
+
+== the word Grade as a label or field in HR, Talent, Master Setup code (excluding assessments, interviews, candidate reports: those are exam grading)
+components/domain/organization/employee-directory-parts/weekly-off.tsx:9: * The column takes the room of ONE custom column (WEEKLY_OFF_COLUMNS), the way the Grade column does, so the table is not wide
+lib/organization/weekly-off-screen.test.tsx:100:  // With a grade ladder (HR and administrators) the Grade column keeps the place it has, right after Job Role, and this column follows it; here there i
+lib/hrms/finish-fe3c-hire-terms-drawer.test.tsx:109:    assert.doesNotMatch(text, /Grade/)
+lib/hrms/finish-fe3c-hire-terms-page.test.tsx:112:    assert.doesNotMatch(text, /Grade/)
+lib/hrms/finish-fe3c-hire-terms-panel.test.tsx:69:      assert.doesNotMatch(text, /Grade/)

@@ -28,7 +28,6 @@ $jobFields = [
     'title' => ['label' => 'Job title'],
     'department_id' => $department('Department'),
     'location' => ['label' => 'Location'],
-    'grade' => ['label' => 'Grade'],
     'job_type' => ['label' => 'Job type'],
     'posted_on' => ['label' => 'Posted on', 'type' => 'date'],
     'deadline' => ['label' => 'Apply by', 'type' => 'date'],
@@ -54,8 +53,6 @@ $transferFields = [
 ];
 
 $promotionFields = [
-    'current_grade' => ['label' => 'Current grade'],
-    'proposed_grade' => ['label' => 'Proposed grade'],
     'current_designation' => ['label' => 'Current designation'],
     'proposed_designation' => ['label' => 'Proposed designation'],
     'effective_date' => ['label' => 'Effective date', 'type' => 'date'],

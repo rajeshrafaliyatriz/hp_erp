@@ -276,12 +276,6 @@ final class HistoryReader
             $changes[] = self::change('designation', 'Designation', $from, $to);
         }
 
-        $grade = self::text($payload['proposed_grade'] ?? null);
-
-        if ($grade !== null) {
-            $changes[] = self::change('grade', 'Grade', null, $grade);
-        }
-
         $jobrole = isset($payload['jobrole_id']) ? LabelRegistry::reference('jobrole', $payload['jobrole_id'], $tenant) : null;
 
         if ($jobrole !== null) {
@@ -536,7 +530,7 @@ final class HistoryReader
     }
 
     /**
-     * The designation and grade the person holds, with the time the record was last written. The table keeps ONE row per person, updated in place, so an earlier designation is in the history
+     * The designation the person holds, with the time the record was last written. The table keeps ONE row per person, updated in place, so an earlier designation is in the history
      * only through the promotion that changed it.
      *
      * @return list<array<string, mixed>>
@@ -553,7 +547,7 @@ final class HistoryReader
             ->whereNull('deleted_at')
             ->orderByDesc('id')
             ->limit(20)
-            ->get(['id', 'designation', 'level', DB::raw('COALESCE(updated_at, created_at) as moment')]);
+            ->get(['id', 'designation', DB::raw('COALESCE(updated_at, created_at) as moment')]);
 
         $items = [];
 
@@ -563,10 +557,6 @@ final class HistoryReader
 
             if (self::text($row->designation) !== null) {
                 $changes[] = self::change('designation', 'Designation', null, self::text($row->designation));
-            }
-
-            if (self::text($row->level) !== null) {
-                $changes[] = self::change('grade', 'Grade', null, self::text($row->level));
             }
 
             if ($moment === null || $changes === []) {

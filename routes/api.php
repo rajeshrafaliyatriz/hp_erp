@@ -3324,7 +3324,7 @@ Route::middleware('profile:admin,hr')->group(function () {
 |
 | Both fire when a promotion or transfer is saved with status "Completed", which
 | is one click on the Mobility screen. So any authenticated employee could
-| rewrite a colleague's job role, grade, designation and department. The
+| rewrite a colleague's job role, designation and department. The
 | recruitment block above was gated in Sprint 1; this group was missed.
 */
 Route::prefix('mobility')->group(function () {
@@ -3436,7 +3436,7 @@ Route::prefix('mobility')->group(function () {
 Route::middleware('profile:admin,hr')->put('/mobility/jobroles/{id}/critical', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'setCritical'])->whereNumber('id');
 
 /*
- * BE-8b (talent finish run, 24 Dec 2026), D6: what a person was HIRED on (employment type, designation, grade, and the CTC the offer carried), for HR only. READ ONLY. The same people who open
+ * BE-8b (talent finish run, 24 Dec 2026), D6: what a person was HIRED on (employment type and the CTC the offer carried), for HR only. READ ONLY. The same people who open
  * Payroll > Salary Structure (`hrit.role:admin,hr` there, `profile:admin,hr` here: administrator, hr_manager, hr_executive); the controller looks the person up inside the caller's organisation only.
  */
 Route::middleware('profile:admin,hr')->get('/employees-management/{id}/hire-terms', [\App\Http\Controllers\HRMS\EmployeeHireTermsController::class, 'show'])->whereNumber('id');

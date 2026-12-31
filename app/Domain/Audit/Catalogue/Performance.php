@@ -9,7 +9,7 @@
  *
  * PAY IS NEVER SHOWN. `current_ctc`, `proposed_ctc` and `pct_of_ctc` are hidden by the platform's classifier because of their names; `amount`, `increment_amount` and `increment_pct` carry
  * `class => changed_only` here, so the log says "changed (value hidden)". Free text written about a person (review comments, note bodies, remarks, meeting notes) is hidden the same way.
- * Ratings, stages, statuses, designations and grades are shown: they are the decisions an auditor needs to follow.
+ * Ratings, stages, statuses and designations are shown: they are the decisions an auditor needs to follow.
  */
 
 $cycle = ['module' => 'performance', 'sub_module' => 'Review cycles', 'tier' => 'business', 'subject' => 'performance_cycle'];
@@ -55,8 +55,6 @@ $appraisalFields = [
     ]],
     'current_designation' => ['label' => 'Current designation'],
     'proposed_designation' => ['label' => 'Proposed designation'],
-    'current_grade' => ['label' => 'Current grade'],
-    'proposed_grade' => ['label' => 'Proposed grade'],
     'effective_date' => ['label' => 'Effective date', 'type' => 'date'],
     'status' => $appraisalStatus,
     'remarks' => ['label' => 'Remarks', 'class' => 'changed_only'],

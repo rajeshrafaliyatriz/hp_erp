@@ -1021,8 +1021,6 @@ return [
                 ['label' => 'Recommendation', 'section' => 'details'],
                 ['label' => 'Current designation', 'section' => 'details'],
                 ['label' => 'Proposed designation', 'section' => 'details'],
-                ['label' => 'Current grade', 'section' => 'details'],
-                ['label' => 'Proposed grade', 'section' => 'details'],
                 ['label' => 'Effective date', 'section' => 'details'],
                 ['label' => 'Status', 'section' => 'details'],
                 ['label' => 'Remarks', 'section' => 'details'],
