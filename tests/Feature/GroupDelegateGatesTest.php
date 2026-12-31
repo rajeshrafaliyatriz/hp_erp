@@ -210,7 +210,7 @@ class GroupDelegateGatesTest extends TestCase
     {
         $source = (string) file_get_contents(base_path('app/Http/Controllers/HRMS/EmployeeDirectoryController.php'));
 
-        $this->assertSame(2, substr_count($source, "->when(\\App\\Services\\Group\\GroupDelegates::markerColumnExists(), fn (\$w) => \$w->whereNull('u.group_home_user_id'))"), 'list query and findForTenant()');
+        $this->assertSame(3, substr_count($source, "->when(\\App\\Services\\Group\\GroupDelegates::markerColumnExists(), fn (\$w) => \$w->whereNull('u.group_home_user_id'))"), 'list query, the numbers on the Employees and Ex-employees tabs, and findForTenant()');
         $this->assertStringContainsString('GroupDelegates::revokeWithAccount((int) $id);', $source, 'suspending a group admin ends their delegate tokens');
 
         // setStatus (Restore access), invite, show and update all go through findForTenant(); none builds its own tbluser lookup by id.

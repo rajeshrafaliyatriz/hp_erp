@@ -20,6 +20,11 @@ use Tests\TestCase;
  *   - the LAST working day itself is still a working day; a leaving date in the future, an empty one and the legacy zero date (`0000-00-00`, which 200 rows of dev held) all mean "still here";
  *   - another organisation's people are never in the list, whatever the parameter says.
  * The clock is frozen at 21 Dec 2026 10:00 UTC (= 15:30 the same day on the organisation's clock).
+ *
+ * EX-EMPLOYEES, the owner's rule of 31 Dec 2026 ("until an administrator deactivates a person they stay; then the name leaves the Directory and the person is in an Ex-employees tab"): an
+ * INACTIVE person (status other than 1) is an ex-employee too, whether or not a leaving date exists. The default list carries current people only (unless the caller sends `status`
+ * itself), `former=only` carries both kinds, every ex-employee row says why (`former_reason`), what access is left (`access`, `access_until`) and which exit case it belongs to, and
+ * `meta.counts` gives the two tab numbers for the whole organisation.
  */
 class DirectoryFormerEmployeesTest extends TestCase
 {
@@ -228,5 +233,126 @@ class DirectoryFormerEmployeesTest extends TestCase
 
         $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->ids($body));
         $this->assertArrayNotHasKey('is_former', $body['data'][0]);
+    }
+
+    // ── EX-EMPLOYEES: inactive people (31 Dec 2026) ─────────────────────────────────────────────────────────────────────────────────────
+
+    /** Three people an administrator deactivated: no date at all, a date long past, and a date still ahead. */
+    private function addInactive(): void
+    {
+        foreach ([[30, 'Ines', 'Inactive', ''], [31, 'Omar', 'Off', '2026-06-30'], [32, 'Kiran', 'Ahead', '2027-03-01']] as [$id, $first, $last, $left]) {
+            DB::table('tbluser')->insert(['id' => $id, 'sub_institute_id' => self::TENANT, 'first_name' => $first, 'last_name' => $last, 'email' => strtolower($first) . '@example.test', 'status' => 0, 'terminated_date' => $left]);
+        }
+    }
+
+    public function test_an_inactive_person_is_not_in_the_default_list_and_is_an_ex_employee(): void
+    {
+        $this->addInactive();
+
+        $this->assertSame([1, 2, 3, 4, 7, 8], $this->ids($this->list()), 'nobody who was deactivated is in the list people work from');
+        $this->assertSame([5, 6, 30, 31, 32], $this->ids($this->list(['former' => 'only'])), 'ex-employees: the two who left AND the three who were deactivated');
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8, 30, 31, 32], $this->ids($this->list(['former' => 'show'])), 'show is still everybody');
+    }
+
+    public function test_a_caller_that_sends_status_itself_gets_what_it_asked_for(): void
+    {
+        $this->addInactive();
+
+        $this->assertSame([30, 32], $this->ids($this->list(['status' => '0'])), 'status=0 still lists the inactive people who have not left (a screen that asks for them gets them)');
+        $this->assertSame([1, 2, 3, 4, 7, 8], $this->ids($this->list(['status' => '1'])), 'status=1 is the list of old: active people who have not left');
+        $this->assertSame([30, 31, 32], $this->ids($this->list(['status' => '0', 'former' => 'only'])), 'both asked for: both applied');
+    }
+
+    public function test_each_ex_employee_says_why_and_what_access_is_left(): void
+    {
+        $this->addInactive();
+        $rows = collect($this->list(['former' => 'only'])['data'])->keyBy('id');
+
+        $this->assertSame('left', $rows[5]['former_reason']);
+        $this->assertSame('payslips_only', $rows[5]['access'], 'left yesterday: the thirty days after the last working day are still running');
+        $this->assertSame('2027-01-19', $rows[5]['access_until'], '20 Dec 2026 + 30 days');
+        $this->assertSame('login_off', $rows[6]['access'], 'left in June: the days are over');
+        $this->assertNull($rows[6]['access_until']);
+
+        $this->assertSame('inactive', $rows[30]['former_reason'], 'deactivated, no leaving date');
+        $this->assertSame('login_off', $rows[30]['access']);
+        $this->assertNull($rows[30]['last_working_day']);
+        $this->assertSame('left', $rows[31]['former_reason'], 'deactivated AND a leaving date long past: they left');
+        $this->assertSame('login_off', $rows[31]['access'], 'deactivated: no login, whatever the dates say');
+        $this->assertSame('inactive', $rows[32]['former_reason'], 'a date still ahead has not passed: the reason is the deactivation');
+        $this->assertSame('2027-03-01', $rows[32]['last_working_day'], 'the date is still told');
+        $this->assertSame('login_off', $rows[32]['access']);
+
+        foreach (['hide'] as $mode) {
+            foreach ($this->list(['former' => $mode])['data'] as $row) {
+                $this->assertFalse($row['is_former'], "person {$row['id']}");
+                foreach (['former_reason', 'access', 'access_until', 'exit_type', 'exit_case_id'] as $member) {
+                    $this->assertArrayNotHasKey($member, $row, "a person who works here carries no {$member}");
+                }
+            }
+        }
+    }
+
+    public function test_a_person_who_was_deactivated_inside_the_days_after_leaving_has_no_login(): void
+    {
+        // left yesterday (the thirty days of payslips are running) AND an administrator then deactivated them: the deactivation wins, they cannot sign in
+        DB::table('tbluser')->insert(['id' => 33, 'sub_institute_id' => self::TENANT, 'first_name' => 'Dev', 'last_name' => 'Deactivated', 'email' => 'dev@example.test', 'status' => 0, 'terminated_date' => '2026-12-20']);
+
+        $row = collect($this->list(['former' => 'only'])['data'])->keyBy('id')[33];
+
+        $this->assertSame('left', $row['former_reason']);
+        $this->assertSame('login_off', $row['access']);
+        $this->assertNull($row['access_until']);
+    }
+
+    public function test_the_tab_numbers_are_the_whole_organisation_and_not_narrowed_by_a_search(): void
+    {
+        $this->assertSame(['current' => 6, 'former' => 2], $this->list()['meta']['counts']);
+
+        $this->addInactive();
+        $body = $this->list(['q' => 'Asha']);
+
+        $this->assertSame(1, $body['meta']['total'], 'the search narrows the list');
+        $this->assertSame(['current' => 6, 'former' => 5], $body['meta']['counts'], 'but not the numbers of the tabs; another organisation\'s person is not counted');
+        $this->assertSame($body['meta']['counts'], $this->list(['former' => 'only'])['meta']['counts'], 'the same numbers on whichever tab is asked for');
+        $this->assertSame(6, $this->list()['meta']['total']);
+        $this->assertSame(5, $this->list(['former' => 'only'])['meta']['total'], 'a tab\'s number is what its list holds');
+    }
+
+    public function test_an_ex_employee_names_the_exit_case_it_belongs_to_and_never_a_withdrawn_one(): void
+    {
+        $this->addInactive();
+        Schema::create('talent_offboarding_cases', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('employee_id');
+            $t->string('exit_type')->nullable();
+            $t->string('status')->nullable();
+            $t->string('deleted_at')->nullable();
+        });
+        DB::table('talent_offboarding_cases')->insert([
+            ['id' => 1, 'sub_institute_id' => self::TENANT, 'employee_id' => 5, 'exit_type' => 'resignation', 'status' => 'Clearance', 'deleted_at' => null],
+            ['id' => 2, 'sub_institute_id' => self::TENANT, 'employee_id' => 6, 'exit_type' => 'voluntary', 'status' => 'Withdrawn', 'deleted_at' => null],
+            ['id' => 3, 'sub_institute_id' => self::TENANT, 'employee_id' => 6, 'exit_type' => 'involuntary', 'status' => 'Closed', 'deleted_at' => null],
+            ['id' => 4, 'sub_institute_id' => self::TENANT, 'employee_id' => 30, 'exit_type' => 'voluntary', 'status' => 'cancelled', 'deleted_at' => null],
+            ['id' => 5, 'sub_institute_id' => self::TENANT, 'employee_id' => 31, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'deleted_at' => '2026-12-01 00:00:00'],
+            ['id' => 6, 'sub_institute_id' => self::OTHER_TENANT, 'employee_id' => 32, 'exit_type' => 'voluntary', 'status' => 'Notice Period', 'deleted_at' => null],
+        ]);
+
+        $rows = collect($this->list(['former' => 'only'])['data'])->keyBy('id');
+
+        $this->assertSame([1, 'resignation'], [$rows[5]['exit_case_id'], $rows[5]['exit_type']]);
+        $this->assertSame([3, 'involuntary'], [$rows[6]['exit_case_id'], $rows[6]['exit_type']], 'the withdrawn exit is skipped; the newest one that stands is told');
+        $this->assertSame([null, null], [$rows[30]['exit_case_id'], $rows[30]['exit_type']], 'a withdrawn exit is not the person\'s exit');
+        $this->assertSame([null, null], [$rows[31]['exit_case_id'], $rows[31]['exit_type']], 'a deleted case is not told');
+        $this->assertSame([null, null], [$rows[32]['exit_case_id'], $rows[32]['exit_type']], 'another organisation\'s case is never told');
+    }
+
+    public function test_a_host_without_the_leaving_date_column_has_no_tab_numbers(): void
+    {
+        Schema::table('tbluser', fn ($t) => $t->dropColumn('terminated_date'));
+        ShiftSchema::flush();
+
+        $this->assertArrayNotHasKey('counts', $this->list()['meta']);
     }
 }

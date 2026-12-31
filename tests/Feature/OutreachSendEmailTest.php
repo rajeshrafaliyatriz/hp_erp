@@ -456,6 +456,72 @@ class OutreachSendEmailTest extends TestCase
         $this->assertCount(0, $this->messageRows());
     }
 
+    // ── the HTML dress of the mail (31 Dec 2026) ────────────────────────────────
+
+    public function test_the_mail_is_html_with_the_organisations_logo_and_name_and_an_unsubscribe_button_and_the_text_twin_stays(): void
+    {
+        Schema::table('school_setup', function ($t) {
+            $t->string('SchoolName')->nullable();
+            $t->string('Logo')->nullable();
+        });
+        Schema::create('institute_detail', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('organization_name')->nullable();
+        });
+        DB::table('school_setup')->where('id', self::T)->update(['SchoolName' => 'Scholar Clone', 'Logo' => 'sc.png']);
+        config(['filesystems.disks.digitalocean' => ['driver' => 'local', 'root' => storage_path('framework/testing/disks/digitalocean'), 'url' => 'https://cdn.example.test']]);
+        $person = $this->person($this->company());
+
+        $this->send(['person_ids' => [$person], 'subject' => 'A quick idea', 'body' => 'Hello Meera, we would like to say hello and share one short idea.'])->assertOk();
+
+        $mail = $this->mails()[0]->getOriginalMessage();
+        $html = (string) $mail->getHtmlBody();
+        $this->assertStringContainsString('<img src="https://cdn.example.test/public/hp_logo/sc.png" alt="Scholar Clone"', $html);
+        $this->assertStringContainsString('>Scholar Clone</td>', $html);
+        $this->assertMatchesRegularExpression('~<a href="https?://[^"]+/api/gtm/unsubscribe/\d+\?[^"]*signature=[^"]*"[^>]*>Unsubscribe</a>~', $html, 'a button, with the signed address behind it');
+        $this->assertStringContainsString('Hello Meera, we would like to say hello', $html);
+        $text = (string) $mail->getTextBody();
+        $this->assertMatchesRegularExpression('~unsubscribe here: https?://~', $text, 'the plain-text twin still carries the link');
+        $this->assertStringContainsString('Hello Meera', $text);
+    }
+
+    public function test_the_design_and_accent_an_organisation_saved_are_the_ones_its_mail_uses(): void
+    {
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'spotlight', '#16a34a');
+        $person = $this->person($this->company());
+
+        $this->send(['person_ids' => [$person], 'subject' => 'A quick idea', 'body' => self::CLEAN_BODY])->assertOk();
+
+        $html = (string) $this->mails()[0]->getOriginalMessage()->getHtmlBody();
+        $this->assertStringContainsString('<h1', $html);
+        $this->assertStringContainsString('A quick idea</h1>', $html);
+        $this->assertStringContainsString('background-color:#16a34a', $html);
+    }
+
+    public function test_an_organisation_with_no_logo_or_name_still_sends_a_mail_with_the_button_and_no_made_up_header(): void
+    {
+        $person = $this->person($this->company());
+
+        $this->send(['person_ids' => [$person]])->assertOk();
+
+        $html = (string) $this->mails()[0]->getOriginalMessage()->getHtmlBody();
+        $this->assertStringContainsString('Unsubscribe</a>', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function test_saving_and_reading_the_design_settings(): void
+    {
+        $this->assertSame(['design' => 'editorial', 'accent' => '#2563eb'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T));
+
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'spotlight', '#F59E0B');
+        \App\Domain\Gtm\Outreach\EmailLayoutSettings::save(self::T, 'minimal', '#16a34a');
+
+        $this->assertSame(['design' => 'minimal', 'accent' => '#16a34a'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(self::T));
+        $this->assertSame(2, DB::table('tenant_setting')->where('sub_institute_id', self::T)->where('setting_key', 'like', 'outreach_email.%')->count(), 'one row per setting, updated in place');
+        $this->assertSame(['design' => 'editorial', 'accent' => '#2563eb'], \App\Domain\Gtm\Outreach\EmailLayoutSettings::for(2), 'another organisation keeps the defaults');
+    }
+
     public function test_the_capture_transport_is_the_only_transport_in_this_file(): void
     {
         $this->assertInstanceOf(ArrayTransport::class, $this->captureTransport());

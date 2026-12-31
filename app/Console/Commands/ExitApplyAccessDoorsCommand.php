@@ -20,8 +20,9 @@ use Throwable;
  * `--dry-run` writes nothing and prints exactly what a real run would do, with the reason for everything it would leave alone (the last administrator of an organisation, a person who joined after
  * the exit, a leaving date changed by hand). Ids only: no names and no e-mail addresses reach the output.
  *
- * THE FIRST REAL RUN ON A SERVER IS THE OWNER'S: this job ships HELD (`SCHEDULER_HOLD`, config `platform_services.scheduler_hold`), because a server that has exit cases from months ago would close
- * every one of them in its first minute. Read the dry run, then release it.
+ * NOT SCHEDULED, ON PURPOSE (the owner's rule of 31 Dec 2026: "nothing closes by itself; until an administrator removes a person they stay"). Nothing in `routes/console.php` runs this and no
+ * setting can start it; it is a tool. The dry run says who is due, an administrator closes a door with the button on the exit case, or deactivates the person in the Employee Directory. A
+ * real run by hand (without `--dry-run`) closes every case that is due at once, so read the dry run first.
  */
 class ExitApplyAccessDoorsCommand extends Command
 {

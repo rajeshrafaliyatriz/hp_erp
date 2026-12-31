@@ -256,8 +256,13 @@ class EmployeeDirectoryController extends Controller
         }
 
         /*
-         * FORMER EMPLOYEES (S2 / E, 30 Dec 2026). A person whose last working day has passed (`terminated_date`, written when the first door of their exit closes) is not in the list
-         * by default: `former=show` lists everybody, `former=only` lists only those who have left. Every row says `is_former` and `last_working_day`, so the screen can label them. A
+         * EX-EMPLOYEES (S2 / E, 30 Dec 2026; the owner's rule of 31 Dec 2026: "until an administrator deactivates a person they stay; when they do, the login is switched off, the name leaves
+         * the Directory and the person is in an Ex-employees tab"). An EX-EMPLOYEE is a person who is inactive (`status` other than 1) OR whose last working day has passed
+         * (`terminated_date`, written when the first door of their exit closes). Nobody is deleted and nothing closes by itself: both ways in are an administrator's button.
+         *   - the default list (`former=hide`, or no parameter) carries CURRENT people only. A caller that sends `status` explicitly keeps what it always got (the leaving date only), so a
+         *     pick-list that asks `status=1`, or a screen that asks `status=0`, is not changed under it;
+         *   - `former=only` carries the ex-employees, `former=show` everybody.
+         * Every row says `is_former` (either kind), `last_working_day`, and for an ex-employee `former_reason`, `access`, `access_until`, `exit_type`, `exit_case_id`, so the screen can say it. A
          * zero date means "never left" (CurrentEmployee reads it as empty). A host without the column lists everybody, as before.
          */
         $leaving = ShiftSchema::hasColumn('tbluser', 'terminated_date');
@@ -266,9 +271,15 @@ class EmployeeDirectoryController extends Controller
             $query->addSelect('u.terminated_date');
             $former = strtolower((string) $request->input('former', 'hide'));
             if ($former === 'only') {
-                $query->where('u.terminated_date', '>=', '1000-01-01')->where('u.terminated_date', '<', $today);
+                $query->where(function ($w) use ($today) {
+                    $w->where('u.status', '!=', 1)->orWhereNull('u.status')
+                        ->orWhere(fn ($left) => $left->where('u.terminated_date', '>=', '1000-01-01')->where('u.terminated_date', '<', $today));
+                });
             } elseif ($former !== 'show') {
                 CurrentEmployee::employedOn($query, $today, 'u');
+                if (! ($request->filled('status') || $request->input('status') === '0')) {
+                    $query->where('u.status', 1);
+                }
             }
         }
 
@@ -381,15 +392,38 @@ class EmployeeDirectoryController extends Controller
         // department attendance report read, one batch for the page
         $weeklyOff = $this->weeklyOffOf($rows->all(), (int) $tenantId, $today);
 
-        $rows = $rows->map(function ($row) use ($leaving, $today, $weeklyOff) {
+        // THE EX-EMPLOYEES OF THIS PAGE: which exit case each belongs to (one batch), and the days a leaver keeps their payslips (one read per distinct leaving date)
+        $formerIds = [];
+        if ($leaving) {
+            foreach ($rows as $row) {
+                $left = CurrentEmployee::leavingDate($row->terminated_date ?? null);
+                if ((int) ($row->status ?? 1) !== 1 || ($left !== null && $left < $today)) {
+                    $formerIds[] = (int) $row->id;
+                }
+            }
+        }
+        $exits = $this->exitCasesOf($formerIds, (int) $tenantId);
+        $graceOf = [];
+
+        $rows = $rows->map(function ($row) use ($leaving, $today, $weeklyOff, $exits, &$graceOf, $tenantId) {
             $row->image_url = $this->avatarUrl($row->image ?? null);
             $row->weekly_off = $weeklyOff[(int) $row->id]['days'] ?? null;
             $row->weekly_off_is_default = $weeklyOff[(int) $row->id]['default'] ?? false;
 
             if ($leaving) {
                 $left = CurrentEmployee::leavingDate($row->terminated_date ?? null);
-                $row->is_former = $left !== null && $left < $today;
+                $passed = $left !== null && $left < $today;
+                $inactive = (int) ($row->status ?? 1) !== 1;
+                $row->is_former = $passed || $inactive;
                 $row->last_working_day = $left;
+
+                if ($row->is_former) {
+                    $row->former_reason = $passed ? 'left' : 'inactive';
+                    [$row->access, $row->access_until] = $this->accessOf($inactive, $left, (int) $tenantId, $today, $graceOf);
+                    $row->exit_type = $exits[(int) $row->id]['type'] ?? null;
+                    $row->exit_case_id = $exits[(int) $row->id]['id'] ?? null;
+                }
+
                 unset($row->terminated_date);
             }
 
@@ -421,8 +455,87 @@ class EmployeeDirectoryController extends Controller
                         ? 'No employees match these filters.'
                         : 'No employees have been added to this organisation yet.')
                     : null,
-            ],
+            ] + ($leaving ? ['counts' => $this->tabCounts((int) $tenantId, $today)] : []),
         ]);
+    }
+
+    /**
+     * The numbers on the two tabs of the Directory, for the WHOLE organisation (search and filters do not narrow them): people who are current, and ex-employees (inactive, or last working day
+     * passed). The same two rules the list uses, so a tab's number is what its list shows with no filter.
+     *
+     * @return array{current: int, former: int}
+     */
+    private function tabCounts(int $tenantId, string $today): array
+    {
+        $people = fn () => DB::table('tbluser as u')
+            ->where('u.sub_institute_id', $tenantId)
+            ->whereNull('u.deleted_at')
+            ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'));
+
+        $current = CurrentEmployee::employedOn($people()->where('u.status', 1), $today, 'u')->count();
+        $former = $people()->where(function ($w) use ($today) {
+            $w->where('u.status', '!=', 1)->orWhereNull('u.status')
+                ->orWhere(fn ($left) => $left->where('u.terminated_date', '>=', '1000-01-01')->where('u.terminated_date', '<', $today));
+        })->count();
+
+        return ['current' => (int) $current, 'former' => (int) $former];
+    }
+
+    /**
+     * The exit case of each person (the newest one that was not withdrawn): its id and what kind of exit it says, one read for the page. A host without the exit-case table has none.
+     *
+     * @param  list<int>  $personIds
+     * @return array<int, array{id: int, type: ?string}>
+     */
+    private function exitCasesOf(array $personIds, int $tenantId): array
+    {
+        if ($personIds === [] || ! \Illuminate\Support\Facades\Schema::hasTable('talent_offboarding_cases')) {
+            return [];
+        }
+
+        $found = [];
+        $cases = DB::table('talent_offboarding_cases')
+            ->where('sub_institute_id', $tenantId)
+            ->whereIn('employee_id', $personIds)
+            ->whereNull('deleted_at')
+            ->whereRaw("LOWER(status) NOT IN ('withdrawn', 'cancelled')")
+            ->orderBy('id')
+            ->get(['id', 'employee_id', 'exit_type']);
+        foreach ($cases as $case) {
+            $found[(int) $case->employee_id] = ['id' => (int) $case->id, 'type' => $case->exit_type !== null && trim((string) $case->exit_type) !== '' ? (string) $case->exit_type : null];
+        }
+
+        return $found;
+    }
+
+    /**
+     * What an ex-employee can still do: `login_off` (cannot sign in) or `payslips_only` (the days after the last working day in which they may open their own payslips and documents) and,
+     * for the second, the last day of it. A person deactivated by an administrator has no login. The grace days are the organisation's (Master Setup > Leaving the company), read once per
+     * distinct leaving date; a host that cannot say uses the built-in days rather than failing the list.
+     *
+     * @param  array<string, int>  $graceOf  memo: leaving date => days
+     * @return array{0: string, 1: ?string}
+     */
+    private function accessOf(bool $inactive, ?string $left, int $tenantId, string $today, array &$graceOf): array
+    {
+        if ($inactive || $left === null) {
+            return ['login_off', null];
+        }
+
+        if (! isset($graceOf[$left])) {
+            try {
+                $graceOf[$left] = \App\Services\People\LeavingPolicy::graceDays($tenantId, $left);
+            } catch (\Throwable $caught) {
+                report($caught);
+                $graceOf[$left] = \App\Services\People\LeavingPolicy::defaults()['access_grace_days'];
+            }
+        }
+
+        $door = CurrentEmployee::doorOf(['status' => 1, 'terminated_date' => $left], $today, $graceOf[$left]);
+
+        return $door === CurrentEmployee::WORK_CLOSED
+            ? ['payslips_only', CurrentEmployee::loginUntil($left, $graceOf[$left])]
+            : ['login_off', null];
     }
 
     /**
