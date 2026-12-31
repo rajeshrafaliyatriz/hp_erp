@@ -3,6 +3,8 @@
 namespace App\Domain\Gtm;
 
 use App\Domain\Gtm\Outreach\EmailCopies;
+use App\Domain\Gtm\Outreach\EmailLayout;
+use App\Domain\Gtm\Outreach\EmailLayoutSettings;
 use App\Domain\Gtm\Outreach\SendFailure;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\OutreachGate\DraftFactory;
@@ -209,9 +211,11 @@ final class OutreachMailer
 
         $unsubscribeUrl = URL::temporarySignedRoute('gtm.unsubscribe', now()->addDays(365), ['contact' => $contact->id]);
         $text = rtrim($m->body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
+        // The HTML dress of the mail (the organisation's logo and name, the message, an Unsubscribe button). The plain text above goes with it as the other half of the same message.
+        $html = $this->htmlBody($tenant, $m, $unsubscribeUrl);
 
         try {
-            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId, $copy) {
+            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId, $copy, $html) {
                 $message->to($contact->email, $contact->full_name)->subject($m->subject);
                 if ($copy['cc'] !== []) {
                     $message->cc($copy['cc']);
@@ -224,6 +228,9 @@ final class OutreachMailer
                 $headers->addIdHeader('Message-ID', $messageId);
                 $headers->addTextHeader('List-Unsubscribe', "<{$unsubscribeUrl}>");
                 $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+                if ($html !== null) {
+                    $message->getSymfonyMessage()->html($html);
+                }
             });
         } catch (\Throwable $e) {
             return $this->failed($m, $e, $scheduled, $actorId);
@@ -314,6 +321,18 @@ final class OutreachMailer
         $from = $tenantSmtp !== null && ! empty($tenantSmtp->gmail) ? (string) $tenantSmtp->gmail : (string) config('mail.from.address');
 
         return str_contains($from, '@') ? substr($from, strrpos($from, '@') + 1) : 'gtm.local';
+    }
+
+    /** The HTML of the mail in the organisation's chosen design with its own logo and name, or null (the mail then goes as plain text) when it cannot be built: dressing a mail never stops it. */
+    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl): ?string
+    {
+        try {
+            $look = EmailLayoutSettings::for($tenant);
+
+            return EmailLayout::render(app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant), $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Never put credentials or long provider dumps into a stored error. */
