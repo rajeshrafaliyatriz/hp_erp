@@ -12,7 +12,6 @@ use App\Models\auth\tbluserModel;
 use App\Support\ColumnExists;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -2760,28 +2759,17 @@ class Tenant6CrmLifecycleSeeder extends Seeder
             ['outbound_email_enabled' => 1]
         );
 
+        // 31 Dec 2026: this seeder no longer makes a mailbox. It used to insert a "gtm_outreach" mailbox at smtp.scholarclone.edu.in, a domain that does not exist; because a module mailbox wins over the
+        // organisation's default one, every Outreach e-mail of tenant 6 then went to a dead host and failed (two attempts on 30 Dec). The organisation sets its own mailboxes in Settings > Email, SMS &
+        // WhatsApp; with none for Sales Outreach, Outreach uses the organisation's Main mailbox (MailSender::resolveRow).
         $smtp = DB::connection($conn)->table('smtp_details')
             ->where('sub_institute_id', self::TENANT_ID)
             ->where('module_key', 'gtm_outreach')
             ->whereNull('deleted_at')
             ->first();
-
-        if (!$smtp) {
-            DB::connection($conn)->table('smtp_details')->insert([
-                'sub_institute_id' => self::TENANT_ID,
-                'module_key' => 'gtm_outreach',
-                'gmail' => 'scholarclone-outreach@scholarclone.edu.in',
-                'password' => Crypt::encryptString('scholarclone_guj_outreach_2026'),
-                'server_address' => 'smtp.scholarclone.edu.in',
-                'port' => '587',
-                'from_name' => 'ScholarClone Gujarat Outreach Desk',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $this->command?->info("Configured Tenant 6 SMTP mailbox in smtp_details.");
-        } else {
-            $this->command?->info("Tenant 6 SMTP mailbox already present (ID: {$smtp->id}).");
-        }
+        $this->command?->info($smtp
+            ? "Tenant 6 has its own Sales Outreach mailbox (ID: {$smtp->id}); nothing was changed."
+            : 'Tenant 6 has no Sales Outreach mailbox of its own: Outreach uses the Main mailbox. No mailbox was created.');
 
         try {
             $mailer = app(\App\Domain\Gtm\OutreachMailer::class);
