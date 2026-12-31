@@ -51,8 +51,9 @@ final class EmailLayout
 
     /**
      * @param  array{institute_name?: ?string, logo_url?: ?string}  $brand
+     * @param  string  $footerNote  an optional line of the organisation's own (an address, a tagline) under its name in the footer; plain text, escaped, 300 characters at most
      */
-    public static function render(array $brand, string $design, string $accent, string $subject, string $body, string $unsubscribeUrl): string
+    public static function render(array $brand, string $design, string $accent, string $subject, string $body, string $unsubscribeUrl, string $footerNote = ''): string
     {
         $design = self::design($design);
         $accent = self::accent($accent);
@@ -60,6 +61,7 @@ final class EmailLayout
             'accent' => $accent, 'on' => self::onAccent($accent), 'link' => self::linkColor($accent), 'tint' => self::mix($accent, '#ffffff', 0.88), 'soft' => self::mix($accent, '#ffffff', 0.94),
             'name' => trim((string) ($brand['institute_name'] ?? '')), 'logo' => self::safeUrl((string) ($brand['logo_url'] ?? '')),
             'subject' => trim($subject), 'url' => self::safeUrl($unsubscribeUrl) ?? '#', 'ink' => '#161b22',
+            'note' => mb_substr(trim((string) preg_replace('/\s+/u', ' ', $footerNote)), 0, 300),
         ];
         $blocks = self::blocks($body);
         $preheader = e(mb_substr(trim((string) preg_replace('/\s+/u', ' ', $body)), 0, 110));
@@ -96,7 +98,7 @@ final class EmailLayout
             .self::render_blocks($blocks, $c, ['ul' => 'dots', 'ol' => 'big', 'button' => 'dark', 'quote' => 'soft'])
             .'</td></tr>';
 
-        $legal = '<p style="margin:18px 0 0 0;font-family:'.self::FONT.';font-size:12px;line-height:1.7;color:#9aa3af">You are receiving this email because we thought it could be relevant to you.</p>';
+        $legal = '<p style="margin:18px 0 0 0;font-family:'.self::FONT.';font-size:12px;line-height:1.7;color:#9aa3af">'.($c['note'] !== '' ? e($c['note']).'<br>' : '').'You are receiving this email because we thought it could be relevant to you.</p>';
         $foot = '<tr><td class="px" bgcolor="#0f1720" style="background-color:#0f1720;padding:34px 40px 36px 40px">'
             .($c['name'] !== '' || $c['logo'] !== null ? self::mark($c, '#ffffff', true) : '')
             .$legal
@@ -163,6 +165,7 @@ final class EmailLayout
     private static function footer(array $c, string $page, string $mark, int $width, bool $watermark = true): string
     {
         $who = $c['name'] !== '' ? '<strong style="color:#374151">'.e($c['name']).'</strong><br>' : '';
+        $who .= $c['note'] !== '' ? e($c['note']).'<br>' : '';
         $water = '';
         if ($watermark && $c['name'] !== '') {
             $short = trim((string) preg_replace('/\b(pvt\.?|private|ltd\.?|limited|inc\.?|llc|llp|corp\.?)\b/iu', '', $c['name']), " \t.,");

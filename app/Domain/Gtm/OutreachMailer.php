@@ -329,7 +329,7 @@ final class OutreachMailer
         try {
             $look = EmailLayoutSettings::for($tenant);
 
-            return EmailLayout::render(app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant), $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl);
+            return EmailLayout::render(app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant), $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl, $look['footer_note']);
         } catch (\Throwable) {
             return null;
         }

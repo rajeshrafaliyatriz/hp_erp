@@ -23,6 +23,21 @@ class EmailLayoutTest extends TestCase
         $this->assertStringContainsString('>Scholar Clone</td>', $html);
     }
 
+    public function test_a_footer_line_is_shown_in_every_design_as_text_and_is_absent_when_empty(): void
+    {
+        $brand = ['institute_name' => 'Scholar Clone', 'logo_url' => null];
+        foreach (array_keys(EmailLayout::DESIGNS) as $design) {
+            $with = EmailLayout::render($brand, $design, '#2563eb', 'A quick idea', 'Hello', self::URL, "12 MG Road,
+  Ahmedabad <script>alert(1)</script>");
+
+            $this->assertStringContainsString('12 MG Road, Ahmedabad &lt;script&gt;alert(1)&lt;/script&gt;', $with, $design.': one line, escaped');
+            $this->assertStringNotContainsString('<script>', $with, $design);
+            $this->assertStringNotContainsString('MG Road', EmailLayout::render($brand, $design, '#2563eb', 'A quick idea', 'Hello', self::URL), $design.': none by default');
+        }
+        $long = EmailLayout::render($brand, 'plain', '#2563eb', 'A quick idea', 'Hello', self::URL, str_repeat('a', 500));
+        $this->assertStringNotContainsString(str_repeat('a', 301), $long, 'cut at 300 characters');
+    }
+
     public function test_the_unsubscribe_address_is_a_button_not_a_bare_link(): void
     {
         foreach (array_keys(EmailLayout::DESIGNS) as $design) {
