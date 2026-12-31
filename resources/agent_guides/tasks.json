@@ -1,0 +1,155 @@
+[
+{"link": "module/task-management/task-management-dashboard", "name": "Assign Task", "menu": "Task Management Dashboard",
+ "match": [
+  ["task|kaam|kam|કામ|ટાસ્ક", "assign|give|allot|sop|aap|someone|employee|other|સોંપ|આપ"],
+  ["task|ટાસ્ક", "create|add|new|make|banav|umer|navu|navo|બનાવ|ઉમેર|નવ"]
+ ],
+ "en": {"intro": "A task is given to an employee on this screen: {path}",
+  "steps": [
+   "Open {path} and select **Assign Task**. The window **New Assignment** opens.",
+   "Choose the **Department** and tick the person under **Assign To**. The list has only departments with at least one job role.",
+   "Check the **Observer**: the person who follows the work. If the box is empty, choose one.",
+   "Under **Task Title** select **Custom task** and describe the work.",
+   "Set **Repeat until** to the day the work is due, and the **Task priority** further down.",
+   "Select **Assign task**. A notice says **Added successfully** and the task is in the **Tasks** list."
+  ]},
+ "gu": {"intro": "કર્મચારીને કામ આ screen પરથી સોંપાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Assign Task** દબાવો. **New Assignment** form ખુલશે.",
+   "**Department** પસંદ કરો અને **Assign To** માં કર્મચારી પર ટિક કરો. જે department માં ઓછામાં ઓછો એક job role હોય તે જ list માં આવે છે.",
+   "**Observer** જુઓ: કામ પર નજર રાખનાર વ્યક્તિ. ખાલી હોય તો પસંદ કરો.",
+   "**Task Title** નીચે **Custom task** પસંદ કરી કામ લખો.",
+   "**Repeat until** માં કામ પૂરું કરવાની તારીખ અને નીચે **Task priority** સેટ કરો.",
+   "**Assign task** દબાવો. **Added successfully** દેખાશે અને કામ **Tasks** list માં આવશે."
+  ]}},
+{"link": "module/task-management/my-tasks", "name": "My Tasks",
+ "match": [
+  ["my task|own task|self task|for myself|for me|maru kaam|mari task|mara mate|potana mate|મારું કામ|મારા માટે|પોતાના માટે", "add|create|new|make|banav|umer|navu|nakh|બનાવ|ઉમેર|નવ|નાખ"],
+  ["my tasks"]
+ ],
+ "en": {"intro": "You add tasks for yourself on this screen: {path}",
+  "steps": [
+   "Open {path}.",
+   "Type the task in the box **Add a task for today… press Enter** and select **Add**.",
+   "The task is due today with priority Medium. To change the date or the priority select its title, then **Edit / Reassign**."
+  ]},
+ "gu": {"intro": "પોતાના માટે કામ આ screen પર ઉમેરાય છે: {path}",
+  "steps": [
+   "{path} ખોલો.",
+   "**Add a task for today… press Enter** ખાનામાં કામ લખો અને **Add** દબાવો.",
+   "કામની તારીખ આજની અને priority Medium રહે છે. બદલવા માટે કામના નામ પર દબાવો, પછી **Edit / Reassign**."
+  ]}},
+{"link": "module/task-management/my-tasks", "name": "Change a task's status", "menu": "My Tasks",
+ "match": [
+  ["task|kaam|કામ|ટાસ્ક", "status|complete|finish|done|start|progress|hold|close|puru|puri|patavi|chalu|સ્ટેટસ|પૂરું|પૂરી|ચાલુ"]
+ ],
+ "en": {"intro": "The status of your task is changed on this screen: {path}",
+  "steps": [
+   "Open {path} and select the title of the task. A panel opens on the right.",
+   "Select the status at the top of the panel, for example **PENDING**.",
+   "Choose **IN-PROGRESS**, **ON HOLD** or **COMPLETED**.",
+   "Type a remark in **Remarks (required)** and select **Confirm**.",
+   "A completed task then waits for approval by the person who follows it."
+  ]},
+ "gu": {"intro": "તમારા કામનું status આ screen પર બદલાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને કામના નામ પર દબાવો. જમણી બાજુ panel ખુલશે.",
+   "Panel માં ઉપર status પર દબાવો, જેમ કે **PENDING**.",
+   "**IN-PROGRESS**, **ON HOLD** કે **COMPLETED** પસંદ કરો.",
+   "**Remarks (required)** માં નોંધ લખો અને **Confirm** દબાવો.",
+   "પૂરું થયેલું કામ પછી તેના પર નજર રાખનારની મંજૂરીની રાહ જુએ છે."
+  ]}},
+{"link": "module/task-management/task-management-dashboard", "name": "Approve or send back a task", "menu": "Task Management Dashboard",
+ "match": [
+  ["task|kaam|કામ|ટાસ્ક", "approve|approval|review|reject|send back|sent back|manjur|manjoor|namanjur|pachh|મંજૂર|મંજુર|નામંજૂર|પાછ"]
+ ],
+ "en": {"intro": "Finished tasks are approved or sent back on this screen: {path}",
+  "steps": [
+   "Open {path} and select the tab **Approvals**. **Awaiting approval** lists the finished tasks that wait for you.",
+   "Select the title of a task to read its remarks and files.",
+   "Select **Approve**, or **Send back** and say why. A task that is sent back is On Hold until the person takes it up again.",
+   "To approve many at once tick them and select **Approve selected**."
+  ]},
+ "gu": {"intro": "પૂરાં થયેલાં કામ આ screen પર મંજૂર થાય કે પાછાં મોકલાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Approvals** tab પસંદ કરો. **Awaiting approval** માં તમારી મંજૂરીની રાહ જોતાં કામ છે.",
+   "કામના નામ પર દબાવી તેની નોંધ અને files જુઓ.",
+   "**Approve** દબાવો, અથવા **Send back** દબાવી કારણ લખો. પાછું મોકલેલું કામ ફરી શરૂ ન થાય ત્યાં સુધી On Hold રહે છે.",
+   "ઘણાં કામ એકસાથે મંજૂર કરવા તેમના પર ટિક કરી **Approve selected** દબાવો."
+  ]}},
+{"link": "module/task-management/my-tasks", "name": "Ask for more time", "menu": "My Tasks",
+ "match": [
+  ["more time|extension|extend|due date|deadline|vadhu samay|vadhare samay|mudat|વધુ સમય|વધારે સમય|મુદત", "task|kaam|ask|request|change|extend|extension|vadhar|joiye|mang|કામ|વધાર|માંગ|જોઈએ"]
+ ],
+ "en": {"intro": "More time for a task is asked for on this screen: {path}",
+  "steps": [
+   "Open {path} and select the title of the task.",
+   "In the panel select **Ask for more time**.",
+   "Choose the **New due date**, say why more time is needed and select **Send request**.",
+   "The person who gave the task decides it: on the Task Management Dashboard, tab **Extensions**."
+  ]},
+ "gu": {"intro": "કામ માટે વધારે સમય આ screen પરથી માંગી શકાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને કામના નામ પર દબાવો.",
+   "Panel માં **Ask for more time** દબાવો.",
+   "**New due date** પસંદ કરો, કારણ લખો અને **Send request** દબાવો.",
+   "કામ આપનાર વ્યક્તિ Task Management Dashboard ના **Extensions** tab માં નિર્ણય લે છે."
+  ]}},
+{"link": "module/task-management/projects-and-workstreams", "name": "Projects & Workstreams",
+ "match": [
+  ["project|workstream|પ્રોજેક્ટ", "create|add|new|make|start|banav|umer|navo|navu|chalu|બનાવ|ઉમેર|નવ"],
+  ["workstream"]
+ ],
+ "en": {"intro": "Projects and their workstreams are made on this screen: {path}",
+  "steps": [
+   "Open {path} and select **New Project**.",
+   "On **Basics** type the **Project Name** and the **Executive Summary**, then select **Continue**.",
+   "On **Governance** choose the **Project Manager (Lead)**, then **Continue**.",
+   "On **Timeline & Scope** choose the **Start Date** and the **Target End Date**, then **Continue**.",
+   "On **Compliance** select **Finalize Project**.",
+   "Open the project, select the tab **Workstreams**, then **New**: type the **Name** and select **Create workstream**."
+  ]},
+ "gu": {"intro": "Project અને તેના workstreams આ screen પર બને છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **New Project** દબાવો.",
+   "**Basics** માં **Project Name** અને **Executive Summary** લખો, પછી **Continue**.",
+   "**Governance** માં **Project Manager (Lead)** પસંદ કરો, પછી **Continue**.",
+   "**Timeline & Scope** માં **Start Date** અને **Target End Date** પસંદ કરો, પછી **Continue**.",
+   "**Compliance** માં **Finalize Project** દબાવો.",
+   "Project ખોલો, **Workstreams** tab માં **New** દબાવો, **Name** લખો અને **Create workstream** દબાવો."
+  ]}},
+{"link": "module/task-management/task-calendar", "name": "Task Calendar",
+ "match": [
+  ["calendar|event|meeting|કેલેન્ડર|મીટિંગ", "task|kaam|add|create|see|view|new|umer|jov|banav|કામ|ઉમેર|જોવ|બનાવ"]
+ ],
+ "en": {"intro": "Tasks and events by day are on this screen: {path}",
+  "steps": [
+   "Open {path}. Choose **month**, **week** or **day**, and use the arrows or **Today** to move.",
+   "The first box switches between **My Calendar**, **Shared Calendar** and **List View**.",
+   "For a meeting or a reminder select **Add Event**, type the **Title**, set **Starts** and **Ends** and select **Create Event**.",
+   "For a task select **Add Task**, type the **Title** and select **Add Task** again."
+  ]},
+ "gu": {"intro": "દિવસ પ્રમાણે કામ અને events આ screen પર દેખાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. **month**, **week** કે **day** પસંદ કરો, અને આગળ પાછળ જવા arrows કે **Today** વાપરો.",
+   "પહેલા box માંથી **My Calendar**, **Shared Calendar** કે **List View** પસંદ થાય છે.",
+   "Meeting કે reminder માટે **Add Event** દબાવો, **Title** લખો, **Starts** અને **Ends** સેટ કરો અને **Create Event** દબાવો.",
+   "કામ માટે **Add Task** દબાવો, **Title** લખો અને ફરી **Add Task** દબાવો."
+  ]}},
+{"link": "module/task-management/reports-and-analysis", "name": "Reports & Analysis",
+ "match": [
+  ["task|kaam|project|કામ|ટાસ્ક", "report|રિપોર્ટ|રીપોર્ટ|analysis|yadi|યાદી"]
+ ],
+ "en": {"intro": "Task reports are on this screen: {path}",
+  "steps": [
+   "Open {path}. It lists saved reports such as **All Open Tasks**, **Tasks by Status** and **Workload by Assignee**.",
+   "Select the row of a report: it runs at once and shows its result.",
+   "The trash button at the end of a row deletes the report, so leave it alone."
+  ]},
+ "gu": {"intro": "કામના report આ screen પર છે: {path}",
+  "steps": [
+   "{path} ખોલો. ત્યાં **All Open Tasks**, **Tasks by Status** અને **Workload by Assignee** જેવા તૈયાર report છે.",
+   "Report ની લાઇન પર દબાવો: તે તરત ચાલે છે અને પરિણામ બતાવે છે.",
+   "લાઇનના છેડે કચરાપેટીનું button report કાઢી નાખે છે, એટલે તે ન દબાવો."
+  ]}}
+]

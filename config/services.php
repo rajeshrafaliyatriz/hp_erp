@@ -45,4 +45,14 @@ return [
         ],
     ],
 
+    // The Agent workspace (a separate frontend): an offline model on this server, so no record of an organisation leaves it
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'model' => env('OLLAMA_MODEL', 'gemma4:e4b-it-qat'),
+        // the models a user may pick, comma separated; each must be pulled in Ollama
+        'agent_models' => env('OLLAMA_AGENT_MODELS', 'gemma4:e4b-it-qat,qwen3.5:9b'),
+        // false: records only, without the model's view under them
+        'advise' => env('OLLAMA_AGENT_ADVICE', true),
+    ],
+
 ];
