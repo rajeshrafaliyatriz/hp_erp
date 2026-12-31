@@ -2,6 +2,7 @@
 
 namespace App\Domain\OutreachGate\Checks;
 
+use App\Domain\Gtm\Booking\BookingLinks;
 use App\Domain\OutreachGate\Check;
 use App\Domain\OutreachGate\CheckResult;
 use App\Domain\OutreachGate\Draft;
@@ -57,7 +58,8 @@ final class PlaceholderCheck implements Check
 
     public function run(Draft $draft): CheckResult
     {
-        $found = $this->found($draft->text());
+        // `{{booking_link}}` is filled in by the mailer for each person when the message is sent (BookingLinks), so it is not a field nobody filled in.
+        $found = $this->found(str_replace(BookingLinks::TOKEN, '', $draft->text()));
 
         return $found === []
             ? CheckResult::pass($this->key(), $this->label(), 'Every merge field is filled in.')

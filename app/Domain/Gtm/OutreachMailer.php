@@ -2,6 +2,7 @@
 
 namespace App\Domain\Gtm;
 
+use App\Domain\Gtm\Booking\BookingLinks;
 use App\Domain\Gtm\Outreach\EmailCopies;
 use App\Domain\Gtm\Outreach\EmailLayout;
 use App\Domain\Gtm\Outreach\EmailLayoutSettings;
@@ -211,9 +212,11 @@ final class OutreachMailer
         }
 
         $unsubscribeUrl = URL::temporarySignedRoute('gtm.unsubscribe', now()->addDays(365), ['contact' => $contact->id]);
-        $text = rtrim($m->body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
+        // `{{booking_link}}` in the text becomes THIS person's own "Book a call" link (BookingLinks). What was approved is the text with the token; the hash above was checked on that.
+        $body = BookingLinks::expand((string) $m->body, $tenant, (int) $contact->id);
+        $text = rtrim($body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
         // The HTML dress of the mail (the organisation's logo and name, the message, an Unsubscribe button). The plain text above goes with it as the other half of the same message.
-        $html = $this->htmlBody($tenant, $m, $unsubscribeUrl);
+        $html = $this->htmlBody($tenant, $m, $unsubscribeUrl, $body);
 
         try {
             MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId, $copy, $html) {
@@ -334,7 +337,7 @@ final class OutreachMailer
      *
      * @return array{html: string, logo: ?array{bytes: string, mime: string}}|null
      */
-    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl): ?array
+    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl, string $body): ?array
     {
         try {
             $look = EmailLayoutSettings::for($tenant);
@@ -344,7 +347,7 @@ final class OutreachMailer
                 $brand['logo_url'] = 'cid:'.EmailLogo::CID;
             }
 
-            return ['logo' => $logo, 'html' => EmailLayout::render($brand, $look['design'], $look['accent'], (string) $m->subject, (string) $m->body, $unsubscribeUrl, $look['footer_note'])];
+            return ['logo' => $logo, 'html' => EmailLayout::render($brand, $look['design'], $look['accent'], (string) $m->subject, $body, $unsubscribeUrl, $look['footer_note'])];
         } catch (\Throwable) {
             return null;
         }

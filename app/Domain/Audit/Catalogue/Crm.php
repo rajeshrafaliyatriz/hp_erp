@@ -47,6 +47,7 @@ $crmAgent = $e('Agents', 'crm_agent_run');
 
 $deal = $e('Deals', 'deal');
 $outreach = $e('Outreach', 'outreach_message');
+$outreachCall = $e('Outreach calls', 'outreach_call');
 $gtmCampaign = $e('Marketing campaigns', 'gtm_campaign');
 $segment = $e('Segments', 'segment');
 $playbook = $e('Playbooks', 'playbook');
@@ -160,6 +161,10 @@ $types += [
     'gtm.outreach.scheduled' => $outreach + ['label' => 'Message scheduled', 'changes' => false, 'summary' => '{actor} scheduled the message {subject} for later'],
     'gtm.outreach.rejected' => $outreach + ['label' => 'Message rejected', 'changes' => false, 'summary' => '{actor} rejected the message {subject}'],
     'gtm.outreach.cancelled' => $outreach + ['label' => 'Message cancelled', 'changes' => false, 'summary' => '{actor} cancelled the message {subject}'],
+    // "Book a call" (31 Dec 2026): the person books on the public page, so there is often no signed-in actor and the sentences do not name one.
+    'gtm.outreach.call_booked' => $outreachCall + ['label' => 'Call booked', 'changes' => false, 'summary' => 'A person booked a call from an Outreach e-mail'],
+    'gtm.outreach.call_cancelled' => $outreachCall + ['label' => 'Call cancelled', 'changes' => false, 'summary' => 'A booked call was cancelled'],
+    'gtm.outreach.call_cancel_mail' => array_replace($outreachCall, ['tier' => 'activity']) + ['label' => 'Cancellation e-mail tried', 'changes' => false, 'summary' => 'The cancellation e-mail of a call was tried'],
     'gtm.outreach.sent' => $outreach + ['label' => 'Message sent', 'changes' => false, 'summary' => '{actor} sent the message {subject}'],
     'gtm.outreach.send_failed' => array_replace($outreach, ['tier' => 'activity']) + ['label' => 'Message could not be sent', 'changes' => false, 'summary' => 'The message {subject} could not be sent'],
     'gtm.outreach.direct_send_started' => $outreach + ['label' => 'Direct send started', 'changes' => false, 'summary' => '{actor} started sending the message {subject} by {with:channel|phone}'],

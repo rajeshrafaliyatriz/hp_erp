@@ -48,4 +48,17 @@ final class EmailLogo
 
         return in_array($mime, self::TYPES, true) ? ['bytes' => $bytes, 'mime' => $mime] : null;
     }
+
+    /**
+     * The logo as a `data:` picture for a web page (the public "Book a call" page): the page then shows the organisation's own logo even when the file is not public or its address is not one a
+     * browser can fetch. Only for a small file (a page loads it on every visit); null otherwise, and the page uses the logo's web address.
+     *
+     * @param  array{logo_path?: ?string}  $brand  what OrganisationBranding::for returns
+     */
+    public static function dataUri(array $brand, int $maxBytes = 150000): ?string
+    {
+        $logo = self::load($brand);
+
+        return $logo !== null && strlen($logo['bytes']) <= $maxBytes ? 'data:'.$logo['mime'].';base64,'.base64_encode($logo['bytes']) : null;
+    }
 }

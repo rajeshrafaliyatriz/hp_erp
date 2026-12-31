@@ -1,0 +1,35 @@
+=== dev 202.47.117.220 10.11.9-MariaDB sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+CREATE TABLE `gtm_outreach_bookings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `contact_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned DEFAULT NULL,
+  `starts_at` datetime NOT NULL,
+  `ends_at` datetime NOT NULL,
+  `minutes` smallint(5) unsigned NOT NULL DEFAULT 15,
+  `timezone` varchar(64) NOT NULL,
+  `status` varchar(12) NOT NULL DEFAULT 'booked',
+  `active_slot` varchar(20) DEFAULT NULL,
+  `active_contact` bigint(20) unsigned DEFAULT NULL,
+  `contact_name` varchar(191) NOT NULL,
+  `contact_email` varchar(191) DEFAULT NULL,
+  `company_name` varchar(191) DEFAULT NULL,
+  `note` varchar(500) DEFAULT NULL,
+  `confirmation_status` varchar(12) DEFAULT NULL,
+  `confirmation_note` varchar(300) DEFAULT NULL,
+  `confirmation_sent_at` timestamp NULL DEFAULT NULL,
+  `cancelled_at` timestamp NULL DEFAULT NULL,
+  `cancelled_by` varchar(12) DEFAULT NULL,
+  `cancel_reason` varchar(200) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `gtm_book_slot_uq` (`sub_institute_id`,`active_slot`),
+  UNIQUE KEY `gtm_book_contact_uq` (`sub_institute_id`,`active_contact`),
+  KEY `gtm_book_start_idx` (`sub_institute_id`,`starts_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+two rows with NULL keys: allowed
+one call per slot: refused, code 23000
+one call per person: refused, code 23000
+rows left for the check organisation: 0
+

@@ -551,6 +551,41 @@ class OutreachSendEmailTest extends TestCase
         }
     }
 
+    public function test_the_booking_link_is_filled_in_for_each_person_in_the_html_and_the_text_and_the_gate_lets_it_through(): void
+    {
+        $a = $this->person($this->company('Riverdale Public School'), ['email' => 'a@riverdale.example', 'full_name' => 'Meera Patel']);
+        $b = $this->person($this->company('Lakeside School'), ['email' => 'b@lakeside.example', 'full_name' => 'Ravi Joshi']);
+        $body = "Hello, we help schools run admissions without paperwork and save many hours.\n\nBook a 15-minute call | {{booking_link}}";
+
+        $r = $this->send(['person_ids' => [$a, $b], 'body' => $body])->assertOk();
+
+        $this->assertSame(['sent' => 2, 'failed' => 0, 'skipped' => 0], array_intersect_key($r->json('data'), ['sent' => 1, 'failed' => 1, 'skipped' => 1]));
+        $this->assertCount(2, $this->mails());
+        foreach ($this->mails() as $sent) {
+            $mail = $sent->getOriginalMessage();
+            $to = $mail->getTo()[0]->getAddress();
+            $contact = (int) DB::table('gtm_contacts')->where('email', $to)->value('id');
+            foreach (['html' => (string) $mail->getHtmlBody(), 'text' => (string) $mail->getTextBody()] as $kind => $content) {
+                $this->assertStringNotContainsString('{{booking_link}}', $content, $kind);
+                $this->assertSame(1, preg_match('~/book/([A-Za-z0-9._-]+)~', $content, $m), $kind.' has the link');
+                $this->assertSame(['tenant' => self::T, 'contact' => $contact], \App\Domain\Gtm\Booking\BookingLinks::parse($m[1]), $kind.': the link is for this very person');
+            }
+            $this->assertMatchesRegularExpression('~<a href="https?://[^"]+/book/[^"]+"[^>]*>Book a 15-minute call~', (string) $mail->getHtmlBody(), 'it is the button of the layout');
+        }
+        $this->assertSame(2, DB::table('gtm_outreach_messages')->where('body', 'like', '%{{booking_link}}')->count(), 'what was approved and stored is the text with the token');
+    }
+
+    public function test_an_unknown_merge_field_still_stops_the_send(): void
+    {
+        $person = $this->person($this->company());
+
+        $r = $this->send(['person_ids' => [$person], 'body' => "Hello, we help schools run admissions without paperwork.\n\nBook a call | {{booking_linkk}}"])->assertOk();
+
+        $this->assertSame('skipped', $r->json('data.results.0.status'));
+        $this->assertSame('gate_blocked', $r->json('data.results.0.code'));
+        $this->assertCount(0, $this->mails());
+    }
+
     /** The e-mail templates of Template Management are rows of `document_templates` (category email); this world has no such table until a test asks for it. */
     private function emailTemplate(string $design, string $accent, string $footerNote = '', int $tenant = self::T, string $status = 'draft', string $category = 'email'): int
     {
