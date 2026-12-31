@@ -34,6 +34,9 @@ class GraphDrainCommand extends Command
 
     protected $description = 'Drain pending g2g_graph_outbox rows into Neo4j';
 
+    /** The same as the schedule entry's withoutOverlapping() expiry. */
+    private const ABANDONED_AFTER_MINUTES = 30;
+
     public function handle(G2gGraphProjector $projector): int
     {
         if ($this->option('requeue-dead-letters')) {
@@ -48,6 +51,10 @@ class GraphDrainCommand extends Command
         $batchSize = (int) ($this->option('batch-size') ?: config('neo4j.sync.batch_size', 500));
         $maxRetries = (int) config('neo4j.sync.max_retries', 5);
         $dryRun = (bool) $this->option('dry-run');
+
+        if (! $dryRun) {
+            $this->reclaimAbandoned($maxRetries);
+        }
 
         $claimedIds = $dryRun ? $this->peekPendingIds($batchSize) : $this->claimBatch($batchSize);
 
@@ -130,13 +137,33 @@ class GraphDrainCommand extends Command
                 ->all();
 
             if ($ids !== []) {
-                DB::table('g2g_graph_outbox')->whereIn('id', $ids)->update(['status' => 'processing']);
+                // While a row is processing, next_retry_at holds when it was taken, so an abandoned one can be told apart.
+                DB::table('g2g_graph_outbox')->whereIn('id', $ids)->update(['status' => 'processing', 'next_retry_at' => now()]);
             }
 
             $claimedIds = $ids;
         });
 
         return $claimedIds;
+    }
+
+    /**
+     * A drain that died mid-batch leaves its rows "processing" for ever. After the overlap lock has expired nothing can
+     * still be working on them, so they go back to pending; each time counts as an attempt, so a row that kills the
+     * worker ends in dead_letter instead of looping.
+     */
+    private function reclaimAbandoned(int $maxRetries): void
+    {
+        $abandoned = fn () => DB::table('g2g_graph_outbox')->where('status', 'processing')
+            ->where(fn ($q) => $q->whereNull('next_retry_at')->orWhere('next_retry_at', '<=', now()->subMinutes(self::ABANDONED_AFTER_MINUTES)));
+
+        $abandoned()->where('attempts', '>=', $maxRetries - 1)->update([
+            'status' => 'dead_letter', 'last_error' => 'The drain stopped while working on this row.',
+        ]);
+        $n = $abandoned()->update(['status' => 'pending', 'attempts' => DB::raw('attempts + 1'), 'next_retry_at' => null]);
+        if ($n > 0) {
+            Log::warning("GraphDrainCommand: returned {$n} abandoned row(s) to pending.");
+        }
     }
 
     /** @return list<int> */

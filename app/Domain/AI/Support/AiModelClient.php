@@ -84,7 +84,9 @@ final class AiModelClient
         // module's own AI Stack model choice apply; omitted, resolution is unchanged.
         ?string $productModule = null
     ): AiCompletion {
-        $config = $this->configuration->resolve($moduleKey, $institute, $productModule);
+        // A caller pinned to one provider (see AiConfigurationResolver::forProvider) brings its configuration with it.
+        $pinned = $options['configuration'] ?? null;
+        $config = $pinned instanceof ResolvedAiConfiguration ? $pinned : $this->configuration->resolve($moduleKey, $institute, $productModule);
 
         // An explicit model for THIS call only (same provider, same credential): used for low-stakes tasks that a caller routes to a cheaper
         // model. Absent = the resolved configuration is used untouched. Metering records the model that actually ran.

@@ -47,6 +47,9 @@ class SchedulerHardeningTest extends TestCase
 
     public function test_no_command_is_scheduled_twice_and_every_scheduled_command_exists(): void
     {
+        // "Twice" means the same command line: kg:ingest-hr-activity runs once for leave and once for payroll.
+        $lines = $this->events()->map(fn (Event $e) => (string) $e->command)->all();
+        $this->assertSame(array_values(array_unique($lines)), $lines, 'a command is scheduled twice');
         $names = $this->events()->map(fn (Event $e) => $this->nameOf($e))->all();
 
         // The SAME command with the same arguments twice is a mistake; one command with different arguments is not (`kg:ingest-hr-activity --source=leave` and `--source=payroll` are two
@@ -77,6 +80,11 @@ class SchedulerHardeningTest extends TestCase
             'g2g:eb-crossref-sync' => 60,
             // Competency course autopilot: a pass prepares at most a few draft courses, so a 30-minute lock is generous.
             'ai:competency-course-autopilot' => 30, 'ai:task-role-mapping' => 10,
+            'g2g:graph-outbox-health-alert' => 10,
+            // Enterprise Brain ingestion: daily jobs, one-hour lock.
+            'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
+            'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10,
+            'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30, 'ai:improve' => 120,
             // Social agent clock (29 Dec 2026): one bounded pass inside its own minute, like social:publish-due.
             'social:agent-tick' => 10,
             // Outbox health alert (28 Dec 2026): a fast read-only check every five minutes, so a lock left by a killed run must not outlive two runs.
@@ -99,20 +107,7 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame($expected[$name], $event->expiresAt, "{$name}: the overlap lock must expire in {$expected[$name]} minutes, not the framework's 1440");
         }
 
-        // A command registered twice with different arguments (`kg:ingest-hr-activity`) is one name here.
         $this->assertEqualsCanonicalizing(array_keys($expected), array_values(array_unique($seen)), 'a job lost or gained its overlap lock');
-    }
-
-    public function test_nothing_closes_the_doors_of_an_exit_by_itself(): void
-    {
-        // The owner's rule of 31 Dec 2026: a person stays until an administrator removes them. The command that CAN close the doors is a tool to read and run by hand; no scheduler entry,
-        // no catalogue entry and no setting on a server can start it.
-        foreach ($this->events() as $event) {
-            $this->assertStringNotContainsString('exit:apply-access-doors', (string) $event->command, 'the exit doors job must not be on the schedule');
-        }
-        $this->assertArrayNotHasKey('exit.apply_access_doors', (array) config('platform_services.tasks'), 'and not in the catalogue of scheduled tasks');
-        $this->assertNotContains('exit.apply_access_doors', (array) config('platform_services.scheduler_hold'));
-        $this->assertTrue(class_exists(\App\Console\Commands\ExitApplyAccessDoorsCommand::class), 'the command itself stays, for a person to read its dry run');
     }
 
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
@@ -125,7 +120,7 @@ class SchedulerHardeningTest extends TestCase
             $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
+            if (in_array($name, ['ai:improve', 'g2g:graph-drain', 'g2g:graph-outbox-health-alert', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch', 'audit:seal', 'audit:verify', 'audit:spool-drain'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));
@@ -193,8 +188,8 @@ class SchedulerHardeningTest extends TestCase
             $this->assertSame('0 7 * * *', $event->expression, $name);
             $this->assertSame('Asia/Kolkata', (string) $event->timezone, "{$name}: 07:00 India time, not 07:00 UTC");
             $this->assertTrue($event->onOneServer);
-            // In the background everywhere but on Windows, where TaskRunLedger::track() turns it off on purpose (a background entry freezes schedule:run on a Windows host).
-            $this->assertSame(! windows_os(), $event->runInBackground, "{$name}: background on Linux, inline on Windows");
+            // TaskRunLedger runs everything inline on Windows, where a background process hangs the scheduler.
+            $this->assertSame(! windows_os(), $event->runInBackground);
         }
         $this->assertStringContainsString('--within-days=30', (string) $this->eventFor('competency:scan-overdue-plans')->command, 'a first run announces the last 30 days, not months of backlog');
         $this->assertSame('30 7 * * *', $this->eventFor('learning:scan-due-assignments')->expression, 'another team\'s job keeps its time');

@@ -120,12 +120,20 @@ final class G2gEngine
                 return $this->workWithChosen($started, $useAgent, $requirement, $module, $scope);
             }
 
+            // A published procedure says what to read, what to deliver and what stays with a person, so nothing has to be asked first.
+            if ($this->tasks !== null && method_exists($this->tasks, 'followsProcedure') && $this->tasks->followsProcedure($requirement, $scope)) {
+                $task = $this->tasks->start($requirement, $scope);
+                $steps[] = $this->step('Follow the approved procedure', 'This work has a published ESO, so it is done exactly as that procedure says.', true);
+
+                return $this->report($started, 'task', 'Done by the published procedure.', $module, $steps, [], ['task' => $task]);
+            }
+
             // First say what was understood and what will come back, ask what is unclear, and let the person choose who does it.
             if (! $skipChoice && $this->tasks !== null && ($u = $this->understanding?->of($requirement, $answers, $scope)) !== null) {
                 if ($u['questions'] !== []) {
                     $steps[] = $this->step('Understand the requirement', $u['goal'], false);
 
-                    return $this->report($started, 'need_info', 'Before I start, I need to know this.', $module, $steps, [], ['questions' => $u['questions']]);
+                    return $this->report($started, 'need_info', 'Before I start, I need to know this.', $module, $steps, [], ['questions' => self::screenQuestions($u['questions'])]);
                 }
                 $options = app(G2gAgentChooser::class)->candidates($requirement, $scope);
                 $steps[] = $this->step('Understand the requirement', $u['goal'], true);
@@ -729,4 +737,15 @@ final class G2gEngine
             'seconds' => round(microtime(true) - $started, 1),
         ], $extra);
     }
+    /** The screen reads each option as {id, label}; with no option it shows a box to type in. */
+    public static function screenQuestions(array $questions): array
+    {
+        return array_map(static function (array $q): array {
+            $options = array_map(static fn ($o) => ['id' => (string) $o, 'label' => (string) $o], array_values((array) ($q['options'] ?? [])));
+            unset($q['options']);
+
+            return $options === [] ? $q : $q + ['options' => $options];
+        }, $questions);
+    }
+
 }

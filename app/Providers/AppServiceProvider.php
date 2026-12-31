@@ -27,6 +27,15 @@ class AppServiceProvider extends ServiceProvider
     {
         // Laravel 12 does not fill a constructor parameter that has a default: without this binding the AI engine
         // gets null for its course, QA, change and task agents and silently falls back to counting tables.
+        // Every caller of the task agent gets the shared engine unless AI_TASK_ENGINE=classic.
+        $this->app->bind(\App\Domain\AI\ModuleAutomation\G2gTaskAgent::class, static function ($app) {
+            $class = config('ai.agent.task_engine') === 'universal'
+                ? \App\Domain\AI\ModuleAutomation\G2gUniversalTaskAgent::class
+                : \App\Domain\AI\ModuleAutomation\G2gTaskAgent::class;
+
+            return $app->build($class);
+        });
+
         $this->app->bind(\App\Domain\AI\ModuleAutomation\G2gEngine::class, static function ($app) {
             $ns = 'App\\Domain\\AI\\ModuleAutomation\\';
 

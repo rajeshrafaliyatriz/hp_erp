@@ -249,6 +249,35 @@ final class AiConfigurationResolver
      *
      * @param  array<string, mixed>|null  $key
      */
+    /**
+     * One named provider and model on that provider's own key, for a feature that is pinned to them whatever the
+     * Models screen says. Null when there is no key for it, so the caller keeps its normal configuration.
+     */
+    public function forProvider(string $provider, string $model, int|string|null $subInstituteId = null): ?ResolvedAiConfiguration
+    {
+        if ($provider === '' || $model === '' || ! $this->providers->exists($provider)) {
+            return null;
+        }
+
+        $candidates = $this->keys->candidates($this->providers->apiType($provider), $subInstituteId, $this->providers->envKeys($provider));
+        $key = $candidates[0] ?? null;
+
+        if ($key === null) {
+            return null;
+        }
+
+        return new ResolvedAiConfiguration(
+            provider: $provider,
+            model: $model,
+            apiKey: $key['api_key'],
+            source: $this->sourceFor($key),
+            keyId: $key['id'] ?? null,
+            scope: $key['scope'] ?? 'config',
+            maxOutputTokens: $this->poolMaxTokens($key, $provider),
+            alternates: array_slice($candidates, 1),
+        );
+    }
+
     private function sourceFor(?array $key): string
     {
         return match ($key['scope'] ?? null) {

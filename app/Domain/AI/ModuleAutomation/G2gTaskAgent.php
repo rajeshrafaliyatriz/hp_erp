@@ -20,7 +20,7 @@ use Throwable;
  *
  * A run is a file, moved on a little per request (`advance`), so long work never hits the request time limit.
  */
-final class G2gTaskAgent
+class G2gTaskAgent
 {
     private const MAX_TOOLS = 18;
     private const CALLS_PER_ROUND = 25;

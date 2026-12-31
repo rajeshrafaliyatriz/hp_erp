@@ -782,5 +782,5 @@ TaskRunLedger::track(
 );
 
 // Agent improvement: test and suggest overnight. Off unless AI_IMPROVEMENT_AUTO is on; it never approves.
-Schedule::command('ai:improve')->dailyAt('02:30')->withoutOverlapping()
+Schedule::command('ai:improve')->dailyAt('02:30')->withoutOverlapping(120)
     ->when(static fn () => (bool) config('ai.improvement.auto'));
