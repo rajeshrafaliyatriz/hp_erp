@@ -34,7 +34,8 @@ final class EmailLayout
 
     public const DEFAULT_ACCENT = '#2563eb';
 
-    private const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif";
+    /** The font stack, followed by the wrapping rules: this constant is only ever written as `font-family:<FONT>;`, so every piece of text carries them. A word longer than its column (an address, a link) breaks instead of stretching the card (`word-break:break-word` and `overflow-wrap:anywhere` lower the minimum width of the text; `word-wrap` is for the clients that know only that). */
+    private const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word";
 
     public static function design(?string $key): string
     {
@@ -59,7 +60,7 @@ final class EmailLayout
         $accent = self::accent($accent);
         $c = [
             'accent' => $accent, 'on' => self::onAccent($accent), 'link' => self::linkColor($accent), 'tint' => self::mix($accent, '#ffffff', 0.88), 'soft' => self::mix($accent, '#ffffff', 0.94),
-            'name' => trim((string) ($brand['institute_name'] ?? '')), 'logo' => self::safeUrl((string) ($brand['logo_url'] ?? '')),
+            'name' => trim((string) ($brand['institute_name'] ?? '')), 'logo' => self::safeSrc((string) ($brand['logo_url'] ?? '')),
             'subject' => trim($subject), 'url' => self::safeUrl($unsubscribeUrl) ?? '#', 'ink' => '#161b22',
             'note' => mb_substr(trim((string) preg_replace('/\s+/u', ' ', $footerNote)), 0, 300),
         ];
@@ -77,10 +78,10 @@ final class EmailLayout
             .'<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
             .'<title>'.e($c['subject']).'</title>'
             .'<style>@media only screen and (max-width:620px){.px{padding-left:22px!important;padding-right:22px!important}.card{border-radius:0!important;border-left:0!important;border-right:0!important}'
-            .'.h1{font-size:30px!important;line-height:1.15!important}.stack{display:block!important;width:100%!important}.gap{padding-right:0!important;padding-left:0!important}.mark{font-size:44px!important}}</style>'
+            .'.h1{font-size:30px!important;line-height:1.15!important}.h1s{font-size:22px!important;line-height:1.2!important}.stack{display:block!important;width:100%!important}.gap{padding-right:0!important;padding-left:0!important}.mark{font-size:44px!important}}</style>'
             .'</head><body style="margin:0;padding:0;background-color:'.$page.';-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">'
             .'<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:'.$page.'">'.$preheader.'</div>'
-            .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'.$page.'" style="background-color:'.$page.'">'
+            .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'.$page.'" style="table-layout:fixed;background-color:'.$page.'">'
             .'<tr><td align="center" style="padding:28px 12px 36px 12px">'.$inner.'</td></tr></table></body></html>';
     }
 
@@ -90,10 +91,10 @@ final class EmailLayout
     private static function editorial(array $c, array $blocks): string
     {
         $eyebrow = $c['name'] !== '' ? '<p style="margin:0 0 14px 0;font-family:'.self::FONT.';font-size:11px;line-height:1.4;font-weight:700;letter-spacing:2px;color:#8a8379">A MESSAGE FROM '.e(mb_strtoupper($c['name'])).'</p>' : '';
-        $size = mb_strlen($c['subject']) > 90 ? 26 : (mb_strlen($c['subject']) > 56 ? 32 : 40);
+        $size = self::headlineSize($c['subject'], 40, 32);
         $head = $c['name'] !== '' || $c['logo'] !== null ? '<tr><td class="px" style="padding:30px 40px 0 40px">'.self::mark($c, '#161b22', false).'</td></tr>' : '';
         $hero = '<tr><td class="px" style="padding:'.($head === '' ? '44px' : '34px').' 40px 6px 40px">'.$eyebrow
-            .'<h1 class="h1" style="margin:0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.1;font-weight:800;letter-spacing:-1px;color:#161b22">'.self::headline($c['subject'], $c['accent']).'</h1></td></tr>';
+            .'<h1 class="'.self::headlineClass($size).'" style="margin:0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.1;font-weight:800;letter-spacing:-1px;color:#161b22">'.self::headline($c['subject'], $c['accent']).'</h1></td></tr>';
         $body = '<tr><td class="px" style="padding:22px 40px 44px 40px;font-family:'.self::FONT.';font-size:16px;line-height:1.7;color:#2b313a">'
             .self::render_blocks($blocks, $c, ['ul' => 'dots', 'ol' => 'big', 'button' => 'dark', 'quote' => 'soft'])
             .'</td></tr>';
@@ -105,7 +106,7 @@ final class EmailLayout
             .'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px"><tr>'
             .'<td align="center" style="border:1px solid #4b5563;border-radius:999px">'.self::unsubscribeLink($c, '#ffffff').'</td></tr></table></td></tr>';
 
-        return '<table role="presentation" class="card" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background-color:#fcfbf9;border:1px solid #e8e1d8;border-radius:22px;overflow:hidden">'
+        return '<table role="presentation" class="card" width="620" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;max-width:620px;background-color:#fcfbf9;border:1px solid #e8e1d8;border-radius:22px;overflow:hidden">'
             .$head.$hero.$body.$foot.'</table>';
     }
 
@@ -120,28 +121,28 @@ final class EmailLayout
                 break;
             }
         }
-        $size = mb_strlen($c['subject']) > 90 ? 26 : (mb_strlen($c['subject']) > 56 ? 30 : 36);
+        $size = self::headlineSize($c['subject'], 36, 30);
         $mark = $c['name'] !== '' || $c['logo'] !== null ? self::mark($c, $c['on'], true) : '';
         $btn = $hoisted !== null ? '<div style="margin-top:26px">'.self::button($hoisted['label'], $hoisted['url'], $c, 'light').'</div>' : '';
         $hero = '<tr><td class="px" bgcolor="'.$c['accent'].'" style="background-color:'.$c['accent'].';padding:38px 40px 44px 40px">'.$mark
-            .'<h1 class="h1" style="margin:'.($mark === '' ? '0' : '32px').' 0 0 0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.15;font-weight:800;font-style:italic;letter-spacing:-.5px;color:'.$c['on'].'">'.e($c['subject']).'</h1>'
+            .'<h1 class="'.self::headlineClass($size).'" style="margin:'.($mark === '' ? '0' : '32px').' 0 0 0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.15;font-weight:800;font-style:italic;letter-spacing:-.5px;color:'.$c['on'].'">'.e($c['subject']).'</h1>'
             .$btn.'</td></tr>';
         $body = '<tr><td class="px" style="padding:38px 40px 44px 40px;font-family:'.self::FONT.';font-size:16px;line-height:1.7;color:#2b313a">'
             .self::render_blocks(array_values($blocks), $c, ['ul' => 'dots', 'ol' => 'cards', 'button' => 'accent', 'quote' => 'soft'])
             .'</td></tr>';
 
-        return '<table role="presentation" class="card" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background-color:#ffffff;border:1px solid #e3e7f0;border-radius:22px;overflow:hidden">'
+        return '<table role="presentation" class="card" width="620" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;max-width:620px;background-color:#ffffff;border:1px solid #e3e7f0;border-radius:22px;overflow:hidden">'
             .$hero.$body.'</table>'.self::footer($c, '#eef1f8', '#dfe4f0', 620);
     }
 
     /** A soft grey page, rounded cards, a centred headline, a feature grid, a watermark. */
     private static function minimal(array $c, array $blocks): string
     {
-        $size = mb_strlen($c['subject']) > 90 ? 26 : (mb_strlen($c['subject']) > 56 ? 30 : 36);
+        $size = self::headlineSize($c['subject'], 36, 30);
         $mark = $c['name'] !== '' || $c['logo'] !== null ? '<div style="margin-bottom:26px">'.self::mark($c, '#161b22', false, true).'</div>' : '';
-        $card = 'style="width:100%;max-width:600px;background-color:#ffffff;border-radius:20px"';
+        $card = 'style="table-layout:fixed;width:100%;max-width:600px;background-color:#ffffff;border-radius:20px"';
         $hero = '<table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" '.$card.'><tr><td class="px" align="center" style="padding:42px 44px 40px 44px">'.$mark
-            .'<h1 class="h1" style="margin:0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.15;font-weight:800;letter-spacing:-.8px;color:#161b22;text-align:center">'.self::headline($c['subject'], $c['accent']).'</h1></td></tr></table>';
+            .'<h1 class="'.self::headlineClass($size).'" style="margin:0;font-family:'.self::FONT.';font-size:'.$size.'px;line-height:1.15;font-weight:800;letter-spacing:-.8px;color:#161b22;text-align:center">'.self::headline($c['subject'], $c['accent']).'</h1></td></tr></table>';
         $msg = '<table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" '.$card.'><tr><td class="px" style="padding:36px 44px 40px 44px;font-family:'.self::FONT.';font-size:16px;line-height:1.7;color:#2b313a">'
             .self::render_blocks($blocks, $c, ['ul' => 'grid', 'ol' => 'rows', 'button' => 'accent', 'quote' => 'card'])
             .'</td></tr></table>';
@@ -157,7 +158,7 @@ final class EmailLayout
         $body = '<tr><td class="px" style="padding:34px 36px 38px 36px;font-family:'.self::FONT.';font-size:16px;line-height:1.7;color:#1f2937">'
             .self::render_blocks($blocks, $c, ['ul' => 'dots', 'ol' => 'rows', 'button' => 'accent', 'quote' => 'card']).'</td></tr>';
 
-        return '<table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden">'
+        return '<table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden">'
             .$top.$body.'</table>'.self::footer($c, '#f3f4f6', '#f3f4f6', 600, false);
     }
 
@@ -174,7 +175,7 @@ final class EmailLayout
             $water = '<tr><td align="center" class="mark" style="padding:6px 20px 0 20px;font-family:'.self::FONT.';font-size:'.$px.'px;line-height:1;font-weight:800;letter-spacing:-2px;color:'.$mark.'">'.e($short).'</td></tr>';
         }
 
-        return '<table role="presentation" width="'.$width.'" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:'.$width.'px">'
+        return '<table role="presentation" width="'.$width.'" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;max-width:'.$width.'px">'
             .'<tr><td align="center" class="px" style="padding:26px 36px 10px 36px;font-family:'.self::FONT.';font-size:12px;line-height:1.7;color:#6b7280">'
             .$who.'You are receiving this email because we thought it could be relevant to you.</td></tr>'
             .'<tr><td align="center" style="padding:10px 24px 22px 24px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>'
@@ -466,6 +467,36 @@ final class EmailLayout
      * An http(s) address only; anything else (a data: or javascript: address, a relative path) is dropped. A file name with a space or another unsafe character in it (an uploaded
      * "WhatsApp Image 2026-09-19 at 6.29.09 PM.jpg" is one) is percent-encoded, not refused: an address that is already encoded stays as it is.
      */
+    /** A headline size that fits: by the length of the subject, and small enough that its longest word (an address, a link) fits the 540 px text column. */
+    private static function headlineSize(string $subject, int $large, int $medium): int
+    {
+        $length = mb_strlen($subject);
+        $size = $length > 90 ? 26 : ($length > 56 ? $medium : $large);
+        $longest = max(1, ...array_map('mb_strlen', preg_split('/\s+/u', trim($subject)) ?: ['']));
+
+        return (int) max(20, min($size, floor(540 / ($longest * 0.66))));
+    }
+
+    /** `h1` is the phone size (30 px); a headline already smaller than that on a laptop takes the smaller phone size too, so the phone rule never makes it bigger. */
+    private static function headlineClass(int $size): string
+    {
+        return $size < 30 ? 'h1 h1s' : 'h1';
+    }
+
+    /** Where the logo comes from: a web address, or a picture attached to the mail (`cid:`), or one embedded in the page (`data:`, for the previews on screen). Anything else is not trusted into an attribute. */
+    private static function safeSrc(string $src): ?string
+    {
+        $src = trim($src);
+        if (preg_match('~^cid:[A-Za-z0-9._-]{1,60}$~', $src) === 1) {
+            return $src;
+        }
+        if (strlen($src) <= 400000 && preg_match('~^data:image/(?:png|jpeg|gif);base64,[A-Za-z0-9+/=]++$~', $src) === 1) {
+            return $src;
+        }
+
+        return self::safeUrl($src);
+    }
+
     private static function safeUrl(string $url): ?string
     {
         $url = preg_replace_callback('~[^A-Za-z0-9\-._\~:/?#\[\]@!$&()*+,;=%]~', static fn (array $m): string => rawurlencode($m[0]), trim($url)) ?? '';

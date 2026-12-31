@@ -486,6 +486,71 @@ class OutreachSendEmailTest extends TestCase
         $this->assertStringContainsString('Hello Meera', $text);
     }
 
+    public function test_the_logo_file_travels_inside_the_mail_when_it_can_be_read_and_the_web_address_is_the_fallback(): void
+    {
+        Schema::table('school_setup', function ($t) {
+            $t->string('SchoolName')->nullable();
+            $t->string('Logo')->nullable();
+        });
+        Schema::create('institute_detail', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('organization_name')->nullable();
+        });
+        DB::table('school_setup')->where('id', self::T)->update(['SchoolName' => 'Scholar Clone', 'Logo' => '1790688238_WhatsApp Image.png']);
+        $root = storage_path('framework/testing/disks/digitalocean');
+        config(['filesystems.disks.digitalocean' => ['driver' => 'local', 'root' => $root, 'url' => 'https://cdn.example.test']]);
+        \Illuminate\Support\Facades\Storage::forgetDisk('digitalocean');
+        $file = $root.'/public/hp_logo/1790688238_WhatsApp Image.png';
+        @mkdir(dirname($file), 0777, true);
+        file_put_contents($file, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        $person = $this->person($this->company());
+
+        try {
+            $this->send(['person_ids' => [$person], 'subject' => 'A quick idea', 'body' => 'Hello Meera, we would like to say hello and share one short idea.'])->assertOk();
+            $mail = $this->mails()[0]->getOriginalMessage();
+            $this->assertStringContainsString('<img src="cid:org-logo" alt="Scholar Clone"', (string) $mail->getHtmlBody());
+            $this->assertStringNotContainsString('cdn.example.test', (string) $mail->getHtmlBody(), 'no web address to fetch');
+
+            // As it goes out: the picture is an inline part, and the page points at its Content-ID.
+            $raw = quoted_printable_decode($mail->toString());
+            $this->assertSame(1, preg_match('~Content-ID: <([^>]+)>~', $raw, $id), 'the picture has a Content-ID');
+            $this->assertStringContainsString('src="cid:'.$id[1].'"', $raw);
+            $this->assertStringContainsString('Content-Type: image/png', $raw);
+            $this->assertStringContainsString('Content-Disposition: inline', $raw);
+        } finally {
+            @unlink($file);
+            \Illuminate\Support\Facades\Storage::forgetDisk('digitalocean');
+        }
+    }
+
+    public function test_a_logo_that_is_too_large_or_not_a_picture_is_not_attached(): void
+    {
+        $root = storage_path('framework/testing/disks/digitalocean');
+        config(['filesystems.disks.digitalocean' => ['driver' => 'local', 'root' => $root, 'url' => 'https://cdn.example.test']]);
+        \Illuminate\Support\Facades\Storage::forgetDisk('digitalocean');
+        @mkdir($root.'/public/hp_logo', 0777, true);
+        $big = $root.'/public/hp_logo/big.png';
+        $svg = $root.'/public/hp_logo/logo.svg';
+        $ok = $root.'/public/hp_logo/ok.png';
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+        file_put_contents($big, $png.str_repeat('x', 300000));
+        file_put_contents($svg, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+        file_put_contents($ok, $png);
+
+        try {
+            foreach (['public/hp_logo/big.png' => 'too large', 'public/hp_logo/logo.svg' => 'an SVG', 'public/hp_logo/missing.png' => 'not there', '' => 'no logo'] as $path => $why) {
+                $this->assertNull(\App\Domain\Gtm\Outreach\EmailLogo::load(['logo_path' => $path === '' ? null : $path]), $why);
+            }
+            $this->assertSame('image/png', \App\Domain\Gtm\Outreach\EmailLogo::load(['logo_path' => 'public/hp_logo/ok.png'])['mime']);
+        } finally {
+            @unlink($big);
+            @unlink($svg);
+            @unlink($ok);
+            \Illuminate\Support\Facades\Storage::forgetDisk('digitalocean');
+        }
+    }
+
     /** The e-mail templates of Template Management are rows of `document_templates` (category email); this world has no such table until a test asks for it. */
     private function emailTemplate(string $design, string $accent, string $footerNote = '', int $tenant = self::T, string $status = 'draft', string $category = 'email'): int
     {
