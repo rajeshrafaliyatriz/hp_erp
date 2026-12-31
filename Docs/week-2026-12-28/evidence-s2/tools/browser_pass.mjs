@@ -9,7 +9,8 @@
 // The stages run in this order, and each one starts from what the one before it left behind (the doors are real rows on dev): hr390 (the exit case on a phone, read only), hr1440 (the case, the
 // handover list, the draft final dues, then "Close work access"), handover (the hand over box: opened, a person chosen, the question read, then cancelled), leaver1 (the person behind the
 // first door, at both sizes, with the documents card), card (only that card, with its Download pressed), door2 (HR switches the login off), leaver2 (the same person,
-// now with the login off), directory (HR: the Directory with and without former employees), master (Master Setup, the new rules). Pass a comma list as the last argument to run only some.
+// now with the login off), master (Master Setup, the new rules). The Directory's two tabs have their own stages (31 Dec): extab (the whole flow as HR: Employees, Deactivate, Ex-employees, the record's banner,
+// Restore), then extabwork (read only, after hr1440) and extablogin (read only, after door2). Pass a comma list as the last argument to run only some.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,7 @@ const { chromium } = require('playwright')
 
 const [, , seedFile, outDir, baseArg, stageArg] = process.argv
 const BASE = baseArg || 'http://127.0.0.1:3080'
-const STAGES = (stageArg || 'hr390,hr1440,handover,leaver1,card,door2,leaver2,directory,master,payrollday,weekoff').split(',')
+const STAGES = (stageArg || 'extab,hr390,hr1440,extabwork,handover,leaver1,card,door2,leaver2,extablogin,master,payrollday,weekoff').split(',')
 const seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'))
 fs.mkdirSync(outDir, { recursive: true })
 
@@ -31,7 +32,12 @@ const say = (line) => {
   log.push(line)
   console.log(line)
 }
-const mask = (text) => String(text).split(seed.leaver.first_name).join('<first>').split(seed.leaver.last_name).join('<last>')
+// A middle name is not in the seed file: if a person has one, it stays in the log, so read the saved log once before it goes into evidence.
+const mask = (text) => {
+  let masked = String(text).split(seed.leaver.first_name).join('<first>').split(seed.leaver.last_name).join('<last>')
+  if (seed.leaver.user_email) masked = masked.split(seed.leaver.user_email).join('<e-mail>')
+  return masked
+}
 const flat = (text, n) => mask(String(text).replace(/\s+/g, ' ').trim()).slice(0, n)
 const nameRe = new RegExp(seed.leaver.first_name, 'i')
 
@@ -340,47 +346,192 @@ if (STAGES.includes('leaver2')) {
   }
 }
 
-// ── HR: the Directory with and without former employees
-if (STAGES.includes('directory')) {
-  say('\n## HR, the Directory (1440 px)')
-  const { context, page: p } = await open(browser, 'hr', SIZE[1440])
-  // The person's name as the list writes it: first, then a middle name when there is one, then last (the first name alone also sits in other people's e-mail addresses).
-  const nameInList = new RegExp(`${escapeRe(seed.leaver.first_name)}[^\\n]{0,40}${escapeRe(seed.leaver.last_name)}`, 'i')
-  const listed = async () => nameInList.test(await p.locator('body').innerText())
-  const loaded = async () => {
-    await p.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {})
-    await p.locator('text=/^Loading/').first().waitFor({ state: 'hidden', timeout: LONG }).catch(() => {})
-    await settle(p, 2500)
+// ── HR: the Directory's two tabs. The old "Show" select is gone: Employees and Ex-employees are tabs, with a number each.
+//    extab        the whole flow, as HR, at 1440 and at 390: the Employees tab, the row menu, the question (Keep first, then Deactivate), the notice and the moved numbers, the Ex-employees
+//                 tab, the record's banner, the Restore question and the person back in Employees. It leaves the person restored.
+//    extabwork    read only: the Ex-employees tab while the person is behind the first door (payslips only) - run after hr1440
+//    extablogin   read only: the Ex-employees tab once the login is off - run after door2
+async function directoryLoaded(p) {
+  await p.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {})
+  await p.locator('text=/^Loading/').first().waitFor({ state: 'hidden', timeout: LONG }).catch(() => {})
+  await settle(p, 2500)
+}
+const tabsLine = async (p) => (await p.getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).join(' | ')
+// the name cells of the table (and the cards of the grid) are covered: they are development-database people
+const nameCells = (p) => [
+  p.locator('tbody td:has(span.font-semibold)'),
+  p.locator('div.min-w-0.max-w-full > p'),
+  p.locator('div.cursor-pointer.flex-col img'),
+  p.locator('div.shrink-0.items-center.justify-center'),
+]
+const leaverRow = (p) => p.locator('tbody tr').filter({ hasText: nameRe }).first()
+const rowMenu = (p) => p.locator(`[data-row-actions="${seed.leaver.user_id}"]`).first()
+const pageFits = async (p) => p.evaluate(() => `${document.documentElement.scrollWidth} wide in a ${window.innerWidth} px window: ${document.documentElement.scrollWidth <= window.innerWidth ? 'no sideways scroll on the page' : 'THE PAGE SCROLLS SIDEWAYS'}`)
+
+async function shotClip(page, name, clip, extraMasks = []) {
+  const file = path.join(outDir, `${name}.png`)
+  const masks = [
+    ...hiddenWords.map((word) => page.getByText(new RegExp(escapeRe(word), 'i'))),
+    ...hiddenInitials.map((letters) => page.getByText(new RegExp(`^${letters}$`))),
+    page.locator('img'),
+    page.getByText(/^\+?\d[\d\s-]{6,}$/),
+    ...extraMasks,
+  ]
+  await page.screenshot({ path: file, clip, mask: masks, maskColor: '#94a3b8' })
+  say(`  screenshot ${name}.png`)
+}
+
+/** What the Ex-employees tab says about the person, as the cells read it (names masked). */
+async function exRowSays(p) {
+  const row = leaverRow(p)
+  await row.waitFor({ timeout: LONG })
+  const headers = (await p.locator('thead th').allInnerTexts()).map((h) => h.replace(/\s+/g, ' ').trim())
+  const cells = (await row.locator('td').allInnerTexts()).map((c) => flat(c, 80))
+  say(`  columns: ${headers.join(' | ')}`)
+  say(`  the person's row: ${cells.join(' | ')}`)
+}
+
+async function openExTab(p, label, tag) {
+  await p.goto(`${BASE}/organization/employees?tab=ex`, { waitUntil: 'domcontentloaded' })
+  await directoryLoaded(p)
+  say(`  tabs: ${await tabsLine(p)}`)
+  say(`  address: ${new URL(p.url()).search}`)
+  await exRowSays(p)
+  await shot(p, `${tag}-ex-employees-tab-${label}`, nameCells(p))
+  say(`  ${await pageFits(p)}`)
+}
+
+if (STAGES.includes('extab')) {
+  for (const label of ['1440', '390']) {
+    say(`\n## HR, the Directory's two tabs: deactivate, Ex-employees, restore (${label} px)`)
+    const { context, page: p } = await open(browser, 'hr', SIZE[label])
+    let deactivated = false
+
+    await step('the Employees tab: the two tabs with their numbers, the cards, the list', async () => {
+      await p.goto(`${BASE}/organization/employees`, { waitUntil: 'domcontentloaded' })
+      await directoryLoaded(p)
+      say(`  tabs: ${await tabsLine(p)}`)
+      say(`  address: "${new URL(p.url()).search}" (the Employees tab is the default and is left out)`)
+      const headers = (await p.locator('thead th').allInnerTexts()).map((h) => h.replace(/\s+/g, ' ').trim())
+      say(`  columns: ${headers.join(' | ')}`)
+      say(`  the person is in the list: ${await rowMenu(p).count() > 0}`)
+      say(`  "Status" filter still on the screen: ${await p.getByText(/^Status$/).count() > 0 ? 'yes (the table column)' : 'no'}`)
+      await shot(p, `e30-directory-employees-tab-${label}`, nameCells(p))
+      say(`  ${await pageFits(p)}`)
+    })
+
+    await step('the row menu says Deactivate (not Suspend Access)', async () => {
+      await rowMenu(p).scrollIntoViewIfNeeded()
+      await rowMenu(p).click()
+      await p.getByRole('menuitem', { name: /deactivate/i }).waitFor({ timeout: LONG })
+      say(`  menu: ${(await p.getByRole('menuitem').allInnerTexts()).map((t) => t.trim()).join(' | ')}`)
+      await shot(p, `e31-row-menu-${label}`, nameCells(p))
+    })
+
+    await step('the question, and "Keep" changes nothing', async () => {
+      await p.getByRole('menuitem', { name: /deactivate/i }).click()
+      const dialog = p.getByRole('alertdialog')
+      await dialog.waitFor({ timeout: LONG })
+      await settle(p, 600)
+      say(`  question: ${flat(await dialog.innerText(), 300)}`)
+      say(`  the focused button: "${await p.evaluate(() => document.activeElement?.textContent?.trim())}" (Keep, so Enter changes nothing)`)
+      await shot(p, `e32-deactivate-question-${label}`, nameCells(p))
+      await dialog.getByRole('button', { name: 'Keep' }).click()
+      await dialog.waitFor({ state: 'hidden', timeout: LONG })
+      await settle(p, 800)
+      say(`  after Keep the person is still in Employees: ${await rowMenu(p).count() > 0}; tabs: ${await tabsLine(p)}`)
+      say(`  focus went back to the row's menu button: ${await p.evaluate((id) => document.activeElement?.getAttribute('data-row-actions') === id, String(seed.leaver.user_id))}`)
+    })
+
+    await step('Deactivate: the notice, the moved numbers, the person leaves the list', async () => {
+      await rowMenu(p).click()
+      await p.getByRole('menuitem', { name: /deactivate/i }).click()
+      const dialog = p.getByRole('alertdialog')
+      await dialog.waitFor({ timeout: LONG })
+      const before = await tabsLine(p)
+      const answered = p.waitForResponse((r) => /employees-management\/\d+\/status|status/.test(r.url()) && r.request().method() !== 'GET', { timeout: 60000 }).catch(() => null)
+      await dialog.getByRole('button', { name: 'Deactivate', exact: true }).click()
+      const response = await answered
+      deactivated = true
+      say(`  the server answered the write: ${response ? response.status() : 'no write seen'}`)
+      await dialog.waitFor({ state: 'hidden', timeout: LONG })
+      await settle(p, 2500)
+      say(`  tabs before: ${before}`)
+      say(`  tabs after: ${await tabsLine(p)}`)
+      say(`  notice: ${flat(await p.getByRole('status').innerText(), 200)}`)
+      say(`  the person has left the Employees list: ${await rowMenu(p).count() === 0}`)
+      await shot(p, `e33-deactivated-notice-${label}`, nameCells(p))
+    })
+
+    await step('"View" opens Ex-employees: the person is there, with Left on, Exit and Access', async () => {
+      await p.getByRole('link', { name: 'View', exact: true }).click()
+      await p.waitForURL(/tab=ex/, { timeout: LONG })
+      await directoryLoaded(p)
+      say(`  address: ${new URL(p.url()).search}`)
+      say(`  tabs: ${await tabsLine(p)}`)
+      await exRowSays(p)
+      await shot(p, `e34-ex-employees-tab-${label}`, nameCells(p))
+      say(`  ${await pageFits(p)}`)
+    })
+
+    await step('the record of an ex-employee opens with its banner and a Restore access button', async () => {
+      await leaverRow(p).locator('td:has(span.font-semibold)').click()
+      const banner = p.getByText(/^(Ex-employee: left on|Deactivated\.)/).first()
+      await banner.waitFor({ timeout: LONG })
+      await settle(p, 1500)
+      say(`  banner: ${flat(await banner.innerText(), 160)}`)
+      const sheet = p.getByRole('dialog').first()
+      const box = await sheet.boundingBox()
+      if (box) await shotClip(p, `e35-record-banner-${label}`, { x: box.x, y: box.y, width: box.width, height: Math.min(360, box.height) })
+    })
+
+    await step('Restore access from the banner: the question, then the person is back in Employees', async () => {
+      await p.getByRole('dialog').first().getByRole('button', { name: 'Restore access' }).click()
+      const dialog = p.getByRole('alertdialog')
+      await dialog.waitFor({ timeout: LONG })
+      await settle(p, 600)
+      say(`  question: ${flat(await dialog.innerText(), 300)}`)
+      await shot(p, `e36-restore-question-${label}`, nameCells(p))
+      await dialog.getByRole('button', { name: 'Restore access' }).click()
+      await dialog.waitFor({ state: 'hidden', timeout: LONG })
+      await settle(p, 2500)
+      deactivated = false
+      say(`  notice: ${flat(await p.getByRole('status').innerText(), 200)}`)
+      say(`  tabs: ${await tabsLine(p)}`)
+      say(`  the person has left the Ex-employees list: ${await leaverRow(p).count() === 0}`)
+    })
+
+    await step('the Employees tab again: the person is back', async () => {
+      await p.getByRole('tab', { name: /^Employees/ }).click()
+      await directoryLoaded(p)
+      say(`  address: "${new URL(p.url()).search}"; the person is in the list: ${await rowMenu(p).count() > 0}; tabs: ${await tabsLine(p)}`)
+    })
+
+    if (deactivated) say('  NOTE: the flow stopped while the person was deactivated; `browser_seed.php clean` puts the person back')
+    await context.close()
   }
-  await step('default list (current employees)', async () => {
-    await p.goto(`${BASE}/organization/employees`, { waitUntil: 'domcontentloaded' })
-    await loaded()
-    await shot(p, 'e12-directory-default-1440', [p.locator('tbody tr td:nth-child(2)')])
-    say('  "Current employees" (the default) lists the person who left: ' + (await listed()))
-  })
-  const choose = async (visibleLabel) => {
-    const native = p.locator('select[aria-label="Show"]')
-    if (await native.count()) {
-      await native.selectOption({ label: visibleLabel })
-    } else {
-      await p.getByRole('combobox', { name: 'Show' }).click()
-      await p.getByRole('option', { name: visibleLabel }).click()
+}
+
+// ── read only: the Ex-employees tab for the person who left (behind the first door, then with the login off)
+for (const [stage, tag, what] of [['extabwork', 'e37', 'work access closed: payslips only'], ['extablogin', 'e38', 'login off']]) {
+  if (!STAGES.includes(stage)) continue
+  for (const label of ['1440', '390']) {
+    say(`\n## HR, the Ex-employees tab, ${what} (${label} px)`)
+    const { context, page: p } = await open(browser, 'hr', SIZE[label])
+    await step('open the Ex-employees tab by its address (?tab=ex)', async () => {
+      await openExTab(p, label, tag)
+    })
+    if (label === '390') {
+      await step('the grid view on a phone: three muted lines on the card', async () => {
+        await p.getByRole('button', { name: 'Grid view' }).click()
+        await settle(p, 2000)
+        say(`  card lines: ${(await p.getByText(/^(Left on|Exit|Access):/).allInnerTexts()).map((t) => flat(t, 70)).join(' | ')}`)
+        await shot(p, `${tag}b-ex-employees-grid-${label}`, nameCells(p))
+        await p.getByRole('button', { name: 'List view' }).click()
+      })
     }
-    await settle(p, 1500)
-    await loaded()
+    await context.close()
   }
-  await step('former employees only', async () => {
-    await choose('Former employees only')
-    await shot(p, 'e13-directory-former-only-1440', [p.locator('tbody tr td:nth-child(2) div.flex-col > span:nth-child(-n+2)')])
-    say('  "Former employees only" lists the person who left: ' + (await listed()))
-    say('  "Former employees only" text: ' + flat(await p.locator('body').innerText(), 420))
-  })
-  await step('current and former together', async () => {
-    await choose('Include former employees')
-    await shot(p, 'e14-directory-include-former-1440', [p.locator('tbody tr td:nth-child(2)')])
-    say('  "Include former employees" lists the person who left: ' + (await listed()))
-  })
-  await context.close()
 }
 
 // ── Master Setup: the new rules

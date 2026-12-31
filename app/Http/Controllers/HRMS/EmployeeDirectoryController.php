@@ -422,6 +422,12 @@ class EmployeeDirectoryController extends Controller
                     [$row->access, $row->access_until] = $this->accessOf($inactive, $left, (int) $tenantId, $today, $graceOf);
                     $row->exit_type = $exits[(int) $row->id]['type'] ?? null;
                     $row->exit_case_id = $exits[(int) $row->id]['id'] ?? null;
+
+                    // A person an administrator deactivated has no leaving date of their own, but their exit case may hold the last working day: it says when they left, once it is no longer ahead.
+                    $caseDay = $row->last_working_day === null ? ($exits[(int) $row->id]['day'] ?? null) : null;
+                    if ($caseDay !== null && $caseDay <= $today) {
+                        $row->last_working_day = $caseDay;
+                    }
                 }
 
                 unset($row->terminated_date);
@@ -485,7 +491,7 @@ class EmployeeDirectoryController extends Controller
      * The exit case of each person (the newest one that was not withdrawn): its id and what kind of exit it says, one read for the page. A host without the exit-case table has none.
      *
      * @param  list<int>  $personIds
-     * @return array<int, array{id: int, type: ?string}>
+     * @return array<int, array{id: int, type: ?string, day: ?string}>  `day` is the case's last working day ("Y-m-d"), when it has a usable one
      */
     private function exitCasesOf(array $personIds, int $tenantId): array
     {
@@ -493,6 +499,7 @@ class EmployeeDirectoryController extends Controller
             return [];
         }
 
+        $hasDay = \Illuminate\Support\Facades\Schema::hasColumn('talent_offboarding_cases', 'last_working_day');
         $found = [];
         $cases = DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenantId)
@@ -500,9 +507,13 @@ class EmployeeDirectoryController extends Controller
             ->whereNull('deleted_at')
             ->whereRaw("LOWER(status) NOT IN ('withdrawn', 'cancelled')")
             ->orderBy('id')
-            ->get(['id', 'employee_id', 'exit_type']);
+            ->get($hasDay ? ['id', 'employee_id', 'exit_type', 'last_working_day'] : ['id', 'employee_id', 'exit_type']);
         foreach ($cases as $case) {
-            $found[(int) $case->employee_id] = ['id' => (int) $case->id, 'type' => $case->exit_type !== null && trim((string) $case->exit_type) !== '' ? (string) $case->exit_type : null];
+            $found[(int) $case->employee_id] = [
+                'id' => (int) $case->id,
+                'type' => $case->exit_type !== null && trim((string) $case->exit_type) !== '' ? (string) $case->exit_type : null,
+                'day' => $hasDay ? CurrentEmployee::leavingDate($case->last_working_day ?? null) : null,
+            ];
         }
 
         return $found;
