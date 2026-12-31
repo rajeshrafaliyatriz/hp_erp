@@ -1,0 +1,187 @@
+### dev (front end localhost:3000, back end = my own server 127.0.0.1:8013, nothing able to send), 30 Dec 2026 (evening). The dashboard in a real browser: which elements scroll, whether the WINDOW scrolls, the card, the horizontal overflow on a phone.
+### Sessions are minted in memory and deleted at the end; every request to a host other than localhost:3000 / 127.0.0.1:8000 is aborted; nothing is pressed. Screenshots stay local (render-shots in the session scratchpad).
+### Sections: BEFORE (the HR dashboard with the banner card and the HR workflows panel), AFTER (the widget, the panel gone, the shell root positioned), then the manager's view (the real administrator token with the front-end role forced to reporting manager: the Me dashboard), the employee's, and the phone overflow before and after the single-column grid bases.
+
+################ BEFORE  (HR dashboard, admin, banner card + HR workflows panel)
+
+=== admin at 1280x900: settled true in 40s; path /dashboard
+viewport {"w":1280,"h":900} | the DOCUMENT scrolls: true {"scrollHeight":2753,"clientHeight":900,"bodyScrollHeight":900,"bodyClientHeight":900} | html overflow-y visible | body overflow-y visible
+main: {"client":852,"scroll":3181,"overflowY":"auto"} | its content wrapper: {"client":3181,"scroll":3181,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":3141,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":852,"scroll":3181,"top":48,"height":852}
+after scrolling to the bottom: {"mainScrollTop":2329,"windowScrollY":1853,"gapBelowLastWidget":40,"mainBottom":-953,"lastBottom":-993}
+api calls: 26; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+
+=== admin at 390x844: settled true in 43s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: true {"scrollHeight":6756,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":7316,"overflowY":"auto"} | its content wrapper: {"client":7316,"scroll":7316,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":7276,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":7316,"top":48,"height":796}
+after scrolling to the bottom: {"mainScrollTop":6520,"windowScrollY":5912,"gapBelowLastWidget":40,"mainBottom":-5068,"lastBottom":-5108}
+api calls: 26; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ AFTER   (HR dashboard, admin, widget; panel gone; shell root relative)
+
+=== admin at 1280x900: settled true in 33s; path /dashboard
+viewport {"w":1280,"h":900} | the DOCUMENT scrolls: false {"scrollHeight":900,"clientHeight":900,"bodyScrollHeight":900,"bodyClientHeight":900} | html overflow-y visible | body overflow-y visible
+main: {"client":852,"scroll":1932,"overflowY":"auto"} | its content wrapper: {"client":1932,"scroll":1932,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":1908,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":852,"scroll":1932,"top":48,"height":852}
+after scrolling to the bottom: {"mainScrollTop":1080,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":900,"lastBottom":876}
+the card: {"state":"ready","w":347,"h":431,"rows":5,"createButtons":5,"rowHeights":[63,53,53,53,62],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]","siblings":[{"el":"div:Talent Acquisition Funnel","w":347,"h":431},{"el":"div:Learning Progress Overview","w":433,"h":431},{"el":"section:Needs your attention","w":347,"h":431}]}
+headings seen: ["What to do next","Action Center","Workforce & Attendance Overview","Talent Acquisition Funnel","Learning Progress Overview","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.6% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","Module Summary","Recent Activity","Quick Actions","Top Departments by Headcount"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+
+=== admin at 390x844: settled true in 38s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5453,"overflowY":"auto"} | its content wrapper: {"client":5453,"scroll":5453,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5429,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5453,"top":48,"height":796}
+after scrolling to the bottom: {"mainScrollTop":4657,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: {"state":"ready","w":341,"h":431,"rows":5,"createButtons":5,"rowHeights":[63,53,53,53,62],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]","siblings":[{"el":"div:Talent Acquisition Funnel","w":341,"h":428},{"el":"div:Learning Progress Overview","w":341,"h":546},{"el":"section:Needs your attention","w":341,"h":431}]}
+headings seen: ["What to do next","Action Center","Workforce & Attendance Overview","Talent Acquisition Funnel","Learning Progress Overview","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.6% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","Module Summary","Recent Activity","Quick Actions","Top Departments by Headcount"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ MANAGER 1440 (Me dashboard, card as a fourth column)
+front-end role forced to reporting_manager (the token is still the real admin's)
+
+=== admin at 1440x2600: settled true in 21s; path /dashboard
+viewport {"w":1440,"h":2600} | the DOCUMENT scrolls: false {"scrollHeight":2600,"clientHeight":2600,"bodyScrollHeight":2600,"bodyClientHeight":2600} | html overflow-y visible | body overflow-y visible
+main: {"client":2552,"scroll":2792,"overflowY":"auto"} | its content wrapper: {"client":2792,"scroll":2792,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":2768,"text":"Good Afternoon, Scholar Clone! 👋 Full S"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":2552,"scroll":2792,"top":48,"height":2552}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":1414,"height":256}
+after scrolling to the bottom: {"mainScrollTop":240,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":2600,"lastBottom":2576}
+the card: {"state":"ready","w":318,"h":469,"rows":5,"createButtons":5,"rowHeights":[63,53,53,71,62],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-4","siblings":[{"el":"div:My work by status","w":318,"h":469},{"el":"div:My work by priority","w":318,"h":469},{"el":"div:What is due next","w":318,"h":469},{"el":"section:Needs your attention","w":318,"h":469}]}
+headings seen: ["What to do next","My work by status","My work by priority","What is due next","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ MANAGER 1100 and 390 (the card takes the whole row under 1280)
+front-end role forced to reporting_manager (the token is still the real admin's)
+
+=== admin at 1100x900: settled true in 18s; path /dashboard
+viewport {"w":1100,"h":900} | the DOCUMENT scrolls: false {"scrollHeight":900,"clientHeight":900,"bodyScrollHeight":900,"bodyClientHeight":900} | html overflow-y visible | body overflow-y visible
+main: {"client":852,"scroll":3026,"overflowY":"auto"} | its content wrapper: {"client":3026,"scroll":3026,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":3002,"text":"Good Afternoon, Scholar Clone! 👋 Full S"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":852,"scroll":3026,"top":48,"height":852}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":1612,"height":256}
+after scrolling to the bottom: {"mainScrollTop":2174,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":900,"lastBottom":876}
+the card: {"state":"ready","w":979,"h":374,"rows":5,"createButtons":5,"rowHeights":[45,53,53,53,44],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-4","siblings":[{"el":"div:My work by status","w":316,"h":262},{"el":"div:My work by priority","w":316,"h":262},{"el":"div:What is due next","w":316,"h":262},{"el":"section:Needs your attention","w":979,"h":374}]}
+headings seen: ["What to do next","My work by status","My work by priority","What is due next","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+
+=== admin at 390x844: settled true in 16s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5378,"overflowY":"auto"} | its content wrapper: {"client":5378,"scroll":5378,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5354,"text":"Good Afternoon, Scholar Clone! 👋 Full S"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5378,"top":48,"height":796}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":2462,"height":256}
+after scrolling to the bottom: {"mainScrollTop":4582,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: {"state":"ready","w":623,"h":374,"rows":5,"createButtons":5,"rowHeights":[45,53,53,53,44],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-4","siblings":[{"el":"div:My work by status","w":623,"h":262},{"el":"div:My work by priority","w":623,"h":262},{"el":"div:What is due next","w":623,"h":154},{"el":"section:Needs your attention","w":623,"h":374}]}
+headings seen: ["What to do next","My work by status","My work by priority","What is due next","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ EMPLOYEE 1280 (no card)
+
+=== employee at 1280x900: settled true in 13s; path /dashboard
+viewport {"w":1280,"h":900} | the DOCUMENT scrolls: false {"scrollHeight":900,"clientHeight":900,"bodyScrollHeight":900,"bodyClientHeight":900} | html overflow-y visible | body overflow-y visible
+main: {"client":852,"scroll":2800,"overflowY":"auto"} | its content wrapper: {"client":2800,"scroll":2800,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":2776,"text":"Good Afternoon, Milan Baldaniya! 👋 Full"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":852,"scroll":2800,"top":48,"height":852}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":1502,"height":256}
+after scrolling to the bottom: {"mainScrollTop":1948,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":900,"lastBottom":876}
+the card: null
+headings seen: ["Intelligence2 need attention","A development plan of yours is past its due date","A leave request of yours is still waiting for approval","My work by status","My work by priority","What is due next","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 16; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ PHONE 390 BEFORE the grid bases: employee
+
+=== employee at 390x844: settled true in 13s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5321,"overflowY":"auto"} | its content wrapper: {"client":5321,"scroll":5321,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5297,"text":"Good Afternoon, Milan Baldaniya! 👋 Full"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5321,"top":48,"height":796}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":2608,"height":256}
+after scrolling to the bottom: {"mainScrollTop":4525,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: null
+horizontal overflow of main: {"scrollWidth":1106,"clientWidth":389,"overflowing":true,"firstWide":["div.rounded-xl.border.border-border.bg-card right=1106","div.flex.flex-row.items-center.justify-between right=1105","button.inline-flex.items-center.justify-center.whitespace-nowrap right=1089","svg.[object.SVGAnimatedString] right=1089"]}
+headings seen: ["Intelligence2 need attention","A development plan of yours is past its due date","A leave request of yours is still waiting for approval","My work by status","My work by priority","What is due next","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 16; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ PHONE 390 BEFORE the grid bases: manager
+front-end role forced to reporting_manager (the token is still the real admin's)
+
+=== admin at 390x844: settled true in 19s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5378,"overflowY":"auto"} | its content wrapper: {"client":5378,"scroll":5378,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5354,"text":"Good Afternoon, Scholar Clone! 👋 Full S"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5378,"top":48,"height":796}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":2462,"height":256}
+after scrolling to the bottom: {"mainScrollTop":4582,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: {"state":"ready","w":623,"h":374,"rows":5,"createButtons":5,"rowHeights":[45,53,53,53,44],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-4","siblings":[{"el":"div:My work by status","w":623,"h":262},{"el":"div:My work by priority","w":623,"h":262},{"el":"div:What is due next","w":623,"h":154},{"el":"section:Needs your attention","w":623,"h":374}]}
+horizontal overflow of main: {"scrollWidth":827,"clientWidth":389,"overflowing":true,"firstWide":["div.rounded-xl.border.border-border.bg-card right=647","div.flex.flex-row.items-center.justify-between right=646","button.inline-flex.items-center.justify-center.whitespace-nowrap right=630","svg.[object.SVGAnimatedString] right=630"]}
+headings seen: ["What to do next","My work by status","My work by priority","What is due next","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ PHONE 390 BEFORE the grid bases: HR
+
+=== admin at 390x844: settled true in 19s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5453,"overflowY":"auto"} | its content wrapper: {"client":5453,"scroll":5453,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5429,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5453,"top":48,"height":796}
+after scrolling to the bottom: {"mainScrollTop":4657,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: {"state":"ready","w":341,"h":431,"rows":5,"createButtons":5,"rowHeights":[63,53,53,53,62],"gridParentClass":"grid gap-4 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]","siblings":[{"el":"div:Talent Acquisition Funnel","w":341,"h":428},{"el":"div:Learning Progress Overview","w":341,"h":546},{"el":"section:Needs your attention","w":341,"h":431}]}
+horizontal overflow of main: {"scrollWidth":1732,"clientWidth":389,"overflowing":true,"firstWide":["div.rounded-xl.border.border-border.bg-card right=1732","div.flex.flex-row.items-center.justify-between right=1731","div.p-4.pt-2 right=1731","div.space-y-2 right=1715"]}
+headings seen: ["What to do next","Action Center","Workforce & Attendance Overview","Talent Acquisition Funnel","Learning Progress Overview","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","Module Summary","Recent Activity","Quick Actions","Top Departments by Headcount"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ PHONE 390 AFTER the grid bases: employee
+
+=== employee at 390x844: settled true in 20s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5359,"overflowY":"auto"} | its content wrapper: {"client":5359,"scroll":5359,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5335,"text":"Good Afternoon, Milan Baldaniya! 👋 Full"}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5359,"top":48,"height":796}
+   {"el":"ul.max-h-64.divide-y.divide-border/40.overflow-y-auto.pr-1","kind":"SCROLLS","overflowY":"auto","client":256,"scroll":382,"top":2646,"height":256}
+after scrolling to the bottom: {"mainScrollTop":4563,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: null
+horizontal overflow of main: {"scrollWidth":389,"clientWidth":389,"overflowing":false,"firstWide":[]}
+headings seen: ["Intelligence2 need attention","A development plan of yours is past its due date","A leave request of yours is still waiting for approval","My work by status","My work by priority","What is due next","My capability against my role","How my role's work is done","Courses for me","Procedures for my role","My attendance","My leave","My assessments","My certifications","My performance","Recent activity on my record"]
+api calls: 16; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)
+
+################ PHONE 390 AFTER the grid bases: HR
+
+=== admin at 390x844: settled true in 19s; path /dashboard
+viewport {"w":390,"h":844} | the DOCUMENT scrolls: false {"scrollHeight":844,"clientHeight":844,"bodyScrollHeight":844,"bodyClientHeight":844} | html overflow-y visible | body overflow-y visible
+main: {"client":796,"scroll":5453,"overflowY":"auto"} | its content wrapper: {"client":5453,"scroll":5453,"minH":"100%","padB":"24px"}
+last widget in the page: {"el":"div.space-y-4","bottomInMain":5429,"text":"Good Afternoon, Scholar Clone! 👋 Here "}
+elements that scroll or clip:
+   {"el":"main.g2g-page-scroll.g2g-scrollbar.flex-1.bg-background.overflow-auto","kind":"SCROLLS","overflowY":"auto","client":796,"scroll":5453,"top":48,"height":796}
+after scrolling to the bottom: {"mainScrollTop":4657,"windowScrollY":0,"gapBelowLastWidget":24,"mainBottom":844,"lastBottom":820}
+the card: {"state":"ready","w":341,"h":431,"rows":5,"createButtons":5,"rowHeights":[63,53,53,53,62],"gridParentClass":"grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(","siblings":[{"el":"div:Talent Acquisition Funnel","w":341,"h":428},{"el":"div:Learning Progress Overview","w":341,"h":546},{"el":"section:Needs your attention","w":341,"h":431}]}
+horizontal overflow of main: {"scrollWidth":389,"clientWidth":389,"overflowing":false,"firstWide":[]}
+headings seen: ["What to do next","Action Center","Workforce & Attendance Overview","Talent Acquisition Funnel","Learning Progress Overview","Needs your attention","17 CRM opportunities are stale or past their closing date","Tasks are past their due date","25.3% of AI calls failed","2 scheduled task(s) need attention","65.4% of research runs found no qualified signal","Module Summary","Recent Activity","Quick Actions","Top Departments by Headcount"]
+api calls: 17; non-2xx: []; console errors (excluding the known 403 on /api/ai/action-requests): []; page errors []
+deleted 1 token row(s)

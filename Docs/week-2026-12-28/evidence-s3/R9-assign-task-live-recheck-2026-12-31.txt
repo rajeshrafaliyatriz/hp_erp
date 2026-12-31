@@ -1,0 +1,17 @@
+# R9: who still reaches an Assign Task button on LIVE (db3), re-read read-only on 2026-12-31 04:33 UTC, about 16 hours after hp_erp #736 and g2gv0 #525 were merged without Add being ticked (30 Dec 10:45 UTC).
+# Same probe as R5 (s3x_assign_button_effect.php); counts by role, no names. 197 = 14 hr_manager + 183 employee lose the button until Add is ticked on the Task Management Dashboard row for their role.
+== live host 128.199.17.97 version 10.1.48-MariaDB
+rows: {"module":204,"dashboard":210,"calendar":214,"projects":212}
+role_key              people  dashboard   any screen   keeps   loses
+administrator             63         49           49      49       0
+auditor                    1          0            0       0       0
+department_head           15          0            0       0       0
+employee                 352        193          193      10     183
+executive                  7          0            0       0       0
+hr_executive               1          0            0       0       0
+hr_manager                14         14           14       0      14
+recruiter                  1          0            0       0       0
+reporting_manager         21          0            0       0       0
+
+TOTAL: 475 active people; 256 see an Assign Task entry point today (dashboard, calendar or projects, with the module); 59 would keep it; 197 would lose it until Add is ticked for their role
+
