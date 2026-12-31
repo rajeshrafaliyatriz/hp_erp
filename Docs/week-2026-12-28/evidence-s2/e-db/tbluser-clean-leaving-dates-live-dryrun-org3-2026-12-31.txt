@@ -1,0 +1,3 @@
+  org 3: 100 person(s) hold a zero leaving date (100 active)
+Dry run: 100 row(s) would change from 0000-00-00 to empty. Nothing was written.
+

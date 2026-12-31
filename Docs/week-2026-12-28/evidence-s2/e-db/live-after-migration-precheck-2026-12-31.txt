@@ -1,0 +1,54 @@
+host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; sql_mode: STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION; 2026-12-31 06:12:40 (this laptop's clock)
+
+--- talent_offboarding_cases: columns
+  id  bigint(20) unsigned  null=NO  default=NULL
+  sub_institute_id  bigint(20) unsigned  null=NO  default=NULL
+  employee_id  bigint(20) unsigned  null=NO  default=NULL
+  department_id  bigint(20) unsigned  null=YES  default=NULL
+  location  varchar(191)  null=YES  default=NULL
+  exit_type  varchar(30)  null=NO  default='resignation'
+  exit_reason  text  null=YES  default=NULL
+  notice_date  date  null=YES  default=NULL
+  last_working_day  date  null=YES  default=NULL
+  status  varchar(20)  null=NO  default='initiated'
+  exit_interview_done  tinyint(1)  null=NO  default='0'
+  exit_interview_date  date  null=YES  default=NULL
+  exit_interview_notes  text  null=YES  default=NULL
+  manager_id  bigint(20) unsigned  null=YES  default=NULL
+  created_by  bigint(20) unsigned  null=YES  default=NULL
+  updated_by  bigint(20) unsigned  null=YES  default=NULL
+  deleted_by  bigint(20) unsigned  null=YES  default=NULL
+  created_at  timestamp  null=YES  default=NULL
+  updated_at  timestamp  null=YES  default=NULL
+  deleted_at  timestamp  null=YES  default=NULL
+  clearance_tasks  longtext  null=YES  default=NULL
+  documents  longtext  null=YES  default=NULL
+  comments  longtext  null=YES  default=NULL
+  activity_log  longtext  null=YES  default=NULL
+  withdrawn_by  bigint(20) unsigned  null=YES  default=NULL
+  withdrawn_at  datetime  null=YES  default=NULL
+  withdraw_note  varchar(500)  null=YES  default=NULL
+  access_closed_at  datetime  null=YES  default=NULL
+  access_closed_by  bigint(20) unsigned  null=YES  default=NULL
+  login_closed_at  datetime  null=YES  default=NULL
+  login_closed_by  bigint(20) unsigned  null=YES  default=NULL
+  access_restored_at  datetime  null=YES  default=NULL
+  access_before  longtext  null=YES  default=NULL
+any of the six already there: access_closed_at,access_closed_by,login_closed_at,login_closed_by,access_restored_at,access_before
+engine InnoDB, row format Compact, rows 3, collation utf8mb4_unicode_ci
+exit cases (all rows): 3
+
+--- migrations table
+row for 2027_02_09_090000_add_access_doors_to_talent_offboarding_cases: YES (already applied)
+newest recorded: id 815, batch 624, 2027_02_09_090000_add_access_doors_to_talent_offboarding_cases
+
+--- leftover probe tables
+none
+
+--- tbluser.terminated_date: zero dates (counts only)
+  org 3, status 1, not deleted: 100
+  org 7, status 1, soft-deleted: 100
+total rows with a zero leaving date: 200
+rows with a REAL leaving date (untouched by the command): 0
+
