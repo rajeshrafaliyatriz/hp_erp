@@ -1,0 +1,53 @@
+=== 2027_02_12_090000_create_gtm_outreach_bookings on live (connection live) -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB; 2026-12-31 11:22:52 (this laptop's clock)
+--- BEFORE: gtm_outreach_bookings
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_12_090000_create_gtm_outreach_bookings .....................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'gtm_outreach_bookings' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ create table `gtm_outreach_bookings` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned not null, `contact_id` bigint unsigned not null, `account_id` bigint unsigned null, `starts_at` datetime not null, `ends_at` datetime not null, `minutes` smallint unsigned not null default '15', `timezone` varchar(64) not null, `status` varchar(12) not null default 'booked', `active_slot` varchar(20) null, `active_contact` bigint unsigned null, `contact_name` varchar(191) not null, `contact_email` varchar(191) null, `company_name` varchar(191) null, `note` varchar(500) null, `confirmation_status` varchar(12) null, `confirmation_note` varchar(300) null, `confirmation_sent_at` timestamp null, `cancelled_at` timestamp null, `cancelled_by` varchar(12) null, `cancel_reason` varchar(200) null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `gtm_outreach_bookings` add unique `gtm_book_slot_uq`(`sub_institute_id`, `active_slot`)  
+  ⇂ alter table `gtm_outreach_bookings` add unique `gtm_book_contact_uq`(`sub_institute_id`, `active_contact`)  
+  ⇂ alter table `gtm_outreach_bookings` add index `gtm_book_start_idx`(`sub_institute_id`, `starts_at`)  
+
+
+--- APPLY: exit 0 in 0.9 s
+INFO  Running migrations.  
+
+  2027_02_12_090000_create_gtm_outreach_bookings ....................................................... 407.84ms DONE
+--- AFTER: gtm_outreach_bookings
+CREATE TABLE `gtm_outreach_bookings` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `contact_id` bigint(20) unsigned NOT NULL,
+  `account_id` bigint(20) unsigned DEFAULT NULL,
+  `starts_at` datetime NOT NULL,
+  `ends_at` datetime NOT NULL,
+  `minutes` smallint(5) unsigned NOT NULL DEFAULT '15',
+  `timezone` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'booked',
+  `active_slot` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `active_contact` bigint(20) unsigned DEFAULT NULL,
+  `contact_name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contact_email` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `company_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_status` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_note` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmation_sent_at` timestamp NULL DEFAULT NULL,
+  `cancelled_at` timestamp NULL DEFAULT NULL,
+  `cancelled_by` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cancel_reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `gtm_book_slot_uq` (`sub_institute_id`,`active_slot`),
+  UNIQUE KEY `gtm_book_contact_uq` (`sub_institute_id`,`active_contact`),
+  KEY `gtm_book_start_idx` (`sub_institute_id`,`starts_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 817, batch 626
+
