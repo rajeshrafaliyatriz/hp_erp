@@ -124,6 +124,22 @@ class LegacyTaskController extends Controller
 
         $payload = $this->payload($request, $context);
 
+        // THE DUTY (S1, 30 Dec 2026, item B): written only when the caller SENDS the key, so a save of the Edit Task form (which never sends it: it is a full replace of the other fields) leaves the link as
+        // it is. A number links the task to that duty, which must be a duty of THIS organisation; `null` removes the link. Either way one audit entry says who did it, in the same transaction.
+        $dutyChange = null;
+        if ($request->exists('jobrole_task_id')) {
+            $given = $request->input('jobrole_task_id');
+            $new = ($given === null || $given === '') ? null : (int) $given;
+            if ($new !== null && ! DB::table('s_user_jobrole_task')->where('id', $new)->where('sub_institute_id', $context['sub_institute_id'])->whereNull('deleted_at')->exists()) {
+                return $this->fail('That duty is not on your organisation\'s list.', 422);
+            }
+            $old = (int) ($task->jobrole_task_id ?? 0) ?: null;
+            if ($new !== $old) {
+                $payload['jobrole_task_id'] = $new;
+                $dutyChange = [$old, $new];
+            }
+        }
+
         // An ongoing responsibility has no date: a date written here would put it on the calendar and make it overdue. Asked BEFORE the write.
         if (!empty($payload['task_date']) || !empty($payload['planned_start_date'])) {
             $dateRefusal = $linked->ongoingRefusal($context['sub_institute_id'], $id, 'date');
@@ -138,12 +154,23 @@ class LegacyTaskController extends Controller
             return $this->fail($ownedRefusal, 422);
         }
 
-        DB::table('task')->where('id', $id)->update(
-            $payload + [
-                'updated_by' => $context['user_id'],
-                'updated_at' => now(),
-            ]
-        );
+        DB::transaction(function () use ($id, $payload, $context, $dutyChange): void {
+            DB::table('task')->where('id', $id)->update(
+                $payload + [
+                    'updated_by' => $context['user_id'],
+                    'updated_at' => now(),
+                ]
+            );
+
+            if ($dutyChange !== null) {
+                $words = fn (?int $dutyId): ?string => $dutyId === null ? null : (DB::table('s_user_jobrole_task')->where('id', $dutyId)->where('sub_institute_id', $context['sub_institute_id'])->value('task') ?: null);
+                \App\Domain\Audit\Audit::event($dutyChange[1] === null ? \App\Services\TaskManagement\DutyLinks::TYPE_UNLINKED : \App\Services\TaskManagement\DutyLinks::TYPE_LINKED)
+                    ->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])->subject('task', (int) $id)
+                    ->change(['duty' => $words($dutyChange[0])], ['duty' => $words($dutyChange[1])])
+                    ->with(array_filter(['duty_id' => $dutyChange[1] ?? $dutyChange[0], 'via' => 'edit task'], fn ($v) => $v !== null))
+                    ->write();
+            }
+        });
 
         $this->taskAudit->taskChanged($id, 'legacy_updated', (array) $task, $context['user_id']);
 

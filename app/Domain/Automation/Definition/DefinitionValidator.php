@@ -27,6 +27,9 @@ use App\Domain\Automation\Time\ScheduleRule;
  *   - a step aimed at people outside the workflow's scope (a department head's workflow may not reach another department);
  *   - a step that changes shared records of a module in a personal, team or department workflow (only the people it is aimed at may be affected there);
  *   - an event with no named person in a personal, team or department workflow (those workflows are about a person);
+ *   - a step aimed at "the person it is about", their manager or their department head in a workflow that does not start from one person (a schedule, a button, an event about a
+ *     group): there is nobody to point to, and the run would be refused at the moment it starts, long after the person who built it has gone home. A personal workflow is the
+ *     exception for "the person it is about": its runs are always about its owner. An `approval` step is left to its own decider rule (ApprovalSteps::deciderAllowed), as it was;
  *   - a `{{word}}` the trigger cannot supply.
  */
 final class DefinitionValidator
@@ -53,13 +56,13 @@ final class DefinitionValidator
         $errors = [];
         $modules = [];
 
-        [$trigger, $facts, $triggerModule] = $this->trigger((array) ($raw['trigger'] ?? []), $scopeType, $defaultTimezone, $errors);
+        [$trigger, $facts, $triggerModule, $hasSubject] = $this->trigger((array) ($raw['trigger'] ?? []), $scopeType, $defaultTimezone, $errors);
         if ($triggerModule !== null) {
             $modules[] = $triggerModule;
         }
 
         $conditions = $this->conditionList($raw['conditions'] ?? [], $facts, 'conditions', $errors);
-        $steps = $this->steps($raw['steps'] ?? [], $facts, $scopeType, $errors, $modules);
+        $steps = $this->steps($raw['steps'] ?? [], $facts, $scopeType, $errors, $modules, $hasSubject);
         $settings = $this->settings((array) ($raw['settings'] ?? []), $errors);
 
         return [
@@ -74,7 +77,8 @@ final class DefinitionValidator
     /**
      * @param  array<string, mixed>  $raw
      * @param  array<string, string>  $errors
-     * @return array{0: array<string, mixed>, 1: array<string, array<string, mixed>>, 2: ?string} the trigger, the facts a condition may name, the module
+     * @return array{0: array<string, mixed>, 1: array<string, array<string, mixed>>, 2: ?string, 3: bool} the trigger, the facts a condition may name, the module, and whether
+     *         every run of this workflow is about one person (true when it is not known yet: a trigger with problems of its own is not given a second complaint)
      */
     private function trigger(array $raw, string $scopeType, string $defaultTimezone, array &$errors): array
     {
@@ -90,11 +94,14 @@ final class DefinitionValidator
         if (! in_array($kind, Status::TRIGGERS, true)) {
             $errors['trigger.kind'] = 'Choose how this workflow starts: by hand, when something happens, or on a schedule.';
 
-            return [['kind' => $kind], $builtins, null];
+            return [['kind' => $kind], $builtins, null, true];
         }
 
+        // A run started by hand or by the clock has no person of its own; only a personal workflow's runs are always about someone: the owner (AutomationService::runNow, ScheduleMaterializer).
+        $ownerIsTheSubject = $scopeType === Status::SCOPE_PERSONAL;
+
         if ($kind === Status::TRIGGER_MANUAL) {
-            return [['kind' => $kind], $builtins, null];
+            return [['kind' => $kind], $builtins, null, $ownerIsTheSubject];
         }
 
         if ($kind === Status::TRIGGER_SCHEDULE) {
@@ -109,7 +116,7 @@ final class DefinitionValidator
                 $rule = $ruleRaw;
             }
 
-            return [['kind' => $kind, 'rule' => $rule], $builtins, null];
+            return [['kind' => $kind, 'rule' => $rule], $builtins, null, $ownerIsTheSubject];
         }
 
         // An event
@@ -120,7 +127,7 @@ final class DefinitionValidator
         if ($def === null) {
             $errors['trigger.event'] = $type === '' ? 'Choose what has to happen for this workflow to start.' : 'That event is not one this workflow can start from.';
 
-            return [$trigger, $builtins, null];
+            return [$trigger, $builtins, null, true];
         }
         $aboutAPerson = in_array($scopeType, [Status::SCOPE_PERSONAL, Status::SCOPE_TEAM, Status::SCOPE_DEPARTMENT], true);
         if ($aboutAPerson && $def->subjectPath === null) {
@@ -139,7 +146,7 @@ final class DefinitionValidator
             $facts[$field->key] = ['label' => $field->label, 'type' => $field->type];
         }
 
-        return [$trigger, $facts, $def->module];
+        return [$trigger, $facts, $def->module, $def->subjectPath !== null];
     }
 
     // ─── conditions ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -193,7 +200,7 @@ final class DefinitionValidator
      * @param  list<string>  $modules
      * @return list<array<string, mixed>>
      */
-    private function steps(mixed $raw, array $facts, string $scopeType, array &$errors, array &$modules): array
+    private function steps(mixed $raw, array $facts, string $scopeType, array &$errors, array &$modules, bool $hasSubject = true): array
     {
         $max = (int) config('automation.limits.max_steps', 12);
         if (! is_array($raw) || $raw === []) {
@@ -237,7 +244,8 @@ final class DefinitionValidator
                     if ($action->affects === 'records' && $scopeType !== Status::SCOPE_ROLE && $scopeType !== Status::SCOPE_TENANT) {
                         $errors[$at . '.type'] = 'A personal, team or department workflow can only act on the people it is aimed at. This step changes shared records, so it needs a role or whole-organisation workflow.';
                     }
-                    $params = $this->params($action, $params, $at . '.params', $scopeType, $placeholders, $errors);
+                    // An approval's decider has its own rule just below (and a test that pins it); it is not asked the question about "the person it is about" here.
+                    $params = $this->params($action, $params, $at . '.params', $scopeType, $placeholders, $errors, $type === 'approval' ? true : $hasSubject);
                     if ($type === 'approval' && isset($params['to']) && is_string($params['to']) && ! ApprovalSteps::deciderAllowed($params['to'])) {
                         $errors[$at . '.params.to'] = 'An approval is decided by one named person, by a role, or by the manager or department head of the person the workflow is about.';
                     }
@@ -282,7 +290,7 @@ final class DefinitionValidator
      * @param  array<string, string>  $errors
      * @return array<string, mixed>
      */
-    private function params(ActionDef $action, array $given, string $at, string $scopeType, array $placeholders, array &$errors): array
+    private function params(ActionDef $action, array $given, string $at, string $scopeType, array $placeholders, array &$errors, bool $hasSubject = true): array
     {
         $out = [];
         foreach (array_keys($given) as $key) {
@@ -304,7 +312,7 @@ final class DefinitionValidator
                 continue;
             }
 
-            $clean = $this->param($def, $value, $at . '.' . $def->key, $scopeType, $errors);
+            $clean = $this->param($def, $value, $at . '.' . $def->key, $scopeType, $errors, $hasSubject);
             $out[$def->key] = $clean;
 
             if (in_array($def->type, ['string', 'text'], true) && is_string($clean)) {
@@ -320,7 +328,7 @@ final class DefinitionValidator
     }
 
     /** @param  array<string, string>  $errors */
-    private function param(ParamDef $def, mixed $value, string $at, string $scopeType, array &$errors): mixed
+    private function param(ParamDef $def, mixed $value, string $at, string $scopeType, array &$errors, bool $hasSubject = true): mixed
     {
         switch ($def->type) {
             case 'number':
@@ -354,6 +362,9 @@ final class DefinitionValidator
             case 'target':
                 if (! is_string($value) || ! TargetResolver::isShapeAllowed($value, $scopeType)) {
                     $errors[$at] = 'Choose who this reaches. A ' . $scopeType . ' workflow can only reach the people it is allowed to.';
+                } elseif (! $hasSubject && in_array($value, ['subject', 'subject_manager', 'subject_department_head'], true)) {
+                    // The words are the builder's own (Summary::who), so the sentence names the choice the person is looking at.
+                    $errors[$at] = 'This workflow does not start from one particular person, so "' . Summary::who($value) . '" has no one to point to. Choose someone else to reach.';
                 }
 
                 return $value;

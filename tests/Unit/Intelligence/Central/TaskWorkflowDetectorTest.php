@@ -42,7 +42,7 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
         $t['overdue_pending'] = $this->task(100, '2026-11-01', 'PENDING');
         $t['overdue_null_status'] = $this->task(101, '2026-11-10', null);          // NULL status is PENDING in the module: open
         $t['overdue_in_progress'] = $this->task(100, '2026-11-15', 'IN-PROGRESS');
-        $t['overdue_on_hold'] = $this->task(102, '2026-11-19', 'ON HOLD');         // overdue AND blocked
+        $t['overdue_on_hold'] = $this->task(102, '2026-11-19', 'ON HOLD');         // blocked, and past its date, but PAUSED: its clock is stopped, so it is not overdue (S1, the one overdue rule)
         $t['done_past_due'] = $this->task(103, '2026-11-01', 'COMPLETED');
         $t['done_lower'] = $this->task(103, '2026-11-02', 'completed');            // the module compares upper-case
         $t['future'] = $this->task(104, '2026-12-01', 'PENDING');
@@ -72,13 +72,13 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
         $this->assertTrue($r->coverage->sufficient);
         $this->assertSame(['task_overdue', 'task_blocked', 'task_reopened'], array_keys($by));
 
-        $this->assertSame(4, $this->metric($by['task_overdue'], 'Open tasks past their due date'));
+        $this->assertSame(3, $this->metric($by['task_overdue'], 'Open tasks past their due date'), 'the task on hold is not late');
         $this->assertSame(8, $this->metric($by['task_overdue'], 'Open tasks in total'));
         $this->assertSame(20, $this->metric($by['task_overdue'], 'Longest overdue'));
         $this->assertSame(1, $this->metric($by['task_overdue'], 'Open tasks with no due date'));
-        $this->assertSame('high', $by['task_overdue']['severity'], '4 of 8 open tasks is over the 25% line');
+        $this->assertSame('high', $by['task_overdue']['severity'], '3 of 8 open tasks is over the 25% line');
         $this->assertSame('rule_based', $by['task_overdue']['confidence']);
-        $this->assertStringContainsString('3 person(s)', $by['task_overdue']['what_happened']);
+        $this->assertStringContainsString('3 open task(s) assigned to 2 person(s)', $by['task_overdue']['what_happened'], 'the person whose only late-looking task is on hold is no longer counted');
 
         $this->assertSame(2, $this->metric($by['task_blocked'], 'Tasks on hold'));
         $this->assertSame('measured', $by['task_blocked']['confidence']);
@@ -87,7 +87,7 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
         $this->assertSame('info', $by['task_reopened']['severity']);
 
         $refs = array_map(static fn ($e) => $e['entity_id'], array_filter($by['task_overdue']['evidence'], static fn ($e) => $e['kind'] === 'entity'));
-        $this->assertSame([$t['overdue_pending'], $t['overdue_null_status'], $t['overdue_in_progress'], $t['overdue_on_hold']], array_values($refs), 'oldest due date first');
+        $this->assertSame([$t['overdue_pending'], $t['overdue_null_status'], $t['overdue_in_progress']], array_values($refs), 'oldest due date first; the task on hold is paused, not late');
         foreach ($by as $i) {
             $this->assertSame(['task'], array_values(array_unique($this->entityTypes($i))));
             $this->assertSame(['tasks'], $i['surfaces']);
@@ -127,22 +127,22 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
         };
 
         [$n, $ids] = $overdue('reporting_manager');                       // direct reports 100..105 (120 reports to 100, 130 to someone else)
-        $this->assertSame(4, $n);
+        $this->assertSame(3, $n);
         $this->assertNotContains($mine, $ids);
         $this->assertNotContains($theirs, $ids);
 
         [$n, $ids] = $overdue('department_head');                         // the whole of department 3, so the report of a report too
-        $this->assertSame(5, $n);
+        $this->assertSame(4, $n);
         $this->assertContains($mine, $ids);
         $this->assertNotContains($theirs, $ids);
 
         [$n, $ids] = $overdue('hr_executive');
-        $this->assertSame(5, $n);
+        $this->assertSame(4, $n);
         $this->assertNotContains($theirs, $ids);
 
         foreach (['hr_manager', 'administrator'] as $role) {
             [$n, $ids] = $overdue($role);
-            $this->assertSame(6, $n, $role);
+            $this->assertSame(5, $n, $role);
             $this->assertContains($theirs, $ids, $role);
         }
     }
@@ -156,7 +156,7 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
             foreach ($r->insights as $i) {
                 $this->assertSame([], $this->entityTypes($i->toArray()), "$role must get no task references");
             }
-            $this->assertSame(4, $this->metric($this->byCategory($r->insights)['task_overdue'], 'Open tasks past their due date'));
+            $this->assertSame(3, $this->metric($this->byCategory($r->insights)['task_overdue'], 'Open tasks past their due date'));
         }
     }
 
@@ -220,7 +220,7 @@ class TaskWorkflowDetectorTest extends IntelligenceTestCase
         // Tenant 2: its own people, plus tasks that name tenant 1's people (corrupt or hostile rows), all overdue and on hold.
         $this->people(6, 2, 300, 20, 3);
         for ($i = 0; $i < 8; $i++) {
-            $this->task(300 + $i % 6, '2026-10-01', 'ON HOLD', 2);
+            $this->task(300 + $i % 6, '2026-10-01', 'PENDING', 2);     // late (a task on hold is paused, not late, so these are PENDING)
             $this->task(100 + $i % 6, '2026-10-01', 'ON HOLD', 2);
         }
         $this->task(300, '2026-10-01', 'PENDING', 1);   // tenant 1's task assigned to a tenant 2 person: that person is not in scope

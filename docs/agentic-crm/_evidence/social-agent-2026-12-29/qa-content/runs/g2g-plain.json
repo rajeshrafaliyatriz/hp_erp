@@ -1,0 +1,121 @@
+{
+    "case": "g2g-plain",
+    "product": "g2g",
+    "live_flag": false,
+    "brief_raw": "",
+    "brief_after_clean": "",
+    "now": "2026-12-29T16:45:48+05:30",
+    "earlier_count": 0,
+    "facts_chars": 2726,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "One staff record for every school campus",
+        "caption": "G2G gives an education group's HR office one staff record for each teacher and employee, with reporting lines and job titles held in a single organisation structure. Departments, multiple campuses and reporting relationships sit in one employee directory, so the office stops reconciling spreadsheets before a staffing review. G2G is built and not yet live. The core HR records and org structure form the base under a capability layer for role and competency work. It is aimed at organisations with roughly 50 to 500 employees and more than one operating location.",
+        "hashtags": [
+            "#G2G",
+            "#SchoolHR",
+            "#StaffRecords",
+            "#OrgStructure",
+            "#EmployeeDirectory",
+            "#EducationGroups"
+        ],
+        "cta": "Book a walkthrough",
+        "image_prompt": "A quiet school administrative office in the morning: a large wooden desk with an open laptop, a neat stack of paper staff files and folders beside it, a pinned wall chart showing boxes joined by lines, a window with soft daylight, empty chair, no people and no readable text anywhere in the scene. No text, no letters, no logos, no watermark.",
+        "kicker": "Staff records and org structure",
+        "icon": "users",
+        "motif": "laptop",
+        "theme": "navy",
+        "product": "G2G",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 91,
+        "headline_words": 7,
+        "headline_chars": 40,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [],
+        "in_use_words": [
+            "live"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#G2G",
+            "#SchoolHR",
+            "#StaffRecords",
+            "#OrgStructure",
+            "#EmployeeDirectory",
+            "#EducationGroups"
+        ],
+        "leaked_internal_tokens": [
+            "school",
+            "campus",
+            "every",
+            "each",
+            "gives",
+            "before"
+        ],
+        "non_ascii_letters": false,
+        "first_sentence": "G2G gives an education group's HR office one staff record for each teacher and employee, with reporting lines and job titles held in a single organisation structure.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1411,
+                "completion_tokens": 1094,
+                "total_tokens": 2505,
+                "prompt_tokens_details": {
+                    "cached_tokens": 640
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 811,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 640,
+                "prompt_cache_miss_tokens": 771
+            },
+            "finish": "stop",
+            "has_reasoning": true,
+            "reasoning_chars": 3340,
+            "content_chars": 1245,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "One staff record for every school campus",
+            "kicker": "Staff records and org structure",
+            "caption": "G2G gives an education group's HR office one staff record for each teacher and employee, with reporting lines and job titles held in a single organisation structure. Departments, multiple campuses and reporting relationships sit in one employee directory, so the office stops reconciling spreadsheets before a staffing review. G2G is built and not yet live. The core HR records and org structure form the base under a capability layer for role and competency work. It is aimed at organisations with roughly 50 to 500 employees and more than one operating location.",
+            "hashtags": [
+                "#G2G",
+                "#SchoolHR",
+                "#StaffRecords",
+                "#OrgStructure",
+                "#EmployeeDirectory",
+                "#EducationGroups"
+            ],
+            "cta": "Book a walkthrough",
+            "image_prompt": "A quiet school administrative office in the morning: a large wooden desk with an open laptop, a neat stack of paper staff files and folders beside it, a pinned wall chart showing boxes joined by lines, a window with soft daylight, empty chair, no people and no readable text anywhere in the scene",
+            "icon": "users",
+            "motif": "laptop",
+            "theme": "navy",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        6181
+    ],
+    "facts_seen_chars": 2726,
+    "facts_lost_chars": 0,
+    "rule_line_seen": true
+}

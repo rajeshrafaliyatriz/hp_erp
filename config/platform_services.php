@@ -582,6 +582,15 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together.',
         ],
+        'social.agent_tick' => [
+            'label' => 'Social agent clock',
+            'description' => 'Every minute: starts a social agent picture that never started, ends a run that never finished, and prepares the post of each daily agent whose time is near (once per day). An agent set to review only prepares the post for a person to approve; an agent an administrator set to publish on its own also schedules it (the post then goes out through the publish clock).',
+            'command' => 'social:agent-tick',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each agent still works inside its own organisation.',
+        ],
         'calendar.fire_reminders' => [
             'label' => 'Fire calendar reminders',
             'description' => 'Every 5 minutes: turns a calendar reminder whose time has come into an in-app notice. It sends no e-mail.',

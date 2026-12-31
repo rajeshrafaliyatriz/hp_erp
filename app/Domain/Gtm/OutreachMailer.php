@@ -2,6 +2,11 @@
 
 namespace App\Domain\Gtm;
 
+use App\Domain\Gtm\Booking\BookingLinks;
+use App\Domain\Gtm\Outreach\EmailCopies;
+use App\Domain\Gtm\Outreach\EmailLayout;
+use App\Domain\Gtm\Outreach\EmailLayoutSettings;
+use App\Domain\Gtm\Outreach\EmailLogo;
 use App\Domain\Gtm\Outreach\SendFailure;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\OutreachGate\DraftFactory;
@@ -110,9 +115,13 @@ final class OutreachMailer
      * `$scheduled` is true when the scheduler (not a person) is sending: it changes only what happens to a
      * message after a TRANSIENT failure (it goes back to `approved` to be retried, up to a bound).
      *
+     * `$copies` (`cc`, `bcc`: lists of addresses, 30 Dec 2026) are the same message sent to more addresses. Nothing is assumed about them: a bad address or one on the suppression list refuses
+     * the whole send, and the contact's own address is dropped. Without `$copies` this behaves exactly as before.
+     *
+     * @param  array{cc?: array<int, string>, bcc?: array<int, string>}  $copies
      * @return array{ok: bool, http: int, code: string, message: string, kind?: string, retry_at?: ?string}
      */
-    public function send(GtmOutreachMessage $m, ?int $actorId, bool $scheduled = false): array
+    public function send(GtmOutreachMessage $m, ?int $actorId, bool $scheduled = false, array $copies = []): array
     {
         $tenant = (int) $m->sub_institute_id;
         $refuse = function (int $http, string $code, string $message) use ($m, $tenant, $actorId, $scheduled) {
@@ -152,6 +161,16 @@ final class OutreachMailer
         }
         if ($block = app(Suppressions::class)->blocking($tenant, $contact->email)) {
             return $refuse(422, 'suppressed', "This address is on the suppression list ({$block['kind']} {$block['value']}, {$block['reason']}). Nothing was sent.");
+        }
+        // Cc and Bcc: asked about like any other recipient, and before anything is claimed.
+        $copy = EmailCopies::forRecipient(EmailCopies::clean($copies['cc'] ?? []), EmailCopies::clean($copies['bcc'] ?? []), (string) $contact->email);
+        if ($problem = EmailCopies::problem($copy['cc'], $copy['bcc'])) {
+            return $refuse(422, $problem['code'], $problem['message'].' Nothing was sent.');
+        }
+        foreach (array_merge($copy['cc'], $copy['bcc']) as $address) {
+            if ($block = app(Suppressions::class)->blocking($tenant, $address)) {
+                return $refuse(422, 'copy_suppressed', "The address {$address} is on the suppression list ({$block['kind']} {$block['value']}, {$block['reason']}), so it cannot be copied. Nothing was sent.");
+            }
         }
         if ($m->approved_hash === null || ! hash_equals($m->approved_hash, $m->contentHash())) {
             return $refuse(409, 'content_changed', 'The text differs from what was approved. Resubmit it for approval.');
@@ -193,31 +212,49 @@ final class OutreachMailer
         }
 
         $unsubscribeUrl = URL::temporarySignedRoute('gtm.unsubscribe', now()->addDays(365), ['contact' => $contact->id]);
-        $text = rtrim($m->body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
+        // `{{booking_link}}` in the text becomes THIS person's own "Book a call" link (BookingLinks). What was approved is the text with the token; the hash above was checked on that.
+        $body = BookingLinks::expand((string) $m->body, $tenant, (int) $contact->id);
+        $text = rtrim($body)."\n\n--\nIf you would rather not receive emails from us, unsubscribe here: {$unsubscribeUrl}\n";
+        // The HTML dress of the mail (the organisation's logo and name, the message, an Unsubscribe button). The plain text above goes with it as the other half of the same message.
+        $html = $this->htmlBody($tenant, $m, $unsubscribeUrl, $body);
 
         try {
-            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId) {
+            MailSender::mailer($tenant, 'gtm_outreach')->raw($text, function ($message) use ($contact, $m, $unsubscribeUrl, $messageId, $copy, $html) {
                 $message->to($contact->email, $contact->full_name)->subject($m->subject);
+                if ($copy['cc'] !== []) {
+                    $message->cc($copy['cc']);
+                }
+                if ($copy['bcc'] !== []) {
+                    $message->bcc($copy['bcc']);
+                }
                 $headers = $message->getSymfonyMessage()->getHeaders();
                 $headers->remove('Message-ID');
                 $headers->addIdHeader('Message-ID', $messageId);
                 $headers->addTextHeader('List-Unsubscribe', "<{$unsubscribeUrl}>");
                 $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+                if ($html !== null) {
+                    $message->getSymfonyMessage()->html($html['html']);
+                    if ($html['logo'] !== null) {
+                        // The logo travels inside the mail (`cid:org-logo`), so it shows even where a web address would not load.
+                        $message->getSymfonyMessage()->embed($html['logo']['bytes'], EmailLogo::CID, $html['logo']['mime']);
+                    }
+                }
             });
         } catch (\Throwable $e) {
             return $this->failed($m, $e, $scheduled, $actorId);
         }
 
-        DB::transaction(function () use ($m, $contact, $tenant, $actorId, $text) {
+        $copied = $copy['cc'] !== [] || $copy['bcc'] !== [];
+        DB::transaction(function () use ($m, $contact, $tenant, $actorId, $text, $copy, $copied) {
             DB::table('gtm_outreach_messages')->where('id', $m->id)->update(['status' => 'sent', 'sent_at' => now(), 'next_attempt_at' => null, 'updated_at' => now()]);
             GtmActivity::create([
                 'sub_institute_id' => $tenant, 'account_id' => $m->account_id, 'contact_id' => $contact->id, 'deal_id' => $m->deal_id,
                 'type' => 'email', 'direction' => 'outbound', 'subject' => $m->subject, 'body' => $text, 'occurred_at' => now(), 'user_id' => $actorId,
-                'metadata' => ['outreach_message_id' => $m->id, 'sequence_key' => $m->sequence_key, 'step' => $m->step],
+                'metadata' => ['outreach_message_id' => $m->id, 'sequence_key' => $m->sequence_key, 'step' => $m->step] + ($copied ? ['cc' => $copy['cc'], 'bcc' => $copy['bcc']] : []),
             ]);
         });
-        $this->attempt($m, 'sent', 'sent', 'Accepted by the mail server.', $scheduled, $actorId, true);
-        GtmAudit::record('gtm.outreach.sent', $tenant, 'gtm_outreach_messages', $m->id, $actorId, ['contact_id' => $contact->id, 'step' => $m->step, 'scheduled' => $scheduled]);
+        $this->attempt($m, 'sent', 'sent', 'Accepted by the mail server.'.($copied ? ' Copied to '.count($copy['cc']).' in Cc and '.count($copy['bcc']).' in Bcc.' : ''), $scheduled, $actorId, true);
+        GtmAudit::record('gtm.outreach.sent', $tenant, 'gtm_outreach_messages', $m->id, $actorId, ['contact_id' => $contact->id, 'step' => $m->step, 'scheduled' => $scheduled] + ($copied ? ['cc' => count($copy['cc']), 'bcc' => count($copy['bcc'])] : []));
 
         return ['ok' => true, 'http' => 200, 'code' => 'sent', 'message' => 'Sent.'];
     }
@@ -292,6 +329,28 @@ final class OutreachMailer
         $from = $tenantSmtp !== null && ! empty($tenantSmtp->gmail) ? (string) $tenantSmtp->gmail : (string) config('mail.from.address');
 
         return str_contains($from, '@') ? substr($from, strrpos($from, '@') + 1) : 'gtm.local';
+    }
+
+    /**
+     * The HTML of the mail in the organisation's chosen design with its own logo and name, and the logo file to attach (null: the layout then uses the logo's web address), or null (the mail
+     * then goes as plain text) when it cannot be built: dressing a mail never stops it.
+     *
+     * @return array{html: string, logo: ?array{bytes: string, mime: string}}|null
+     */
+    private function htmlBody(int $tenant, GtmOutreachMessage $m, string $unsubscribeUrl, string $body): ?array
+    {
+        try {
+            $look = EmailLayoutSettings::for($tenant);
+            $brand = app(\App\Domain\AI\Templates\OrganisationBranding::class)->for($tenant);
+            $logo = EmailLogo::load($brand);
+            if ($logo !== null) {
+                $brand['logo_url'] = 'cid:'.EmailLogo::CID;
+            }
+
+            return ['logo' => $logo, 'html' => EmailLayout::render($brand, $look['design'], $look['accent'], (string) $m->subject, $body, $unsubscribeUrl, $look['footer_note'])];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Never put credentials or long provider dumps into a stored error. */

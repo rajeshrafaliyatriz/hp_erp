@@ -1,0 +1,45 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+now 2026-12-30 06:56:50 UTC; PHP today (the sweep's today) 2026-12-30; expectations are for 2026-12-30
+
+== the sentinel people the expectations name ==
+  1780 org 99201 HeadA  WFTest   status 1 manager -     role department_head
+  1781 org 99201 AdminA WFTest   status 1 manager -     role administrator
+  1782 org 99201 HrA    WFTest   status 1 manager -     role hr_manager
+  1783 org 99201 Emp1A  WFTest   status 1 manager 1780  role employee
+  1784 org 99201 Emp2A  WFTest   status 1 manager 1780  role employee
+  1785 org 99201 Emp3A  WFTest   status 1 manager -     role employee
+  1786 org 99201 OffA   WFTest   status 0 manager 1780  role employee
+  1787 org 99201 PlainA WFTest   status 1 manager -     role employee
+  1788 org 99202 AdminB WFTest   status 1 manager -     role administrator
+  1789 org 99202 EmpB   WFTest   status 1 manager -     role employee
+  ok  a_head 1780 manages a_emp1 and a_emp2
+  ok  a_emp3 1785 has no manager
+  ok  a_off 1786 is switched off
+  ok  a_hr 1782 is hr_manager
+  ok  a_admin 1781 is administrator and active
+  ok  only one active hr_manager in 99201
+  ok  b_emp 1789 is in 99202
+
+== what the sentinel organisations hold now ==
+  s_competency_development_plans: 0
+  g2g_automation: 1
+  g2g_automation_version: 1
+  g2g_automation_schedule: 0
+  g2g_automation_run: 0
+  g2g_automation_run_step: 0
+  g2g_event: 2
+  g2g_event_delivery: 2
+  g2g_notification: 0
+  task: 0
+  task_management_idempotency_keys: 0
+  g2g_graph_outbox: 254
+  g2g_audit_log: 2
+  S4-SENTINEL plans already there: 0
+  the heartbeat table rows (this clock): 1
+
+== the sweep and the clock ==
+  PlanOverdue::templateReady() = true
+  active workflows of 99201: [{"id":48,"name":"Tell managers when a course is due","status":"active","template_key":"lms.manager_course_due","trigger_event":"learning.assignment_due_soon"}]
+  other active event workflows on this database (the tick is limited to 99201, so they are not touched): 0
+
+wrote before-counts.json (counts only)

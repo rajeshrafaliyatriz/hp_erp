@@ -1,0 +1,20 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+before {"table total":179,"99201":0,"99202":0}
+after  {"table total":194,"99201":14,"99202":1}
+inserted 15 rows; only the two sentinel organisations grew: yes
+wrote plans-inserted.json
+  plan 01 id 2263 org 99201 due 2026-12-29
+  plan 02 id 2264 org 99201 due 2026-12-20
+  plan 03 id 2265 org 99201 due 2026-12-30
+  plan 04 id 2266 org 99201 due 2026-12-25
+  plan 05 id 2267 org 99201 due 2026-12-25
+  plan 06 id 2268 org 99201 due 2026-11-15
+  plan 07 id 2269 org 99201 due 2026-12-27
+  plan 08 id 2270 org 99201 due 2026-12-28
+  plan 09 id 2271 org 99202 due 2026-12-26
+  plan 10 id 2272 org 99201 due 2026-12-20
+  plan 11 id 2273 org 99201 due 2026-12-24
+  plan 12 id 2274 org 99201 due 2026-12-23
+  plan 13 id 2275 org 99201 due 2026-11-30
+  plan 14 id 2276 org 99201 due 2026-11-29
+  plan 15 id 2277 org 99201 due 2026-12-27

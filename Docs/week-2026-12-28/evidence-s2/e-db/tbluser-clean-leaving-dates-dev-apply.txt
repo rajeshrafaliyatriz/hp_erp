@@ -1,0 +1,4 @@
+  org 3: 100 person(s) hold a zero leaving date (100 active)
+  org 7: 100 person(s) hold a zero leaving date (100 active)
+[32mDone: 200 row(s) changed to empty. The ids and old values are in the backup file.[39m
+[32mNo zero leaving dates: nothing to do.[39m

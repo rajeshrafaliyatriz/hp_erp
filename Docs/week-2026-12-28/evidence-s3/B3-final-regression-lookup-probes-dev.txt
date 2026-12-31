@@ -1,0 +1,39 @@
+== the findings the card is built from (admin, real token)
+  PASS admin insights 200  [200]
+  findings read: 8 distinct fingerprints
+  PASS the CRM finding the card made a task from is among them
+== rights and shape
+  PASS no token -> 401  [401]
+  PASS admin lookup 200  [200]
+  PASS Cache-Control keeps it out of caches
+  PASS one item per asked fingerprint  [5 of 5]
+  PASS exactly ONE finding says "task made" (the CRM one)  [with task: 1]
+  PASS the task it names is the one the real save made  [id 6885, status PENDING, due 2027-01-06]
+  key shapes (hex hidden): ["finding:<24hex>:u28:2026-W53"]
+  PASS the key carries the caller (u28) and an ISO week
+  PASS user_id / sub_institute_id in the address are NOT read (same answer)
+  PASS employee lookup 200  [200]
+  PASS another person never sees the manager's task  [tasks seen: 0]
+  PASS the employee's keys are their own (u63) and differ from the admin's
+== bad input
+  PASS 11 fingerprints -> 422 with a sentence  [422 Look up at most 10 findings at a time.]
+  PASS empty -> 422 with a sentence  [422 Send the findings to look up, separated by commas.]
+  PASS a space inside -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS a semicolon -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS a dot-dot-slash -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS a bare number (no colon) -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS a very long one -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS a quote -> 422 with a sentence  [422 One of the findings is not written the way a finding is.]
+  PASS an array instead of a string -> 422  [422]
+== employee on the Intelligence endpoint (what the card gets)
+  employee: HTTP 200, findings 5: ["organization\/commercial.deal_health","self\/hr.capability_development","self\/hr.leave_attention","self\/hr.task_workflow","self\/hr.task_workflow"], scope "self", detectors_run 10
+== the task is deleted, then asked again (the button must come back with the NEXT key)
+  soft-deleted task rows: 1
+  PASS deleted task -> no "Task created"
+  PASS the key moved on to attempt 2 (:a2)  [finding:<24hex>:u28:2026-W53:a2]
+  restored task rows: 1
+== throttle (employee token, 60 a minute)
+  PASS a 429 comes within 64 more calls  [first 429 at call #60 of this run (1 call was made earlier by this token)]
+  PASS the 429 carries Retry-After
+== cleanup: deleted 2 probe token row(s)
+RESULT: 26 pass, 0 fail

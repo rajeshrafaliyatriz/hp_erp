@@ -352,6 +352,12 @@ class DeepSeekService
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
+        // deepseek-flash and deepseek-v4-* THINK BY DEFAULT and the reasoning eats the output budget (finish_reason=length). A caller that needs a short answer asks for
+        // thinking to be switched off, with DeepSeek's documented `thinking` parameter (the same switch AiModelClient uses). Off unless asked: other callers are unchanged.
+        if (!empty($options['disable_thinking']) && preg_match('/^deepseek-(flash|v4)/i', (string) $payload['model']) === 1) {
+            $payload['thinking'] = ['type' => 'disabled'];
+        }
+
         $response = Http::withOptions(['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]])
             ->withToken(config('deepseek.api_key'))
             ->timeout((int) config('deepseek.request_timeout'))

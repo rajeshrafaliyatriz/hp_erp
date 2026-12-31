@@ -1,0 +1,636 @@
+[
+ {
+  "page": "workflows",
+  "state": "normal",
+  "width": 1280,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-normal-1280.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs The clock is running late. Workflows may sta",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "176x32 select \"All areasOrganisationHRMSTalentLearningC\"",
+    "44x24 input \"INPUT\"",
+    "313x32 button \"Follow up when a development plan is ove\"",
+    "32x32 button \"More actions for Follow up when a develo\"",
+    "239x32 button \"Tell managers when a course is due\"",
+    "32x32 button \"More actions for Tell managers when a co\""
+   ],
+   "smallCount": 38,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 814,
+    "green": 4,
+    "red": 1
+   },
+   "textLength": 1380
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "empty",
+  "width": 1280,
+  "who": "b_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-empty-1280.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs The clock is not running. Scheduled workflow",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "86x32 button \"Details\"",
+    "92x32 button \"Refresh the list\"",
+    "144x32 button \"New workflow\"",
+    "89x32 button \"Switch on: Welcome a new joiner\"",
+    "119x32 button \"Change it first: Welcome a new joiner\"",
+    "89x32 button \"Switch on: Start onboarding when someone\"",
+    "119x32 button \"Change it first: Start onboarding when s\"",
+    "89x32 button \"Switch on: Find a course for a skill gap\"",
+    "119x32 button \"Change it first: Find a course for a ski\"",
+    "89x32 button \"Switch on: Follow up when a development \"",
+    "119x32 button \"Change it first: Follow up when a develo\"",
+    "89x32 button \"Switch on: Tell managers when a course i\"",
+    "119x32 button \"Change it first: Tell managers when a co\""
+   ],
+   "smallCount": 34,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 603,
+    "red": 2
+   },
+   "textLength": 2013
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "loading",
+  "width": 1280,
+  "who": "a_admin",
+  "sawLoadingWords": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-loading-1280.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs Workflows A workflow does a set of steps for you on its ",
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "error",
+  "width": 1280,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-error-1280.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs Server Error. Scheduled workflows may not be",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "104x38 button \"System jobs\"",
+    "77x32 button \"Try again\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "176x32 select \"All areasOrganisationHRMSTalentLearningC\"",
+    "44x24 input \"INPUT\"",
+    "84x32 button \"Try again\""
+   ],
+   "smallCount": 35,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 340,
+    "red": 4
+   },
+   "textLength": 813
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+   ],
+   "page": [],
+   "requests": [
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations?page=1&limit=25"
+   ]
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "no-permission",
+  "width": 1280,
+  "who": "a_emp1",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-no-permission-1280.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs The clock is running late. Workflows may start a few min",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\"",
+    "94x38 button \"Workflows\"",
+    "90x38 button \"Approvals\"",
+    "99x38 button \"Run history\"",
+    "145x38 button \"Sales automations\"",
+    "93x38 button \"Sales runs\"",
+    "86x32 button \"Details\"",
+    "384x32 input \"Search workflows\"",
+    "92x32 button \"Refresh the list\"",
+    "142x32 button \"New workflow\"",
+    "63x32 button \"All\"",
+    "45x32 button \"On\"",
+    "75x32 button \"Paused\"",
+    "67x32 button \"Drafts\"",
+    "130x32 button \"Needs attention\"",
+    "208x32 select \"AnyoneOne personA teamA departmentA role\"",
+    "224x32 select \"Any wayWhen someone presses RunWhen some\"",
+    "176x32 select \"All areasOrganisationHRMSTalentLearningC\"",
+    "44x24 input \"INPUT\""
+   ],
+   "smallCount": 31,
+   "horizontalScroll": false,
+   "scrollWidth": 1280,
+   "clientWidth": 1280
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 641
+   },
+   "textLength": 931
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "page": [],
+   "requests": [
+    "403 GET /api/platform/automations?page=1&limit=25"
+   ]
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "normal",
+  "width": 390,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-normal-390.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs The clock is running late. Workflows may sta",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 813,
+    "green": 4,
+    "red": 1
+   },
+   "textLength": 1108
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "empty",
+  "width": 390,
+  "who": "b_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-empty-390.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs The clock is running late. Workflows may sta",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 603
+   },
+   "textLength": 1957
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "loading",
+  "width": 390,
+  "who": "a_admin",
+  "sawLoadingWords": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-loading-390.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs Workflows A workflow does a set of steps for you on its ",
+  "problems": {
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "error",
+  "width": 390,
+  "who": "a_admin",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-error-390.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs System jobs Server Error. Scheduled workflows may not be",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "114x32 a \"Audit log\"",
+    "126x32 button \"Help guide\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 15,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 340,
+    "red": 4
+   },
+   "textLength": 541
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+   ],
+   "page": [],
+   "requests": [
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations/health",
+    "500 GET /api/platform/automations?page=1&limit=25"
+   ]
+  }
+ },
+ {
+  "page": "workflows",
+  "state": "no-permission",
+  "width": 390,
+  "who": "a_emp1",
+  "ready": true,
+  "settled": true,
+  "file": "C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s4/screens/after-workflows-no-permission-390.jpg",
+  "h1": "Workflows",
+  "mainText": "Platform services Platform service Workflows Set up work that happens by itself, decide who signs a request off, and see what ran. In progress Workflows Approvals Run history Sales automations Sales runs The clock is running late. Workflows may start a few min",
+  "measure": {
+   "smallTargets": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\"",
+    "133x32 a \"Onboarding\"",
+    "158x32 a \"Process builder\"",
+    "144x32 a \"Field settings\"",
+    "143x32 a \"Master setup\"",
+    "266x32 a \"Decentralized Knowledge Graph\"",
+    "253x32 a \"Platform Services Intelligence\"",
+    "159x20 a \"Browse every module→\"",
+    "118x16 a \"Platform services\""
+   ],
+   "smallCount": 13,
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "scans": {
+   "bannedWordsOnScreen": [],
+   "colouredStyleCountByHue": {
+    "blue (G2G)": 640,
+    "red": 1
+   },
+   "textLength": 669
+  },
+  "axe": [
+   {
+    "id": "landmark-banner-is-top-level",
+    "impact": "moderate",
+    "help": "Banner landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "header"
+   },
+   {
+    "id": "landmark-main-is-top-level",
+    "impact": "moderate",
+    "help": "Main landmark should not be contained in another landmark",
+    "nodes": 1,
+    "first": "main"
+   }
+  ],
+  "problems": {
+   "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "page": [],
+   "requests": [
+    "403 GET /api/platform/automations?page=1&limit=25"
+   ]
+  }
+ }
+]

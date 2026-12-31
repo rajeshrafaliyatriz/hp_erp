@@ -1,0 +1,21 @@
+# C.1 / C.2 on LIVE (https://g2gv0.vercel.app, tenant 6), 30 Dec 2026, READ ONLY: real browser, real login form, navigation and tab / row opens only. Passwords were never written to a file.
+# Transcript of the runs of s3_live_look.cjs (paths only, no query strings, no tokens). Screenshots are kept on S3's machine, NOT in git (real names).
+[admin] after login: path /dashboard
+[admin] dashboard settled: true; console errors 1; bad responses ["403 GET /api/ai/action-requests"]
+[admin] /module/crm/sales/quotes -> doc 200, settled true in 6s, rows 9, heading "Quotes", error-text-on-screen false
+[admin] /module/crm/support/tickets -> doc 200, settled true in 4s, rows 7, heading "Tickets", error-text-on-screen false
+[admin] /module/task-management/my-tasks -> doc 200, settled true in 4s, rows 1, heading "My Tasks", error-text-on-screen false
+[admin] /module/task-management/task-management-dashboard -> doc 200, settled true in 3s, rows 25, heading "Task Management Dashboard", error-text-on-screen false
+[admin] /module/talent-management/recruitment -> doc 200, settled true in 7s, rows 1, heading "Recruitment", error-text-on-screen false
+[admin] /module/talent-management/my-interviews -> doc 200, settled true in 3s, rows 0, heading "My interviews", error-text-on-screen false
+[admin]   click:Candidates -> a KANBAN board (Applied 2, Screened 7, Assessment 0, Interview 1, Offer 13, Hired ...), so 0 table rows is only the view; filter bar: Search, Job, Stage, Source, Recruiter, More filters, view switch Kanban / Table / Calendar; filter-like controls 6, tabs ["Requisitions","Job Openings","Candidates","Candidate assessments","Interviews","Offers","Signals"]
+[admin]   click:Interviews -> settled true, rows 21, filter-like controls 3
+[admin]   click:Offers -> settled true, rows 14, filter-like controls 3
+[admin]   row (first quote) -> /module/crm/sales/quotes/3 settled; btn "Convert to order" visible: false; btn "Send quote" visible: true (not pressed); has "Sales Order": false
+[admin]   row (first ticket) -> /module/crm/support/tickets/9 settled; btn "Pick up" visible: false; has "Open task": true (the task card of the 26 Dec release is on; the task-link flag is ON in production)
+[admin]   row (first task) -> /module/task-management/task-management-dashboard settled; tabs ["Tasks803","Approvals6","Extensions3","Backlog","Analytics","Activity","Subtasks","Time","Files","How to do it","Extensions"]; tab "Time" visible: true; has "Repeat": true; has "Template": true
+[employee] after login: path /dashboard
+[employee] dashboard settled: true; console errors 1; bad responses ["403 GET /api/ai/action-requests"]
+[employee] /module/talent-management/my-interviews -> doc 200, settled true in 4s, rows 0, heading "My interviews"; the page says "You are not on any interview yet."
+[employee] /module/talent-management/recruitment -> doc 200, heading "You don't have access to this screen"
+# Every page of BOTH accounts fires GET /api/ai/action-requests -> 403 (a console error on each screen). Not an S3 file.

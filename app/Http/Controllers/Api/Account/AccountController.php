@@ -270,7 +270,8 @@ class AccountController extends Controller
         $user = DB::table('tbluser')
             ->where('id', $identity['user_id'])
             ->first(array_merge(self::EDITABLE, [
-                'id', 'email', 'image', 'employee_no', 'last_login',
+                // `sub_institute_id` (S1, 30 Dec 2026): the caller's own organisation, so a Next route can verify who is asking from this one answer without reading the database itself
+                'id', 'sub_institute_id', 'email', 'image', 'employee_no', 'last_login',
                 // Read-only, for `workIdentity()`. Selected here rather than in a
                 // second query because this row is already being fetched, and
                 // these three ids are what the work identity is resolved FROM.

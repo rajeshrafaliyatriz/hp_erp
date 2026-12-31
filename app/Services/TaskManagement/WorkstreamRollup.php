@@ -57,7 +57,8 @@ class WorkstreamRollup
         $kpis         = $this->kpis($workstreamIds);
         $risks        = $this->risks($workstreamIds);
         $checkpoints  = $this->checkpoints($workstreamIds, $today);
-        $tasks        = $this->tasks($context, $projectId, $today);
+        // tasks are judged by the one overdue rule on the organisation's own day; deliverables and checkpoints keep the server's day (other questions)
+        $tasks        = $this->tasks($context, $projectId, TaskOverdue::today((int) $context['sub_institute_id']));
 
         $out = [];
 
@@ -405,7 +406,7 @@ class WorkstreamRollup
 
             if ($status === 'COMPLETED') {
                 $out[$id]['completed']++;
-            } elseif ($row->task_date && $row->task_date < $today) {
+            } elseif (TaskOverdue::isOverdue($row->status, $row->task_date, $today)) {
                 $out[$id]['overdue']++;
             }
 

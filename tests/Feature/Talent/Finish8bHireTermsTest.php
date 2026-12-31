@@ -2,12 +2,7 @@
 
 namespace Tests\Feature\Talent;
 
-use App\Domain\MasterSetup\Areas\DesignationGradesArea;
-use App\Domain\MasterSetup\PolicyStore;
-use App\Domain\MasterSetup\Scope;
-use App\Domain\MasterSetup\Version;
 use App\Services\HRMS\EmployeeFactory;
-use App\Services\People\DesignationGrades;
 use App\Services\Talent\HireTerms;
 use App\Services\Talent\OfferAcceptanceService;
 use Illuminate\Log\Events\MessageLogged;
@@ -17,12 +12,12 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * D6 of the finish run (24 Dec 2026): what a hire carries (employment type, designation, grade, CTC) stays with the new employee.
+ * D6 of the finish run (24 Dec 2026): what a hire carries (employment type, CTC) stays with the new employee. (The designation and grade of a requisition went with the grade system, 30 Dec 2026.)
  *
  * The world is hand-built (the pattern of OfferAcceptanceManagerTest): the real OfferAcceptanceService and the real HireTerms on in-memory tables, with the employee creator replaced by one that really
  * inserts the person (so there is a row to write onto) and remembers what it was asked to create. The two migrations of D6 are the real files, run on the world's tables.
  *
- * What is proved: the migrations (additive, repeatable, MariaDB 10.1 rules); the reading of the offer's free-text salary (one plain number or nothing); the three parts written for a NEW employee and
+ * What is proved: the migrations (additive, repeatable, MariaDB 10.1 rules); the reading of the offer's free-text salary (one plain number or nothing); the two parts written for a NEW employee and
  * only for one; a second acceptance and a second run change nothing; one part failing leaves the others and the hire; a host without the migrations simply skips; and the amount reaches no log
  * line, no event payload, no answer, and no row of payroll's `employee_salary_structures`.
  */
@@ -44,9 +39,6 @@ class Finish8bHireTermsTest extends TestCase
 
     /** @var list<array{0: string, 1: string, 2: array<string, mixed>}> every log line written during the test: level, message, context */
     private array $logged = [];
-
-    /** @var array<string, array{code: string, grade: string, designation: ?string}> the steps of the ladder by grade words */
-    private array $ladder = [];
 
     protected function setUp(): void
     {
@@ -101,27 +93,11 @@ class Finish8bHireTermsTest extends TestCase
             $t->unsignedBigInteger('jobrole_id')->nullable();
             $t->unsignedBigInteger('hiring_manager_id')->nullable();
             $t->string('employment_type')->nullable();
-            $t->string('designation_id', 30)->nullable();
-            $t->string('grade_id', 30)->nullable();
         });
         Schema::create('s_user_jobrole', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');
             $t->string('jobrole')->nullable();
-            $t->softDeletes();
-        });
-        // as the real migration makes it: the three words are NOT NULL
-        Schema::create('org_designation', function ($t) {
-            $t->id();
-            $t->string('branch');
-            $t->string('level');
-            $t->unsignedBigInteger('user_id');
-            $t->string('designation');
-            $t->unsignedBigInteger('sub_institute_id');
-            $t->unsignedBigInteger('created_by')->nullable();
-            $t->unsignedBigInteger('updated_by')->nullable();
-            $t->unsignedBigInteger('deleted_by')->nullable();
-            $t->timestamps();
             $t->softDeletes();
         });
         // payroll's own table: this work must never write to it
@@ -134,12 +110,9 @@ class Finish8bHireTermsTest extends TestCase
             $t->timestamps();
             $t->softDeletes();
         });
-        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
 
         DB::table('tbluserprofilemaster')->insert(['id' => 7, 'sub_institute_id' => self::TENANT, 'role_key' => 'employee']);
         DB::table('talent_job_applications')->insert(['id' => 1, 'sub_institute_id' => self::TENANT, 'first_name' => 'Asha', 'last_name' => 'Patel', 'email' => 'asha@example.test', 'mobile' => '9999999999', 'status' => 'Offered']);
-
-        $this->ladder = $this->saveLadder();
 
         $this->factory = new class extends EmployeeFactory {
             /** @var list<array{0: int, 1: int, 2: array<string, mixed>, 3: array<string, mixed>}> */
@@ -174,16 +147,6 @@ class Finish8bHireTermsTest extends TestCase
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    /** The organisation's ladder as the screen would save it (cleaned by the area, so the codes are the server's): G1 Trainee, G2 Executive, G3 with no designation. @return array<string, array{code: string, grade: string, designation: ?string}> */
-    private function saveLadder(int $tenant = self::TENANT): array
-    {
-        $clean = (new DesignationGradesArea())->normalise($tenant, ['grades' => [['grade' => 'G1', 'designation' => 'Trainee'], ['grade' => 'G2', 'designation' => 'Executive'], ['grade' => 'G3', 'designation' => null]]]);
-        DB::table(PolicyStore::TABLE)->where('sub_institute_id', $tenant)->where('area_key', DesignationGrades::AREA)->delete();
-        (new PolicyStore())->append($tenant, DesignationGrades::AREA, Scope::ORGANISATION, '', Version::SET, $clean, '2020-01-01', '2020-01-01', null, 1);
-
-        return array_column($clean['grades'], null, 'grade');
-    }
-
     private function migrate(): void
     {
         (require base_path('database/migrations/' . self::COLUMN_MIGRATION))->up();
@@ -196,7 +159,6 @@ class Finish8bHireTermsTest extends TestCase
         DB::table('talent_job_postings')->where('id', 1)->delete();
         DB::table('talent_job_postings')->insert($over + [
             'id' => 1, 'sub_institute_id' => self::TENANT, 'department_id' => 4, 'title' => 'Full Stack Developer', 'employment_type' => 'Full-Time',
-            'designation_id' => $this->ladder['G2']['code'], 'grade_id' => $this->ladder['G2']['code'],
         ]);
 
         return DB::table('talent_job_postings')->where('id', 1)->first();
@@ -340,23 +302,17 @@ class Finish8bHireTermsTest extends TestCase
         $this->assertSame($expected, HireTerms::plainAmount($words));
     }
 
-    // ── the three parts, for a new employee ─────────────────────────────────────────────────────────────────────────────────────
+    // ── the two parts, for a new employee ─────────────────────────────────────────────────────────────────────────────────────
 
-    public function test_all_three_parts_are_written_for_a_new_employee(): void
+    public function test_both_parts_are_written_for_a_new_employee(): void
     {
         $this->migrate();
         $person = $this->newPerson();
 
         $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $this->posting(), 28);
 
-        $this->assertSame(['employment_type' => true, 'designation_grade' => true, 'ctc' => true], $written);
+        $this->assertSame(['employment_type' => true, 'ctc' => true], $written);
         $this->assertSame('Full-Time', DB::table('tbluser')->where('id', $person)->value('employment_type'));
-
-        $designation = (array) DB::table('org_designation')->where('user_id', $person)->first();
-        $this->assertSame('Executive', $designation['designation'], 'the WORDS of the step, not its code');
-        $this->assertSame('G2', $designation['level']);
-        $this->assertSame('Main', $designation['branch']);
-        $this->assertSame(self::TENANT, (int) $designation['sub_institute_id']);
 
         $ctc = $this->ctcRow();
         $this->assertSame($person, (int) $ctc['employee_id']);
@@ -379,9 +335,8 @@ class Finish8bHireTermsTest extends TestCase
         app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $posting, 28);
         $again = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $posting, 28);
 
-        $this->assertSame(['employment_type' => false, 'designation_grade' => false, 'ctc' => false], $again);
+        $this->assertSame(['employment_type' => false, 'ctc' => false], $again);
         $this->assertSame(1, DB::table('hrms_employee_ctc')->count(), 'one accepted offer, one row');
-        $this->assertSame(1, DB::table('org_designation')->count());
         $this->assertSame([], $this->logged, 'a repeat is not a failure and says nothing');
     }
 
@@ -420,62 +375,15 @@ class Finish8bHireTermsTest extends TestCase
     {
         $this->migrate();
         $person = $this->newPerson();
-        $posting = $this->posting(['employment_type' => null, 'designation_id' => null, 'grade_id' => null]);
+        $posting = $this->posting(['employment_type' => null]);
 
         $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $posting, 28);
 
-        $this->assertSame(['employment_type' => false, 'designation_grade' => false, 'ctc' => true], $written);
+        $this->assertSame(['employment_type' => false, 'ctc' => true], $written);
         $this->assertNull(DB::table('tbluser')->where('id', $person)->value('employment_type'));
-        $this->assertSame(0, DB::table('org_designation')->count());
 
         $gone = app(HireTerms::class)->record(self::TENANT, $this->newPerson('Second'), $this->offer(['id' => 2]), null, 28);
-        $this->assertSame(['employment_type' => false, 'designation_grade' => false, 'ctc' => true], $gone, 'a requisition that is gone still leaves the offer\'s CTC');
-    }
-
-    public function test_a_step_the_ladder_no_longer_has_writes_no_words_and_a_code_is_never_written_as_words(): void
-    {
-        $this->migrate();
-        $person = $this->newPerson();
-        $posting = $this->posting(['designation_id' => 'removed_step', 'grade_id' => 'removed_step']);
-
-        $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $posting, 28);
-
-        $this->assertFalse($written['designation_grade']);
-        $this->assertSame(0, DB::table('org_designation')->count(), 'nothing is written, least of all the code as if it were words');
-
-        // an organisation with no ladder at all
-        DB::table(PolicyStore::TABLE)->delete();
-        $other = $this->newPerson('Third');
-        $this->assertFalse(app(HireTerms::class)->record(self::TENANT, $other, $this->offer(['id' => 3]), $this->posting(), 28)['designation_grade']);
-    }
-
-    public function test_a_grade_with_no_designation_is_an_empty_designation_and_a_designation_with_no_grade_an_empty_grade(): void
-    {
-        $this->migrate();
-        $a = $this->newPerson('Alpha');
-        // G3 has no designation: the designation comes from the step named by designation_id, so name no designation
-        app(HireTerms::class)->record(self::TENANT, $a, $this->offer(), $this->posting(['designation_id' => null, 'grade_id' => $this->ladder['G3']['code']]), 28);
-        $row = (array) DB::table('org_designation')->where('user_id', $a)->first();
-        $this->assertSame('', $row['designation']);
-        $this->assertSame('G3', $row['level']);
-
-        $b = $this->newPerson('Bravo');
-        app(HireTerms::class)->record(self::TENANT, $b, $this->offer(['id' => 2]), $this->posting(['designation_id' => $this->ladder['G1']['code'], 'grade_id' => null]), 28);
-        $row = (array) DB::table('org_designation')->where('user_id', $b)->first();
-        $this->assertSame('Trainee', $row['designation']);
-        $this->assertSame('', $row['level']);
-    }
-
-    public function test_a_person_who_already_has_a_designation_row_keeps_it(): void
-    {
-        $this->migrate();
-        $person = $this->newPerson();
-        DB::table('org_designation')->insert(['user_id' => $person, 'sub_institute_id' => self::TENANT, 'designation' => 'Existing title', 'level' => 'G9', 'branch' => 'Main']);
-
-        $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $this->posting(), 28);
-
-        $this->assertFalse($written['designation_grade']);
-        $this->assertSame(['Existing title'], DB::table('org_designation')->pluck('designation')->all());
+        $this->assertSame(['employment_type' => false, 'ctc' => true], $gone, 'a requisition that is gone still leaves the offer\'s CTC');
     }
 
     public function test_the_employment_type_is_written_only_while_it_is_empty_and_is_cut_to_the_column(): void
@@ -494,9 +402,8 @@ class Finish8bHireTermsTest extends TestCase
         // another organisation's person with the same id is never touched
         $stranger = (int) DB::table('tbluser')->insertGetId(['sub_institute_id' => self::OTHER_TENANT, 'first_name' => 'Stranger', 'email' => 'stranger@example.test']);
         $written = app(HireTerms::class)->record(self::TENANT, $stranger, $this->offer(['id' => 3]), $this->posting(), 28);
-        $this->assertSame(['employment_type' => false, 'designation_grade' => false, 'ctc' => false], $written, 'a person of another organisation is given nothing');
+        $this->assertSame(['employment_type' => false, 'ctc' => false], $written, 'a person of another organisation is given nothing');
         $this->assertNull(DB::table('tbluser')->where('id', $stranger)->value('employment_type'));
-        $this->assertSame(0, DB::table('org_designation')->where('user_id', $stranger)->count());
         $this->assertSame(0, DB::table('hrms_employee_ctc')->where('employee_id', $stranger)->count());
     }
 
@@ -518,9 +425,8 @@ class Finish8bHireTermsTest extends TestCase
 
         $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(['salary' => '7654321']), $this->posting(), 28);
 
-        $this->assertSame(['employment_type' => true, 'designation_grade' => true, 'ctc' => false], $written);
+        $this->assertSame(['employment_type' => true, 'ctc' => false], $written);
         $this->assertSame(0, DB::table('hrms_employee_ctc')->count());
-        $this->assertSame(1, DB::table('org_designation')->count(), 'the other parts stay');
         $this->assertSame('Full-Time', DB::table('tbluser')->where('id', $person)->value('employment_type'));
 
         $this->assertCount(1, $this->logged);
@@ -540,7 +446,7 @@ class Finish8bHireTermsTest extends TestCase
 
         $written = app(HireTerms::class)->record(self::TENANT, $person, $this->offer(), $this->posting(), 28);
 
-        $this->assertSame(['employment_type' => false, 'designation_grade' => true, 'ctc' => false], $written);
+        $this->assertSame(['employment_type' => false, 'ctc' => false], $written);
         $this->assertSame([], $this->logged);
         $this->assertFalse(Schema::hasTable('hrms_employee_ctc'));
     }
@@ -558,11 +464,10 @@ class Finish8bHireTermsTest extends TestCase
         $this->assertTrue($result['created']);
         $person = (int) $result['employee_id'];
         $this->assertSame('Full-Time', DB::table('tbluser')->where('id', $person)->value('employment_type'));
-        $this->assertSame('G2', DB::table('org_designation')->where('user_id', $person)->value('level'));
         $this->assertEquals(800000.0, (float) $this->ctcRow()['ctc']);
         $this->assertSame($person, (int) $this->ctcRow()['employee_id']);
 
-        // what the creator was asked for is exactly what it always was: no employment type, no designation, no grade, no CTC
+        // what the creator was asked for is exactly what it always was: no employment type, no CTC
         $this->assertCount(1, $this->factory->created);
         [, , $attributes, $options] = $this->factory->created[0];
         $this->assertSame(['first_name', 'middle_name', 'last_name', 'email', 'mobile', 'department_id', 'allocated_standards', 'user_profile_id', 'joined_date', 'reporting_manager_id'], array_keys($attributes));
@@ -588,7 +493,6 @@ class Finish8bHireTermsTest extends TestCase
         $this->assertSame($first['employee_id'], $second['employee_id']);
         $this->assertCount(1, $this->factory->created, 'one employee');
         $this->assertSame(1, DB::table('hrms_employee_ctc')->count());
-        $this->assertSame(1, DB::table('org_designation')->count());
         $this->assertSame(0, DB::table('employee_salary_structures')->count());
     }
 
@@ -606,7 +510,6 @@ class Finish8bHireTermsTest extends TestCase
         $this->assertSame($existing, $result['employee_id']);
         $this->assertSame([], $this->factory->created);
         $this->assertNull(DB::table('tbluser')->where('id', $existing)->value('employment_type'));
-        $this->assertSame(0, DB::table('org_designation')->count());
         $this->assertSame(0, DB::table('hrms_employee_ctc')->count(), 'an adopted employee is never given a CTC');
         $this->assertSame(0, DB::table('employee_salary_structures')->count());
     }

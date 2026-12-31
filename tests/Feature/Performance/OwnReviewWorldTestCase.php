@@ -48,6 +48,8 @@ abstract class OwnReviewWorldTestCase extends TestCase
         (require base_path('database/migrations/2026_07_30_100000_create_performance_module_tables.php'))->up();
         (require base_path('database/migrations/2026_08_11_000600_add_competency_to_performance_goals.php'))->up();
         (require base_path('database/migrations/2026_08_01_100000_create_internal_mobility_tables.php'))->up();
+        // the grade system's columns are gone (S1, 30 Dec 2026): a job has no NOT NULL grade, a promotion and an appraisal no grade, a person's row no `level`
+        (require base_path('database/migrations/2027_02_10_090000_remove_the_grade_system_columns.php'))->up();
         // `jobrole_id` on a review (a later migration) is MySQL-only DDL (`ALTER TABLE ... AFTER`); explain() reads it, so it is added by hand
         Schema::table('s_performance_reviews', function ($t) {
             $t->unsignedBigInteger('jobrole_id')->nullable();

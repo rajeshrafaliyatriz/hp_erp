@@ -1,0 +1,31 @@
+=============== live
+label live, host 128.199.17.97
+jobs in the documents queue: 8
+  class App\Jobs\ProcessDocumentPipelineJob: 8
+  created between 2026-10-06 and 2026-10-06 (UTC)
+  with attempts above 0: 0; reserved: 0
+  document ids found in the payloads: 8 of 8
+document_library has: processing_status=yes, extracted_text=yes, deleted_at=yes
+  of those documents: exist and not deleted 0; deleted 0; no row at all 8
+  among the existing: with no text yet (an OCR call would be made) 0; with text already (only the classification call) 0
+  their processing_status now: []
+failed_jobs: 0 row(s)
+
+(done; read only)
+
+=============== dev
+label dev, host 202.47.117.220
+jobs in the documents queue: 30
+  class App\Jobs\ProcessDocumentPipelineJob: 30
+  created between 2026-10-06 and 2026-12-24 (UTC)
+  with attempts above 0: 0; reserved: 0
+  document ids found in the payloads: 30 of 30
+document_library has: processing_status=yes, extracted_text=yes, deleted_at=yes
+  of those documents: exist and not deleted 0; deleted 16; no row at all 8
+  among the existing: with no text yet (an OCR call would be made) 0; with text already (only the classification call) 0
+  their processing_status now: []
+failed_jobs: 2 row(s) (2026-10-10 12:04:01 to 2026-10-10 12:12:55)
+  failed in queue signals: 2
+
+(done; read only)
+

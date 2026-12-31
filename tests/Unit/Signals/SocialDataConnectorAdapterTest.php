@@ -83,7 +83,8 @@ class SocialDataConnectorAdapterTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('Linkedin-Version', '202610')
             && $request->hasHeader('X-Restli-Protocol-Version', '2.0.0')
             && $request['author'] === 'urn:li:organization:12345'
-            && ! isset($request->data()['q']));
+            && ($request->data()['q'] ?? null) === 'author'
+            && $request->hasHeader('X-RestLi-Method', 'FINDER'));
         Http::assertSent(fn ($request) => $request['start'] === 1);
     }
 

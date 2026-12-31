@@ -1,0 +1,22 @@
+The first ready-made workflow through the REAL screen and the REAL server (30 Dec 2026, ~14:48 IST). Sentinel organisation 99202 (an empty list), my back end on 127.0.0.1:8014 (mail = the in-memory array driver, so nothing can be sent), the front end of g2gv0 branch milan1 in a real Chromium. Image: screens/after-workflows-switched-on-plan-overdue-1280.jpg.
+Script: the S4 session's own browser script (kept in its scratch folder, not shipped). It writes to the DEV database only, in organisation 99202 only; the rows are removed at the end with sentinel_cleanup.php.
+
+WHAT THE LINES BELOW SHOW: the card is offered, ONE click makes the workflow (POST 201) and switches it on (POST activate 200), the keyboard focus is on the sentence that says so, the stored workflow is exactly the template (same trigger, the two steps in the order HR task then manager notice, "never pauses itself": pause_after_failures 0), and the browser saw no console, page or request problem.
+
+THE LINE "RESULT: FAIL" AT THE END IS THE SCRIPT'S OWN MISTAKE, NOT THE PRODUCT'S: its last check also asked the show endpoint for `template_key`, and that endpoint does not return that field (it never has: the field is written on create and not read back by the API), so the script read `undefined`. The stored value, read straight from the dev database (read only, one query, the same minute):
+  id 50, organisation 99202, status active, template_key = competency.plan_overdue_follow_up, module competency, scope tenant
+  (for comparison, in the other sentinel organisation: id 49 is the same workflow made by the switch-on command, and id 48 "Tell managers when a course is due" is the earlier one-click run; both carry their template_key too)
+So the one thing the script could not see is present. Every other check in the script's final condition is satisfied by the lines below (status active, the two step keys in order, pause_after_failures 0, focus on a status element that says "Switched on").
+
+===== the script's output, unedited =====
+cards: ["Welcome a new joiner","Start onboarding when someone is hired","Find a course for a skill gap","Follow up when a development plan is overdue","Tell managers when a course is due"]
+the card says: "Follow up when a development plan is overdue When a development plan is past its due date and not finished, tells the person's manager and gives every HR manager a follow-up task. It looks only at plans that fell due in the last 30 days. Tells their manager (when one is recorded). Gives a task to people with the HR manager role. For HR and learning leads Switch on Change it first"
+focus after the click: {"tag":"DIV","role":"status","text":"Switched on: Follow up when a development plan is overdue. It is in your list now, and you can pause it at any time."}
+writes: ["POST /api/platform/automations -> 201","POST /api/platform/automations/50/activate -> 200"]
+screen says: ["Switched on: Follow up when a development plan is overdue. It is in your list now, and you can pause it at any time."]
+stored: id 50 status active template_key undefined scope tenant module competency
+stored trigger: {"kind":"event","event":"development_plan.overdue","subject":"any"}
+stored steps: ["follow_up:create_task:role:hr_manager","tell_manager:notify:subject_manager"]
+stored settings: {"retries":3,"overlap":"skip","misfire":"fire_once","misfire_grace_min":60,"pause_after_failures":0}
+problems: console=0 page=0 requests=0
+RESULT: FAIL

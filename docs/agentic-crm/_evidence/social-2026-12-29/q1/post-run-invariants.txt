@@ -1,0 +1,10 @@
+PASS  I1 visible calls at the stand-in == "publish started" records in the database   [56 calls ({'feed': 22, 'photos': 6, 'media_publish': 8, 'videos': 5, 'rest/posts': 15}) vs 56 records; stand-in log stand-in-log-20261229-142521.json]
+PASS  I2 no two published targets share an external id   [39 external ids]
+PASS  I3 every published target has an address; every one without an external id was resolved by a person   [40 published targets; without address []; without id and not resolved []]
+PASS  I3b every published target has a "published" (or "confirmed_published") event   [missing for []]
+PASS  I4 no target is left "publishing" with a claim older than 10 minutes   [[]]
+PASS  I4b no post is waiting with a pending target that is ready now (the clock would have sent it)   [[]]
+PASS  I5 the stand-in counters: no wrong host, no foreign media address, no unknown address, no call outside a scenario, no token in a URL or body   [{"host_refusals": 0, "media_refusals": 0, "unhandled": 0, "outside_scenario": 0, "token_in_url_or_body": 0}]
+info  posts at the end by status: {"approved": 4, "draft": 18, "failed": 10, "needs_check": 5, "published": 35, "scheduled": 1}; targets: 85; events: 386
+
+7 of 7 invariants hold

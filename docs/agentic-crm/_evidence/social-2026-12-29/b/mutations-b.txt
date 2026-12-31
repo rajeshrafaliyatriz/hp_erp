@@ -1,0 +1,42 @@
+CAUGHT  M1 calendar forgets the organisation: Tests: 18, Assertions: 193, Failures: 1.; file restored byte for byte: True
+CAUGHT  M2 list forgets the organisation: Tests: 18, Assertions: 186, Failures: 1.; file restored byte for byte: True
+CAUGHT  M3 release skips the account check: Tests: 18, Assertions: 206, Failures: 1.; file restored byte for byte: True
+CAUGHT  M4 release skips the platform rules: Tests: 18, Assertions: 206, Failures: 1.; file restored byte for byte: True
+CAUGHT  M5 submit skips the platform rules: Tests: 7, Assertions: 71, Failures: 1.; file restored byte for byte: True
+CAUGHT  M6 plan accepts a scheduled post: Tests: 18, Assertions: 207, Failures: 1.; file restored byte for byte: True
+CAUGHT  M7 a save with nothing new withdraws the approval: Tests: 21, Assertions: 131, Failures: 1.; file restored byte for byte: True
+CAUGHT  M8 release ignores the second-approver rule: Tests: 18, Assertions: 204, Failures: 1.; file restored byte for byte: True
+MISSED  M9 the file type is believed without looking: OK (7 tests, 88 assertions); file restored byte for byte: True
+CAUGHT  M10 the menu move ignores who would lose it: Tests: 5, Assertions: 20, Failures: 1.; file restored byte for byte: True
+CAUGHT  M11 the calendar has no range limit: Tests: 18, Assertions: 209, Failures: 1.; file restored byte for byte: True
+CAUGHT  M12 a time in the past is accepted: Tests: 18, Assertions: 198, Failures: 1.; file restored byte for byte: True
+CAUGHT  M13 an ended permission still counts as ready: Tests: 18, Assertions: 203, Failures: 1.; file restored byte for byte: True
+CAUGHT  M14 a post on an account is not marked locked: Tests: 18, Assertions: 208, Failures: 1.; file restored byte for byte: True
+CAUGHT  M15 a turned picture is read the wrong way round: Tests: 7, Assertions: 84, Failures: 1.; file restored byte for byte: True
+CAUGHT  M16 the counts ignore the organisation: Tests: 18, Assertions: 188, Failures: 1.; file restored byte for byte: True
+MISSED  M17 duplicate copies accounts that were removed: OK (18 tests, 210 assertions); file restored byte for byte: True
+CAUGHT  M18 release now publishes without the approval hash check: Tests: 18, Assertions: 209, Failures: 1.; file restored byte for byte: True
+2 problem(s)
+CAUGHT  M9 the file type is believed without looking: Tests: 7, Assertions: 80, Failures: 1.; file restored byte for byte: True
+CAUGHT  M17 duplicate copies accounts that were removed: Tests: 18, Assertions: 209, Failures: 1.; file restored byte for byte: True
+ALL CAUGHT
+baseline tests/Feature/SocialMediaStoreTest.php: OK (7 tests, 92 assertions)
+CAUGHT  M9 the file type is believed without looking: Tests: 7, Assertions: 80, Failures: 1.; file restored byte for byte: True
+baseline tests/Feature/SocialCalendarApiTest.php: OK (18 tests, 210 assertions)
+CAUGHT  M17 duplicate copies accounts that were removed: Tests: 18, Assertions: 209, Failures: 1.; file restored byte for byte: True
+ALL CAUGHT
+  File "C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\8d09326b-a769-4256-9619-a4b42a033709\scratchpad\mutate_b.py", line 38
+    ('M19 a video is sent inside the web request', CTRL, "if ($post->mediaKind() !== 'video') {
+                                                         ^
+SyntaxError: unterminated string literal (detected at line 38)
+baseline tests/Feature/SocialCalendarApiTest.php: OK (19 tests, 222 assertions)
+CAUGHT  M19 a video is sent inside the web request: Tests: 19, Assertions: 213, Failures: 1.; file restored byte for byte: True
+baseline tests/Feature/SocialLinkedInPublishingTest.php: OK (34 tests, 193 assertions)
+CAUGHT  M20 the reading sign-in ignores that publishing is on: Tests: 34, Assertions: 193, Failures: 1.; file restored byte for byte: True
+baseline tests/Feature/SocialMediaStoreTest.php: OK (7 tests, 97 assertions)
+CAUGHT  M21 a MOV video is accepted for LinkedIn: Tests: 7, Assertions: 87, Failures: 1.; file restored byte for byte: True
+CAUGHT  M22 the size limit of a platform is not checked: Tests: 7, Assertions: 88, Failures: 1.; file restored byte for byte: True
+ALL CAUGHT
+anchor present: True
+M23 line breaks are not normalised before counting: CAUGHT Tests: 9, Assertions: 101, Failures: 1.
+restored byte for byte: True

@@ -1,0 +1,19 @@
+[
+{"q": "How do I apply for leave?", "g": "leave 0"}, {"q": "raja kevi rite mukvi", "g": "leave 0"}, {"q": "રજા કેવી રીતે મૂકવી?", "g": "leave 0"}, {"q": "how to take a half day leave", "g": "leave 0"},
+{"q": "How do I approve a leave request?", "g": "leave 1"}, {"q": "raja manjur kevi rite karvi", "g": "leave 1"}, {"q": "રજા મંજૂર કેવી રીતે કરવી?", "g": "leave 1"},
+{"q": "How do I cancel my leave?", "g": "leave 2"}, {"q": "raja cancel kevi rite karvi", "g": "leave 2"}, {"q": "રજા રદ કેવી રીતે કરવી?", "g": "leave 2"},
+{"q": "how to cancel a leave request", "g": "leave 2"}, {"q": "how do I reject an application for leave", "g": "leave 1"},
+{"q": "How do I add a leave type?", "g": "leave 3"}, {"q": "navo leave type kevi rite umervo", "g": "leave 3"},
+{"q": "How do I set the leave quota of employees?", "g": "leave 4"}, {"q": "raja no quota kevi rite nakhvo", "g": "leave 4"},
+{"q": "How do I add a holiday?", "g": "leave 5"}, {"q": "jaher raja kevi rite umervi", "g": "leave 5"}, {"q": "how to set the weekly off", "g": "leave 5"},
+{"q": "how do I set who can approve leave", "g": "leave 6"}, {"q": "How to print a leave report?", "g": "leave 7"}, {"q": "how to encash leave", "g": "leave 8"},
+{"q": "How do I punch in?", "g": "attendance 0"}, {"q": "hajri kevi rite purvi", "g": "attendance 0"}, {"q": "હાજરી કેવી રીતે પૂરવી?", "g": "attendance 0"},
+{"q": "I forgot to punch out, how do I correct my attendance?", "g": "attendance 1"}, {"q": "hajri kevi rite sudharvi", "g": "attendance 1"},
+{"q": "how do I approve an attendance correction", "g": "attendance 2"}, {"q": "How do I correct an employee's attendance?", "g": "attendance 3"}, {"q": "How do I create a shift?", "g": "attendance 4"}, {"q": "shift kevi rite banavvi", "g": "attendance 4"},
+{"q": "how do I change my office hours", "g": "attendance 5"}, {"q": "How to export the monthly attendance report?", "g": "attendance 6"}, {"q": "how to see the attendance report", "g": "attendance 7"},
+{"q": "How do I assign a task to an employee?", "g": "tasks 0"}, {"q": "karmachari ne kaam kevi rite sopvu", "g": "tasks 0"}, {"q": "કર્મચારીને કામ કેવી રીતે સોંપવું?", "g": "tasks 0"}, {"q": "How do I add my own task?", "g": "tasks 1"},
+{"q": "How do I mark a task as complete?", "g": "tasks 2"}, {"q": "task puru kevi rite karvu", "g": "tasks 2"}, {"q": "how do I approve a finished task", "g": "tasks 3"}, {"q": "how can I ask for more time for a task", "g": "tasks 4"},
+{"q": "How do I create a project?", "g": "tasks 5"}, {"q": "navo project kevi rite banavvo", "g": "tasks 5"}, {"q": "how to add an event to the task calendar", "g": "tasks 6"}, {"q": "how do I get a task report", "g": "tasks 7"},
+{"q": "How do I add a new employee?", "g": "people 0"}, {"q": "navo karmachari kevi rite umervo", "g": "people 0"}, {"q": "નવો કર્મચારી કેવી રીતે ઉમેરવો?", "g": "people 0"}, {"q": "how to deactivate an employee", "g": "people 1"},
+{"q": "How do I add a department?", "g": "people 2"}, {"q": "navo vibhag kevi rite banavvo", "g": "people 2"}, {"q": "How do I give rights to a role?", "g": "people 3"}, {"q": "how do I read the main dashboard", "g": "people 4"}
+]

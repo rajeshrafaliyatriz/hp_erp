@@ -1,0 +1,30 @@
+label live, connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  'g2g_social_posts' named 10 time(s) -> zz_probe_g2g_social_posts
+  'g2g_social_post_targets' named 6 time(s) -> zz_probe_g2g_social_post_targets
+  'g2g_data_connectors' named 6 time(s) -> zz_probe_g2g_data_connectors
+REAL before: {"g2g_social_posts":{"cols":21,"rows":0,"ddl":"09e529416184ce5102b28e8c3768b0ab"},"g2g_social_post_targets":{"cols":21,"rows":0,"ddl":"c8e8fd71986591851fcbcf2b29b6be7d"},"g2g_data_connectors":{"cols":33,"rows":8,"ddl":"deffffe13809610c5278a0e8c1d80f52"}}
+
+--- AFTER up(): what each probe gained
+== zz_probe_g2g_social_posts
+    `media_kind` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+    `media_size` bigint(20) unsigned DEFAULT NULL,
+    `media_width` int(10) unsigned DEFAULT NULL,
+    `media_height` int(10) unsigned DEFAULT NULL,
+    `media_duration_ms` int(10) unsigned DEFAULT NULL,
+    `planned_for` timestamp NULL DEFAULT NULL,
+    KEY `g2g_social_post_due` (`status`,`scheduled_for`),
+    KEY `g2g_social_post_tenant_sched` (`sub_institute_id`,`scheduled_for`),
+    KEY `g2g_social_post_tenant_plan` (`sub_institute_id`,`planned_for`)
+== zz_probe_g2g_social_post_targets
+    `error_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+== zz_probe_g2g_data_connectors
+    `publish_expires_at` timestamp NULL DEFAULT NULL,
+second up() changes nothing: YES
+up() changed something: YES
+down() returns every probe to its starting structure: YES
+
+scratch copies dropped: YES
+REAL after:  {"g2g_social_posts":{"cols":21,"rows":0,"ddl":"09e529416184ce5102b28e8c3768b0ab"},"g2g_social_post_targets":{"cols":21,"rows":0,"ddl":"c8e8fd71986591851fcbcf2b29b6be7d"},"g2g_data_connectors":{"cols":33,"rows":8,"ddl":"deffffe13809610c5278a0e8c1d80f52"}}  unchanged: YES
+REHEARSAL OK
+

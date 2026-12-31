@@ -1,0 +1,73 @@
+label live, connection live -> host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+  'g2g_social_agents' named 3 time(s) -> zz_probe_g2g_social_agents
+  'g2g_social_agent_runs' named 3 time(s) -> zz_probe_g2g_social_agent_runs
+  'g2g_social_posts' named 6 time(s) -> zz_probe_g2g_social_posts
+REAL before: {"posts_cols":27,"posts_rows":0,"agents_table":0,"runs_table":0}
+
+--- AFTER up()
+== zz_probe_g2g_social_agents
+CREATE TABLE `zz_probe_g2g_social_agents` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active',
+  `product_ids` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `connector_ids` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `run_time` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '10:00',
+  `timezone` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Asia/Kolkata',
+  `weekdays` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1111111',
+  `approval` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'review',
+  `picture_mode` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'auto',
+  `video` tinyint(1) NOT NULL DEFAULT '0',
+  `brief` text COLLATE utf8mb4_unicode_ci,
+  `last_run_on` date DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_social_agent_tenant` (`sub_institute_id`,`status`),
+  KEY `g2g_social_agent_due` (`status`,`run_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+== zz_probe_g2g_social_agent_runs
+CREATE TABLE `zz_probe_g2g_social_agent_runs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `agent_id` bigint(20) unsigned DEFAULT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `source` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
+  `product_ref` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `brief` text COLLATE utf8mb4_unicode_ci,
+  `options` longtext COLLATE utf8mb4_unicode_ci,
+  `status` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'writing',
+  `steps` longtext COLLATE utf8mb4_unicode_ci,
+  `draft` longtext COLLATE utf8mb4_unicode_ci,
+  `post_id` bigint(20) unsigned DEFAULT NULL,
+  `llm_provider` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_provider` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_note` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `error_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `run_date` date DEFAULT NULL,
+  `claim_token` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_social_agent_run_day` (`agent_id`,`run_date`),
+  KEY `g2g_social_agent_run_tenant` (`sub_institute_id`,`id`),
+  KEY `g2g_social_agent_run_stale` (`status`,`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+== zz_probe_g2g_social_posts
+  `agent_run_id` bigint(20) unsigned DEFAULT NULL,
+(only the new column shown)
+
+two tables created: YES; agent_run_id on the posts copy: YES
+second up() changes nothing: YES
+down(): new tables gone: YES; posts copy back to its starting structure: YES
+
+scratch copies dropped: YES
+REAL after:  {"posts_cols":27,"posts_rows":0,"agents_table":0,"runs_table":0}  unchanged: YES
+REHEARSAL OK
+

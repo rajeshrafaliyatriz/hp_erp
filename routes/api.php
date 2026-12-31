@@ -587,6 +587,8 @@ Route::get('/competency/command-center', [CompetencyCommandCenterController::cla
 // The Dashboard's calendar: counts of what falls due on which day (assessments, credentials, plans, learning, cycles), the same people and filters as the read above, so the same tier.
 Route::get('/competency/command-center/calendar', [CompetencyCommandCenterController::class, 'calendar'])->middleware('subject:record_readers');
 Route::get('/competency/command-center/analytics', [CompetencyCommandCenterController::class, 'analytics'])->middleware('subject:record_readers');
+// The competencies somebody is below target on that have NO working course, ranked: the Dashboard's "Competencies without a course". Its own read because the dashboard payload's keys are pinned; same people, same tier.
+Route::get('/competency/command-center/courseless-top', [\App\Http\Controllers\Api\Competency\CourselessTopController::class, 'index'])->middleware('subject:record_readers');
 // OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
 // (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
@@ -799,6 +801,8 @@ Route::get('/competency/task-needs', [\App\Http\Controllers\Api\Competency\RoleN
 Route::get('/competency/reports/development-plans', [\App\Http\Controllers\Api\Competency\DevelopmentPlanReportController::class, 'index']);
 Route::get('/competency/course-map', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'index']);
 Route::post('/competency/course-map', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'store'])->middleware('profile:admin,hr');
+// ADD ONE competency to a course (store above is a SYNC that deletes what the list leaves out): same gate as store, one row in, nothing out.
+Route::post('/competency/course-map/append', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'append'])->middleware('profile:admin,hr');
 Route::delete('/competency/course-map/{id}', [\App\Http\Controllers\Api\Competency\CourseCompetencyMapController::class, 'destroy'])->whereNumber('id')->middleware('profile:admin,hr');
 
 /*
@@ -3320,7 +3324,7 @@ Route::middleware('profile:admin,hr')->group(function () {
 |
 | Both fire when a promotion or transfer is saved with status "Completed", which
 | is one click on the Mobility screen. So any authenticated employee could
-| rewrite a colleague's job role, grade, designation and department. The
+| rewrite a colleague's job role, designation and department. The
 | recruitment block above was gated in Sprint 1; this group was missed.
 */
 Route::prefix('mobility')->group(function () {
@@ -3432,7 +3436,7 @@ Route::prefix('mobility')->group(function () {
 Route::middleware('profile:admin,hr')->put('/mobility/jobroles/{id}/critical', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'setCritical'])->whereNumber('id');
 
 /*
- * BE-8b (talent finish run, 24 Dec 2026), D6: what a person was HIRED on (employment type, designation, grade, and the CTC the offer carried), for HR only. READ ONLY. The same people who open
+ * BE-8b (talent finish run, 24 Dec 2026), D6: what a person was HIRED on (employment type and the CTC the offer carried), for HR only. READ ONLY. The same people who open
  * Payroll > Salary Structure (`hrit.role:admin,hr` there, `profile:admin,hr` here: administrator, hr_manager, hr_executive); the controller looks the person up inside the caller's organisation only.
  */
 Route::middleware('profile:admin,hr')->get('/employees-management/{id}/hire-terms', [\App\Http\Controllers\HRMS\EmployeeHireTermsController::class, 'show'])->whereNumber('id');
@@ -3978,11 +3982,28 @@ Route::prefix('social')->middleware('api.token')->group(function () {
     $link = '/module/crm/marketing/social-posts';
     Route::get('accounts', [$social, 'accounts'])->middleware("platformright:{$link},view");
     Route::get('posts', [$social, 'index'])->middleware("platformright:{$link},view");
+    Route::get('calendar', [$social, 'calendar'])->middleware("platformright:{$link},view");
     Route::get('posts/{id}', [$social, 'show'])->whereNumber('id')->middleware("platformright:{$link},view");
     Route::post('posts', [$social, 'store'])->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
     Route::post('posts/{id}', [$social, 'update'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
     Route::delete('posts/{id}', [$social, 'destroy'])->whereNumber('id')->middleware("platformright:{$link},delete");
     Route::post('posts/{id}/submit', [$social, 'submit'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::post('posts/{id}/plan', [$social, 'plan'])->whereNumber('id')->middleware(["platformright:{$link},edit", 'throttle:60,1,social-write']);
+    Route::post('posts/{id}/duplicate', [$social, 'duplicate'])->whereNumber('id')->middleware(["platformright:{$link},add", 'throttle:30,1,social-write']);
+    // The social agent (docs/agentic-crm/briefs/SOCIAL-AGENT-CONTRACT.md): it writes the post and makes the picture; who may publish without review is decided in code (AgentRunner::accept).
+    $agent = \App\Http\Controllers\Api\Social\SocialAgentController::class;
+    $agentRate = \App\Http\Middleware\ThrottleByTokenOwner::class . ':social-agent-run,5,1';
+    Route::get('agent/options', [$agent, 'options'])->middleware("platformright:{$link},view");
+    Route::get('agent/runs', [$agent, 'runs'])->middleware("platformright:{$link},view");
+    Route::post('agent/runs', [$agent, 'createRun'])->middleware(["platformright:{$link},add", $agentRate]);
+    Route::get('agent/runs/{id}', [$agent, 'showRun'])->whereNumber('id')->middleware("platformright:{$link},view");
+    Route::post('agent/runs/{id}/picture', [$agent, 'redoPicture'])->whereNumber('id')->middleware(["platformright:{$link},add", $agentRate]);
+    Route::post('agent/runs/{id}/accept', [$agent, 'acceptRun'])->whereNumber('id')->middleware("platformright:{$link},add");
+    Route::get('agent/agents', [$agent, 'agents'])->middleware("platformright:{$link},view");
+    Route::post('agent/agents', [$agent, 'createAgent'])->middleware("platformright:{$link},add");
+    Route::post('agent/agents/{id}/run-now', [$agent, 'runNow'])->whereNumber('id')->middleware(["platformright:{$link},edit", $agentRate]);
+    Route::post('agent/agents/{id}/status', [$agent, 'setStatus'])->whereNumber('id')->middleware("platformright:{$link},edit");
+    Route::delete('agent/agents/{id}', [$agent, 'deleteAgent'])->whereNumber('id')->middleware("platformright:{$link},delete");
     Route::middleware(["platformright:{$link},view", 'profile:admin', 'throttle:30,1,social-decide'])->group(function () use ($social) {
         Route::post('posts/{id}/approve', [$social, 'approve'])->whereNumber('id');
         Route::post('posts/{id}/approve-schedule', [$social, 'approveSchedule'])->whereNumber('id');
@@ -3990,9 +4011,15 @@ Route::prefix('social')->middleware('api.token')->group(function () {
         Route::post('posts/{id}/schedule', [$social, 'schedule'])->whereNumber('id');
         Route::post('posts/{id}/unschedule', [$social, 'unschedule'])->whereNumber('id');
         Route::post('posts/{id}/publish', [$social, 'publishNow'])->whereNumber('id');
+        Route::post('posts/{id}/release', [$social, 'release'])->whereNumber('id');
         Route::post('posts/{id}/targets/{targetId}/retry', [$social, 'retry'])->whereNumber(['id', 'targetId']);
         Route::post('posts/{id}/targets/{targetId}/resolve', [$social, 'resolve'])->whereNumber(['id', 'targetId']);
     });
+    // Delete, or change the words of, a post that is already on the network (docs/agentic-crm/briefs/SOCIAL-REMOTE-CONTRACT.md): an administrator who also holds the screen's own delete / edit right.
+    Route::post('posts/{id}/targets/{targetId}/remove', [$social, 'removeTarget'])->whereNumber(['id', 'targetId'])
+        ->middleware(["platformright:{$link},delete", 'profile:admin', 'throttle:30,1,social-decide']);
+    Route::post('posts/{id}/edit-published', [$social, 'editPublished'])->whereNumber('id')
+        ->middleware(["platformright:{$link},edit", 'profile:admin', 'throttle:30,1,social-decide']);
 });
 Route::post('/signals/ingestion/connectors/{id}/publish-oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'startPublishing'])
     ->whereNumber('id')->middleware(['api.token', 'profile:admin', 'throttle:10,1']);
@@ -4053,6 +4080,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
             Route::get('/people', [$out, 'people']);
             Route::get('/people/{id}', [$out, 'person'])->whereNumber('id');
             Route::get('/people/{id}/messages', [$out, 'personMessages'])->whereNumber('id');
+            // The Calls view (31 Dec 2026): the calls people booked from the e-mail button.
+            Route::get('/calls', [\App\Http\Controllers\Api\Signals\SignalOutreachCallsController::class, 'index']);
         });
         Route::middleware(ModuleGate::signals('/gtm/outreach', 'add', 'read'))->group(function () use ($out) {
             Route::post('/companies', [$out, 'storeCompany'])->middleware('throttle:30,1');
@@ -4065,6 +4094,7 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
             Route::patch('/people/{id}', [$out, 'updatePerson'])->whereNumber('id');
             Route::post('/people/{id}/consent', [$out, 'consent'])->whereNumber('id');
             Route::post('/assign', [$out, 'assign']);
+            Route::post('/calls/{id}/cancel', [\App\Http\Controllers\Api\Signals\SignalOutreachCallsController::class, 'cancel'])->whereNumber('id')->middleware('throttle:30,1');
             Route::post('/companies/find-contacts', [$out, 'findContactsBulk'])->middleware('throttle:20,1,outreach-find-bulk');
             Route::post('/companies/{id}/find-contacts', [$out, 'findContacts'])->whereNumber('id')->middleware('throttle:20,1');
             Route::post('/companies/{id}/convert-to-lead', [$out, 'convertToLead'])->whereNumber('id')->middleware('throttle:30,1');
@@ -4075,6 +4105,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         });
         // Writing a message saves a draft in the send engine, so it needs the signals tier AND the GTM Outreach add right (the same one the Outreach screen asks for).
         Route::post('/message-drafts', [$out, 'messageDrafts'])->middleware(['throttle:30,1', ModuleGate::signals('/gtm/outreach', 'add', 'read'), ModuleGate::gtm('/gtm/outreach', 'add')]);
+        // The send box's E-mail (30 Dec 2026, docs/agentic-crm/briefs/OUTREACH-EMAIL-CONTRACT.md): makes or takes the outreach message, records the sender's approval of exactly that text and hands it to the
+        // gated mailer, so every safeguard of the GTM engine stays in force. Needs the signals tier AND the GTM Outreach edit right (the one approving and sending use).
+        Route::post('/send-email', [\App\Http\Controllers\Api\Signals\SignalOutreachSendController::class, 'email'])->middleware(['throttle:20,1', ModuleGate::signals('/gtm/outreach', 'edit', 'read'), ModuleGate::gtm('/gtm/outreach', 'edit')]);
     });
 
     Route::middleware(ModuleGate::signals('/signals', 'add', 'write'))->group(function () use ($opp) {
@@ -4272,6 +4305,15 @@ Route::post('gtm/inbound', [\App\Http\Controllers\Api\Gtm\InboundController::cla
 Route::post('crm/inbound', [\App\Http\Controllers\Api\Crm\InboundController::class, 'webhook'])->middleware('throttle:120,1')->name('crm.inbound');
 
 Route::get('gtm/unsubscribe/{contact}', \App\Http\Controllers\Api\Gtm\UnsubscribeController::class)->whereNumber('contact')->middleware(['signed', 'throttle:30,1'])->name('gtm.unsubscribe');
+
+// "Book a call" (31 Dec 2026, docs/agentic-crm/briefs/OUTREACH-BOOKING-CONTRACT.md): PUBLIC, the token in the address is the only key (App\Domain\Gtm\Booking\BookingLinks); one answer for every bad link.
+Route::prefix('gtm/booking')->middleware('throttle:booking-read')->group(function () {
+    $booking = \App\Http\Controllers\Api\Gtm\BookingPublicController::class;
+    Route::get('{token}', [$booking, 'show'])->where('token', '[A-Za-z0-9._-]+');
+    Route::get('{token}/calendar.ics', [$booking, 'calendar'])->where('token', '[A-Za-z0-9._-]+');
+    Route::post('{token}/book', [$booking, 'book'])->where('token', '[A-Za-z0-9._-]+')->middleware('throttle:booking-write');
+    Route::post('{token}/cancel', [$booking, 'cancel'])->where('token', '[A-Za-z0-9._-]+')->middleware('throttle:booking-write');
+});
 
 Route::get('crm/email-unsubscribe/{type}/{id}', [\App\Http\Controllers\Api\Crm\CrmEmailController::class, 'unsubscribe'])->whereNumber('id')->middleware(['signed', 'throttle:30,1'])->name('crm.email.unsubscribe');
 

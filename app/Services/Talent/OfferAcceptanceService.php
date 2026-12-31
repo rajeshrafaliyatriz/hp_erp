@@ -123,6 +123,16 @@ class OfferAcceptanceService
         $managerId = $this->hiringManagerId($offer, $tenantId, $posting);
         $created = false;
 
+        // A person who left and is hired again (the same address) keeps their row: the leaving date of the old job must not follow them into the new one, or the access gate would refuse them
+        // (S2 / E, 30 Dec 2026). Cleared only when it is earlier than the day the new job starts.
+        if ($employeeId) {
+            try {
+                app(\App\Services\Talent\ExitAccessService::class)->reactivated($tenantId, (int) $employeeId, $actorId, $offer->start_date ? (string) $offer->start_date : null);
+            } catch (\Throwable $e) {
+                report($e);   // accepting an offer must never fail over the old leaving date: HR can clear it from the Directory
+            }
+        }
+
         try {
             if (!$employeeId) {
                 $employeeId = $this->employees->create($tenantId, $actorId ?? 0, [
@@ -153,7 +163,7 @@ class OfferAcceptanceService
                 // Shift / Attendance / Schedule merge: the new person's first week. Never blocks the hire.
                 $this->firstWeek((int) $employeeId, $tenantId, $offer, $departmentId ? (int) $departmentId : null, $actorId);
 
-                // D6: what the requisition and the offer said (employment type, designation, grade, CTC) stays with the new person. Only for a person THIS call created: an adopted employee keeps
+                // D6: what the requisition and the offer said (employment type, CTC) stays with the new person. Only for a person THIS call created: an adopted employee keeps
                 // what they have. Never blocks the hire.
                 $this->hireTerms((int) $employeeId, $tenantId, $offer, $posting, $actorId);
             }
@@ -212,7 +222,7 @@ class OfferAcceptanceService
     }
 
     /**
-     * The terms of the hire onto the new employee: employment type, designation, grade (the Employee Directory's own places for them) and the CTC (`hrms_employee_ctc`, HR only).
+     * The terms of the hire onto the new employee: employment type (the Employee Directory's own place for it) and the CTC (`hrms_employee_ctc`, HR only).
      *
      * AFTER the employee exists and wrapped so that nothing here can fail or slow a hire: the offer is accepted and the person created whatever this does (HireTerms never throws; the catch is a second
      * lock for a failure that is not its own, a container that cannot build it, say). The reason is logged WITHOUT the amount: no message of an exception is logged (a database error's message

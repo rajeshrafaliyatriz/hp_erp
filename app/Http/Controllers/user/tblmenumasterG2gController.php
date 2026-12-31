@@ -147,11 +147,38 @@ class tblmenumasterG2gController extends Controller
             $data[] = $moduleNode;
         }
 
+        // Door 1 of an exit (S2 / E, 30 Dec 2026): a person whose last working day has passed sees only the rows that still open (their payslips and documents), not a sidebar of 403s.
+        if (\App\Support\CurrentEmployee::behindDoorOne($identity['user'] ?? null, (int) $sub_institute_id)) {
+            $data = $this->onlyExitRows($data);
+        }
+
         return response()->json([
             'status_code' => 1,
             'message' => 'Success',
             'data' => $data,
         ]);
+    }
+
+    /**
+     * The sidebar rows a person behind Door 1 keeps: the rows the exit rules name (ExitAccessRules::SIDEBAR_LINKS) and the module rows that hold one.
+     *
+     * @param  list<array<string, mixed>>  $nodes
+     * @return list<array<string, mixed>>
+     */
+    private function onlyExitRows(array $nodes): array
+    {
+        $kept = [];
+        foreach ($nodes as $node) {
+            $children = $this->onlyExitRows((array) ($node['menus'] ?? []));
+            if ($children !== [] || in_array($node['access_link'] ?? null, \App\Support\ExitAccessRules::SIDEBAR_LINKS, true)) {
+                if (array_key_exists('menus', $node)) {
+                    $node['menus'] = $children;
+                }
+                $kept[] = $node;
+            }
+        }
+
+        return $kept;
     }
 
     /**

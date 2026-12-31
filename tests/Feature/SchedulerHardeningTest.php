@@ -51,6 +51,11 @@ class SchedulerHardeningTest extends TestCase
         $lines = $this->events()->map(fn (Event $e) => (string) $e->command)->all();
         $this->assertSame(array_values(array_unique($lines)), $lines, 'a command is scheduled twice');
         $names = $this->events()->map(fn (Event $e) => $this->nameOf($e))->all();
+
+        // The SAME command with the same arguments twice is a mistake; one command with different arguments is not (`kg:ingest-hr-activity --source=leave` and `--source=payroll` are two
+        // entries on purpose, at 03:25 and 03:35), so what must be unique is the whole command line.
+        $lines = $this->events()->map(fn (Event $e) => (string) $e->command)->all();
+        $this->assertSame(array_values(array_unique($lines)), $lines, 'a command is scheduled twice');
         $known = array_keys(Artisan::all());
         foreach ($names as $name) {
             $this->assertContains($name, $known, "{$name} is scheduled but Artisan has no such command");
@@ -80,6 +85,15 @@ class SchedulerHardeningTest extends TestCase
             'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
             'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10,
             'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30, 'ai:improve' => 120,
+            // Social agent clock (29 Dec 2026): one bounded pass inside its own minute, like social:publish-due.
+            'social:agent-tick' => 10,
+            // Outbox health alert (28 Dec 2026): a fast read-only check every five minutes, so a lock left by a killed run must not outlive two runs.
+            'g2g:graph-outbox-health-alert' => 10,
+            // Added between 25 and 29 Dec without being written down here, which left this test red at HEAD: the daily Enterprise Brain loads and the push (one hour, the house rule for a
+            // daily job that runs a few minutes), `social:publish-due` (one bounded pass inside its own minute, like social:agent-tick), the three audit jobs (five-minute jobs 10, the nightly
+            // verify 30) and the two Talent sweeps (fifteen-minute jobs 30).
+            'kg:ingest-connector-sources' => 60, 'kg:ingest-jobrole-postings' => 60, 'kg:ingest-hr-activity' => 60, 'g2g:push-competency-relationships-to-eb' => 60,
+            'social:publish-due' => 10, 'audit:seal' => 10, 'audit:verify' => 30, 'audit:spool-drain' => 10, 'talent:interview-sweep' => 30, 'talent:assessment-sweep' => 30,
         ];
         $seen = [];
 
@@ -98,6 +112,7 @@ class SchedulerHardeningTest extends TestCase
 
     public function test_the_two_held_tasks_do_not_start_by_default_and_nothing_else_is_held(): void
     {
+        // the two permanent ones. (The job of the two doors of an exit is not held, it is not scheduled at all: see test_nothing_closes_the_doors_of_an_exit_by_itself.)
         $this->assertSame(['leave.escalate', 'documents.purge_trash'], config('platform_services.scheduler_hold'));
 
         foreach ($this->events() as $event) {

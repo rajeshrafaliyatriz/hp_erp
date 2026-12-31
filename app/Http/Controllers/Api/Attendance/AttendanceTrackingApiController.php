@@ -683,6 +683,11 @@ class AttendanceTrackingApiController extends Controller
         $subInstituteId = $context['sub_institute_id'];
         $formattedDate = Carbon::parse($request->input('indate'))->format('Y-m-d');
 
+        // nobody punches in for a day after their last working day, whoever presses the button (S2 / E, 30 Dec 2026)
+        if ($leftSentence = \App\Support\CurrentEmployee::punchRefusal((int) $employeeId, $formattedDate)) {
+            return response()->json(['status' => 0, 'message' => $leftSentence], 422);
+        }
+
         $record = HrmsAttendance::where('user_id', $employeeId)
             ->where('sub_institute_id', $subInstituteId)
             ->whereDate('day', $formattedDate)

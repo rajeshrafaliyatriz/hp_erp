@@ -1,5 +1,8 @@
 # B14 evidence: designations and grades (read-only, 23 Dec 2026)
 
+> **REMOVED on 31 Dec 2026.** The grade system this file describes was taken out of the back end, the front end and the database at the owner's word ("grade ne kadhi nakh ... dead code ane dead table nai rakhvu"). Kept as history only. What went, why and the proof: `Docs/week-2026-12-28/GRADE-REMOVAL-PLAN-S1.md`.
+
+
 Owner decision: D29 (`Docs/platform-services/master-setup/02-DECISIONS-GUJARATI.md:128-129`): an organisation list of designations and grades, in order (G1, G2, G3), so probation and notice can later differ by grade, alongside "employee category".
 
 Tags: **R** = read in source with path:line; **D** = read in a project document (I ran no query); **I** = inferred.

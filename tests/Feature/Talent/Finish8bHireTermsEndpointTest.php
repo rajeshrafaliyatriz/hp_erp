@@ -13,8 +13,8 @@ use Tests\Feature\Performance\TeamScopeWorldTestCase;
  *
  * Real requests over the real route table with real tokens, in the in-memory world of the team rule (people of every role, two organisations). What is proved: the gate is the one of the salary
  * screens (administrator and HR yes; an employee, the person it is about, a reporting manager, a department head, an auditor and an executive 403 with the amount nowhere in the body; no token 401);
- * the person is looked up inside the caller's own organisation (another organisation's employee and a number that is nobody are the same 404); the answer carries the employment type, designation,
- * grade and CTC and whether payroll already has a salary structure for the person; it is marked no-store; a person who was not hired through an offer reads null for the CTC; and a host that has not
+ * the person is looked up inside the caller's own organisation (another organisation's employee and a number that is nobody are the same 404); the answer carries the employment type, designation
+ * and CTC and whether payroll already has a salary structure for the person; it is marked no-store; a person who was not hired through an offer reads null for the CTC; and a host that has not
  * applied the two migrations still answers (the missing parts read null).
  */
 class Finish8bHireTermsEndpointTest extends TeamScopeWorldTestCase
@@ -29,9 +29,8 @@ class Finish8bHireTermsEndpointTest extends TeamScopeWorldTestCase
     {
         parent::setUp();
 
-        // the people lists of the world keep a designation only; the real table also has the grade (`level`) and soft deletes
+        // the people lists of the world keep a designation only; the real table also has soft deletes
         Schema::table('org_designation', function ($t) {
-            $t->string('level')->nullable();
             $t->timestamp('deleted_at')->nullable();
         });
         if (! Schema::hasTable('employee_salary_structures')) {
@@ -56,12 +55,12 @@ class Finish8bHireTermsEndpointTest extends TeamScopeWorldTestCase
         (require base_path('database/migrations/2027_01_29_140100_create_hrms_employee_ctc_table.php'))->up();
     }
 
-    /** The person as a hire leaves them: a type, a designation and grade, and a CTC row of the accepted offer. */
+    /** The person as a hire leaves them: a type, a designation, and a CTC row of the accepted offer. */
     private function hire(?int $person = null, ?string $ctcText = null, mixed $amount = self::AMOUNT): void
     {
         $person ??= $this->hired;
         DB::table('tbluser')->where('id', $person)->update(['employment_type' => 'Full-Time']);
-        DB::table('org_designation')->insert(['sub_institute_id' => self::ORG, 'user_id' => $person, 'designation' => 'Executive', 'level' => 'G2']);
+        DB::table('org_designation')->insert(['sub_institute_id' => self::ORG, 'user_id' => $person, 'designation' => 'Executive']);
         DB::table('hrms_employee_ctc')->insert([
             'sub_institute_id' => self::ORG, 'employee_id' => $person, 'ctc' => $amount, 'ctc_text' => $ctcText ?? (string) self::AMOUNT, 'currency' => 'INR', 'period' => 'year',
             'effective_from' => '2026-12-15', 'source_offer_id' => $this->nextOffer++, 'created_at' => '2026-12-14 10:00:00', 'updated_at' => '2026-12-14 10:00:00',
@@ -98,7 +97,7 @@ class Finish8bHireTermsEndpointTest extends TeamScopeWorldTestCase
             $this->assertSame($this->hired, $response->json('data.employee_id'));
             $this->assertSame('Full-Time', $response->json('data.employment_type'));
             $this->assertSame('Executive', $response->json('data.designation'));
-            $this->assertSame('G2', $response->json('data.grade'));
+            $this->assertArrayNotHasKey('grade', $response->json('data'), 'the grade system is gone: the answer has no grade');
             $this->assertSame(self::AMOUNT, (int) $response->json('data.ctc.amount'));
             $this->assertSame((string) self::AMOUNT, $response->json('data.ctc.text'));
             $this->assertSame('INR', $response->json('data.ctc.currency'));
@@ -189,7 +188,6 @@ class Finish8bHireTermsEndpointTest extends TeamScopeWorldTestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertNull($response->json('data.employment_type'));
         $this->assertNull($response->json('data.designation'));
-        $this->assertNull($response->json('data.grade'));
         $this->assertNull($response->json('data.ctc'));
     }
 

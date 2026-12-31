@@ -1,0 +1,16 @@
+Track C2 static checks, final run 2026-12-29 14:18 to 14:28 (from C:\Users\MILAN\Downloads\g2gv0, never npx), after the coordinator's follow-up
+
+1. eslint
+   command: node node_modules/eslint/bin/eslint.js <the 18 components, 9 lib files, 10 test files and the harness page of track C2: 38 files>
+   result : no output, exit code 0 (clean). Run at 14:18 after the edits and again at 14:28 after the mutation run had put every file back.
+   proof that this linter really runs the React rules (a positive control, 14:05): scripts/lint-probe.tsx (10 lines, linted with
+   --stdin --stdin-filename components/domain/crm/social/zz-lint-probe.tsx) reported 5 errors: react-hooks/set-state-in-effect (1),
+   react-hooks/refs (2) and react-hooks/purity (2). So an empty answer for the track's files is a real "clean".
+
+2. tsc
+   command: node node_modules/typescript/bin/tsc --noEmit -p .        (raw output: tsc-final.txt in this folder; started 14:18:29, exit code 2 because of the older errors)
+   result : 19 errors in the whole project, 0 in any file of this track (none in components/domain/crm/social, lib/social, app/social-harness, services/social or services/core).
+            The 19 are the older ones the contract names: .next/types/validator.ts (6: old routes integration, support projects, organization readiness/setup,
+            platform-services integration), help-guides test (1), LeaveTypesTab (1), lib/signals outreach and signal-parts tests and model (11).
+
+3. tests: see tests.txt (191 tests, 0 failing).   4. mutation proofs: see mutations.txt and mutate-run.log (50 of 50 caught on the final source, every file restored and compared).

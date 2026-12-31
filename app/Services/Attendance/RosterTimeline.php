@@ -135,6 +135,12 @@ final class RosterTimeline
         return isset($this->open[$userId]) && $this->open[$userId] <= $date;
     }
 
+    /** Does a CLOSED assignment period (a stored snapshot) answer for this person on that date, rather than the live columns? Used by `WorkingDays` to say where a week came from. */
+    public function usesSnapshot(int $userId, string $date): bool
+    {
+        return $this->closedPeriod($userId, $date) !== null;
+    }
+
     /** Does this person have any roster now (a working day in their columns)? Used to tell "no roster" from "all days off". */
     public function hasRoster(int $userId): bool
     {

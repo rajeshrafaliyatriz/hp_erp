@@ -1,0 +1,23 @@
+### dev, 30 Dec 2026 (evening), READ-ONLY. The Learning Progress rings of three organisations with the fix, and the raw counts behind "Learner Coverage" (before the fix it read 164% for organisation 6 and 110% for organisation 7).
+
+organisation 6 on dev 2026-12-30 11:19:28
+  Course Completion  10% (6 / 60)
+  Learner Coverage   73% (8 / 11)
+  Catalogue Active   19% (9 / 48)
+raw: distinct enrolled users (the old numerator) 18; active employees 11; enrolled users who are active employees (the new numerator) 8
+
+
+organisation 7 on dev 2026-12-30 11:19:28
+  Course Completion  0% (0 / 103)
+  Learner Coverage   1% (1 / 94)
+  Catalogue Active   100% (4 / 4)
+raw: distinct enrolled users (the old numerator) 103; active employees 94; enrolled users who are active employees (the new numerator) 1
+
+
+organisation 3 on dev 2026-12-30 11:19:29
+  Course Completion  0% (1 / 1342)
+  Learner Coverage   100% (108 / 108)
+  Catalogue Active   99% (68 / 69)
+raw: distinct enrolled users (the old numerator) 108; active employees 108; enrolled users who are active employees (the new numerator) 108
+
+

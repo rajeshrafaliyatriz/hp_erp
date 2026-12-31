@@ -1,0 +1,85 @@
+== host live (128.199.17.97) database hp_erp; server 10.1.48-MariaDB
+
+-- SHOW COLUMNS FROM course_competency_map
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  sub_institute_id              bigint(20) unsigned         null=NO key=MUL default=NULL
+  course_id                     bigint(20) unsigned         null=NO key=MUL default=NULL
+  competency_id                 bigint(20) unsigned         null=NO key=MUL default=NULL
+  proficiency_level             tinyint(3) unsigned         null=YES key= default=NULL
+  is_primary                    tinyint(1)                  null=NO key= default='0'
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+
+-- SHOW COLUMNS FROM sub_std_map
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  subject_id                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  standard_id                   bigint(20) unsigned         null=YES key=MUL default=NULL
+  allow_grades                  varchar(20)                 null=YES key=MUL default=NULL
+  elective_subject              varchar(20)                 null=YES key=MUL default=NULL
+  jobrole                       longtext                    null=YES key= default=NULL
+  proficiency                   varchar(191)                null=YES key= default=NULL
+  display_name                  varchar(191)                null=YES key=MUL default=NULL
+  subject_code                  varchar(191)                null=YES key= default=NULL
+  subject_type                  varchar(191)                null=YES key= default=NULL
+  short_name                    varchar(191)                null=YES key= default=NULL
+  load                          varchar(20)                 null=YES key= default=NULL
+  optional_type                 varchar(20)                 null=YES key= default=NULL
+  add_content                   varchar(191)                null=NO key= default='1'
+  allow_content                 varchar(20)                 null=NO key= default='Yes'
+  subject_category              varchar(191)                null=YES key= default=NULL
+  display_image                 varchar(191)                null=YES key= default=NULL
+  sort_order                    int(11)                     null=YES key= default=NULL
+  sub_institute_id              bigint(20) unsigned         null=YES key=MUL default=NULL
+  status                        int(11)                     null=NO key=MUL default='1'
+  created_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  updated_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  deleted_by                    bigint(20) unsigned         null=YES key=MUL default=NULL
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+  deleted_at                    timestamp                   null=YES key= default=NULL
+  content_quantity              varchar(50)                 null=YES key= default=NULL
+  certificate_validity_months   smallint(5) unsigned        null=YES key= default=NULL
+  content_version               int(10) unsigned            null=NO key= default='1'
+
+-- SHOW COLUMNS FROM competency
+  id                            bigint(20) unsigned         null=NO key=PRI default=NULL
+  framework_id                  bigint(20) unsigned         null=YES key= default=NULL
+  sub_institute_id              bigint(20) unsigned         null=NO key=MUL default=NULL
+  code                          varchar(64)                 null=NO key= default=NULL
+  name                          varchar(191)                null=NO key= default=NULL
+  description                   text                        null=YES key= default=NULL
+  competency_type               varchar(64)                 null=YES key= default=NULL
+  criticality                   varchar(32)                 null=YES key= default=NULL
+  requires_assessment           tinyint(1)                  null=YES key= default=NULL
+  status                        varchar(32)                 null=NO key= default='active'
+  approve_status                varchar(20)                 null=YES key= default=NULL
+  version                       int(11)                     null=NO key= default='1'
+  created_by                    bigint(20) unsigned         null=YES key= default=NULL
+  updated_by                    bigint(20) unsigned         null=YES key= default=NULL
+  deleted_by                    bigint(20) unsigned         null=YES key= default=NULL
+  created_at                    timestamp                   null=YES key= default=NULL
+  updated_at                    timestamp                   null=YES key= default=NULL
+  deleted_at                    timestamp                   null=YES key= default=NULL
+
+-- total rows in course_competency_map: 80
+
+-- classification per organisation (org | links | course row missing | course soft-deleted | course org NULL | course other org | comp row missing | comp soft-deleted | comp other org | broken ANY)
+  org 1     49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  org 3     8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  org 6     23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  TOTAL      80 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+
+-- competencies per organisation: all rows | not deleted | not deleted AND any link row | not deleted AND a WORKING link (course exists, same org, not deleted) | not deleted with NO link row at all
+  org 1     199 | 199 | 43 | 43 | 156
+  org 2     1 | 1 | 0 | 0 | 1
+  org 3     33 | 33 | 8 | 8 | 25
+  org 6     30 | 30 | 19 | 19 | 11
+  org 7     18 | 18 | 0 | 0 | 18
+  org 15    8 | 8 | 0 | 0 | 8
+  TOTAL      289 | 289 | 70 | 70 | 219
+
+-- broken rows: 0
+detail written to C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/c46f3397-073a-4c29-b12e-5a8b3a0c17a4/scratchpad/a_detail_live.json
+
+DONE (read-only)
+

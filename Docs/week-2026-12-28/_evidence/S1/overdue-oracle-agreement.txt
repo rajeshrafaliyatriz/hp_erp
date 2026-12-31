@@ -1,0 +1,4 @@
+The independent check (a helper that was given only the plain words of the rule, not my code) and my rule class returned the same list of late task ids for organisation 6 on 2026-12-30:
+a4cc8e718303d63c918f440cfa139a620e3a4e35268a9b2e930a8a623dcbc731 helper (indep_chk_ids)
+a4cc8e718303d63c918f440cfa139a620e3a4e35268a9b2e930a8a623dcbc731 TaskOverdue::ofRow (my_ids)
+667 ids each; cmp says the two files are identical.

@@ -33,6 +33,9 @@ return [
         // API. Blank disables the call entirely. The old frontend fired this
         // same webhook from the browser.
         'task_webhook' => env('N8N_TASK_WEBHOOK_URL', ''),
+        // The old web route `PUT /task/{id}` (front_desk\taskController::update) posts the updated task here. It used to be an address written into the controller (S1, 30 Dec 2026).
+        // Blank (the default) disables the call entirely.
+        'task_update_webhook' => env('N8N_TASK_UPDATE_WEBHOOK_URL', ''),
     ],
 
     'slack' => [
@@ -40,6 +43,16 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    // The Agent workspace (a separate frontend): an offline model on this server, so no record of an organisation leaves it
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'model' => env('OLLAMA_MODEL', 'gemma4:e4b-it-qat'),
+        // the models a user may pick, comma separated; each must be pulled in Ollama
+        'agent_models' => env('OLLAMA_AGENT_MODELS', 'gemma4:e4b-it-qat,qwen3.5:9b'),
+        // false: records only, without the model's view under them
+        'advise' => env('OLLAMA_AGENT_ADVICE', true),
     ],
 
 ];

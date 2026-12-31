@@ -1,0 +1,5 @@
+A  sign-ins alive for a person whose account is switched off or deleted: 1
+     org 99201: 1 person(s), 1 sign-in(s) ids 1786
+B  sign-ins alive for a person whose grace window is over: 0
+C  (information) people past their grace window whose account is still on: 0; exit cases whose last working day has passed and whose first door is still open: 3
+[32m1 sign-in(s) are alive that should be dead. Run exit:apply-access-doors (or press the buttons on the exit case).[39m

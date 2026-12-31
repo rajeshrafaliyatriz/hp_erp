@@ -1,0 +1,26 @@
+# C.1 write flows on dev (30 Dec 2026), run 2 of 2. Run 1 used a wrong request shape (kept out). This run's flows all passed; the script then stopped in ITS OWN cleanup (a column it assumed does not exist);
+# the leftover rows (tasks 6874-6877, template, token) were removed by id with a second script: tasks with the smoke title 0, templates 0, tokens 0, orders 59/60 gone (crm_sales_orders back to 10).
+
+counts before: 74 tables watched (task 4583, crm_sales_orders 10, g2g_event 9541)
+F5 templates: GET list -> HTTP 200, 0 template(s), can_delete=true
+F5 templates: POST save -> HTTP 201 id 2
+F5 templates: read back, the new one is in the list: true
+F0 create: POST /task -> HTTP 200 task_id 6874
+   read back from the table: assigned to the admin = true, organisation 6, status 'PENDING'
+   idempotency row written: true -> task 6874
+   same key again -> HTTP 200 replayed=true same task=true; tasks with this title now: 1
+   in-app notification rows for the task: 0
+F3 Repeat: PUT recurrence every 2 days until 2027-01-08 -> HTTP 200 created_count=3
+   read back: series 4; copies on ["2027-01-04","2027-01-06","2027-01-08"]
+   same Repeat again -> HTTP 200 created_count=0 (nothing new expected)
+F4 Time: start -> HTTP 201 entry '1'
+   list while running: running=true, entries 1
+   stop -> HTTP 200 minutes=1
+   list after stop: running=false, total_minutes=1, entries 1
+F1 quotes without an order: GET -> HTTP 200, 2 on page 1
+F1 convert quote 78: POST from-quote -> HTTP 201 order 60
+   read back: the quote now shows salesOrderId = '60'
+   second click -> HTTP 422 (422 expected) This Quote already has Sales Order SO-5RKY57FO. Cancel or delete it to make a new one.
+F2 tickets of organisation 6 on dev: 0 (other organisations hold the 42 tickets of dev)
+F2 ticket card: no ticket row found for org 6 in crm_tickets
+

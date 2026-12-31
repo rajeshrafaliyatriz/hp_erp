@@ -7,6 +7,7 @@ use App\Services\Account\UserPreferences;
 use App\Services\TaskManagement\DeadlineExtensionService;
 use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskAuditService;
+use App\Services\TaskManagement\TaskOverdue;
 use App\Services\TaskManagement\TaskStatusTransitionService;
 use App\Services\TaskManagement\TaskOptionSetService;
 use App\Support\SubjectAuthority;
@@ -267,7 +268,8 @@ class WorkspaceController extends Controller
             return $context;
         }
 
-        $today = Carbon::today()->toDateString();
+        // The organisation's own day, and the one overdue rule (S1, 30 Dec 2026): App\Services\TaskManagement\TaskOverdue.
+        $today = TaskOverdue::today((int) $context['sub_institute_id']);
 
         // Work is what is counted as load; a responsibility the person holds is shown beside it, never inside it (it never ends, so it would make everyone "busy" for ever).
         $work = LinkedTaskService::notOngoingSql('t');
@@ -286,7 +288,7 @@ class WorkspaceController extends Controller
                 "t.task_allocated_to as user_id,
                  TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as name,
                  SUM(CASE WHEN {$work} AND UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED' THEN 1 ELSE 0 END) as active_tasks,
-                 SUM(CASE WHEN {$work} AND t.task_date < ? AND UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED' THEN 1 ELSE 0 END) as overdue_tasks,
+                 SUM(CASE WHEN {$work} AND " . TaskOverdue::sql('t') . " THEN 1 ELSE 0 END) as overdue_tasks,
                  SUM(CASE WHEN {$ongoing} AND UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED' THEN 1 ELSE 0 END) as ongoing_tasks",
                 [$today]
             )
@@ -1265,7 +1267,7 @@ class WorkspaceController extends Controller
         $this->applyVisibility($query, $context);
 
         $approvedList = "'" . implode("','", self::APPROVED_VALUES) . "'";
-        $today = Carbon::today()->toDateString();
+        $today = TaskOverdue::today((int) $context['sub_institute_id']);   // the organisation's own day (S1, 30 Dec 2026)
         $monthStart = now()->startOfMonth()->toDateTimeString();
         $monthEnd = now()->endOfMonth()->toDateTimeString();
 
@@ -1281,7 +1283,7 @@ class WorkspaceController extends Controller
             "SUM(CASE WHEN {$work} AND UPPER(COALESCE(t.status,'')) = 'COMPLETED'
                        AND LOWER(COALESCE(t.approve_status,'')) NOT IN ({$approvedList}) THEN 1 ELSE 0 END) as pending_review",
             "SUM(CASE WHEN {$work} AND (UPPER(COALESCE(t.status,'')) = 'ON HOLD'
-                       OR (t.task_date < ? AND UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED')) THEN 1 ELSE 0 END) as blocked_overdue",
+                       OR " . TaskOverdue::sql('t') . ") THEN 1 ELSE 0 END) as blocked_overdue",
             "SUM(CASE WHEN {$work} AND UPPER(COALESCE(t.status,'')) = 'COMPLETED'
                        AND t.updated_at BETWEEN ? AND ? THEN 1 ELSE 0 END) as completed_this_month",
             // Responsibilities still held: the number behind the "Ongoing" filter, which lists exactly these.
@@ -1362,17 +1364,17 @@ class WorkspaceController extends Controller
         $open = "UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED'";
         // The chips that mean WORK leave out an ongoing responsibility (it has no day and is never finished by a person), exactly as the cards over them do.
         $work = LinkedTaskService::notOngoingSql('t');
-        $today = Carbon::today()->toDateString();
+        $today = TaskOverdue::today((int) $context['sub_institute_id']);   // the organisation's own day (S1, 30 Dec 2026)
 
         switch ($key) {
             case 'mine':
                 return ['t.task_allocated_to = ?', [$context['user_id']]];
             case 'overdue':
-                return ["t.task_date < ? AND {$open} AND {$work}", [$today]];
+                return [TaskOverdue::sql('t') . " AND {$work}", [$today]];
             case 'due_today':
                 return ["t.task_date = ? AND {$open} AND {$work}", [$today]];
             case 'due_week':
-                return ["t.task_date BETWEEN ? AND ? AND {$open} AND {$work}", [$today, Carbon::today()->addDays(6)->toDateString()]];
+                return ["t.task_date BETWEEN ? AND ? AND {$open} AND {$work}", [$today, (new \DateTimeImmutable($today))->modify('+6 days')->format('Y-m-d')]];
             case 'unassigned':
                 return ["(t.task_allocated_to IS NULL OR t.task_allocated_to = 0) AND {$open}", []];
             case 'blocked':
@@ -1384,7 +1386,7 @@ class WorkspaceController extends Controller
             case 'active':
                 return ["{$open} AND {$work}", []];
             case 'attention':
-                return ["(UPPER(COALESCE(t.status,'')) = 'ON HOLD' OR (t.task_date < ? AND {$open})) AND {$work}", [$today]];
+                return ["(UPPER(COALESCE(t.status,'')) = 'ON HOLD' OR " . TaskOverdue::sql('t') . ") AND {$work}", [$today]];
             case 'approved_review':
                 $approvedValues = "'" . implode("','", self::APPROVED_VALUES) . "'";
 

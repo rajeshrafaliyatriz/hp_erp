@@ -1,0 +1,10 @@
+Real HTTP as the employee whose first door (work access) was closed, against the development database (my own php -S server). Statuses, codes and counts only; no token is written anywhere.
+Probe: tools/browser_door1_http_probe.mjs <seed.json>   (run on 30 Dec 2026 after "Close work access" on the browser-pass case)
+
+GET /api/account/documents                 -> 200, 2 documents filed on their record (keys: id, title, document_type, category, original_file_name, mime_type, size, visibility, processing_status, processing_step, source_system, document_date, created_at)
+GET /api/account/documents/{id}/download   -> 200, application/pdf, 162645 bytes
+GET /api/documents                         -> 403, code former_employee   (the Document Library is closed to them)
+GET /api/my-hr/summary                     -> 200
+GET /api/account/me                        -> 403, code former_employee
+
+In the browser (tools/browser_pass.mjs, stage "card"): My HR shows the card "Documents filed for you" with 2 rows and a Download button each; pressing the first Download delivered a PDF of 162630 bytes; "My attendance" and "Apply for leave" are not drawn.

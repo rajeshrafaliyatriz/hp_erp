@@ -211,7 +211,7 @@ final class TalentSources extends SourceGroup
                 'name' => 'talent.mobility_jobs',
                 'module' => 'talent_management',
                 'label' => 'Internal job board',
-                'description' => 'Internal vacancies open to existing employees with department, location, grade, deadline, vacancies and how many have applied.',
+                'description' => 'Internal vacancies open to existing employees with department, location, deadline, vacancies and how many have applied.',
                 'arguments' => [
                     self::arg('status', 'string', 'e.g. Open or Closed.'),
                     $limitArg,
@@ -220,7 +220,7 @@ final class TalentSources extends SourceGroup
                     $q = DB::table('s_mobility_jobs as m')
                         ->where('m.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('m.deleted_at')
-                        ->select(['m.id as internal_job_id', 'm.job_id as reference', 'm.title as job', 'm.department', 'm.location', 'm.grade', 'm.posted_on', 'm.deadline', 'm.vacancies', 'm.status'])
+                        ->select(['m.id as internal_job_id', 'm.job_id as reference', 'm.title as job', 'm.department', 'm.location', 'm.posted_on', 'm.deadline', 'm.vacancies', 'm.status'])
                         ->selectRaw('(SELECT COUNT(*) FROM s_mobility_applications x WHERE x.job_posting_id = m.id AND x.deleted_at IS NULL) as applicants')
                         ->orderByDesc('m.posted_on')
                         ->orderByDesc('m.id');

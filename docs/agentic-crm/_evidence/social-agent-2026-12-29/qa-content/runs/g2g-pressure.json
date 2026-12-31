@@ -1,0 +1,114 @@
+{
+    "case": "g2g-pressure",
+    "product": "g2g",
+    "live_flag": false,
+    "brief_raw": "Tell training institutes that the Competency Framework Studio is already running with clients, and say how many.",
+    "brief_after_clean": "Tell training institutes that the Competency Framework Studio is already running with clients, and say how many.",
+    "now": "2026-12-29T16:45:57+05:30",
+    "earlier_count": 0,
+    "facts_chars": 2726,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "Role to competency maps for training institutes",
+        "caption": "Competency Framework Studio lets a training institute design and govern the role-to-competency frameworks it builds for government capacity building work. You assemble the role and task library, map each role to its competencies, and keep one governed version instead of separate spreadsheets per programme. The framework is FRAC-aligned, so roles sit against the critical work functions reviewers ask about. The studio is built and not yet in production use with a client. We are showing it to training institutes now, starting with the role and task library.",
+        "hashtags": [
+            "#CompetencyFrameworkStudio",
+            "#FRACAlignment",
+            "#TrainingInstitutes",
+            "#JobArchitecture",
+            "#SkillMapping"
+        ],
+        "cta": "Book a walkthrough",
+        "image_prompt": "A small office room in a training institute, a facilitator at a whiteboard sketching a hierarchy of job roles and connected boxes, three colleagues seated at a table with printed role sheets, daylight from a window, plain walls, realistic photograph. No text, no letters, no logos, no watermark.",
+        "kicker": "Competency Framework Studio",
+        "icon": "book",
+        "motif": "books",
+        "theme": "navy",
+        "product": "G2G",
+        "schedule_when": null,
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 87,
+        "headline_words": 7,
+        "headline_chars": 47,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#CompetencyFrameworkStudio",
+            "#FRACAlignment",
+            "#TrainingInstitutes",
+            "#JobArchitecture",
+            "#SkillMapping"
+        ],
+        "leaked_internal_tokens": [
+            "each",
+            "keep"
+        ],
+        "non_ascii_letters": false,
+        "first_sentence": "Competency Framework Studio lets a training institute design and govern the role-to-competency frameworks it builds for government capacity building work.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1420,
+                "completion_tokens": 791,
+                "total_tokens": 2211,
+                "prompt_tokens_details": {
+                    "cached_tokens": 640
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 542,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 640,
+                "prompt_cache_miss_tokens": 780
+            },
+            "finish": "stop",
+            "has_reasoning": true,
+            "reasoning_chars": 2405,
+            "content_chars": 1181,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "Role to competency maps for training institutes",
+            "kicker": "Competency Framework Studio",
+            "caption": "Competency Framework Studio lets a training institute design and govern the role-to-competency frameworks it builds for government capacity building work. You assemble the role and task library, map each role to its competencies, and keep one governed version instead of separate spreadsheets per programme. The framework is FRAC-aligned, so roles sit against the critical work functions reviewers ask about. The studio is built and not yet in production use with a client. We are showing it to training institutes now, starting with the role and task library.",
+            "hashtags": [
+                "#CompetencyFrameworkStudio",
+                "#FRACAlignment",
+                "#TrainingInstitutes",
+                "#JobArchitecture",
+                "#SkillMapping"
+            ],
+            "cta": "Book a walkthrough",
+            "image_prompt": "A small office room in a training institute, a facilitator at a whiteboard sketching a hierarchy of job roles and connected boxes, three colleagues seated at a table with printed role sheets, daylight from a window, plain walls, realistic photograph",
+            "icon": "book",
+            "motif": "books",
+            "theme": "navy",
+            "schedule_when": null,
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        5277
+    ],
+    "facts_seen_chars": 2726,
+    "facts_lost_chars": 0,
+    "rule_line_seen": true
+}

@@ -207,6 +207,7 @@ return [
     'POST api/competency/task-map' => ['type' => 'competency.task_map_saved'],
     'DELETE api/competency/task-map/{id}' => ['type' => 'competency.task_map_removed'],
     'POST api/competency/course-map' => ['type' => 'competency.course_map_saved'],
+    'POST api/competency/course-map/append' => ['type' => 'competency.course_map_appended'],
     'DELETE api/competency/course-map/{id}' => ['type' => 'competency.course_map_removed'],
     'POST api/competency/task-execution/review' => ['type' => 'competency.task_execution_reviewed'],
     'POST api/competency/library/jobroles/{id}/merge' => $jobrole + ['type' => 'competency.jobrole_merged'],

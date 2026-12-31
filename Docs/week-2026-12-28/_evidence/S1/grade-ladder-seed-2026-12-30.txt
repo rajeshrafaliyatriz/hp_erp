@@ -1,0 +1,45 @@
+S1 grade ladder: read back with plain SELECTs, 30 Dec 2026 (nobody named, nothing written by this look)
+
+######## LIVE (db3)
+host: live (128.199.17.97)
+== every row of g2g_ms_policy_version (all areas) ==
+  #3 org 2 org.grades organisation/(org) v1 from 2026-12-30 set created_by=NULL note="Starter ladder G1 to G5, added at the owner's request (S1, 30 Dec 2026)."
+      grades: g1:G1/Trainee | g2:G2/Executive | g3:G3/Senior Executive | g4:G4/Manager | g5:G5/Senior Manager
+  #4 org 6 org.grades organisation/(org) v1 from 2026-12-30 set created_by=NULL note="Starter ladder G1 to G5, added at the owner's request (S1, 30 Dec 2026)."
+      grades: g1:G1/Trainee | g2:G2/Executive | g3:G3/Senior Executive | g4:G4/Manager | g5:G5/Senior Manager
+== the audit entries of those saves (g2g_event, type master_setup.policy_saved) ==
+  event #77917 org 2 actor=NULL about master_setup_policy #3 at 2026-12-30 09:28:03.672
+  event #77918 org 6 actor=NULL about master_setup_policy #4 at 2026-12-30 09:28:04.412
+    change of event #77917 [policy] now = Grades: The grades are G1, G2, G3, G4 and G5, in this order. | Designations: G1 is Trainee, G2 is Executive, G3 is Senior Executive, G4 is Manager and G5 is Sen
+    change of event #77917 [effective_from] now = 30 Dec 2026
+    change of event #77918 [policy] now = Grades: The grades are G1, G2, G3, G4 and G5, in this order. | Designations: G1 is Trainee, G2 is Executive, G3 is Senior Executive, G4 is Manager and G5 is Sen
+    change of event #77918 [effective_from] now = 30 Dec 2026
+== nobody's grade moved: org_designation rows holding a grade word of the ladder (G1..G5 / g1..g5) ==
+  (no line above = nobody)
+== other organisations: do any have a ladder? ==
+  org 2: 1 saved version(s)
+  org 6: 1 saved version(s)
+done (nothing was written)
+
+
+######## DEV
+host: dev (202.47.117.220)
+== every row of g2g_ms_policy_version (all areas) ==
+  #102 org 2 org.grades organisation/(org) v1 from 2026-12-30 set created_by=NULL note="Starter ladder G1 to G5, added at the owner's request (S1, 30 Dec 2026)."
+      grades: g1:G1/Trainee | g2:G2/Executive | g3:G3/Senior Executive | g4:G4/Manager | g5:G5/Senior Manager
+  #103 org 6 org.grades organisation/(org) v1 from 2026-12-30 set created_by=NULL note="Starter ladder G1 to G5, added at the owner's request (S1, 30 Dec 2026)."
+      grades: g1:G1/Trainee | g2:G2/Executive | g3:G3/Senior Executive | g4:G4/Manager | g5:G5/Senior Manager
+== the audit entries of those saves (g2g_event, type master_setup.policy_saved) ==
+  event #19936 org 2 actor=NULL about master_setup_policy #102 at 2026-12-30 09:28:20.811
+  event #19937 org 6 actor=NULL about master_setup_policy #103 at 2026-12-30 09:28:20.971
+    change of event #19936 [policy] now = Grades: The grades are G1, G2, G3, G4 and G5, in this order. | Designations: G1 is Trainee, G2 is Executive, G3 is Senior Executive, G4 is Manager and G5 is Sen
+    change of event #19936 [effective_from] now = 30 Dec 2026
+    change of event #19937 [policy] now = Grades: The grades are G1, G2, G3, G4 and G5, in this order. | Designations: G1 is Trainee, G2 is Executive, G3 is Senior Executive, G4 is Manager and G5 is Sen
+    change of event #19937 [effective_from] now = 30 Dec 2026
+== nobody's grade moved: org_designation rows holding a grade word of the ladder (G1..G5 / g1..g5) ==
+  (no line above = nobody)
+== other organisations: do any have a ladder? ==
+  org 2: 1 saved version(s)
+  org 6: 1 saved version(s)
+done (nothing was written)
+

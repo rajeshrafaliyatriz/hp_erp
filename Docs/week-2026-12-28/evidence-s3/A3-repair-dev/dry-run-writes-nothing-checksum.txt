@@ -1,0 +1,10 @@
+== BEFORE the dry run
+course_competency_map: checksum 406477684, rows 98, max id 108, last updated_at 2026-12-25 09:28:41
+== the dry run (summary line per organisation only)
+[32mDRY RUN on connection 'mysql'.[39m
+Organisation 1: 48 link(s), 48 healthy, 0 broken (nothing to do)
+Organisation 3: 8 link(s), 8 healthy, 0 broken (nothing to do)
+Organisation 6: 34 link(s), 21 healthy, 13 broken (13 retire)
+Organisation 7: 8 link(s), 0 healthy, 8 broken (8 retire)
+== AFTER the dry run
+course_competency_map: checksum 406477684, rows 98, max id 108, last updated_at 2026-12-25 09:28:41

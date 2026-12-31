@@ -1,0 +1,6 @@
+# eslint on every C1 file (39 files) on 2026-12-29T08:38Z; no finding lines below = clean
+# command: node node_modules/eslint/bin/eslint.js <files>
+# exit code: 0
+# sanity: the same eslint reports the known findings of another folder:
+✖ 5 problems (4 errors, 1 warning)
+

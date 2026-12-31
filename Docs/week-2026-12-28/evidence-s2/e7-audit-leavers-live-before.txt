@@ -1,0 +1,10 @@
+host 128.199.17.97
+A  sign-ins alive for a person whose account is switched off or deleted: 186
+     org 1: 1 person(s), 22 sign-in(s) ids 23
+     org 2: 1 person(s), 12 sign-in(s) ids 5
+     org 6: 6 person(s), 152 sign-in(s) ids 30,31,50,56,57,372
+B  sign-ins alive for a person whose grace window is over: 0
+C  (information) people past their grace window whose account is still on: 0; exit cases whose last working day has passed and whose first door is still open: 3
+186 sign-in(s) are alive that should be dead. Run exit:apply-access-doors (or press the buttons on the exit case).
+exit code 1
+

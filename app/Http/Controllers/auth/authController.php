@@ -571,6 +571,7 @@ class authController extends Controller
                     if(u.image = '','',concat('https://" . $_SERVER['SERVER_NAME'] . "/storage/user/',u.image)) as image,
                     p.name as user_profile_name,u.user_profile_id,ss.syear,ss.SchoolName,ss.Logo")
                 ->where('u.status', '1')
+                ->whereNull('u.deleted_at')   // a deleted person cannot sign in with a one-time code either (S2 / E)
                 ->where('u.id', $user['id'])->get()->toArray();
             // return $data;
             $data = json_decode(json_encode($data), true);
@@ -711,6 +712,7 @@ class authController extends Controller
                     if(u.image = '','',concat('https://" . $_SERVER['SERVER_NAME'] . "/storage/user/',u.image)) as image,
                     p.name as user_profile_name,u.user_profile_id,ss.syear,ss.SchoolName,ss.Logo")
                 ->where('u.status', '1')
+                ->whereNull('u.deleted_at')   // a deleted person cannot sign in with a one-time code either (S2 / E)
                 /*
                  * THE VALIDATED REQUEST, NOT $_REQUEST.
                  *

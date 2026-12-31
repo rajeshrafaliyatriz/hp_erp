@@ -1,0 +1,12 @@
+PASS  CORS preflight from http://localhost:3110   [204 allow-origin=http://localhost:3110 allow-headers=authorization,content-type]
+PASS  CORS preflight from http://127.0.0.1:3110   [204 allow-origin=http://127.0.0.1:3110 allow-headers=authorization,content-type]
+PASS  CORS preflight from http://localhost:3000   [204 allow-origin=http://localhost:3000 allow-headers=authorization,content-type]
+PASS  a call with the token in the query string (as the front end sends it) is answered 200 with the page origin allowed   [200 accounts=4]
+PASS  a create made the way the screen makes it (multipart, empty link and wanted date, token in the query string) is answered 201   [201]
+PASS  and the writer can read it back
+PASS  and delete it (the probe leaves nothing behind)
+PASS  session-admin.secret: userData has the fields the front end reads and gtgSession is a signed-in user   [missing []; role=administrator; syear=2026]
+PASS  session-writer.secret: userData has the fields the front end reads and gtgSession is a signed-in user   [missing []; role=employee; syear=2026]
+PASS  the server log holds no token after these query-string calls   [1261 bytes written meanwhile]
+
+10 of 10 checks passed

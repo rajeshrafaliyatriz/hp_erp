@@ -52,6 +52,10 @@ final class GtmEvents
         'gtm.outreach.scheduled' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach scheduled', 'triggerable' => false],
         'gtm.outreach.rejected' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach rejected', 'triggerable' => false],
         'gtm.outreach.cancelled' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach cancelled', 'triggerable' => false],
+        // "Book a call" (31 Dec 2026): the calls people book from the Outreach e-mail button.
+        'gtm.outreach.call_booked' => ['entity' => 'gtm_outreach_bookings', 'label' => 'A person booked a call', 'triggerable' => false],
+        'gtm.outreach.call_cancelled' => ['entity' => 'gtm_outreach_bookings', 'label' => 'A booked call was cancelled', 'triggerable' => false],
+        'gtm.outreach.call_cancel_mail' => ['entity' => 'gtm_outreach_bookings', 'label' => 'The cancellation e-mail of a call was tried', 'triggerable' => false],
         'gtm.outreach.sent' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach email sent', 'triggerable' => true],
         'gtm.outreach.send_failed' => ['entity' => 'gtm_outreach_messages', 'label' => 'Outreach send failed', 'triggerable' => false],
         // direct send: a person sends the message from their own channel (OutreachController::directStart / directFinish); audit only, a workflow does not react to them

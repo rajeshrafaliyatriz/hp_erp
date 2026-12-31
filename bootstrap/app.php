@@ -86,6 +86,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // G2G Intelligence (read-only GET endpoints). Same reasoning: own prefix and middleware, registered bare. It deliberately does NOT use the `api`
             // group (see routes/intelligence.php), because that group's token middlewares provision a token for an unrecognised token string.
             Route::group([], base_path('routes/intelligence.php'));
+
+            // The Agent workspace (a separate frontend with an offline model): lookups and prepared forms, no changes. Same reasoning: own prefix and middleware, registered bare.
+            Route::group([], base_path('routes/agents.php'));
         }
     )
     // ... rest of configuration
@@ -140,6 +143,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // A CRM record given to a person becomes that person's task right after the write succeeds (terminable: runs after the response, never fails the request, inert while
         // TASK_LINKS_ENABLED is off). Docs/task-integration/CONTRACT.md C3.
         $middleware->appendToGroup('api', [\App\Http\Middleware\MirrorCrmAssignments::class]);
+
+        // THE TWO DOORS OF AN EXIT (S2 / E, 30 Dec 2026): a person whose last working day has passed keeps only their payslips and documents, and when the grace window ends the login is dead.
+        // GLOBAL, for the reason given above (the token is turned into a person in 8 middlewares and ~150 controller methods, and two route files skip the `api` group), and AFTER HandleCors
+        // so a refusal still carries the CORS headers. It decides by DATE from the person's own row, so a daily job that did not run cannot leave a door open. App\Support\CurrentEmployee.
+        $middleware->append(\App\Http\Middleware\EnsureCurrentEmployee::class);
 
         // D1 (14 Dec 2026): the Add / Edit / Delete menu rights on the write routes of the modules named in config/menu_rights_enforcement.php, in SHADOW (count what would be refused,
         // refuse nothing: the default) or ENFORCE. GLOBAL rather than a group, for the reason given above (167 routes carry no group); it decides from the path, and a request no rule
@@ -223,7 +231,10 @@ return Application::configure(basePath: dirname(__DIR__))
         //
         // The two localhost entries are kept, but only when APP_ENV is local,
         // so a production deployment cannot inherit them.
-        $csrfExcept = ['stripe/*'];
+        // `gemini_chat` (S1, 30 Dec 2026): behind `api.token` it authenticates by the bearer token ONLY and never by the session cookie, so CSRF (a cookie attack) has nothing to protect. Without
+        // this the web group's CSRF check runs BEFORE the route's gate: a signed-out POST answered 419 instead of 401, and the real callers (g2gv0 Assign Task, K12), which send a valid token
+        // and no `type=API`, answered 419 too (measured on a server whose APP_ENV is not local: 419 for no token, a fake token and a good token alike).
+        $csrfExcept = ['stripe/*', 'gemini_chat'];
 
         if (env('APP_ENV') === 'local') {
             $csrfExcept[] = 'http://localhost:8000/*';

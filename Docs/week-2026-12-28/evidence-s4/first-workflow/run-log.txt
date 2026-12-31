@@ -1,0 +1,27 @@
+2026-12-30 06:56:40Z H2 first-workflow run starts. Expectations written before this: 2026-12-30 12:25:35 local mtime (md), 2026-12-30 12:25:54 (json)
+2026-12-30 06:56:40Z step 0: preflight (read only) on dev
+2026-12-30 06:57:18Z step b: insert the 15 hand-made S4-SENTINEL plans (99201 x14, 99202 x1) with fw_insert_plans.php
+2026-12-30 06:57:26Z step c1: switch-on command, DRY RUN, tenant 99201, owner 1781 (a_admin)
+2026-12-30 06:57:37Z step c2: switch-on command, --apply, tenant 99201, owner 1781
+2026-12-30 06:57:41Z step c3: the same --apply again (must write nothing)
+2026-12-30 06:57:50Z step d1: sweep DRY RUN: competency:scan-overdue-plans --tenant=99201 --within-days=30 --dry-run
+2026-12-30 06:57:52Z step d1b: sweep DRY RUN for 99202 (isolation: shows the plan would be eligible there; writes nothing)
+2026-12-30 06:58:01Z step d2: sweep for real: competency:scan-overdue-plans --tenant=99201 --within-days=30 (PlanOverdue::templateReady() is true on dev, so the real command is used, not a hand-made event)
+2026-12-30 06:58:05Z step d3: sweep a second time (must announce nothing new)
+2026-12-30 06:58:13Z step e: ONLY automations:tick --tenant=99201 (first beat)
+2026-12-30 06:58:24Z step e done
+2026-12-30 06:59:40Z step f1: compare the saved outputs, then the database after the first beat, with expected-before-run.json
+2026-12-30 07:00:05Z step g: the clock beats a SECOND time (only automations:tick --tenant=99201); it must make nothing new
+2026-12-30 07:00:07Z step g: second beat done; comparing
+2026-12-30 07:01:30Z step f2: export the run history of workflow #49 as text
+2026-12-30 07:01:45Z step f3: compare the saved command outputs with the expected numbers and lines
+2026-12-30 07:02:24Z step h1: remove my 15 plan rows BY ID (fw_remove_plans.php); sentinel_cleanup.php is NOT run by me
+2026-12-30 07:02:28Z step h1 done
+2026-12-30 07:02:34Z step h2: count what the run left behind (read only)
+2026-12-30 07:19:58Z (entries below are written after the steps they describe; the files named hold the real output)
+2026-12-30 07:19:58Z f1 result: comparison-after-first-beat.txt = 100 passed, 0 failed (workflow #49; 5 events; 5 runs: 4 succeeded, 1 failed with the plain sentence; 4 notices to user 1780; 5 tasks to user 1782)
+2026-12-30 07:19:58Z f1 negative control: negative-control-comparison.txt = the same script against a deliberately wrong copy of the expectations prints 14 FAIL lines with expected and found side by side (so it can fail)
+2026-12-30 07:19:58Z g result: tick-2.txt = events 0, runs claimed 0; comparison-after-second-beat.txt = 101 passed, 1 failed: the ledger-row count (expected 7, found 14). INVESTIGATED, not edited: investigation-deliveries.txt shows consumer automation_runner wrote exactly 5 rows; the other 7 are consumer audit_log_projector, written by the dev scheduler of host IdeaPad-315 (investigation-ledger-window.txt: automations:tick, events:project, events:react run there every minute or hour). The rows after the first beat and after the second beat are identical (same ids)
+2026-12-30 07:19:58Z f3 result: comparison-outputs-attempt1-colour-codes-in-the-saved-files.txt = 4 FAIL caused by artisan colour codes in my saved text files (tool bug, text identical); comparison-outputs.txt after the tool strips them = 17 passed, 0 failed
+2026-12-30 07:19:58Z h done: plans removed by id (remove-plans.txt: table 194 -> 179, 99201 14 -> 0, 99202 1 -> 0, marked rows 15 -> 0); left-behind-for-the-lead.txt lists every other row. The workflow row #49 is kept. sentinel_cleanup.php was NOT run by me.
+2026-12-30 07:31:51Z left-behind-for-the-lead.txt refreshed (the dev scheduler of IdeaPad-315 kept adding audit_log_projector ledger rows and g2g_audit_log rows for the sentinel events; my workflow's own rows are unchanged: 5 runs, 10 steps, 4 notices, 5 tasks, 16 events)

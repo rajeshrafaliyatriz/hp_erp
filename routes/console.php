@@ -481,6 +481,19 @@ TaskRunLedger::track(
     'social.publish_due'
 );
 
+/*
+ * SOCIAL AGENT - the clock of the agent that writes social posts (see App\Domain\Social\Agent\AgentRunner::tick): it starts a stalled picture again, ends a run that never finished,
+ * and prepares the post of each daily agent whose time is near. It publishes nothing: a post leaves only through social:publish-due, after it was approved and scheduled.
+ */
+TaskRunLedger::track(
+    Schedule::command('social:agent-tick')
+        ->everyMinute()
+        ->withoutOverlapping(10)
+        ->onOneServer()
+        ->runInBackground(),
+    'social.agent_tick'
+);
+
 TaskRunLedger::track(
     Schedule::command('signals:connectors:sync-scheduled')
         ->everyMinute()
@@ -742,6 +755,12 @@ TaskRunLedger::track(
         ->runInBackground(),
     'talent.interview_sweep'
 );
+
+/*
+ * THE TWO DOORS OF AN EXIT close ONLY when an administrator presses the button on the exit case (or deactivates the person in the Employee Directory). Nothing closes them by itself: the
+ * owner's rule of 31 Dec 2026 is "until an administrator removes a person they stay". `php artisan exit:apply-access-doors` still exists as a tool to READ what would be due
+ * (`--dry-run`), but it is deliberately NOT scheduled here, so no setting on a server can start it; `SchedulerHardeningTest` pins that.
+ */
 
 /*
  * TIMED TESTS NOBODY HANDED IN (Talent interviewer programme, wave 4, 26 Dec 2026, slice S7b).

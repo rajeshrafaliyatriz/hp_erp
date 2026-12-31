@@ -789,7 +789,7 @@ class TalentDashboardController extends Controller
 
         /*
          * The two tables do NOT share a shape - a transfer moves a department,
-         * a promotion moves a grade - so each names its own "to" column rather
+         * a promotion moves a designation - so each names its own "to" column rather
          * than assuming one. Reading m.to_department off promotions is what this
          * corrects; it threw 1054 and took the whole dashboard down with it.
          */

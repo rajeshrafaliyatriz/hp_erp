@@ -1,0 +1,73 @@
+The server's file list joined to the live ledger (30 Dec 2026, 15:05 to 15:15 IST). The Linux output-file name of every scheduled entry is computed from this application's own schedule (tools/linux_file_names.php: the framework hashes the mutex name, which
+contains the directory separator, so the name is taken with a slash as on Linux); the ledger columns come from read-live-clock-now-2026-12-30.txt (the 15:05 run; the UTC times are shown as India time, +5:30).
+How to read it: 'agrees' = the file's time and the ledger's newest ok start are the same minute. 'DIFFERS by 2 or 5 min' is only the gap between the server person's listing (about 15:03 to 15:04) and my read of the ledger (15:05 to 15:06): those tasks ran once more in between.
+So the two independent sources agree, and the server's clock is India time.
+
+files in the listing: 39 | scheduled entries here: 42 | tasks in the ledger table: 39
+owners: [('apache', 'apache', '-rw-rw-r--')]
+files that match no scheduled entry of this application: ['schedule-fffc3b55bdaae4b3abe3a6292ba433477ba8220f.log']
+scheduled entries with NO output file on the server (never ran there, or held): 4
+    0 * * * *      leave:escalate
+    0 3 * * *      documents:purge-trash --execute --database=mysql
+    40 1 * * *     product-master:check --database=mysql
+    */15 * * * *   exit:apply-access-doors
+
+file written      task                                     expression     ledger newest ok  verdict
+25 Dec 14:45      ?                                        ?              -                 no ok row in the last 3 days
+28 Dec 13:00      learning:scan-due-assignments            30 7 * * *     28 Dec 13:00      agrees (within 0 min)
+29 Dec 05:50      opportunities:forecast-snapshot          20 0 * * *     29 Dec 05:50      agrees (within 0 min)
+29 Dec 07:00      certifications:scan-expiry               0 7 * * *      29 Dec 07:00      agrees (within 0 min)
+29 Dec 07:00      competency:scan-overdue-plans            0 7 * * *      29 Dec 07:00      agrees (within 0 min)
+29 Dec 07:30      readiness:recompute                      0 2 * * *      29 Dec 07:30      agrees (within 0 min)
+29 Dec 07:45      calendar:materialize-recurrences         15 2 * * *     29 Dec 07:45      agrees (within 0 min)
+29 Dec 08:30      ai:sync-modules                          0 3 * * *      29 Dec 08:30      agrees (within 0 min)
+29 Dec 08:35      kg:ingest-connector-sources              5 3 * * *      -                 no ok row in the last 3 days
+29 Dec 08:45      audit:verify                             15 3 * * *     29 Dec 08:45      agrees (within 0 min)
+29 Dec 08:45      kg:ingest-jobrole-postings               15 3 * * *     -                 no ok row in the last 3 days
+29 Dec 08:55      kg:ingest-hr-activity                    25 3 * * *     -                 no ok row in the last 3 days
+29 Dec 09:00      idms:purge-trash                         30 3 * * *     29 Dec 09:00      agrees (within 0 min)
+29 Dec 09:05      kg:ingest-hr-activity                    35 3 * * *     -                 no ok row in the last 3 days
+29 Dec 09:15      g2g:push-competency-relationships-to-eb  45 3 * * *     -                 no ok row in the last 3 days
+30 Dec 14:30      group:reap                               0 * * * *      30 Dec 14:30      agrees (within 0 min)
+30 Dec 14:30      approvals:escalate                       0 * * * *      30 Dec 14:30      agrees (within 0 min)
+30 Dec 14:30      g2g:eb-crossref-sync                     0 * * * *      30 Dec 14:30      agrees (within 0 min)
+30 Dec 14:30      crm:tickets-escalate-sla                 0 * * * *      30 Dec 14:30      agrees (within 0 min)
+30 Dec 15:00      talent:assessment-sweep                  */15 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      audit:spool-drain                        */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      calendar:fire-reminders                  */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      reports:send-scheduled                   */15 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      process-runs:scan-due                    */15 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      audit:seal                               */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      talent:interview-sweep                   */15 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      tasks:sync-crm-assignments               */10 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      events:project                           */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      gtm:tick                                 */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      ai:task-role-mapping                     */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      ai:competency-course-autopilot           */5 * * * *    30 Dec 15:05      DIFFERS by 5 min
+30 Dec 15:00      events:react                             */10 * * * *   30 Dec 15:00      agrees (within 0 min)
+30 Dec 15:00      g2g:graph-outbox-health-alert            */5 * * * *    -                 no ok row in the last 3 days
+30 Dec 15:03      signals:connectors:sync-scheduled        * * * * *      30 Dec 15:05      DIFFERS by 2 min
+30 Dec 15:03      automations:tick                         * * * * *      30 Dec 15:05      DIFFERS by 2 min
+30 Dec 15:03      g2g:graph-drain                          * * * * *      30 Dec 15:05      DIFFERS by 2 min
+30 Dec 15:03      communications:dispatch                  * * * * *      30 Dec 15:05      DIFFERS by 2 min
+30 Dec 15:03      social:agent-tick                        * * * * *      30 Dec 15:05      DIFFERS by 2 min
+30 Dec 15:03      social:publish-due                       * * * * *      30 Dec 15:05      DIFFERS by 2 min
+
+agree 19 differ 13
+files written at or after the recovery (13:07 IST today): 24 | older: 15
+OLDER files (a task that has not had a good run since):
+   25 Dec 14:45      ?                                        ?              failed -
+   28 Dec 13:00      learning:scan-due-assignments            30 7 * * *     failed 30 Dec 13:00
+   29 Dec 05:50      opportunities:forecast-snapshot          20 0 * * *     failed 30 Dec 05:50
+   29 Dec 07:00      certifications:scan-expiry               0 7 * * *      failed 30 Dec 07:00
+   29 Dec 07:00      competency:scan-overdue-plans            0 7 * * *      failed 30 Dec 07:00
+   29 Dec 07:30      readiness:recompute                      0 2 * * *      failed 30 Dec 07:30
+   29 Dec 07:45      calendar:materialize-recurrences         15 2 * * *     failed 30 Dec 07:45
+   29 Dec 08:30      ai:sync-modules                          0 3 * * *      failed 30 Dec 08:30
+   29 Dec 08:35      kg:ingest-connector-sources              5 3 * * *      failed 30 Dec 08:35
+   29 Dec 08:45      audit:verify                             15 3 * * *     failed 30 Dec 08:45
+   29 Dec 08:45      kg:ingest-jobrole-postings               15 3 * * *     failed 30 Dec 08:45
+   29 Dec 08:55      kg:ingest-hr-activity                    25 3 * * *     failed 30 Dec 09:05
+   29 Dec 09:00      idms:purge-trash                         30 3 * * *     failed 30 Dec 09:00
+   29 Dec 09:05      kg:ingest-hr-activity                    35 3 * * *     failed 30 Dec 09:05
+   29 Dec 09:15      g2g:push-competency-relationships-to-eb  45 3 * * *     failed 30 Dec 09:15

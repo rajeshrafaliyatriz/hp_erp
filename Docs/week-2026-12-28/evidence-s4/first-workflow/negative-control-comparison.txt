@@ -1,0 +1,46 @@
+connection mysql -> host 202.47.117.220:3306, database hp_erp
+FAIL  plan 01: one in-app notice to the manager
+        expected: [1,1781,"This development plan was due on 29 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+        found:    [1,1780,"This development plan was due on 29 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+FAIL  plan 01: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-02","Medium","PENDING",1]
+FAIL  plan 02: one in-app notice to the manager
+        expected: [1,1781,"This development plan was due on 20 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+        found:    [1,1780,"This development plan was due on 20 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+FAIL  plan 02: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp2A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [1,1782,"Follow up: Emp2A WFTest's development plan",1781,"2027-01-02","Medium","PENDING",1]
+FAIL  plan 03: one event, with the sweep's key, no actor, about the plan's person
+        expected: [1,"development_plan.overdue:99201:2265:2026-12-30",null,1783,99201]
+        found:    [0,null,null,null,null]
+FAIL  plan 03: one run, succeeded, about the person
+        expected: [1,"succeeded",1783]
+        found:    [0,null,null]
+FAIL  plan 03: one in-app notice to the manager
+        expected: [1,1781,"This development plan was due on 30 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+        found:    [0,null,null,null,null]
+FAIL  plan 03: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [0,null,null,null,null,null,null,null]
+FAIL  plan 08: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp3A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [1,1782,"Follow up: Emp3A WFTest's development plan",1781,"2027-01-02","Medium","PENDING",1]
+FAIL  plan 13: one in-app notice to the manager
+        expected: [1,1781,"This development plan was due on 30 Nov 2026 and is not finished. Please check in with them.","inapp","workflow"]
+        found:    [1,1780,"This development plan was due on 30 Nov 2026 and is not finished. Please check in with them.","inapp","workflow"]
+FAIL  plan 13: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-02","Medium","PENDING",1]
+FAIL  plan 15: one in-app notice to the manager
+        expected: [1,1781,"This development plan was due on 27 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+        found:    [1,1780,"This development plan was due on 27 Dec 2026 and is not finished. Please check in with them.","inapp","workflow"]
+FAIL  plan 15: one task to the HR manager
+        expected: [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-03","Medium","PENDING",1]
+        found:    [1,1782,"Follow up: Emp1A WFTest's development plan",1781,"2027-01-02","Medium","PENDING",1]
+FAIL  totals: in-app notices made by the workflow (all of 99201), all to the manager
+        expected: [4,4]
+        found:    [4,0]
+saved the ids of every row the first beat left (after-first-beat-ids.json)
+
+86 passed, 14 failed

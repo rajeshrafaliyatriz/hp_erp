@@ -1,0 +1,25 @@
+label live, host 128.199.17.97; UTC now 2026-12-30 06:41:08; server NOW() 2026-12-30 12:11:08; app timezone UTC
+
+=== g2g_social_posts ===
+  status published: 3
+  scheduled or publishing and due by UTC now: 0 (oldest due time ); by the server's own NOW(): 0; scheduled for later: 0
+  target status published: 3
+
+=== g2g_comm_message ===
+  state delivered: 2
+  state not_sent: 2
+  waiting and due by UTC now: 0 (oldest not_before )
+  waiting and already past expires_at (would be swept, not sent): 0
+
+=== report_schedules ===
+  active schedules: 0
+
+=== calendar reminders ===
+
+=== approval steps ===
+  rows in total: 0
+  pending in total: 0
+  pending, never escalated, waiting longer than its own sla_hours (UTC): 0
+
+(done; read only)
+

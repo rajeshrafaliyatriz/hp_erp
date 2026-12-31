@@ -1,0 +1,43 @@
+S1 grade removal, 30 Dec 2026: BEFORE the removal on dev (read-only; nobody named). Produced by tools/grade-removal-data.php inventory.
+
+######## DEV
+host: dev (READ ONLY session) mode: inventory
+-- talent_job_postings: 140 rows; grade columns still here: designation_id, grade_id
+   designation_id: 0 rows hold a value
+   grade_id: 0 rows hold a value
+-- s_mobility_jobs: 1 rows; grade columns still here: grade
+   grade: 1 rows hold a value
+      {"org":3,"value":"G5","n":1}
+-- s_mobility_promotions: 0 rows; grade columns still here: current_grade, proposed_grade
+   current_grade: 0 rows hold a value
+   proposed_grade: 0 rows hold a value
+-- s_performance_appraisals: 5 rows; grade columns still here: current_grade, proposed_grade
+   current_grade: 5 rows hold a value
+      {"org":1,"value":"G3","n":2}
+      {"org":1,"value":"G4","n":1}
+      {"org":1,"value":"G5","n":1}
+      {"org":3,"value":"2","n":1}
+   proposed_grade: 2 rows hold a value
+      {"org":1,"value":"G4","n":1}
+      {"org":3,"value":"2","n":1}
+-- talent_internal_jobs: 0 rows; grade columns still here: grade
+   grade: 0 rows hold a value
+-- talent_succession_plans: 0 rows; grade columns still here: grade
+   grade: 0 rows hold a value
+-- org_designation: 43 rows; grade columns still here: level
+   level: 43 rows hold a value
+      {"org":2,"value":"NULL","n":38}
+      {"org":2,"value":"Board of Director","n":2}
+      {"org":2,"value":"Apex Authority","n":1}
+      {"org":2,"value":"Accounts Head","n":1}
+      {"org":2,"value":"Branch Head","n":1}
+-- g2g_ms_policy_version: versions of the removed area, or scoped to a grade
+   org.grades / organisation / org 2: 2 version(s)
+   org.grades / organisation / org 6: 2 version(s)
+-- menu rows whose name or link mentions grade (the school ERP has its own; they are listed to be looked at, nothing here touches a menu)
+   (none)
+done (nothing was written)
+
+
+######## LIVE
+(the live database did not answer from this laptop at 17:28: TCP 3306 closed. Re-run 'inventory' on live when it does; the earlier read of this morning is grade-db-inventory-2026-12-30.txt)

@@ -1,0 +1,16 @@
+10:33:33  94d7a034d5c0  app/Domain/Social/Agent/AgentDraft.php
+10:46:22  fe8f7d1f0a40  app/Domain/Social/Agent/AgentFailure.php
+10:49:57  5a684a69e791  app/Domain/Social/Agent/AgentResources.php
+11:11:57  c5508ab10ad9  app/Domain/Social/Agent/AgentRunner.php
+11:11:57  703767ebc229  app/Domain/Social/Agent/PostWriter.php
+11:11:57  e1724cf3fcc9  app/Domain/Social/Agent/ProductContext.php
+10:46:57  661724ca15d9  app/Domain/Social/Agent/ProductFacts.php
+10:47:11  11470ffdf8ac  app/Domain/Social/Agent/SocialAgent.php
+11:16:35  c274c5223fab  app/Domain/Social/Agent/SocialAgentAi.php
+10:47:12  53f56137041c  app/Domain/Social/Agent/SocialAgentRun.php
+10:49:32  0879ff39637b  app/Domain/Social/Agent/Card/CardCanvas.php
+10:50:17  e7c1461f8b04  app/Domain/Social/Agent/Card/CardIcons.php
+11:01:49  ac6251629ce9  app/Domain/Social/Agent/Card/CardMotifs.php
+11:02:07  017281d91f35  app/Domain/Social/Agent/Card/CardRenderer.php
+11:01:49  ecb235d217c9  app/Domain/Social/Agent/Card/CardText.php
+11:01:49  9ff2a367e90b  app/Domain/Social/Agent/Card/CardThemes.php

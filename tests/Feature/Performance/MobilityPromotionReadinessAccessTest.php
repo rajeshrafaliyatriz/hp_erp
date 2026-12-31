@@ -51,7 +51,7 @@ class MobilityPromotionReadinessAccessTest extends OwnReviewWorldTestCase
     private function promotion(int $userId, int $tenant): int
     {
         return (int) DB::table('s_mobility_promotions')->insertGetId([
-            'sub_institute_id' => $tenant, 'user_id' => $userId, 'current_designation' => 'Developer', 'proposed_designation' => 'Principal Engineer - not a catalogue role', 'proposed_grade' => 'G7',
+            'sub_institute_id' => $tenant, 'user_id' => $userId, 'current_designation' => 'Developer', 'proposed_designation' => 'Principal Engineer - not a catalogue role',
             'effective_date' => '2027-01-01', 'status' => 'Pending', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00',
         ]);
     }

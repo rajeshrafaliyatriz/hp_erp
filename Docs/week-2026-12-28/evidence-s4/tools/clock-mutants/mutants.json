@@ -1,0 +1,706 @@
+[
+ {
+  "id": "b120-op",
+  "group": "120 s (running age)",
+  "label": "running: age <= running  ->  age < running",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$age <= $runningUntil => 'running',",
+  "to": "$age < $runningUntil => 'running',"
+ },
+ {
+  "id": "b120-plus",
+  "group": "120 s (running age)",
+  "label": "every-minute running allowance 120 -> 121",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": ": $limit['running_seconds'];",
+  "to": ": $limit['running_seconds'] + 1;"
+ },
+ {
+  "id": "b120-minus",
+  "group": "120 s (running age)",
+  "label": "every-minute running allowance 120 -> 119",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": ": $limit['running_seconds'];",
+  "to": ": $limit['running_seconds'] - 1;"
+ },
+ {
+  "id": "b300-op",
+  "group": "300 s (late age)",
+  "label": "late: age <= late  ->  age < late",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$age <= $lateUntil => 'late',",
+  "to": "$age < $lateUntil => 'late',"
+ },
+ {
+  "id": "b300-plus",
+  "group": "300 s (late age)",
+  "label": "every-minute late allowance 300 -> 301",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": ": $limit['late_seconds'];",
+  "to": ": $limit['late_seconds'] + 1;"
+ },
+ {
+  "id": "b300-minus",
+  "group": "300 s (late age)",
+  "label": "every-minute late allowance 300 -> 299",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": ": $limit['late_seconds'];",
+  "to": ": $limit['late_seconds'] - 1;"
+ },
+ {
+  "id": "b90-op",
+  "group": "90 s (slow above)",
+  "label": "slow: cadence > 90  ->  cadence >= 90",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$cadence > $limit['slow_cadence_over_seconds']",
+  "to": "$cadence >= $limit['slow_cadence_over_seconds']"
+ },
+ {
+  "id": "b90-plus",
+  "group": "90 s (slow above)",
+  "label": "slow above 90 -> above 91",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$cadence > $limit['slow_cadence_over_seconds']",
+  "to": "$cadence > $limit['slow_cadence_over_seconds'] + 1"
+ },
+ {
+  "id": "b90-minus",
+  "group": "90 s (slow above)",
+  "label": "slow above 90 -> above 89",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$cadence > $limit['slow_cadence_over_seconds']",
+  "to": "$cadence > $limit['slow_cadence_over_seconds'] - 1"
+ },
+ {
+  "id": "bgrace-run-plus",
+  "group": "+120 s grace",
+  "label": "slow running: gap + 120 -> gap + 121",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? $cadence + $limit['grace_seconds'] + 1 :"
+ },
+ {
+  "id": "bgrace-run-minus",
+  "group": "+120 s grace",
+  "label": "slow running: gap + 120 -> gap + 119",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? $cadence + $limit['grace_seconds'] - 1 :"
+ },
+ {
+  "id": "bgrace-run-none",
+  "group": "+120 s grace",
+  "label": "slow running: gap + 120 -> gap (no grace)",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? $cadence :"
+ },
+ {
+  "id": "bgrace-late-plus",
+  "group": "+120 s grace",
+  "label": "slow late: 2 gaps + 120 -> 2 gaps + 121",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? 2 * $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? 2 * $cadence + $limit['grace_seconds'] + 1 :"
+ },
+ {
+  "id": "bgrace-late-minus",
+  "group": "+120 s grace",
+  "label": "slow late: 2 gaps + 120 -> 2 gaps + 119",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? 2 * $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? 2 * $cadence + $limit['grace_seconds'] - 1 :"
+ },
+ {
+  "id": "bgrace-late-one-gap",
+  "group": "+120 s grace",
+  "label": "slow late: 2 gaps + 120 -> 1 gap + 120",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? 2 * $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? $cadence + $limit['grace_seconds'] :"
+ },
+ {
+  "id": "bgrace-uses-running",
+  "group": "+120 s grace",
+  "label": "slow running uses the running number (120) where the grace is meant, and a mutated grace is then not seen",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$slow ? $cadence + $limit['grace_seconds'] :",
+  "to": "$slow ? $cadence + $limit['running_seconds'] :"
+ },
+ {
+  "id": "bwin-op",
+  "group": "10-minute window",
+  "label": "start in window: at >= window start  ->  at > window start",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$start['at']->getTimestamp() >= $windowStart",
+  "to": "$start['at']->getTimestamp() > $windowStart"
+ },
+ {
+  "id": "bwin-plus",
+  "group": "10-minute window",
+  "label": "window 10 min -> 10 min + 1 s",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$limit['failing_window_minutes'] * 60;",
+  "to": "$limit['failing_window_minutes'] * 60 + 1;"
+ },
+ {
+  "id": "bwin-minus",
+  "group": "10-minute window",
+  "label": "window 10 min -> 10 min - 1 s",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$limit['failing_window_minutes'] * 60;",
+  "to": "$limit['failing_window_minutes'] * 60 - 1;"
+ },
+ {
+  "id": "bwin-minutes-11",
+  "group": "10-minute window",
+  "label": "window 10 -> 11 minutes",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$limit['failing_window_minutes'] * 60;",
+  "to": "($limit['failing_window_minutes'] + 1) * 60;"
+ },
+ {
+  "id": "bmin-op",
+  "group": "three-start minimum",
+  "label": "fewer than 3 starts -> 3 or fewer",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "count($seen) < $limit['minimum_starts']",
+  "to": "count($seen) <= $limit['minimum_starts']"
+ },
+ {
+  "id": "bmin-two",
+  "group": "three-start minimum",
+  "label": "three-start minimum -> two",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "count($seen) < $limit['minimum_starts']",
+  "to": "count($seen) < $limit['minimum_starts'] - 1"
+ },
+ {
+  "id": "x-gaps-19",
+  "group": "extra: the newest 20 gaps",
+  "label": "20 gaps -> 19",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "array_slice($seen, 0, $limit['max_gaps'] + 1)",
+  "to": "array_slice($seen, 0, $limit['max_gaps'])"
+ },
+ {
+  "id": "x-gaps-21",
+  "group": "extra: the newest 20 gaps",
+  "label": "20 gaps -> 21",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "array_slice($seen, 0, $limit['max_gaps'] + 1)",
+  "to": "array_slice($seen, 0, $limit['max_gaps'] + 2)"
+ },
+ {
+  "id": "x-gaps-30",
+  "group": "extra: the newest 20 gaps",
+  "label": "20 gaps -> 30",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "array_slice($seen, 0, $limit['max_gaps'] + 1)",
+  "to": "array_slice($seen, 0, $limit['max_gaps'] + 11)"
+ },
+ {
+  "id": "x-median-upper",
+  "group": "extra: the median",
+  "label": "even count: average of the two middle gaps -> the upper one",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "($gaps[intdiv($n, 2) - 1] + $gaps[intdiv($n, 2)]) / 2",
+  "to": "$gaps[intdiv($n, 2)]"
+ },
+ {
+  "id": "x-round-floor",
+  "group": "extra: the median",
+  "label": "whole seconds: round -> floor",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "(int) round($median / 1000)",
+  "to": "(int) floor($median / 1000)"
+ },
+ {
+  "id": "x-ms-lost",
+  "group": "extra: the median",
+  "label": "gaps in whole seconds (milliseconds dropped)",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "self::ms($points[$i]['at']) - self::ms($points[$i + 1]['at'])",
+  "to": "($points[$i]['at']->getTimestamp() - $points[$i + 1]['at']->getTimestamp()) * 1000"
+ },
+ {
+  "id": "x-notfresh-late",
+  "group": "extra: failing needs a stale heartbeat",
+  "label": "'not fresh' measured against the late age instead of the running age",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$notFresh = $age === null || $age > $runningUntil;",
+  "to": "$notFresh = $age === null || $age > $lateUntil;"
+ },
+ {
+  "id": "x-notfresh-gone",
+  "group": "extra: failing needs a stale heartbeat",
+  "label": "failing ignores the heartbeat age",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$recent !== [] && $notFresh && ! $anyOk ? 'failing' : null",
+  "to": "$recent !== [] && ! $anyOk ? 'failing' : null"
+ },
+ {
+  "id": "x-anyok-gone",
+  "group": "extra: failing needs no ok start",
+  "label": "failing ignores ok starts",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$recent !== [] && $notFresh && ! $anyOk ? 'failing' : null",
+  "to": "$recent !== [] && $notFresh ? 'failing' : null"
+ },
+ {
+  "id": "x-recent-gone",
+  "group": "extra: failing needs a recent start",
+  "label": "failing without any start in the window",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$recent !== [] && $notFresh && ! $anyOk ? 'failing' : null",
+  "to": "$notFresh && ! $anyOk ? 'failing' : null"
+ },
+ {
+  "id": "x-never-or",
+  "group": "extra: never",
+  "label": "never: no heartbeat AND no start -> OR",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$heartbeatAt === null && $seen === [] => 'never',",
+  "to": "$heartbeatAt === null || $seen === [] => 'never',"
+ },
+ {
+  "id": "x-ticks-op",
+  "group": "extra: the one-hour picture",
+  "label": "tick in window: at >= from -> at > from",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$start['at']->getTimestamp() >= $from));",
+  "to": "$start['at']->getTimestamp() > $from));"
+ },
+ {
+  "id": "x-ticks-win-plus",
+  "group": "extra: the one-hour picture",
+  "label": "ticks window 60 min -> 60 min + 1 s",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$limit['ticks_window_minutes'] * 60;",
+  "to": "$limit['ticks_window_minutes'] * 60 + 1;"
+ },
+ {
+  "id": "x-ticks-win-minus",
+  "group": "extra: the one-hour picture",
+  "label": "ticks window 60 min -> 60 min - 1 s",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$limit['ticks_window_minutes'] * 60;",
+  "to": "$limit['ticks_window_minutes'] * 60 - 1;"
+ },
+ {
+  "id": "x-ticks-max-59",
+  "group": "extra: the one-hour picture",
+  "label": "at most 60 ticks -> 59",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const TICKS_MAX = 60;",
+  "to": "public const TICKS_MAX = 59;"
+ },
+ {
+  "id": "x-ticks-max-61",
+  "group": "extra: the one-hour picture",
+  "label": "at most 60 ticks -> 61",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const TICKS_MAX = 60;",
+  "to": "public const TICKS_MAX = 61;"
+ },
+ {
+  "id": "x-ticks-oldest-last",
+  "group": "extra: the one-hour picture",
+  "label": "ticks newest first instead of oldest first",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "array_reverse(array_slice($inWindow, 0, self::TICKS_MAX))",
+  "to": "array_slice($inWindow, 0, self::TICKS_MAX)"
+ },
+ {
+  "id": "x-24h-23",
+  "group": "extra: the ledger window",
+  "label": "24 hours -> 23",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const LEDGER_HOURS = 24;",
+  "to": "public const LEDGER_HOURS = 23;"
+ },
+ {
+  "id": "x-24h-25",
+  "group": "extra: the ledger window",
+  "label": "24 hours -> 25",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const LEDGER_HOURS = 24;",
+  "to": "public const LEDGER_HOURS = 25;"
+ },
+ {
+  "id": "x-24h-op",
+  "group": "extra: the ledger window",
+  "label": "24 hours: at >= oldest -> at > oldest",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$at->getTimestamp() >= $oldest",
+  "to": "$at->getTimestamp() > $oldest"
+ },
+ {
+  "id": "x-rows-119",
+  "group": "extra: the ledger window",
+  "label": "120 rows -> 119",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const LEDGER_ROWS = 120;",
+  "to": "public const LEDGER_ROWS = 119;"
+ },
+ {
+  "id": "x-rows-121",
+  "group": "extra: the ledger window",
+  "label": "120 rows -> 121",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "public const LEDGER_ROWS = 120;",
+  "to": "public const LEDGER_ROWS = 121;"
+ },
+ {
+  "id": "x-no-sort",
+  "group": "extra: the ledger window",
+  "label": "starts not sorted newest first",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "usort($rows, static fn (array $a, array $b): int => self::ms($b['at']) <=> self::ms($a['at']));",
+  "to": "$rows = $rows;"
+ },
+ {
+  "id": "x-msg-n-floor",
+  "group": "extra: the words",
+  "label": "{N} = floor instead of round",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "max(1, (int) round((int) $cadence / 60))",
+  "to": "max(1, (int) floor((int) $cadence / 60))"
+ },
+ {
+  "id": "x-msg-running-swap",
+  "group": "extra: the words",
+  "label": "running-every-minute sentence swapped with the plain one",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$rhythm === 'every_minute' ? 'The clock is running every minute.' : 'The clock is running.'",
+  "to": "$rhythm === 'every_minute' ? 'The clock is running.' : 'The clock is running every minute.'"
+ },
+ {
+  "id": "x-limits-default",
+  "group": "extra: the copy of the numbers",
+  "label": "default of the 90 s number changed in LIMITS (the shipped config unchanged)",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "'slow_cadence_over_seconds' => 90,",
+  "to": "'slow_cadence_over_seconds' => 91,"
+ },
+ {
+  "id": "l-no-taskkey",
+  "group": "extra: the ledger read",
+  "label": "ClockLedger reads every task, not only the clock's",
+  "file": "app/Domain/Automation/Engine/ClockLedger.php",
+  "from": "->where('task_key', self::TASK_KEY)",
+  "to": "->where('task_key', '<>', '')"
+ },
+ {
+  "id": "l-oldest-first",
+  "group": "extra: the ledger read",
+  "label": "ClockLedger takes the OLDEST 120 rows",
+  "file": "app/Domain/Automation/Engine/ClockLedger.php",
+  "from": "->orderByDesc('started_at')",
+  "to": "->orderBy('started_at')"
+ },
+ {
+  "id": "l-rows-5",
+  "group": "extra: the ledger read",
+  "label": "ClockLedger reads only 5 rows",
+  "file": "app/Domain/Automation/Engine/ClockLedger.php",
+  "from": "->limit(ClockHealth::LEDGER_ROWS)",
+  "to": "->limit(5)"
+ },
+ {
+  "id": "l-hours-1",
+  "group": "extra: the ledger read",
+  "label": "ClockLedger reads only the last hour",
+  "file": "app/Domain/Automation/Engine/ClockLedger.php",
+  "from": "Utc::ms($now->subHours(ClockHealth::LEDGER_HOURS))",
+  "to": "Utc::ms($now->subHours(1))"
+ },
+ {
+  "id": "l-no-guard",
+  "group": "extra: the ledger read",
+  "label": "ClockLedger lets a read error out (no catch)",
+  "file": "app/Domain/Automation/Engine/ClockLedger.php",
+  "from": "        } catch (Throwable) {\n            return [];\n        }",
+  "to": "        } catch (\\InvalidArgumentException) {\n            return [];\n        }"
+ },
+ {
+  "id": "p-stale-op",
+  "group": "preflight: 5 minutes",
+  "label": "stale only when the start is MORE than 5 minutes after the file: <= -> <",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$started->getTimestamp() - $changed <= self::OUTPUT_STALE_AFTER_MINUTES * 60",
+  "to": "$started->getTimestamp() - $changed < self::OUTPUT_STALE_AFTER_MINUTES * 60"
+ },
+ {
+  "id": "p-stale-6",
+  "group": "preflight: 5 minutes",
+  "label": "5 minutes -> 6",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "private const OUTPUT_STALE_AFTER_MINUTES = 5;",
+  "to": "private const OUTPUT_STALE_AFTER_MINUTES = 6;"
+ },
+ {
+  "id": "p-stale-4",
+  "group": "preflight: 5 minutes",
+  "label": "5 minutes -> 4",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "private const OUTPUT_STALE_AFTER_MINUTES = 5;",
+  "to": "private const OUTPUT_STALE_AFTER_MINUTES = 4;"
+ },
+ {
+  "id": "p-win-op",
+  "group": "preflight: 15 minutes",
+  "label": "window: started_at >= -> >",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "->where('started_at', '>=', Utc::ms($now->subMinutes(self::OUTPUT_CHECKED_WITHIN_MINUTES)))",
+  "to": "->where('started_at', '>', Utc::ms($now->subMinutes(self::OUTPUT_CHECKED_WITHIN_MINUTES)))"
+ },
+ {
+  "id": "p-win-16",
+  "group": "preflight: 15 minutes",
+  "label": "15 minutes -> 16",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "private const OUTPUT_CHECKED_WITHIN_MINUTES = 15;",
+  "to": "private const OUTPUT_CHECKED_WITHIN_MINUTES = 16;"
+ },
+ {
+  "id": "p-win-14",
+  "group": "preflight: 15 minutes",
+  "label": "15 minutes -> 14",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "private const OUTPUT_CHECKED_WITHIN_MINUTES = 15;",
+  "to": "private const OUTPUT_CHECKED_WITHIN_MINUTES = 14;"
+ },
+ {
+  "id": "p-skipped",
+  "group": "preflight: what is not a start",
+  "label": "a skipped row counts as a start",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "->where(fn ($q) => $q->whereNull('status')->orWhere('status', '<>', 'skipped'))",
+  "to": "->where(fn ($q) => $q->whereNull('status')->orWhere('status', '<>', 'never-a-status'))"
+ },
+ {
+  "id": "p-held",
+  "group": "preflight: what is not a start",
+  "label": "a held or guarded task is judged like any other",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "if (SchedulerGuards::skipReason($command) !== null) {",
+  "to": "if (false) {"
+ },
+ {
+  "id": "p-append",
+  "group": "preflight: what is not a start",
+  "label": "an appended-to file is judged too",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "&& ! $event->shouldAppendOutput ? $path : null",
+  "to": "? $path : null"
+ },
+ {
+  "id": "p-default-output",
+  "group": "preflight: what is not a start",
+  "label": "an entry with no output file is judged too",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$path !== $event->getDefaultOutput() && ",
+  "to": ""
+ },
+ {
+  "id": "p-missing-warn",
+  "group": "preflight: levels",
+  "label": "a missing file is a WARN, not an INFO",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$details[] = ['INFO', \"output file: {$command}\"",
+  "to": "$details[] = ['WARN', \"output file: {$command}\""
+ },
+ {
+  "id": "p-failing-fail",
+  "group": "preflight: levels",
+  "label": "a failing clock is a FAIL, not a WARN",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$this->add($step, 'WARN', 'automation clock', \"starts but gets nothing done",
+  "to": "$this->add($step, 'FAIL', 'automation clock', \"starts but gets nothing done"
+ },
+ {
+  "id": "p-slow-pass",
+  "group": "preflight: levels",
+  "label": "a slow clock is a PASS",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$clock['status'] === 'running' && $clock['rhythm'] === 'slow' => ['WARN',",
+  "to": "$clock['status'] === 'running' && $clock['rhythm'] === 'slow' => ['PASS',"
+ },
+ {
+  "id": "p-tried-info",
+  "group": "preflight: levels",
+  "label": "rows with attempts above 0 are only INFO",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$this->add($step, $tried > 0 ? 'WARN' : 'INFO', 'queue: '",
+  "to": "$this->add($step, 'INFO', 'queue: '"
+ },
+ {
+  "id": "p-no-ps",
+  "group": "preflight: the worker line",
+  "label": "the ps command is gone",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "ps -eo user,pid,etime,cmd | grep \"queue:work\"",
+  "to": "look for a process called queue:work"
+ },
+ {
+  "id": "p-tried-sum",
+  "group": "preflight: the queue numbers",
+  "label": "attempts above 0 counted as above 1",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "SUM(CASE WHEN attempts > 0 THEN 1 ELSE 0 END)",
+  "to": "SUM(CASE WHEN attempts > 1 THEN 1 ELSE 0 END)"
+ },
+ {
+  "id": "p-oldest-max",
+  "group": "preflight: the queue numbers",
+  "label": "oldest age taken from the newest row",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "MIN(created_at) as oldest",
+  "to": "MAX(created_at) as oldest"
+ },
+ {
+  "id": "p-last-hour",
+  "group": "preflight: the clock line",
+  "label": "the failed starts are counted as ok",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "($outcomes['failed'] ?? 0) . ' failed, '",
+  "to": "($outcomes['ok'] ?? 0) . ' failed, '"
+ },
+ {
+  "id": "x-msg-failing-slow",
+  "group": "extra: the words",
+  "label": "a failing slow clock says \"every minute\"",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$often = $rhythm === 'slow' ? \"every {$minutes} minutes\" : 'every minute';",
+  "to": "$often = 'every minute';"
+ },
+ {
+  "id": "x-msg-failing-unknown",
+  "group": "extra: the words",
+  "label": "a failing clock of unknown rhythm says \"every N minutes\"",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "$often = $rhythm === 'slow' ? \"every {$minutes} minutes\" : 'every minute';",
+  "to": "$often = $rhythm !== 'every_minute' ? \"every {$minutes} minutes\" : 'every minute';"
+ },
+ {
+  "id": "p-php-line-gone",
+  "group": "preflight: the php line",
+  "label": "the php line is not printed",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$this->phpLine($step);\n        $this->clockLines($step);",
+  "to": "$this->clockLines($step);"
+ },
+ {
+  "id": "p-php-first",
+  "group": "preflight: the php line",
+  "label": "the php line is printed second, not first",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$this->phpLine($step);\n        $this->clockLines($step);",
+  "to": "$this->clockLines($step);\n        $this->phpLine($step);"
+ },
+ {
+  "id": "p-php-sentence",
+  "group": "preflight: the php line",
+  "label": "the advice about the same copy and machine is cut off (re-aimed by the lead after the wording was corrected)",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": ". ' on the machine that runs the cron line, or the names will not match');",
+  "to": ");"
+ },
+ {
+  "id": "p-php-binary",
+  "group": "preflight: the php line",
+  "label": "the line names no php (the lead's corrected line still prints PHP_BINARY)",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "(PHP_BINARY !== '' ? PHP_BINARY : '(not known)')",
+  "to": "'php'"
+ },
+ {
+  "id": "p-php-base-path",
+  "group": "preflight: the php line",
+  "label": "the line names no folder (added by the lead with the corrected wording)",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "(PHP_BINARY !== '' ? PHP_BINARY : '(not known)') . ' in ' . base_path()",
+  "to": "(PHP_BINARY !== '' ? PHP_BINARY : '(not known)')"
+ },
+ {
+  "id": "x-cap-op",
+  "group": "cap on a rhythm (1 h)",
+  "label": "cap: more than an hour -> an hour or more",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "return $seconds > $limit['slow_cadence_max_seconds'] ? null : $seconds;",
+  "to": "return $seconds >= $limit['slow_cadence_max_seconds'] ? null : $seconds;"
+ },
+ {
+  "id": "x-cap-plus",
+  "group": "cap on a rhythm (1 h)",
+  "label": "cap + 1",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "return $seconds > $limit['slow_cadence_max_seconds'] ? null : $seconds;",
+  "to": "return $seconds > $limit['slow_cadence_max_seconds'] + 1 ? null : $seconds;"
+ },
+ {
+  "id": "x-cap-minus",
+  "group": "cap on a rhythm (1 h)",
+  "label": "cap - 1",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "return $seconds > $limit['slow_cadence_max_seconds'] ? null : $seconds;",
+  "to": "return $seconds > $limit['slow_cadence_max_seconds'] - 1 ? null : $seconds;"
+ },
+ {
+  "id": "x-cap-gone",
+  "group": "cap on a rhythm (1 h)",
+  "label": "no cap at all",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "return $seconds > $limit['slow_cadence_max_seconds'] ? null : $seconds;",
+  "to": "return $seconds;"
+ },
+ {
+  "id": "x-msg-latest",
+  "group": "extra: the words",
+  "label": "the failing sentence says every run fails again",
+  "file": "app/Domain/Automation/Engine/ClockHealth.php",
+  "from": "but none of its latest runs worked, so nothing scheduled",
+  "to": "but every run fails, so nothing scheduled"
+ },
+ {
+  "id": "p-db-skip-gone",
+  "group": "preflight: --database",
+  "label": "the file check is made against another database too",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "if ($other !== '') {",
+  "to": "if (false) {"
+ },
+ {
+  "id": "p-warn-on-tried",
+  "group": "preflight: queue",
+  "label": "a job being worked on is a WARN again",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "$stuck > 0 ? 'WARN' : 'INFO', 'queue: '",
+  "to": "$tried > 0 ? 'WARN' : 'INFO', 'queue: '"
+ },
+ {
+  "id": "p-cutoff-future",
+  "group": "preflight: queue",
+  "label": "nothing is ever \"being worked on\"",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "', [$cutoff, $cutoff])",
+  "to": "', [$cutoff + 1000000, $cutoff])"
+ },
+ {
+  "id": "p-stuck-null",
+  "group": "preflight: queue",
+  "label": "a job taken and put back (never reserved) is not stuck",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "attempts > 0 AND (reserved_at IS NULL OR reserved_at < ?)",
+  "to": "attempts > 0 AND (reserved_at < ?)"
+ },
+ {
+  "id": "p-working-hidden",
+  "group": "preflight: queue",
+  "label": "the \"being worked on now\" count is not said",
+  "file": "app/Console/Commands/SchedulerPreflightCommand.php",
+  "from": "($working > 0 ? \"; {$working} being worked on now\" : '')",
+  "to": "''"
+ }
+]

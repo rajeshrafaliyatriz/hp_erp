@@ -1,0 +1,127 @@
+# R10 (dev rehearsal): the same tick on the DEV database, with the rollback proved for real: apply -> second run changes nothing -> rollback -> the rights are exactly as at the start -> apply again (dev keeps the tick).
+
+######## 1. BEFORE: who holds the right
+== dev host 202.47.117.220 version 10.11.9-MariaDB
+active people: 429
+role_key               people      may  may not
+(no role_key)              25        2       23
+administrator              69       69        0
+auditor                     1        0        1
+department_head            23        0       23
+employee                  285        9      276
+executive                   8        0        8
+hr_executive                1        0        1
+hr_manager                 15        0       15
+recruiter                   1        0        1
+reporting_manager           1        0        1
+
+management roles (the people who see the card): 119, offered the button: 69, not offered: 50
+
+
+######## 2. DRY RUN (read-only)
+task-management:grant-create-right - DRY RUN (nothing is written) on connection mysql, menu row 210
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| role              | profiles | active people | already right | Add turned on | new add-only row | deny: a person | admin, no row | people who gain it |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| administrator     | 31       | 71            | 11            | 13            | 0                | 0              | 7             | 48                 |
+| department_head   | 13       | 23            | 0             | 5             | 8                | 0              | 0             | 23                 |
+| executive         | 8        | 8             | 0             | 0             | 8                | 0              | 0             | 8                  |
+| hr_executive      | 8        | 1             | 0             | 0             | 8                | 0              | 0             | 1                  |
+| hr_manager        | 21       | 16            | 0             | 11            | 10               | 0              | 0             | 16                 |
+| reporting_manager | 8        | 1             | 0             | 0             | 8                | 0              | 0             | 1                  |
+| TOTAL             | 89       | 120           | 11            | 29            | 42               | 0              | 7             | 97                 |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+Nothing was written. Add --apply (with --tenant=...) to write them; a before-image is saved first.
+
+
+######## 3. APPLY #1
+task-management:grant-create-right - APPLY on connection mysql, menu row 210
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| role              | profiles | active people | already right | Add turned on | new add-only row | deny: a person | admin, no row | people who gain it |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+| administrator     | 29       | 68            | 9             | 13            | 0                | 0              | 7             | 48                 |
+| department_head   | 13       | 23            | 0             | 5             | 8                | 0              | 0             | 23                 |
+| executive         | 8        | 8             | 0             | 0             | 8                | 0              | 0             | 8                  |
+| hr_executive      | 8        | 1             | 0             | 0             | 8                | 0              | 0             | 1                  |
+| hr_manager        | 21       | 16            | 0             | 11            | 10               | 0              | 0             | 16                 |
+| reporting_manager | 8        | 1             | 0             | 0             | 8                | 0              | 0             | 1                  |
+| TOTAL             | 87       | 117           | 9             | 29            | 42               | 0              | 7             | 97                 |
++-------------------+----------+---------------+---------------+---------------+------------------+----------------+---------------+--------------------+
+Before-image saved to C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-dev/grant-create-right-20261231-052413-0305-before.json
+Summary saved to C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-dev/grant-create-right-20261231-052413-0305-summary.json
+DONE: 29 row(s) updated, 42 row(s) inserted, 0 skipped (changed meanwhile). Read again: 0 left to do, 0 waiting for a person. To undo: --rollback=C:/Users/MILAN/Downloads/hp_erp/Docs/week-2026-12-28/evidence-s3/task-create-right-dev/grant-create-right-20261231-052413-0305-before.json --apply
+
+
+######## 4. AFTER #1: who holds the right
+== dev host 202.47.117.220 version 10.11.9-MariaDB
+active people: 429
+role_key               people      may  may not
+(no role_key)              25        3       22
+administrator              69       69        0
+auditor                     1        0        1
+department_head            23       23        0
+employee                  285        9      276
+executive                   8        8        0
+hr_executive                1        1        0
+hr_manager                 15       15        0
+recruiter                   1        0        1
+reporting_manager           1        1        0
+
+management roles (the people who see the card): 119, offered the button: 117, not offered: 2
+
+
+######## 5. AFTER #1: Assign Task reach
+== dev host 202.47.117.220 version 10.11.9-MariaDB
+rows: {"module":204,"dashboard":210,"calendar":214,"projects":212}
+role_key              people  dashboard   any screen   keeps   loses
+(no role_key)             25          0            0       0       0
+administrator             69         63           63      63       0
+auditor                    1          0            0       0       0
+department_head           23          8            8       8       0
+employee                 285        246          246       9     237
+executive                  8          0            0       0       0
+hr_executive               1          0            0       0       0
+hr_manager                15         15           15      15       0
+recruiter                  1          0            0       0       0
+reporting_manager          1          0            0       0       0
+
+TOTAL: 429 active people; 332 see an Assign Task entry point today (dashboard, calendar or projects, with the module); 95 would keep it; 237 would lose it until Add is ticked for their role
+
+
+######## 6. (console, copied) second apply: 'Nothing to do. Nothing was written.'; rollback dry run: '29 row(s) would be put back, 42 inserted row(s) removed'; rollback apply: 'DONE: 29 row(s) put back as the image recorded them, 42 inserted row(s) removed.'
+
+######## 7. AFTER THE ROLLBACK: who holds the right (diff against section 1 = identical) and the rights rows per role (identical to the start: administrator 5 no row / 11 Add on / 13 Add off ...)
+== dev host 202.47.117.220 version 10.11.9-MariaDB
+active people: 429
+role_key               people      may  may not
+(no role_key)              25        2       23
+administrator              69       69        0
+auditor                     1        0        1
+department_head            23        0       23
+employee                  285        9      276
+executive                   8        0        8
+hr_executive                1        0        1
+hr_manager                 15        0       15
+recruiter                   1        0        1
+reporting_manager           1        0        1
+
+management roles (the people who see the card): 119, offered the button: 69, not offered: 50
+
+
+role_key           profiles  people  no_row row add=1 row add=0  multi  deny view=1 status!=1
+(none)                    9      25       9         0         0      0     0      0        0
+administrator            29      69       5        11        13      0     0     24        0
+auditor                   8       1       8         0         0      0     0      0        0
+department_head          13      23       8         0         5      0     0      5        0
+employee                 32     285      10         2        20      0     0     22        0
+executive                 8       8       8         0         0      0     0      0        0
+hr_executive              8       1       8         0         0      0     0      0        0
+hr_manager               19      15       8         0        11      0     0     11        0
+recruiter                 8       1       8         0         0      0     0      0        0
+reporting_manager         8       1       8         0         0      0     0      0        0
+
+
+######## 8. APPLY #2 (the state dev keeps): 'DONE: 29 row(s) updated, 42 row(s) inserted, 0 skipped'; then once more: 'Nothing to do'. The undo of #2 as a dry run:
+task-management:grant-create-right ROLLBACK - DRY RUN (nothing is written) - 29 row(s) to restore and 42 inserted row(s) to remove, from the image taken 2026-12-31T05:25:01+00:00
+29 row(s) would be put back, 42 inserted row(s) removed. Nothing was written. Add --apply to put the rights back.
+

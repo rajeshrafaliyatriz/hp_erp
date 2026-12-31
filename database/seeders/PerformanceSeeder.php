@@ -387,8 +387,6 @@ class PerformanceSeeder extends Seeder
                 'recommendation'       => $recommendation,
                 'current_designation'  => $review->jobrole,
                 'proposed_designation' => $isPromotion ? $this->promotedTitle($review->jobrole) : null,
-                'current_grade'        => 'G' . (3 + ($index % 3)),
-                'proposed_grade'       => $isPromotion ? 'G' . (4 + ($index % 3)) : null,
                 'effective_date'       => $now->copy()->subMonths(3)->startOfMonth()->toDateString(),
                 'status'               => $status,
                 'approver_id'          => in_array($status, ['approved', 'rejected'], true) ? $facilitatorId : null,

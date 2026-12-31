@@ -1,0 +1,16 @@
+{
+    "_about": "Every route (method + uri) that a person behind Door 1 of an exit may still open. A route added under api/my-hr or api/account/documents joins this list and a reviewer sees it here. Regenerate by running the route inventory test with the new list.",
+    "allowed": [
+        "GET api/account/documents",
+        "GET api/account/documents/{id}/download",
+        "GET api/my-hr/form-16/{year}",
+        "GET api/my-hr/pay-breakdown",
+        "GET api/my-hr/payslips",
+        "GET api/my-hr/payslips/{month}/{year}/pdf",
+        "GET api/my-hr/salary-certificate/{year}",
+        "GET api/my-hr/summary",
+        "GET user/ajax_sidebar_menu_g2g",
+        "POST api/account/logout",
+        "POST api/my-hr/form-16/{year}/generate"
+    ]
+}

@@ -1,0 +1,30 @@
+=== live: host 128.199.17.97:3306, database hp_erp
+server: 10.1.48-MariaDB
+--- migrations table rows matching social / the connector social-sync migration
+  id 627 batch 441  2026_11_04_140000_extend_g2g_data_connectors_for_social_sync
+  id 809 batch 618  2027_02_06_090000_create_g2g_social_publishing_tables
+  id 810 batch 619  2027_02_06_090100_add_social_posts_menu_entry
+  (social-sync prerequisite 2026_11_04_140000 recorded: yes)
+  2027_02_06_090000_create_g2g_social_publishing_tables: recorded, batch 618
+  2027_02_06_090100_add_social_posts_menu_entry: recorded, batch 619
+--- tables
+  g2g_data_connectors       exists
+  g2g_social_posts          exists
+  g2g_social_post_targets   exists
+  g2g_social_post_events    exists
+  tblmenumaster_g2g         exists
+  tblgroupwise_rights_g2g   exists
+  tbluserprofilemaster      exists
+  g2g_data_connectors.publish_credentials   exists
+  g2g_data_connectors.publish_status        exists
+  g2g_data_connectors.publish_account_id    exists
+  g2g_data_connectors.publish_error         exists
+  g2g_data_connectors.publish_connected_at  exists
+  g2g_data_connectors.publish_connected_by  exists
+  g2g_data_connectors.external_account_id   exists
+  g2g_data_connectors.connection_status     exists
+  connectors facebook_page / instagram_business rows: 2
+--- menu rows
+  /module/crm (Sales & Marketing root): [{"id":199,"menu_name":"Sales & Marketing Intelligence","status":1}]
+  /module/crm/marketing/social-posts: [{"id":527,"menu_name":"Social Posts","parent_id":199,"status":1,"sort_order":72}]
+  rights rows for menu 527: 26

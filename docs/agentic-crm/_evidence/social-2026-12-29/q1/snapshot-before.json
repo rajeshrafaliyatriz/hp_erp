@@ -1,0 +1,57 @@
+{
+    "taken_at": "2026-12-29 09:11:46 UTC",
+    "tenants": [
+        99502,
+        99512
+    ],
+    "tenant_counts": {
+        "academic_year": {
+            "99502": 1
+        },
+        "g2g_audit_log": {
+            "99502": 2
+        },
+        "g2g_event": {
+            "99502": 2
+        },
+        "g2g_field_org_state": {
+            "99502": 1
+        },
+        "g2g_graph_outbox": {
+            "99502": 5
+        },
+        "tblcustom_fields": {
+            "99502": 1
+        },
+        "tblgroupwise_rights_g2g": {
+            "99502": 385
+        },
+        "tbluser": {
+            "99502": 2
+        },
+        "tbluserprofilemaster": {
+            "99502": 2
+        }
+    },
+    "totals": {
+        "tbluser": 555,
+        "tbluserprofilemaster": 147,
+        "tblgroupwise_rights_g2g": 12270,
+        "personal_access_tokens": 132,
+        "g2g_data_connectors": 3,
+        "g2g_social_posts": 0,
+        "g2g_social_post_targets": 0,
+        "g2g_social_post_events": 0,
+        "g2g_graph_outbox": 4439
+    },
+    "rights_rows_of_tenant_profiles": 385,
+    "tokens_of_tenant_users": 2,
+    "profiles": [
+        277,
+        278
+    ],
+    "users": [
+        843,
+        844
+    ]
+}

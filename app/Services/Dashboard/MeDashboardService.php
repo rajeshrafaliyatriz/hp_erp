@@ -6,6 +6,7 @@ use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\TaskOverdue;
 use App\Services\TaskManagement\TaskSla;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
@@ -52,16 +53,6 @@ use App\Support\Competency\UsableCompetencies;
 class MeDashboardService
 {
     /**
-     * The statuses that mean "someone has this in hand".
-     *
-     * Vocabulary and normalisation copied from MyTasksController so the tile and
-     * the task list cannot disagree — the raw column holds both 'completed' and
-     * 'COMPLETED', and UPPER(TRIM(...)) is the only comparison that sees them as
-     * one value.
-     */
-    private const STARTED = ['PENDING', 'IN-PROGRESS', 'IN PROGRESS', 'ON HOLD'];
-
-    /**
      * The ONE proficiency roll-up. Injected rather than reimplemented — see
      * capabilityGap(), which used to take an unweighted mean and disagree with
      * every other capability screen for any competency whose KASBA items carry
@@ -90,6 +81,9 @@ class MeDashboardService
      * So the blank ones are counted and named separately. `overdue` is work in
      * progress that has run late; `past_due_untracked` is a record-keeping gap.
      * Presenting them as one number would be a bug wearing a number.
+     *
+     * S1 (30 Dec 2026): both numbers now come from the ONE rule, TaskManagement\TaskOverdue, in the organisation's own day: `overdue` is the rule's late tasks that
+     * HAVE a status, `past_due_untracked` the rule's late tasks that have none, so the two add up to what every other screen calls late. A task on hold is not late (its clock is stopped).
      */
     public function taskSummary(int $sid, string $syear, int $me): array
     {
@@ -108,7 +102,7 @@ class MeDashboardService
             return $q;
         };
 
-        $today = now()->toDateString();
+        $today = TaskOverdue::today($sid);
 
         // One grouped scan for the whole status picture rather than five COUNTs.
         $byStatus = $base()
@@ -143,19 +137,19 @@ class MeDashboardService
         }
 
         $overdue = (int) $base()
-            ->whereDate('task.task_date', '<', $today)
-            ->whereIn(DB::raw(self::STATUS_SQL), self::STARTED)
+            ->whereRaw(TaskOverdue::sql('task'), [$today])
+            ->whereRaw(self::STATUS_SQL . " <> ''")
             ->count();
 
         $pastDueUntracked = (int) $base()
-            ->whereDate('task.task_date', '<', $today)
+            ->whereRaw(TaskOverdue::sql('task'), [$today])
             ->whereRaw(self::STATUS_SQL . " = ''")
             ->count();
 
         // Today and the six days after it: the same seven days as the Task Dashboard's "Due this week". This used to run to today + 7, eight days.
         $dueSoon = (int) $base()
             ->whereDate('task.task_date', '>=', $today)
-            ->whereDate('task.task_date', '<=', now()->addDays(6)->toDateString())
+            ->whereDate('task.task_date', '<=', (new \DateTimeImmutable($today))->modify('+6 days')->format('Y-m-d'))
             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
             ->count();
 
@@ -237,6 +231,7 @@ class MeDashboardService
         LinkedTaskService::whereNotOngoing($q, 'task');
 
         $sla = app(TaskSla::class);
+        $today = TaskOverdue::today($sid);
 
         return $q
             ->orderBy('task.task_date')
@@ -250,7 +245,7 @@ class MeDashboardService
                 // the word a person reads for it (the organisation's own word for Urgent, High, Medium or Low); `priority` stays the key
                 'priority_label' => $sla->labelFor($sid, $r->task_type ?: null),
                 'status'   => trim((string) $r->status) ?: 'Not started',
-                'overdue'  => $r->task_date !== null && $r->task_date < now()->toDateString(),
+                'overdue'  => TaskOverdue::isOverdue($r->status, $r->task_date, $today),
             ])
             ->all();
     }

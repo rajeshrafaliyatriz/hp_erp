@@ -1,0 +1,1 @@
+[32mScanned: 5 plan(s) examined, 0 event(s) emitted, 5 already known, 2 left out as due more than 30 day(s) ago.[39m

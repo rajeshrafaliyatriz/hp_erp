@@ -1,0 +1,96 @@
+#1 [CAUGHT] a writer may drag a scheduled post
+    file: lib/social/calendar-model.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: lets only an administrator move a scheduled post, and by its binding time
+    failing: which posts can be moved, and where
+#2 [CAUGHT] a drop at exactly now is accepted
+    file: lib/social/calendar-model.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: refuses a drop in the past before any call
+    failing: which posts can be moved, and where
+#3 [CAUGHT] a day that is over can start a post (and so can tomorrow, late tonight)
+    file: lib/social/calendar-model.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 94, 'fail': 2}; restored byte for byte (cmp): True
+    failing: does nothing on a day that is over
+    failing: gives up on today when the next sensible time would fall on tomorrow
+    failing: what a click on an empty place does
+#4 [CAUGHT] a scheduled-looking post stops looking planned
+    file: lib/social/calendar-model.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: never lets a planned post look decided, even if the server sends an odd status
+    failing: how a post looks on the calendar
+#5 [CAUGHT] a writer is offered Approve
+    file: lib/social/workspace-actions.ts
+    baseline green (125 tests); mutant run: {'tests': 125, 'pass': 123, 'fail': 2}; restored byte for byte (cmp): True
+    failing: offers no decision to someone who may not decide, and says the post is waiting
+    failing: who is offered what in the post drawer
+    failing: offers a writer no decision on a post that is waiting, approved or scheduled
+    failing: what the drawer offers a writer
+#6 [CAUGHT] approval sends something other than the content that was read
+    file: components/domain/crm/social/social-drawer-actions.tsx
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: approves exactly the content that was read when the drawer opened
+    failing: approving
+#7 [CAUGHT] the open post resets whenever the workspace redraws
+    file: components/domain/crm/social/social-drawer-state.ts
+    baseline green (29 tests); mutant run: {'tests': 11, 'pass': 9, 'fail': 2}; restored byte for byte (cmp): True
+    failing: reads the post fresh when it is opened, because the list carries no content hash
+    failing: who is offered what in the post drawer
+    failing: shows the server's own sentence when it refuses, and reads the post again
+    failing: approving
+#8 [CAUGHT] a queued video is no longer called a success
+    file: lib/social/workspace-actions.ts
+    baseline green (125 tests); mutant run: {'tests': 125, 'pass': 124, 'fail': 1}; restored byte for byte (cmp): True
+    failing: treats a video that comes back scheduled or publishing as a success, in plain words
+    failing: a post that waits for the server's clock
+#9 [CAUGHT] a late answer to an old question fills the list
+    file: components/domain/crm/social/use-social-data.ts
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: drops a slow answer to an earlier question that arrives after the answer to a later one
+    failing: only the newest answer fills the list
+#10 [CAUGHT] a refused move leaves the post at the new time
+    file: components/domain/crm/social/social-workspace-moves.ts
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: puts the post back and shows the server's own sentence when the server refuses
+    failing: dragging a post on the calendar
+#11 [CAUGHT] a writer is offered Retry
+    file: components/domain/crm/social/social-drawer-track.tsx
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: offers a writer no Retry and no link, and says an administrator does it
+    failing: an account that did not take the post
+#12 [CAUGHT] a network choice keeps the account choice
+    file: lib/social/workspace-filters.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: keeps one scope at a time: the last click wins
+    failing: choosing what the workspace shows
+#13 [CAUGHT] coming back to the window no longer refreshes the screen
+    file: components/domain/crm/social/use-social-data.ts
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: asks again when the window regains focus, so a published or failed result appears without a reload
+    failing: the calendar
+#14 [CAUGHT] only the first reason of a refused post is shown
+    file: lib/social/workspace-errors.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: tells the person every rule a post breaks, not just the first, when the server lists them
+    failing: the sentence shown for a failed request
+#15 [CAUGHT] the week grid hides an early post above the fold
+    file: lib/social/calendar-model.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: opens at 8 am, or an hour before the earliest post when that is earlier, and never before midnight
+    failing: where the week grid opens
+#16 [CAUGHT] the drawer stops watching a post that is due within the minute
+    file: lib/social/workspace-actions.ts
+    baseline green (96 tests); mutant run: {'tests': 96, 'pass': 95, 'fail': 1}; restored byte for byte (cmp): True
+    failing: keeps asking about a post while it is being sent and around the minute it is due, and not about one that is days away
+    failing: a post that waits for the server's clock
+#17 [CAUGHT] the open drawer never notices a queued video going live
+    file: components/domain/crm/social/social-drawer-state.ts
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: keeps watching a post that was handed to the server's clock, and shows it live by itself, and tells the list
+    failing: sending a post
+#18 [CAUGHT] the list stays on a page that no longer exists
+    file: components/domain/crm/social/social-workspace.tsx
+    baseline green (29 tests); mutant run: {'tests': 29, 'pass': 28, 'fail': 1}; restored byte for byte (cmp): True
+    failing: goes back to the last page that exists when the page being read has been emptied (the last post of it was deleted)
+    failing: a page that is no longer there
+survivors: none

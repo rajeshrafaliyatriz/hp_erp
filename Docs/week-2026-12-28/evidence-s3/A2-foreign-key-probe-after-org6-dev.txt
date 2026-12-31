@@ -1,0 +1,12 @@
+### dev, 30 Dec 2026 09:51 UTC, after Milan's go for organisation 6. MariaDB itself judges the WHOLE course_competency_map (all organisations): the keys are added to an EMPTY copy and the real rows are inserted; the engine refuses a row with no parent.
+### Before the repair of organisation 7 it refused 13 + 9 rows (see A2-foreign-key-probe-before-dev.txt); the repair of organisation 7 left organisation 6's 13 + 9; now it accepts every row.
+
+== foreign-key probe (after-org6-whole-table) on dev 2026-12-30 09:51:15
+  table competency: engine InnoDB
+  table course_competency_map: engine InnoDB
+  table sub_std_map: engine InnoDB
+  foreign_key_checks: 1; links in the real table: 77
+  FK course_id -> sub_std_map.id: the engine ACCEPTED every row (orphans by anti-join: 0)
+  FK competency_id -> competency.id: the engine ACCEPTED every row (orphans by anti-join: 0)
+  probe table dropped
+

@@ -1,0 +1,208 @@
+S1 grade removal, 30 Dec 2026: every database object that exists for the grade system and how much data each holds, across ALL organisations (read-only; nobody named)
+
+######## LIVE (db3)
+host: live
+== every column whose name contains 'grade' (any table) ==
+  chapter_master.grade_id bigint(20) unsigned null=YES default=NULL
+  content_master.cross_curriculum_grade_topic longtext null=YES default=NULL
+  content_master.grade_id bigint(20) unsigned null=YES default=NULL
+  content_master.post_grade_topic varchar(191) null=YES default=NULL
+  content_master.pre_grade_topic varchar(191) null=YES default=NULL
+  lessonplan.grade_id bigint(20) unsigned null=YES default=NULL
+  lms_curriculum.grade_id bigint(20) unsigned null=YES default=NULL
+  lms_question_master.cross_curriculum_grade_topic varchar(191) null=YES default=NULL
+  lms_question_master.grade_id bigint(20) unsigned null=YES default=NULL
+  lms_question_master.post_grade_topic varchar(191) null=YES default=NULL
+  lms_question_master.pre_grade_topic varchar(191) null=YES default=NULL
+  lms_syllabus.grade_id bigint(20) unsigned null=YES default=NULL
+  lms_virtual_classroom.grade_id bigint(20) unsigned null=YES default=NULL
+  question_paper.grade_id bigint(20) unsigned null=YES default=NULL
+  standard.grade_id bigint(20) unsigned null=NO default=NULL
+  standard.next_grade_id bigint(20) unsigned null=YES default=NULL
+  sub_std_map.allow_grades varchar(20) null=YES default=NULL
+  syllabus.grade_id bigint(20) unsigned null=YES default=NULL
+  s_mobility_jobs.grade varchar(50) null=NO default=NULL
+  s_mobility_promotions.current_grade varchar(50) null=YES default=NULL
+  s_mobility_promotions.proposed_grade varchar(50) null=YES default=NULL
+  s_performance_appraisals.current_grade varchar(60) null=YES default=NULL
+  s_performance_appraisals.proposed_grade varchar(60) null=YES default=NULL
+  talent_candidate_assessments.graded_at datetime null=YES default=NULL
+  talent_internal_jobs.grade varchar(40) null=YES default=NULL
+  talent_job_postings.grade_id varchar(30) null=YES default=NULL
+  talent_succession_plans.grade varchar(40) null=YES default=NULL
+== every table whose name contains 'grade' ==
+== indexes that touch a grade column ==
+  chapter_master chapter_master_grade_id_index (grade_id)
+  content_master content_master_grade_id_index (grade_id)
+  lessonplan lessonplan_grade_id_index (grade_id)
+  lms_curriculum lms_curriculum_grade_id_index (grade_id)
+  lms_question_master lms_question_master_grade_id_index (grade_id)
+  lms_syllabus lms_syllabus_grade_id_index (grade_id)
+  lms_virtual_classroom lms_virtual_classroom_grade_id_index (grade_id)
+  question_paper question_paper_grade_id_index (grade_id)
+  standard standard_grade_id_index (grade_id)
+  standard standard_next_grade_id_index (next_grade_id)
+  sub_std_map sub_std_map_allow_grades_index (allow_grades)
+  syllabus syllabus_grade_id_index (grade_id)
+-- indexes on org_designation, talent_job_postings (all)
+  org_designation org_designation_created_by_index (created_by) not unique
+  org_designation org_designation_deleted_by_index (deleted_by) not unique
+  org_designation org_designation_sub_institute_id_foreign (sub_institute_id) not unique
+  org_designation org_designation_updated_by_index (updated_by) not unique
+  org_designation org_designation_user_id_foreign (user_id) not unique
+  org_designation PRIMARY (id) UNIQUE
+  talent_job_postings idx_department (department_id) not unique
+  talent_job_postings idx_sub_institute (sub_institute_id) not unique
+  talent_job_postings PRIMARY (id) UNIQUE
+  talent_job_postings tjp_hiring_manager_idx (hiring_manager_id) not unique
+  talent_job_postings tjp_jobrole_idx (jobrole_id) not unique
+== data, all organisations ==
+org_designation.level (live rows, by organisation: total / empty / the word NULL / real text):
+  org 2: rows 43, empty 0, NULL-word 38, real text 5
+  the distinct real texts: {"Board of Director":2,"Apex Authority":1,"Accounts Head":1,"Branch Head":1}
+talent_job_postings: 134 rows
+  designation_id: filled in 0 rows; by organisation: []
+    top values: []
+  grade_id: filled in 0 rows; by organisation: []
+    top values: []
+s_mobility_jobs: 1 rows
+  grade: filled in 1 rows; by organisation: {"3":1}
+    top values: {"G5":1}
+s_mobility_promotions: 0 rows
+  current_grade: filled in 0 rows; by organisation: []
+    top values: []
+  proposed_grade: filled in 0 rows; by organisation: []
+    top values: []
+s_performance_appraisals: 5 rows
+  current_grade: filled in 5 rows; by organisation: {"1":4,"3":1}
+    top values: {"G3":2,"G4":1,"G5":1,"2":1}
+  proposed_grade: filled in 2 rows; by organisation: {"1":1,"3":1}
+    top values: {"G4":1,"2":1}
+talent_internal_jobs: 0 rows
+  grade: filled in 0 rows; by organisation: []
+    top values: []
+talent_succession_plans: 0 rows
+  grade: filled in 0 rows; by organisation: []
+    top values: []
+== g2g_ms_policy_version ==
+  org.grades / organisation: 4 version(s), 2 organisation(s)
+== audit events about grades ==
+  master_setup.policy_saved about the grade list (entity master_setup_policy, rows of org.grades): 4
+  audit changes whose field key mentions grade: 0 (by field: [])
+== migrations that created grade columns, as the migrations table remembers them ==
+  2026_05_05_170319_create_org_designation_table (batch 56)
+  2026_09_07_140000_add_start_date_to_job_postings (batch 181)
+  2026_09_07_160000_add_work_mode_to_job_postings (batch 182)
+  2026_09_29_160000_add_requested_by_to_talent_job_postings (batch 231)
+  2026_11_24_081300_add_designation_and_converted_opportunity_to_crm_leads_table (batch 348)
+  2026_12_21_100000_add_hiring_manager_to_talent_job_postings (batch 570)
+  2027_01_29_130000_add_designation_and_grade_to_talent_job_postings (batch 585)
+  2025_12_27_120000_create_baseline_talent_job_postings_table (batch 612)
+done (nothing was written)
+
+
+######## DEV
+host: dev
+== every column whose name contains 'grade' (any table) ==
+  chapter_master.grade_id bigint(20) unsigned null=YES default='NULL'
+  content_master.cross_curriculum_grade_topic longtext null=YES default='NULL'
+  content_master.grade_id bigint(20) unsigned null=YES default='NULL'
+  content_master.post_grade_topic varchar(191) null=YES default='NULL'
+  content_master.pre_grade_topic varchar(191) null=YES default='NULL'
+  Gamification_career_quests.grade int(11) null=YES default='NULL'
+  Gamification_team_challenges.grade_id int(11) null=YES default='NULL'
+  lessonplan.grade_id bigint(20) unsigned null=YES default='NULL'
+  lms_curriculum.grade_id bigint(20) unsigned null=YES default='NULL'
+  lms_question_master.cross_curriculum_grade_topic varchar(191) null=YES default='NULL'
+  lms_question_master.grade_id bigint(20) unsigned null=YES default='NULL'
+  lms_question_master.post_grade_topic varchar(191) null=YES default='NULL'
+  lms_question_master.pre_grade_topic varchar(191) null=YES default='NULL'
+  lms_syllabus.grade_id bigint(20) unsigned null=YES default='NULL'
+  lms_virtual_classroom.grade_id bigint(20) unsigned null=YES default='NULL'
+  question_paper.grade_id bigint(20) unsigned null=YES default='NULL'
+  standard.grade_id bigint(20) unsigned null=NO default=NULL
+  standard.next_grade_id bigint(20) unsigned null=YES default='NULL'
+  sub_std_map.allow_grades varchar(20) null=YES default='NULL'
+  syllabus.grade_id bigint(20) unsigned null=YES default='NULL'
+  s_mobility_jobs.grade varchar(50) null=NO default=NULL
+  s_mobility_promotions.current_grade varchar(50) null=YES default='NULL'
+  s_mobility_promotions.proposed_grade varchar(50) null=YES default='NULL'
+  s_performance_appraisals.current_grade varchar(60) null=YES default='NULL'
+  s_performance_appraisals.proposed_grade varchar(60) null=YES default='NULL'
+  talent_candidate_assessments.graded_at datetime null=YES default='NULL'
+  talent_internal_jobs.grade varchar(40) null=YES default='NULL'
+  talent_job_postings.grade_id varchar(30) null=YES default='NULL'
+  talent_succession_plans.grade varchar(40) null=YES default='NULL'
+== every table whose name contains 'grade' ==
+== indexes that touch a grade column ==
+  chapter_master chapter_master_grade_id_index (grade_id)
+  content_master content_master_grade_id_index (grade_id)
+  Gamification_career_quests idx_cq_grade (grade)
+  Gamification_team_challenges idx_tc_class (grade_id)
+  lessonplan lessonplan_grade_id_index (grade_id)
+  lms_curriculum lms_curriculum_grade_id_index (grade_id)
+  lms_question_master lms_question_master_grade_id_index (grade_id)
+  lms_syllabus lms_syllabus_grade_id_index (grade_id)
+  lms_virtual_classroom lms_virtual_classroom_grade_id_index (grade_id)
+  question_paper question_paper_grade_id_index (grade_id)
+  standard standard_grade_id_index (grade_id)
+  standard standard_next_grade_id_index (next_grade_id)
+  sub_std_map sub_std_map_allow_grades_index (allow_grades)
+  syllabus syllabus_grade_id_index (grade_id)
+-- indexes on org_designation, talent_job_postings (all)
+  org_designation org_designation_created_by_index (created_by) not unique
+  org_designation org_designation_deleted_by_index (deleted_by) not unique
+  org_designation org_designation_sub_institute_id_foreign (sub_institute_id) not unique
+  org_designation org_designation_updated_by_index (updated_by) not unique
+  org_designation org_designation_user_id_foreign (user_id) not unique
+  org_designation PRIMARY (id) UNIQUE
+  talent_job_postings idx_department (department_id) not unique
+  talent_job_postings idx_sub_institute (sub_institute_id) not unique
+  talent_job_postings PRIMARY (id) UNIQUE
+  talent_job_postings tjp_hiring_manager_idx (hiring_manager_id) not unique
+  talent_job_postings tjp_jobrole_idx (jobrole_id) not unique
+== data, all organisations ==
+org_designation.level (live rows, by organisation: total / empty / the word NULL / real text):
+  org 2: rows 43, empty 0, NULL-word 38, real text 5
+  the distinct real texts: {"Board of Director":2,"Apex Authority":1,"Accounts Head":1,"Branch Head":1}
+talent_job_postings: 140 rows
+  designation_id: filled in 0 rows; by organisation: []
+    top values: []
+  grade_id: filled in 0 rows; by organisation: []
+    top values: []
+s_mobility_jobs: 1 rows
+  grade: filled in 1 rows; by organisation: {"3":1}
+    top values: {"G5":1}
+s_mobility_promotions: 0 rows
+  current_grade: filled in 0 rows; by organisation: []
+    top values: []
+  proposed_grade: filled in 0 rows; by organisation: []
+    top values: []
+s_performance_appraisals: 5 rows
+  current_grade: filled in 5 rows; by organisation: {"1":4,"3":1}
+    top values: {"G3":2,"G4":1,"G5":1,"2":1}
+  proposed_grade: filled in 2 rows; by organisation: {"1":1,"3":1}
+    top values: {"G4":1,"2":1}
+talent_internal_jobs: 0 rows
+  grade: filled in 0 rows; by organisation: []
+    top values: []
+talent_succession_plans: 0 rows
+  grade: filled in 0 rows; by organisation: []
+    top values: []
+== g2g_ms_policy_version ==
+  org.grades / organisation: 4 version(s), 2 organisation(s)
+== audit events about grades ==
+  candidate.assessment.graded: 17
+  master_setup.policy_saved about the grade list (entity master_setup_policy, rows of org.grades): 4
+  audit changes whose field key mentions grade: 0 (by field: [])
+== migrations that created grade columns, as the migrations table remembers them ==
+  2026_05_05_170319_create_org_designation_table (batch 56)
+  2026_09_07_140000_add_start_date_to_job_postings (batch 181)
+  2026_09_07_160000_add_work_mode_to_job_postings (batch 182)
+  2026_09_29_160000_add_requested_by_to_talent_job_postings (batch 231)
+  2026_11_24_081300_add_designation_and_converted_opportunity_to_crm_leads_table (batch 348)
+  2026_12_21_100000_add_hiring_manager_to_talent_job_postings (batch 576)
+  2025_12_27_120000_create_baseline_talent_job_postings_table (batch 601)
+  2027_01_29_130000_add_designation_and_grade_to_talent_job_postings (batch 610)
+done (nothing was written)
+

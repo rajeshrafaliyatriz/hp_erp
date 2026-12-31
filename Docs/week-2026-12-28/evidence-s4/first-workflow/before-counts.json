@@ -1,0 +1,18 @@
+{
+    "at": "2026-12-30 06:56:51 UTC",
+    "counts": {
+        "s_competency_development_plans": 0,
+        "g2g_automation": 1,
+        "g2g_automation_version": 1,
+        "g2g_automation_schedule": 0,
+        "g2g_automation_run": 0,
+        "g2g_automation_run_step": 0,
+        "g2g_event": 2,
+        "g2g_event_delivery": 2,
+        "g2g_notification": 0,
+        "task": 0,
+        "task_management_idempotency_keys": 0,
+        "g2g_graph_outbox": 254,
+        "g2g_audit_log": 2
+    }
+}

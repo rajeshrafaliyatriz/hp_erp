@@ -303,6 +303,7 @@ return [
     'competency.task_map_saved' => $map + ['label' => 'Task competencies saved', 'changes' => false, 'summary' => '{actor} changed the competencies a job role task builds'],
     'competency.task_map_removed' => $map + ['label' => 'Task competency removed', 'changes' => false, 'summary' => '{actor} removed a competency from a job role task'],
     'competency.course_map_saved' => $map + ['label' => 'Course competencies saved', 'changes' => false, 'summary' => '{actor} changed the competencies a course builds'],
+    'competency.course_map_appended' => $map + ['label' => 'Course competency added', 'changes' => false, 'summary' => '{actor} added a competency to a course'],
     'competency.course_map_removed' => $map + ['label' => 'Course competency removed', 'changes' => false, 'summary' => '{actor} removed a competency from a course'],
     'competency.task_execution_reviewed' => $eso + ['subject' => 'task_execution', 'label' => 'Task execution mode reviewed', 'changes' => false, 'summary' => '{actor} reviewed how a job role task is executed'],
     'competency.jobrole_merged' => $jobrole + ['label' => 'Job roles merged', 'changes' => false, 'summary' => '{actor} merged the job role {subject} into another'],

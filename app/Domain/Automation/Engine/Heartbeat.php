@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\DB;
  *
  * `status()` is the answer the screen shows: `running` (a tick in the last 2 minutes), `late` (the last 5), `stopped` (longer ago), or `never` (no tick has ever
  * been recorded on this database). The thresholds are config('automation.health').
+ *
+ * That is the rule for a clock that starts every minute. The word is now decided by ClockHealth from the heartbeat AND the run ledger (ClockLedger), because the heartbeat alone
+ * called a healthy 30-minute clock "stopped" for 25 minutes of every half hour and said nothing about a clock that starts every minute and fails every time (S4, 30 Dec 2026).
+ * `status` keeps its four words and its meaning; `rhythm`, `cadence_seconds`, `problem`, `ticks`, `ledger_last_start_at` and `message` are added, and are always present. With no
+ * ledger the answer is exactly the old one.
  */
 final class Heartbeat
 {
@@ -58,19 +63,17 @@ final class Heartbeat
     /**
      * What the screen shows about the clock.
      *
-     * @return array{status: string, last_tick_at: ?string, seconds_since: ?int, hosts: list<array<string, mixed>>, due_now: int, stuck_runs: int}
+     * @return array{status: string, last_tick_at: ?string, seconds_since: ?int, hosts: list<array<string, mixed>>, due_now: int, stuck_runs: int, cadence_seconds: ?int, rhythm: string, problem: ?string, ticks: list<array{at: string, outcome: string}>, ledger_last_start_at: ?string, message: string}
      */
     public static function status(CarbonImmutable $now, ?int $tenant = null): array
     {
         $rows = DB::table(Tables::HEARTBEAT)->orderByDesc('last_tick_at')->limit(10)->get();
         $latest = $rows->first();
-        $seconds = $latest === null ? null : max(0, $now->getTimestamp() - Utc::parse($latest->last_tick_at)->getTimestamp());
+        $newest = $latest === null ? null : Utc::parse($latest->last_tick_at);
+        $seconds = $newest === null ? null : max(0, $now->getTimestamp() - $newest->getTimestamp());
 
-        $status = 'never';
-        if ($seconds !== null) {
-            $status = $seconds <= (int) config('automation.health.running_seconds', 120) ? 'running'
-                : ($seconds <= (int) config('automation.health.late_seconds', 300) ? 'late' : 'stopped');
-        }
+        // The word, the rhythm, the problem and the sentence come from the one rule (ClockHealth), which reads the heartbeat and the starts in the run ledger. No ledger, no starts: the old rule.
+        $health = ClockHealth::assess($newest, ClockLedger::starts($now), $now, (array) config('automation.health', []));
 
         $nowStr = Utc::str($now);
         $dueSchedules = DB::table(Tables::SCHEDULE)->where('active', 1)->where('next_fire_at', '<=', $nowStr)->when($tenant, fn ($q) => $q->where('sub_institute_id', $tenant))->count();
@@ -81,7 +84,7 @@ final class Heartbeat
         $stuck = DB::table(Tables::RUN)->when($tenant, fn ($q) => $q->where('sub_institute_id', $tenant))->where('status', Status::RUN_RUNNING)->where('lease_expires_at', '<', $nowStr)->count();
 
         return [
-            'status' => $status,
+            'status' => $health['status'],
             'last_tick_at' => $latest === null ? null : Utc::parse($latest->last_tick_at)->format('Y-m-d\TH:i:s\Z'),
             'seconds_since' => $seconds,
             'hosts' => $rows->map(static fn ($r) => [
@@ -94,6 +97,12 @@ final class Heartbeat
             ])->all(),
             'due_now' => $dueSchedules + $dueRuns,
             'stuck_runs' => $stuck,
+            'cadence_seconds' => $health['cadence_seconds'],
+            'rhythm' => $health['rhythm'],
+            'problem' => $health['problem'],
+            'ticks' => $health['ticks'],
+            'ledger_last_start_at' => $health['ledger_last_start_at'],
+            'message' => $health['message'],
         ];
     }
 }

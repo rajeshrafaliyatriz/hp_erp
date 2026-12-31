@@ -1121,7 +1121,8 @@ final class GanttFeedService
 
     private function isOverdue(object $row, string $today): bool
     {
-        return $row->task_date !== null && $row->task_date < $today && ! $this->isDone($row->status);
+        // the one overdue rule (TaskOverdue). `$today` is still the feed's own day (the server's): the organisation's day would cost the feed one more query, and its query budget is pinned
+        return TaskOverdue::isOverdue($row->status, $row->task_date, $today);
     }
 
     /**

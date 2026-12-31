@@ -1,0 +1,145 @@
+THE ONE LIVE WRITE OF 30 DEC 2026 (S4): the first ready-made workflow switched on for the owner's own organisation 6 on the live database (db3).
+
+Who said yes: the owner, in writing, on 30 Dec about 15:20 IST: "haa ane live db3 per je changes karva pade kri de" (answering "Queue worker haju baaki chhe. Tamari haa vagar hu kai chalu nahi karu"). The command and the owner id 28 had been named to him beforehand.
+The exact command (run at 15:31:31 to 15:31:44 IST from the S4 session's machine, credentials passed to the child process only, mail = the in-memory array driver so nothing can be sent, queue = sync):
+  php artisan automations:switch-on-template competency.plan_overdue_follow_up --tenant=6 --owner=28 --database=live --apply --no-ansi
+Before it: a fresh read-only dry run at 15:30 IST said "no copy exists", 0 plans fit the rule, and the tables the command writes have the same columns on dev and live (same column counts; MariaDB 10.1.48 on live).
+
+WHAT IT WROTE (the difference between the two read-only count pictures below, taken 3 minutes apart): 1 workflow (g2g_automation #1, status active, template key competency.plan_overdue_follow_up, module competency, scope whole organisation, organisation 6, owner user 28),
+1 published version, and the two events that say so (automation.created, automation.activated), with their audit row and delivery row each. NOTHING ELSE: no task, no notification, no run, no user, no right (the organisation's people by profile are unchanged: 2 and 10).
+The actor named on those two events is user 28, because the command acts as the owner it is given. A copy made by the screen would look the same.
+Times: the application clock of the machine that ran the command was about 90 seconds ahead of the database's own clock, so created_at / activated_at read 10:01 UTC while the database said 10:00. The engine only acts on events that happened after activation, so this changes nothing in practice.
+
+HOW TO UNDO IT (one workflow, nothing else to clean): Workflows page > the workflow > Pause (or Archive); or, on the database, set g2g_automation.status of id 1 in organisation 6 to 'paused'. A paused workflow hears no events; nothing else depends on it.
+
+WHAT IS STILL OPEN ABOUT IT: nobody holds the HR manager role in organisation 6 (profile 18 "HR" exists in the organisation and has no person), so the first overdue plan would stop at step 1 with a plain sentence in the run history, and the manager would not be told either.
+Giving the role to a person changes that person's rights (a person has one profile: Admin, Employee or HR), so it is the owner's choice of person; it was not done.
+Also: if the live server has not yet received the code of hp_erp #733 (merged 15:04 IST), the server does not know the trigger yet and the engine skips such an event for good; there is no plan due in organisation 6 in the last 30 days, so nothing can be lost, but deploy first.
+
+===== 1. the command's own output (names removed) =====
+APPLY on connection live (database hp_erp).
+
+Organisation   6 (name removed)
+Ready-made     competency.plan_overdue_follow_up: "Follow up when a development plan is overdue"
+Owner          user 28, name removed (an active administrator of this organisation)
+It does        When a development plan is overdue, give everyone who is an HR manager a task, then tell their manager.
+Who it reaches
+  1. Give someone a task: everyone who is an HR manager. NOBODY holds that role in this organisation today, so every run would stop at this step: give the role to someone first.
+  2. Tell someone: their manager. It depends on the person. 2 of 12 active people have no reporting manager recorded, and for them this step stops the run with a plain sentence.
+Already there  no copy exists in this organisation
+First run      the morning sweep looks only at plans that fell due in the last 30 days, and tells about each plan once.
+  plans that fit the rule today         0
+  told about before (never again)       0
+  plans the next sweep would announce   0
+    person has a manager to tell        0 (0 notices)
+    no manager recorded                 0 (the run is shown as failed, with a plain sentence; the HR task is still made)
+  follow-up tasks                       0: nobody holds the HR manager role here, so each of these runs would stop at its first step
+  (counted as of this moment: the sweep runs at 07:00 India time, so a plan that falls due before then is added, and a plan that passes the 30 days is dropped)
+
+Switched on: workflow #1, "Follow up when a development plan is overdue", owner user 28, since 2026-12-30 10:01:42 UTC.
+Read back: status active, 1 published version, listens for development_plan.overdue, belongs to organisation 6.
+Done. Running it again changes nothing.
+
+exit code 0
+
+===== 2. the same dry run afterwards (read only): a copy is already there =====
+active administrators of the organisation (ids): 28, 384
+===== the dry run, owner 28 =====
+DRY RUN on connection mysql (database hp_erp): nothing is written. Add --apply to switch it on.
+Organisation   6 (name removed)
+Ready-made     competency.plan_overdue_follow_up: "Follow up when a development plan is overdue"
+Owner          user 28, name removed (an active administrator of this organisation)
+It does        When a development plan is overdue, give everyone who is an HR manager a task, then tell their manager.
+Who it reaches
+  1. Give someone a task: everyone who is an HR manager. NOBODY holds that role in this organisation today, so every run would stop at this step: give the role to someone first.
+  2. Tell someone: their manager. It depends on the person. 2 of 12 active people have no reporting manager recorded, and for them this step stops the run with a plain sentence.
+Already there  a copy is already switched on (workflow #1)
+First run      the morning sweep looks only at plans that fell due in the last 30 days, and tells about each plan once.
+  plans that fit the rule today         0
+  told about before (never again)       0
+  plans the next sweep would announce   0
+    person has a manager to tell        0 (0 notices)
+    no manager recorded                 0 (the run is shown as failed, with a plain sentence; the HR task is still made)
+  follow-up tasks                       0: nobody holds the HR manager role here, so each of these runs would stop at its first step
+  (counted as of this moment: the sweep runs at 07:00 India time, so a plan that falls due before then is added, and a plan that passes the 30 days is dropped)
+Dry run: a copy is already there, so --apply would write nothing. Running it again changes nothing.
+exit code 0
+(done; read only)
+
+===== 3. the counts before and after (read only; tools/read_live_pilot_counts.php) =====
+--- difference (everybody's rows and the organisation's): the 2 extra g2g_event, g2g_audit_log and g2g_event_delivery rows are the two events above; every other table is unchanged
+--- before (15:28 IST)
++++ after (15:32 IST)
+@@ -2,2 +2,2 @@
+-  g2g_automation               all        0   organisation      0
+-  g2g_automation_version       all        0   organisation      0
++  g2g_automation               all        1   organisation      1
++  g2g_automation_version       all        1   organisation      1
+@@ -5,3 +5,3 @@
+-  g2g_event                    all     4540   organisation   3983
+-  g2g_event_delivery           all     6851   organisation      -
+-  g2g_audit_log                all     4540   organisation   3983
++  g2g_event                    all     4542   organisation   3985
++  g2g_event_delivery           all     6853   organisation      -
++  g2g_audit_log                all     4542   organisation   3985
+
+--- the picture AFTER, in full ---
+
+--- row counts (everybody's, then this organisation's) ---
+  g2g_automation               all        1   organisation      1
+  g2g_automation_version       all        1   organisation      1
+  g2g_automation_run           all        0   organisation      0
+  g2g_event                    all     4542   organisation   3985
+  g2g_event_delivery           all     6853   organisation      -
+  g2g_audit_log                all     4542   organisation   3985
+  g2g_notification             all      168   organisation     99
+  task                         all     4676   organisation   2434
+  tbluser                      all      594   organisation     23
+  tblgroupwise_rights_g2g      all     7810   organisation      -
+
+--- the organisation's people by profile (a change of rights would show here) ---
+  profile 16: 2 person(s)
+  profile 17: 10 person(s)
+
+--- the organisation's workflows ---
+  #1  Follow up when a development plan is overdue  status active  template competency.plan_overdue_follow_up  module competency  scope tenant  created 2026-12-30 10:01:39  versions 1
+
+--- the newest 6 events and audit rows of the organisation (type or action only) ---
+  event  2026-12-30 10:01:43.378  automation.activated
+  event  2026-12-30 10:01:40.119  automation.created
+  event  2026-12-30 09:36:39.189  http.change
+  event  2026-12-30 09:35:42.561  http.change
+  event  2026-12-30 09:28:04.412  master_setup.policy_saved
+  event  2026-12-30 08:44:23.245  http.change
+  (audit columns differ: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'action' in 'field list' )
+
+(done; read only)
+
+===== 4. the queue on live at the same time (read only; tools/read_live_pilot_and_queue_state.php) =====
+label live, host 128.199.17.97, organisation 6; the database says it is 2026-12-30 09:56:00 UTC
+
+===== 1. the queues =====
+  queue documents     8 row(s); oldest 2026-10-06 08:42 UTC; most tries 0; held by a worker 0
+  total rows in jobs: 8
+  documents: App\Jobs\ProcessDocumentPipelineJob x 8
+  failed_jobs: 0 row(s); newest 
+
+===== 2. the roles in the pilot organisation (ids and role keys only) =====
+  HR-manager profiles visible to the organisation: {"18":"HR (this organisation)"}
+  Admin => administrator                          2 person(s): ids 28,384
+  Employee => employee                           10 person(s): ids 29,33,34,35,42,43,49,61,63,925
+  all profiles of the organisation (and the global ones): 9
+
+===== 3. the tables and columns the switch-on command writes =====
+  g2g_automation: 21 columns
+  g2g_automation_version: 8 columns
+  g2g_audit_log: 10 columns
+  g2g_event: 27 columns
+  g2g_event_delivery: 7 columns
+  g2g_automation_run: 28 columns
+  g2g_automation_heartbeat: 8 columns
+  g2g_automation: template_key yes, status yes, definition_json no, sub_institute_id yes, module yes, scope_type yes
+  g2g_automation_version: definition yes, definition_json no, automation_id yes, version no
+  database version: 10.1.48-MariaDB
+
+(done; read only)

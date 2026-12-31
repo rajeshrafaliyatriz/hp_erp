@@ -1,0 +1,33 @@
+=== dev -> host 202.47.117.220, database hp_erp; server 10.11.9-MariaDB
+  g2g_social_posts           title                present
+  g2g_social_posts           made_for_kids        present
+  g2g_social_posts           media_kind           present
+  g2g_social_posts           media_size           present
+  g2g_social_posts           media_width          present
+  g2g_social_posts           media_height         present
+  g2g_social_posts           media_duration_ms    present
+  g2g_social_posts           planned_for          present
+  g2g_social_post_targets    upload_url           present
+  g2g_social_post_targets    error_code           present
+  g2g_data_connectors        publish_expires_at   present
+  g2g_social_posts (index)   g2g_social_post_tenant_sched present
+  g2g_social_posts (index)   g2g_social_post_tenant_plan  present
+--- migrations rows
+  857  batch 622  2027_02_06_090000_create_g2g_social_publishing_tables
+  858  batch 623  2027_02_06_090100_add_social_posts_menu_entry
+  859  batch 624  2027_02_07_090000_extend_social_publishing_for_video_and_calendar
+  860  batch 625  2027_02_07_090100_move_social_posts_under_marketing
+  861  batch 626  2027_02_06_090200_add_youtube_to_social_publishing
+  2027_02_06_090000_create_g2g_social_publishing_tables                    recorded
+  2027_02_06_090100_add_social_posts_menu_entry                            recorded
+  2027_02_06_090200_add_youtube_to_social_publishing                       recorded
+  2027_02_07_090000_extend_social_publishing_for_video_and_calendar        recorded
+  2027_02_07_090100_move_social_posts_under_marketing                      recorded
+--- menu row
+  id=531 menu_name='Social Media Publishing' parent_id=200 level=3 sort_order=3 status=1 sub_institute_id=NULL
+  parent: Marketing (/module/crm/marketing) id=200
+--- data (counts only)
+  g2g_social_posts: 0 rows
+  g2g_social_post_targets: 0 rows
+RESULT: parity OK
+

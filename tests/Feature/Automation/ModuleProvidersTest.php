@@ -95,7 +95,7 @@ class ModuleProvidersTest extends TestCase
         $catalogue = ProviderRegistry::shared()->catalogue();
         $triggers = collect($catalogue['triggers'])->keyBy('type');
 
-        $this->assertEqualsCanonicalizing(['assessment.completed', 'capability.course_gap_flagged', 'certification.expiring', 'employee.hired', 'learning.assignment_due_soon'], $triggers->keys()->all());
+        $this->assertEqualsCanonicalizing(['assessment.completed', 'capability.course_gap_flagged', 'certification.expiring', 'development_plan.overdue', 'employee.hired', 'learning.assignment_due_soon'], $triggers->keys()->all());
         $this->assertSame(
             ['employee.hired' => true, 'capability.course_gap_flagged' => false, 'certification.expiring' => true, 'learning.assignment_due_soon' => true, 'assessment.completed' => true],
             $triggers->map(fn ($t) => $t['has_subject'])->only(['employee.hired', 'capability.course_gap_flagged', 'certification.expiring', 'learning.assignment_due_soon', 'assessment.completed'])->all(),
@@ -115,7 +115,7 @@ class ModuleProvidersTest extends TestCase
         $templates = collect((new Templates(ProviderRegistry::shared()))->all('Asia/Kolkata'))->keyBy('key');
 
         $this->assertEqualsCanonicalizing(
-            ['personal.reminder', 'personal.recurring_task', 'department.weekly_review', 'hr.new_hire_welcome', 'capability.gap_review', 'lms.manager_course_due'],
+            ['personal.reminder', 'personal.recurring_task', 'department.weekly_review', 'hr.new_hire_welcome', 'capability.gap_review', 'competency.plan_overdue_follow_up', 'lms.manager_course_due'],
             $templates->keys()->all(),
         );
         foreach ($templates as $key => $template) {

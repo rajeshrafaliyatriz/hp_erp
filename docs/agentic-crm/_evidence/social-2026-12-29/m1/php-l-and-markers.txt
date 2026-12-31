@@ -1,0 +1,16 @@
+No syntax errors detected in app/Domain/Social/LinkedInPublisher.php
+No syntax errors detected in app/Domain/Social/MetaPublisher.php
+No syntax errors detected in app/Domain/Social/PublishOutcome.php
+No syntax errors detected in app/Domain/Social/SocialPublishAccess.php
+No syntax errors detected in app/Domain/Social/SocialPublisher.php
+No syntax errors detected in app/Domain/Social/YouTubePublisher.php
+No syntax errors detected in app/Http/Controllers/Api/Signals/DataConnectorController.php
+No syntax errors detected in app/Http/Controllers/Api/Signals/DataConnectorOAuthController.php
+No syntax errors detected in config/social_publishing.php
+No syntax errors detected in tests/Feature/SocialPublishingTest.php
+No syntax errors detected in tests/Feature/SocialLinkedInPublishingTest.php
+No syntax errors detected in tests/Feature/SocialVideoPublishingTest.php
+No syntax errors detected in tests/Feature/SocialYouTubePublishingTest.php
+No syntax errors detected in tests/Unit/Social/LinkedInTextTest.php
+--- conflict markers in my files:
+(none above = clean)

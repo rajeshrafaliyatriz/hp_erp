@@ -80,13 +80,11 @@ class MobilityPromotionController extends Controller
 
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|integer',
-            'current_grade' => 'nullable|string|max:50',
-            'proposed_grade' => 'required|string|max:50',
             'current_designation' => 'nullable|string|max:191',
             'proposed_designation' => 'required|string|max:191',
             'effective_date' => 'required|date',
             // No `status`: a promotion is always CREATED Pending (like a transfer, see MobilityTransferController::store). It used to be accepted from the request, so a
-            // promotion could be created already 'Completed' and rewrote the person's grade and designation at once, with no review. Completing is update()'s job.
+            // promotion could be created already 'Completed' and rewrote the person's designation at once, with no review. Completing is update()'s job.
             'remarks' => 'nullable|string',
         ]);
 
@@ -293,7 +291,7 @@ class MobilityPromotionController extends Controller
 
     private function completePromotionInProfile(MobilityPromotion $promo)
     {
-        // 1. Update tbluser grade/allocated_standards if the proposed designation is a job role
+        // 1. Update tbluser allocated_standards if the proposed designation is a job role
         $jobroleId = DB::table('s_user_jobrole')
             ->where('sub_institute_id', $promo->sub_institute_id)
             ->whereNull('deleted_at')
@@ -343,10 +341,20 @@ class MobilityPromotionController extends Controller
             ]);
         }
 
-        // 2. Update org_designation record
+        // 2. Update org_designation record: the person's FIRST non-deleted row, the one the Employee record and its History read (S1, 30 Dec 2026: this used to take any row of the person,
+        //    with no order and no filter, so a person with a deleted or a second row was promoted on a row no screen looks at). The person's own row is locked first, so two writers at once
+        //    leave one row (the table has no unique index on user_id).
+        DB::table('tbluser')
+            ->where('id', $promo->user_id)
+            ->where('sub_institute_id', $promo->sub_institute_id)
+            ->lockForUpdate()
+            ->value('id');
+
         $existing = DB::table('org_designation')
             ->where('user_id', $promo->user_id)
             ->where('sub_institute_id', $promo->sub_institute_id)
+            ->whereNull('deleted_at')
+            ->orderBy('id')
             ->first();
 
         if ($existing) {
@@ -354,7 +362,6 @@ class MobilityPromotionController extends Controller
                 ->where('id', $existing->id)
                 ->update([
                     'designation' => $promo->proposed_designation,
-                    'level' => $promo->proposed_grade,
                     'updated_at' => now(),
                 ]);
         } else {
@@ -362,7 +369,6 @@ class MobilityPromotionController extends Controller
                 'user_id' => $promo->user_id,
                 'sub_institute_id' => $promo->sub_institute_id,
                 'designation' => $promo->proposed_designation,
-                'level' => $promo->proposed_grade,
                 'branch' => 'Main',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -375,7 +381,7 @@ class MobilityPromotionController extends Controller
          * `employee.role_assigned` was emitted by exactly ONE place - the HR
          * Employee Directory screen (EmployeeDirectoryController:387) - so a
          * promotion completed through Mobility & Succession changed the
-         * employee's designation and grade and told nobody.
+         * employee's designation and told nobody.
          *
          * That matters because the event is consumed: LearningAssigner reacts to
          * `employee.role_assigned` by assigning the new role's MANDATORY courses
@@ -398,7 +404,6 @@ class MobilityPromotionController extends Controller
                 'promotion_id'         => (int) $promo->id,
                 'current_designation'  => $promo->current_designation,
                 'proposed_designation' => $promo->proposed_designation,
-                'proposed_grade'       => $promo->proposed_grade,
                 'jobrole_id'           => $jobroleId ?: null,
             ]
         );

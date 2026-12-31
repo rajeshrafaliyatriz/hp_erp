@@ -803,13 +803,15 @@ class DataConnectorController extends Controller
             'last_sync_at' => $connector->last_sync_at?->toIso8601String(),
             'last_successful_sync_at' => $connector->last_successful_sync_at?->toIso8601String(),
             'last_error' => $connector->last_error,
-            // Facebook Page, Instagram, LinkedIn and YouTube only: the separate publish permission. Never the token.
+            // Facebook Page, Instagram, LinkedIn and YouTube only: the separate publish permission. Never the token. expires_at is when the permission ends (LinkedIn's last 60 days), or null.
             'publishing' => in_array($connector->type, \App\Domain\Social\SocialPublishAccess::TYPES, true) ? [
                 'enabled' => $connector->publish_status === 'granted' && (string) $connector->publish_account_id === (string) $connector->external_account_id
-                    // LinkedIn permissions run out (60 days); Meta Page tokens carry no date.
-                    && (empty(((array) $connector->publish_credentials)['expires_at']) || strtotime((string) ((array) $connector->publish_credentials)['expires_at']) > time()),
+                    // LinkedIn permissions run out (60 days); Meta Page tokens and Google's refresh token carry no date.
+                    && (empty(((array) $connector->publish_credentials)['expires_at']) || strtotime((string) ((array) $connector->publish_credentials)['expires_at']) > time())
+                    && (empty($connector->publish_expires_at) || strtotime((string) $connector->publish_expires_at) > time()),
                 'status' => $connector->publish_status,
                 'error' => $connector->publish_error,
+                'expires_at' => $connector->publish_expires_at ? \Illuminate\Support\Carbon::parse((string) $connector->publish_expires_at, (string) config('app.timezone'))->toIso8601String() : null,
             ] : null,
             // WhatsApp only: where Meta delivers messages. The address is not a secret; the verify token and app secret are never returned (the verify token is shown once, when connecting).
             'webhook_url' => $connector->type === 'whatsapp_business' ? \App\Domain\Signals\Connectors\WhatsAppInbound::webhookUrl($connector) : null,

@@ -1,0 +1,118 @@
+{
+    "case": "eb-tomorrow",
+    "product": "enterprise_brain",
+    "live_flag": true,
+    "brief_raw": "Explain what the intelligence layer does for a company whose reports sit in many places. Post it tomorrow at 9.",
+    "brief_after_clean": "Explain what the intelligence layer does for a company whose reports sit in many places. Post it tomorrow at 9.",
+    "now": "2026-12-29T16:46:06+05:30",
+    "earlier_count": 0,
+    "facts_chars": 3326,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "A verdict over reports from many systems",
+        "caption": "The Enterprise Brain intelligence layer reads the monthly MIS a company already keeps in ERP exports, HRMS records and spreadsheets, and returns a verdict instead of another dashboard. It sits above existing systems, consolidates the figures and shows which evidence sits behind each conclusion. Where the data is thin, it returns UNDETERMINED rather than a confident guess. This layer is currently being tested on real client data in a pilot; the wider Enterprise Brain platform is live with a client. Built for a 100 to 500 person firm where plant, sales and accounts numbers never quite agree.",
+        "hashtags": [
+            "#EnterpriseBrain",
+            "#IntelligenceLayer",
+            "#MISReports",
+            "#DataConsolidation",
+            "#DecisionSupport",
+            "#SMEIndia"
+        ],
+        "cta": "Book a demo",
+        "image_prompt": "A mid-sized Indian factory office desk with three stacks of printed monthly reports beside a laptop, a supervisor in a shirt comparing one sheet with a screen showing simple bar charts, muted navy and grey tones, no readable text anywhere. No text, no letters, no logos, no watermark.",
+        "kicker": "Intelligence Layer",
+        "icon": "chart",
+        "motif": "bars",
+        "theme": "navy",
+        "product": "Enterprise Brain",
+        "schedule_when": "2026-12-30T09:00:00+05:30",
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 97,
+        "headline_words": 7,
+        "headline_chars": 40,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [
+            "live"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#EnterpriseBrain",
+            "#IntelligenceLayer",
+            "#MISReports",
+            "#DataConsolidation",
+            "#DecisionSupport",
+            "#SMEIndia"
+        ],
+        "leaked_internal_tokens": [
+            "each"
+        ],
+        "non_ascii_letters": false,
+        "first_sentence": "The Enterprise Brain intelligence layer reads the monthly MIS a company already keeps in ERP exports, HRMS records and spreadsheets, and returns a verdict instead of another dashboard.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1486,
+                "completion_tokens": 1114,
+                "total_tokens": 2600,
+                "prompt_tokens_details": {
+                    "cached_tokens": 640
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 822,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 640,
+                "prompt_cache_miss_tokens": 846
+            },
+            "finish": "stop",
+            "has_reasoning": true,
+            "reasoning_chars": 3648,
+            "content_chars": 1235,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "A verdict over reports from many systems",
+            "kicker": "Intelligence Layer",
+            "caption": "The Enterprise Brain intelligence layer reads the monthly MIS a company already keeps in ERP exports, HRMS records and spreadsheets, and returns a verdict instead of another dashboard. It sits above existing systems, consolidates the figures and shows which evidence sits behind each conclusion. Where the data is thin, it returns UNDETERMINED rather than a confident guess. This layer is currently being tested on real client data in a pilot; the wider Enterprise Brain platform is live with a client. Built for a 100 to 500 person firm where plant, sales and accounts numbers never quite agree.",
+            "hashtags": [
+                "#EnterpriseBrain",
+                "#IntelligenceLayer",
+                "#MISReports",
+                "#DataConsolidation",
+                "#DecisionSupport",
+                "#SMEIndia"
+            ],
+            "cta": "Book a demo",
+            "image_prompt": "A mid-sized Indian factory office desk with three stacks of printed monthly reports beside a laptop, a supervisor in a shirt comparing one sheet with a screen showing simple bar charts, muted navy and grey tones, no readable text anywhere",
+            "icon": "chart",
+            "motif": "bars",
+            "theme": "navy",
+            "schedule_when": "2026-12-30T09:00:00+05:30",
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        6469
+    ],
+    "facts_seen_chars": 3326,
+    "facts_lost_chars": 0,
+    "rule_line_seen": true
+}

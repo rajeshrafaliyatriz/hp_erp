@@ -1,0 +1,13 @@
+# command: php vendor/bin/phpunit --colors=never tests/Unit/Social/LinkedInTextTest.php tests/Feature/SocialLinkedInPublishingTest.php tests/Feature/SocialVideoPublishingTest.php tests/Feature/SocialPublishingTest.php
+# run: 2026-12-29 (after the coordinator's base-URL addition)
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+...............................................................  63 / 108 ( 58%)
+.............................................                   108 / 108 (100%)
+
+Time: 00:10.964, Memory: 124.00 MB
+
+OK (108 tests, 462 assertions)

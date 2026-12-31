@@ -1,0 +1,1814 @@
+{
+    "posts": [
+        {
+            "id": 190,
+            "status": "published",
+            "message": "E2E-A 142521 Facebook text: admissions are open for 2027.",
+            "scheduled_for": "2026-12-29 08:55:23",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 228,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5012",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5012"
+                }
+            ]
+        },
+        {
+            "id": 191,
+            "status": "published",
+            "message": "E2E-B1 142521 Facebook photo",
+            "scheduled_for": "2026-12-29 08:55:28",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 229,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5013",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5013"
+                }
+            ]
+        },
+        {
+            "id": 192,
+            "status": "published",
+            "message": "E2E-B1b 142521 Facebook PNG",
+            "scheduled_for": "2026-12-29 08:55:30",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 230,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5014",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5014"
+                }
+            ]
+        },
+        {
+            "id": 193,
+            "status": "draft",
+            "message": "E2E-B2 142521 Instagram PNG",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 231,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 194,
+            "status": "published",
+            "message": "E2E-B2b 142521 Instagram photo",
+            "scheduled_for": "2026-12-29 08:55:33",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 232,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "85272",
+                    "permalink": "https://www.instagram.com/p/d016a6523a/"
+                }
+            ]
+        },
+        {
+            "id": 195,
+            "status": "published",
+            "message": "E2E-B3 142521 Instagram reel",
+            "scheduled_for": "2026-12-29 08:55:34",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 233,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "85306",
+                    "permalink": "https://www.instagram.com/reel/4b87571901/"
+                }
+            ]
+        },
+        {
+            "id": 196,
+            "status": "published",
+            "message": "E2E-B4 142521 Facebook video",
+            "scheduled_for": "2026-12-29 08:55:40",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 234,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "55209",
+                    "permalink": "https://www.facebook.com/9990000000001/videos/55209/"
+                }
+            ]
+        },
+        {
+            "id": 197,
+            "status": "published",
+            "message": "E2E-B5 142521 mov on facebook and instagram",
+            "scheduled_for": "2026-12-29 08:55:46",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 235,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "55220",
+                    "permalink": "https://www.facebook.com/9990000000001/videos/55220/"
+                },
+                {
+                    "id": 236,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "85374",
+                    "permalink": "https://www.instagram.com/reel/31a462711b/"
+                }
+            ]
+        },
+        {
+            "id": 198,
+            "status": "published",
+            "message": "E2E-B6a 142521 text with a link",
+            "scheduled_for": "2026-12-29 08:55:49",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 237,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5023",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5023"
+                }
+            ]
+        },
+        {
+            "id": 199,
+            "status": "published",
+            "message": "E2E-B6b 142521 photo with a link",
+            "scheduled_for": "2026-12-29 08:55:50",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 238,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5024",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5024"
+                }
+            ]
+        },
+        {
+            "id": 200,
+            "status": "published",
+            "message": "E2E-B6c 142521 instagram with a link",
+            "scheduled_for": "2026-12-29 08:55:51",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 239,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "85442",
+                    "permalink": "https://www.instagram.com/p/982a4ba532/"
+                }
+            ]
+        },
+        {
+            "id": 201,
+            "status": "published",
+            "message": "E2E-C1 142521 Apply (2027) [now] #admissions @acme * 50% \\ d",
+            "scheduled_for": "2026-12-29 08:55:52",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 240,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5027",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5027/"
+                }
+            ]
+        },
+        {
+            "id": 202,
+            "status": "published",
+            "message": "E2E-C1b 142521 a|b{c}d@e[f]g(h)i<j>k#l\\m*n_o~p",
+            "scheduled_for": "2026-12-29 08:55:54",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 241,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5028",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5028/"
+                }
+            ]
+        },
+        {
+            "id": 203,
+            "status": "published",
+            "message": "E2E-C2 142521 read this",
+            "scheduled_for": "2026-12-29 08:55:55",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 242,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5029",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5029/"
+                }
+            ]
+        },
+        {
+            "id": 204,
+            "status": "published",
+            "message": "E2E-C3 142521 picture",
+            "scheduled_for": "2026-12-29 08:55:56",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 243,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5031",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5031/"
+                }
+            ]
+        },
+        {
+            "id": 205,
+            "status": "published",
+            "message": "E2E-C4 142521 video",
+            "scheduled_for": "2026-12-29 08:55:57",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 244,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5033",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5033/"
+                }
+            ]
+        },
+        {
+            "id": 206,
+            "status": "published",
+            "message": "E2E-D1 142521 scheduled in two minutes",
+            "scheduled_for": "2026-12-29 08:55:04",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 245,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5034",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5034"
+                }
+            ]
+        },
+        {
+            "id": 207,
+            "status": "approved",
+            "message": "E2E-D3 142521 edited words",
+            "scheduled_for": null,
+            "planned_for": "2027-01-01 08:56:26",
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 247,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 208,
+            "status": "draft",
+            "message": "E2E-D4 142521 plan me",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 248,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 209,
+            "status": "published",
+            "message": "E2E-D5 142521 approve, then publish now",
+            "scheduled_for": "2026-12-29 08:56:31",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 249,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5035",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5035"
+                }
+            ]
+        },
+        {
+            "id": 210,
+            "status": "published",
+            "message": "E2E-E1 142521 one picture, three accounts",
+            "scheduled_for": "2026-12-29 08:56:32",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 250,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5036",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5036"
+                },
+                {
+                    "id": 251,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "85646",
+                    "permalink": "https://www.instagram.com/p/755306a8ff/"
+                },
+                {
+                    "id": 252,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5040",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5040/"
+                }
+            ]
+        },
+        {
+            "id": 211,
+            "status": "published",
+            "message": "E2 142521 one account will fail",
+            "scheduled_for": "2026-12-29 08:56:34",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 253,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5041",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5041"
+                },
+                {
+                    "id": 254,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "85731",
+                    "permalink": "https://www.instagram.com/p/92ec6f77b1/"
+                },
+                {
+                    "id": 255,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5047",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5047/"
+                }
+            ]
+        },
+        {
+            "id": 212,
+            "status": "published",
+            "message": "E2E-F1 142521 token expired",
+            "scheduled_for": "2026-12-29 08:56:36",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 256,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5049",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5049"
+                }
+            ]
+        },
+        {
+            "id": 213,
+            "status": "failed",
+            "message": "E2E-F2 142521 bad picture",
+            "scheduled_for": "2026-12-29 08:56:50",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 257,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "failed",
+                    "error_code": "media_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 214,
+            "status": "failed",
+            "message": "E2E-F2b 142521 bad reel",
+            "scheduled_for": "2026-12-29 08:56:51",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 258,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "failed",
+                    "error_code": "media_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 215,
+            "status": "failed",
+            "message": "E2E-F3 142521 rate limited",
+            "scheduled_for": "2026-12-29 08:56:54",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 259,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "failed",
+                    "error_code": "rate_limited",
+                    "attempts": 3,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 216,
+            "status": "published",
+            "message": "E2E-F4a 142521 unclear answer",
+            "scheduled_for": "2026-12-29 08:57:03",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 260,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": "https://www.facebook.com/9990000000001/posts/777"
+                }
+            ]
+        },
+        {
+            "id": 217,
+            "status": "published",
+            "message": "E2E-F4b 142521 unclear answer, not posted",
+            "scheduled_for": "2026-12-29 08:57:09",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 261,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5057",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5057"
+                }
+            ]
+        },
+        {
+            "id": 218,
+            "status": "published",
+            "message": "E2E-F5 142521 answer lost, post exists",
+            "scheduled_for": "2026-12-29 08:57:12",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 262,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5058",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5058"
+                }
+            ]
+        },
+        {
+            "id": 219,
+            "status": "needs_check",
+            "message": "E2E-F6 142521 connection dropped",
+            "scheduled_for": "2026-12-29 08:57:14",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 263,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "needs_check",
+                    "error_code": "interrupted",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 220,
+            "status": "needs_check",
+            "message": "E2E-F6b 142521 no answer within 30 seconds",
+            "scheduled_for": "2026-12-29 08:57:15",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 264,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "needs_check",
+                    "error_code": "interrupted",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 221,
+            "status": "failed",
+            "message": "E2E-F7 142521 fb_policy",
+            "scheduled_for": "2026-12-29 08:57:46",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 265,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "failed",
+                    "error_code": "content_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 222,
+            "status": "failed",
+            "message": "E2E-F7 142521 fb_duplicate",
+            "scheduled_for": "2026-12-29 08:57:47",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 266,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "failed",
+                    "error_code": "content_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 223,
+            "status": "failed",
+            "message": "E2E-F7 142521 fb_permission",
+            "scheduled_for": "2026-12-29 08:57:48",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 267,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "failed",
+                    "error_code": "permission",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 224,
+            "status": "failed",
+            "message": "E2E-F7 142521 li_duplicate",
+            "scheduled_for": "2026-12-29 08:57:49",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 268,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "failed",
+                    "error_code": "content_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 225,
+            "status": "failed",
+            "message": "E2E-F7 142521 li_media_rejected",
+            "scheduled_for": "2026-12-29 08:57:50",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 269,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "failed",
+                    "error_code": "media_rejected",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 226,
+            "status": "published",
+            "message": "E2E-F8 142521 Apply (2027) [now] #admissions @acme * 50% \\ d",
+            "scheduled_for": "2026-12-29 08:57:51",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 270,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5066",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5066/"
+                }
+            ]
+        },
+        {
+            "id": 227,
+            "status": "needs_check",
+            "message": "E2E-F8b 142521 write conflict",
+            "scheduled_for": "2026-12-29 08:57:52",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 271,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "needs_check",
+                    "error_code": "interrupted",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 228,
+            "status": "failed",
+            "message": "E2E-F9 142521 linkedin token",
+            "scheduled_for": "2026-12-29 08:57:54",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 272,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "failed",
+                    "error_code": "token_expired",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 229,
+            "status": "published",
+            "message": "E2E-F10 142521 bad linkedin video",
+            "scheduled_for": "2026-12-29 08:57:57",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 273,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5071",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5071/"
+                }
+            ]
+        },
+        {
+            "id": 230,
+            "status": "published",
+            "message": "E2E-F11 142521 bad facebook video",
+            "scheduled_for": "2026-12-29 08:58:02",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 274,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "55803",
+                    "permalink": "https://www.facebook.com/9990000000001/videos/55803/"
+                }
+            ]
+        },
+        {
+            "id": 231,
+            "status": "published",
+            "message": "E2E-F12 142521 daily limit",
+            "scheduled_for": "2026-12-29 08:58:06",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 275,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "86292",
+                    "permalink": "https://www.instagram.com/p/026bcd75b6/"
+                }
+            ]
+        },
+        {
+            "id": 232,
+            "status": "published",
+            "message": "E2E-F13 142521 linkedin picture upload hiccup",
+            "scheduled_for": "2026-12-29 08:58:10",
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 276,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5079",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5079/"
+                }
+            ]
+        },
+        {
+            "id": 233,
+            "status": "published",
+            "message": "E2E-G1 142521 worker died, post exists",
+            "scheduled_for": "2026-12-29 05:58:16",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 277,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5080",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5080"
+                }
+            ]
+        },
+        {
+            "id": 234,
+            "status": "needs_check",
+            "message": "E2E-G2 142521 worker died, post missing",
+            "scheduled_for": "2026-12-29 05:58:22",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 278,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "needs_check",
+                    "error_code": "interrupted",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 235,
+            "status": "published",
+            "message": "E2E-G3 142521 Apply (2027) [now] #admissions @acme * 50% \\ d",
+            "scheduled_for": "2026-12-29 05:58:28",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 279,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "urn:li:share:5081",
+                    "permalink": "https://www.linkedin.com/feed/update/urn:li:share:5081/"
+                }
+            ]
+        },
+        {
+            "id": 236,
+            "status": "published",
+            "message": "E2E-G4 142521 worker died before the call",
+            "scheduled_for": "2026-12-29 05:58:33",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 280,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5082",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5082"
+                }
+            ]
+        },
+        {
+            "id": 237,
+            "status": "published",
+            "message": "E2E-G5 142521 accepted video",
+            "scheduled_for": "2026-12-29 08:58:37",
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 281,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 2,
+                    "next_attempt_at": null,
+                    "external_post_id": "55913",
+                    "permalink": "https://www.facebook.com/9990000000001/videos/55913/"
+                }
+            ]
+        },
+        {
+            "id": 238,
+            "status": "needs_check",
+            "message": "E2E-G6 142521 claim of a worker that may be alive",
+            "scheduled_for": "2026-12-29 05:58:44",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 282,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "needs_check",
+                    "error_code": "interrupted",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 239,
+            "status": "draft",
+            "message": "E2E-H1 142521 instagram needs media",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 283,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 240,
+            "status": "draft",
+            "message": "E2E-H1b 142521 several reasons",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 284,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 285,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 241,
+            "status": "draft",
+            "message": "E2E-H1c 142521 short and long",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 286,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 287,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 242,
+            "status": "draft",
+            "message": "E2E-H1d 142521 twenty minutes",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "video",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 288,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 289,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 290,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 243,
+            "status": "draft",
+            "message": "E2E-H1e 142521 caption x x x x x x x x x x x x x x x x x x x",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 291,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 292,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 244,
+            "status": "draft",
+            "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 293,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 245,
+            "status": "draft",
+            "message": "E2E-H1k 142521 no account",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": []
+        },
+        {
+            "id": 246,
+            "status": "draft",
+            "message": "E2E-H2 142521 writer rights",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 294,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 247,
+            "status": "draft",
+            "message": "E2E-H4 142521 planned draft",
+            "scheduled_for": null,
+            "planned_for": "2027-01-05 10:00:00",
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 295,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 248,
+            "status": "approved",
+            "message": "E2E-H4 142521 approved + planned",
+            "scheduled_for": null,
+            "planned_for": "2027-01-12 08:00:00",
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 296,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 249,
+            "status": "scheduled",
+            "message": "E2E-H4 142521 scheduled",
+            "scheduled_for": "2027-01-10 09:00:00",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 297,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 298,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 250,
+            "status": "draft",
+            "message": "E2E-H4 142521 no date",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 299,
+                    "connector_id": 18,
+                    "platform": "instagram_business",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 251,
+            "status": "draft",
+            "message": "E2E-H5 142521 100%_done literal",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 300,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 252,
+            "status": "draft",
+            "message": "E2E-H6 142521 duplicate me",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 301,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 302,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 253,
+            "status": "draft",
+            "message": "E2E-H6 142521 duplicate me",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 303,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                },
+                {
+                    "id": 304,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 255,
+            "status": "approved",
+            "message": "E2E-H7b 142521 approved, not deletable",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 306,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 256,
+            "status": "draft",
+            "message": "E2E-H10 142521 the form as the screen sends it",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": "image",
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 309,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 257,
+            "status": "approved",
+            "message": "E2E-I1 142521 not enabled",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 310,
+                    "connector_id": 20,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 258,
+            "status": "draft",
+            "message": "E2E-I2 142521 linkedin expired",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 311,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 259,
+            "status": "failed",
+            "message": "E2E-I2b 142521 expires after scheduling",
+            "scheduled_for": "2026-12-29 08:59:01",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 312,
+                    "connector_id": 19,
+                    "platform": "linkedin",
+                    "status": "failed",
+                    "error_code": "token_expired",
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 260,
+            "status": "draft",
+            "message": "E2E-K1 142521 CHANGED AFTER APPROVAL",
+            "scheduled_for": null,
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": null,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 313,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "pending",
+                    "error_code": null,
+                    "attempts": 0,
+                    "next_attempt_at": null,
+                    "external_post_id": null,
+                    "permalink": null
+                }
+            ]
+        },
+        {
+            "id": 261,
+            "status": "published",
+            "message": "E2E-K2 142521 three workers",
+            "scheduled_for": "2026-12-29 08:59:10",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 314,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5084",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5084"
+                }
+            ]
+        },
+        {
+            "id": 262,
+            "status": "published",
+            "message": "E2E-K3 142521 edit while publishing",
+            "scheduled_for": "2026-12-29 08:59:21",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 315,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5085",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5085"
+                }
+            ]
+        },
+        {
+            "id": 263,
+            "status": "published",
+            "message": "E2E-K4 142521 publish now against the clock",
+            "scheduled_for": "2026-12-29 09:00:38",
+            "planned_for": null,
+            "media_kind": null,
+            "approved_by": 843,
+            "created_by": 1772,
+            "targets": [
+                {
+                    "id": 316,
+                    "connector_id": 17,
+                    "platform": "facebook_page",
+                    "status": "published",
+                    "error_code": null,
+                    "attempts": 1,
+                    "next_attempt_at": null,
+                    "external_post_id": "9990000000001_5086",
+                    "permalink": "https://www.facebook.com/9990000000001/posts/5086"
+                }
+            ]
+        }
+    ]
+}

@@ -57,7 +57,6 @@ class HistoryTest extends TestCase
         Schema::create('org_designation', function ($t) {
             $t->id();
             $t->string('branch')->nullable();
-            $t->string('level')->nullable();
             $t->unsignedBigInteger('user_id')->nullable();
             $t->string('designation')->nullable();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -153,7 +152,7 @@ class HistoryTest extends TestCase
     private function designation(int $person, string $at, array $over = []): int
     {
         return (int) DB::table('org_designation')->insertGetId($over + [
-            'sub_institute_id' => self::T1, 'user_id' => $person, 'designation' => 'Senior Analyst', 'level' => 'L4', 'branch' => 'Main', 'created_at' => $at, 'updated_at' => $at,
+            'sub_institute_id' => self::T1, 'user_id' => $person, 'designation' => 'Senior Analyst', 'branch' => 'Main', 'created_at' => $at, 'updated_at' => $at,
         ]);
     }
 
@@ -170,7 +169,7 @@ class HistoryTest extends TestCase
         $this->at($at);
 
         return app(EventRecorder::class)->record('employee.role_assigned', self::T1, 'employee', $person, self::HIRA, $payload + [
-            'source' => 'mobility.promotion', 'promotion_id' => 7, 'current_designation' => 'Analyst', 'proposed_designation' => 'Senior Analyst', 'proposed_grade' => 'L4', 'jobrole_id' => null,
+            'source' => 'mobility.promotion', 'promotion_id' => 7, 'current_designation' => 'Analyst', 'proposed_designation' => 'Senior Analyst', 'jobrole_id' => null,
         ]);
     }
 
@@ -448,7 +447,7 @@ class HistoryTest extends TestCase
         $this->assertSame(["audit:{$id}"], array_column($items, 'id'), 'only the promotion');
         $this->assertSame(['job', 'Promotion completed'], [$items[0]['group'], $items[0]['title']]);
         $this->assertSame(
-            [['label' => 'Designation', 'from' => 'Analyst', 'to' => 'Senior Analyst', 'hidden' => false], ['label' => 'Grade', 'from' => null, 'to' => 'L4', 'hidden' => false]],
+            [['label' => 'Designation', 'from' => 'Analyst', 'to' => 'Senior Analyst', 'hidden' => false]],
             $items[0]['changes']
         );
     }
@@ -637,14 +636,14 @@ class HistoryTest extends TestCase
 
         $this->assertSame([[
             'id' => "designation:{$id}", 'group' => 'job', 'occurred_at' => '2026-12-20T09:30:00+00:00', 'title' => 'Designation recorded',
-            'changes' => [['label' => 'Designation', 'from' => null, 'to' => 'Senior Analyst', 'hidden' => false], ['label' => 'Grade', 'from' => null, 'to' => 'L4', 'hidden' => false]],
+            'changes' => [['label' => 'Designation', 'from' => null, 'to' => 'Senior Analyst', 'hidden' => false]],
             'note' => null, 'actor' => null,
         ]], $this->items());
     }
 
     public function test_a_designation_with_nothing_in_it_or_deleted_or_somebody_elses_is_not_listed(): void
     {
-        $this->designation(self::ASHA, '2026-12-20 09:30:00', ['designation' => null, 'level' => ' ']);
+        $this->designation(self::ASHA, '2026-12-20 09:30:00', ['designation' => null]);
         $this->designation(self::ASHA, '2026-12-20 09:40:00', ['deleted_at' => '2026-12-21 00:00:00']);
         $this->designation(self::BHARAT, '2026-12-20 09:50:00');
         $this->designation(self::ASHA, '2026-12-20 10:00:00', ['sub_institute_id' => self::T2]);
@@ -652,15 +651,15 @@ class HistoryTest extends TestCase
         $this->assertSame([], $this->items());
     }
 
-    public function test_a_designation_only_with_a_grade_is_listed_and_one_with_no_time_is_not(): void
+    public function test_a_designation_with_no_time_is_not_listed(): void
     {
-        $this->designation(self::ASHA, '2026-12-20 09:30:00', ['designation' => null, 'level' => 'L2']);
-        DB::table('org_designation')->insert(['sub_institute_id' => self::T1, 'user_id' => self::ASHA, 'designation' => 'Clerk', 'level' => null, 'created_at' => null, 'updated_at' => null]);
+        $this->designation(self::ASHA, '2026-12-20 09:30:00');
+        DB::table('org_designation')->insert(['sub_institute_id' => self::T1, 'user_id' => self::ASHA, 'designation' => 'Clerk', 'created_at' => null, 'updated_at' => null]);
 
         $items = $this->items();
 
         $this->assertCount(1, $items);
-        $this->assertSame([['label' => 'Grade', 'from' => null, 'to' => 'L2', 'hidden' => false]], $items[0]['changes']);
+        $this->assertSame([['label' => 'Designation', 'from' => null, 'to' => 'Senior Analyst', 'hidden' => false]], $items[0]['changes']);
     }
 
     // ---- one change is one item ------------------------------------------------------------------------------------------------------------------------------------------

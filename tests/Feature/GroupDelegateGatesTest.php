@@ -86,7 +86,10 @@ class GroupDelegateGatesTest extends TestCase
         $delegate = $this->getJson('/__intel', $this->bearer($this->enterBranchA()));
         $plain = $this->getJson('/__intel', $this->bearer($this->plainStatusZeroAdmin()));
 
-        $this->assertSame(403, $plain->getStatusCode(), 'an ordinary status-0 account is still refused (IntelligenceIdentity.php: active means status 1)');
+        // Since the exit doors (30 Dec 2026) the global gate EnsureCurrentEmployee answers first: an ordinary status-0 account is a switched-off login, 401 with its own code, on every route; before that
+        // it was refused at this gate with 403 (IntelligenceIdentity.php: active means status 1), which it still would be if it ever got this far.
+        $this->assertSame(401, $plain->getStatusCode(), 'an ordinary status-0 account is still refused');
+        $this->assertSame('login_switched_off', $plain->json('code'));
         $this->assertNotSame($plain->getContent(), $delegate->getContent(), 'the marked delegate is NOT given the same refusal');
         $this->assertNotSame('unavailable', strtolower((string) $delegate->json('message')), 'and not an "unavailable" one');
     }
@@ -120,8 +123,9 @@ class GroupDelegateGatesTest extends TestCase
         $one = $this->plainStatusOneAdmin();
 
         // Since 4e1877818 (11 Dec 2026) PersonalAccessTokenResolver refuses the token of any status-0 account that carries no delegate marker, so it never reaches the second-factor gate
-        // (before that it did, and was held at 403 there). The marked delegate above still does.
-        $this->getJson('/api/group/me', $this->bearer($zero))->assertStatus(401)->assertJsonPath('message', 'Invalid token');
+        // (before that it did, and was held at 403 there). Since the exit doors (30 Dec 2026) the global gate EnsureCurrentEmployee refuses it first, in its own words and with its own code.
+        // The marked delegate above still gets through both.
+        $this->getJson('/api/group/me', $this->bearer($zero))->assertStatus(401)->assertJsonPath('code', 'login_switched_off');
 
         // An ordinary active administrator of the branch is held at the second-factor gate, as before
         $this->getJson('/api/group/me', $this->bearer($one))->assertStatus(403)->assertJsonPath('two_factor_setup_required', true);
@@ -206,7 +210,7 @@ class GroupDelegateGatesTest extends TestCase
     {
         $source = (string) file_get_contents(base_path('app/Http/Controllers/HRMS/EmployeeDirectoryController.php'));
 
-        $this->assertSame(2, substr_count($source, "->when(\\App\\Services\\Group\\GroupDelegates::markerColumnExists(), fn (\$w) => \$w->whereNull('u.group_home_user_id'))"), 'list query and findForTenant()');
+        $this->assertSame(3, substr_count($source, "->when(\\App\\Services\\Group\\GroupDelegates::markerColumnExists(), fn (\$w) => \$w->whereNull('u.group_home_user_id'))"), 'list query, the numbers on the Employees and Ex-employees tabs, and findForTenant()');
         $this->assertStringContainsString('GroupDelegates::revokeWithAccount((int) $id);', $source, 'suspending a group admin ends their delegate tokens');
 
         // setStatus (Restore access), invite, show and update all go through findForTenant(); none builds its own tbluser lookup by id.

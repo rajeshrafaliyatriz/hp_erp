@@ -1,0 +1,80 @@
+=== 2027_02_08_090000_create_g2g_social_agent_tables on dev (connection mysql) -> host 202.47.117.220:3306, database hp_erp
+server: 10.11.9-MariaDB; 2026-12-29 10:35:35 (this laptop's clock)
+--- BEFORE: g2g_social_agents
+(no table)
+--- BEFORE: g2g_social_agent_runs
+(no table)
+--- WOULD DO (--pretend, best effort; the scratch-table rehearsal is the real check): exit 0
+
+   INFO  Running migrations.  
+
+  2027_02_08_090000_create_g2g_social_agent_tables ...................................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'g2g_social_agents' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ create table `g2g_social_agents` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned not null, `name` varchar(120) not null, `status` varchar(10) not null default 'active', `product_ids` varchar(500) null, `connector_ids` varchar(500) null, `run_time` varchar(5) not null default '10:00', `timezone` varchar(40) not null default 'Asia/Kolkata', `weekdays` varchar(7) not null default '1111111', `approval` varchar(10) not null default 'review', `picture_mode` varchar(10) not null default 'auto', `video` tinyint(1) not null default '0', `brief` text null, `last_run_on` date null, `created_by` bigint unsigned null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `g2g_social_agents` add index `g2g_social_agent_tenant`(`sub_institute_id`, `status`)  
+  ⇂ alter table `g2g_social_agents` add index `g2g_social_agent_due`(`status`, `run_time`)  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'g2g_social_agent_runs' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+  ⇂ create table `g2g_social_agent_runs` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned not null, `agent_id` bigint unsigned null, `user_id` bigint unsigned null, `source` varchar(10) not null default 'manual', `product_ref` varchar(80) null, `brief` text null, `options` longtext null, `status` varchar(12) not null default 'writing', `steps` longtext null, `draft` longtext null, `post_id` bigint unsigned null, `llm_provider` varchar(20) null, `image_provider` varchar(20) null, `image_note` varchar(300) null, `error_code` varchar(40) null, `error` varchar(500) null, `run_date` date null, `claim_token` varchar(40) null, `started_at` timestamp null, `finished_at` timestamp null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `g2g_social_agent_runs` add unique `g2g_social_agent_run_day`(`agent_id`, `run_date`)  
+  ⇂ alter table `g
+--- APPLY: exit 0 in 2.6 s
+INFO  Running migrations.  
+
+  2027_02_08_090000_create_g2g_social_agent_tables ........................................................... 2s DONE
+--- AFTER: g2g_social_agents
+CREATE TABLE `g2g_social_agents` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `status` varchar(10) NOT NULL DEFAULT 'active',
+  `product_ids` varchar(500) DEFAULT NULL,
+  `connector_ids` varchar(500) DEFAULT NULL,
+  `run_time` varchar(5) NOT NULL DEFAULT '10:00',
+  `timezone` varchar(40) NOT NULL DEFAULT 'Asia/Kolkata',
+  `weekdays` varchar(7) NOT NULL DEFAULT '1111111',
+  `approval` varchar(10) NOT NULL DEFAULT 'review',
+  `picture_mode` varchar(10) NOT NULL DEFAULT 'auto',
+  `video` tinyint(1) NOT NULL DEFAULT 0,
+  `brief` text DEFAULT NULL,
+  `last_run_on` date DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `g2g_social_agent_tenant` (`sub_institute_id`,`status`),
+  KEY `g2g_social_agent_due` (`status`,`run_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- AFTER: g2g_social_agent_runs
+CREATE TABLE `g2g_social_agent_runs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `agent_id` bigint(20) unsigned DEFAULT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `source` varchar(10) NOT NULL DEFAULT 'manual',
+  `product_ref` varchar(80) DEFAULT NULL,
+  `brief` text DEFAULT NULL,
+  `options` longtext DEFAULT NULL,
+  `status` varchar(12) NOT NULL DEFAULT 'writing',
+  `steps` longtext DEFAULT NULL,
+  `draft` longtext DEFAULT NULL,
+  `post_id` bigint(20) unsigned DEFAULT NULL,
+  `llm_provider` varchar(20) DEFAULT NULL,
+  `image_provider` varchar(20) DEFAULT NULL,
+  `image_note` varchar(300) DEFAULT NULL,
+  `error_code` varchar(40) DEFAULT NULL,
+  `error` varchar(500) DEFAULT NULL,
+  `run_date` date DEFAULT NULL,
+  `claim_token` varchar(40) DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `g2g_social_agent_run_day` (`agent_id`,`run_date`),
+  KEY `g2g_social_agent_run_tenant` (`sub_institute_id`,`id`),
+  KEY `g2g_social_agent_run_stale` (`status`,`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+rows: 0
+--- migrations table: row id 862, batch 627
+

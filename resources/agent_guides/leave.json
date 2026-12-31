@@ -1,0 +1,299 @@
+[
+{
+ "link": "module/hrit-solutions/leave-management/leave-requests",
+ "name": "Leave Requests",
+ "match": [
+  [
+   "leave|raja|chhutti|chutti|રજા|છુટ્ટી",
+   "apply|request|ask|take|new|muk|mukv|levi|leva|levani|levay|arji|મૂક|મુક|લેવ|લેવી|અરજી"
+  ],
+  [
+   "half day|half-day|ardh|addh|અડધ|અર્ધ",
+   "leave|raja|apply|muk|રજા|મૂક"
+  ]
+ ],
+ "en": {
+  "intro": "Leave is applied for on this screen: {path}",
+  "steps": [
+   "Open {path} and select **Apply Leave**. A window opens on the right.",
+   "Leave **Employee** on \"Apply for myself\". HR and administrators can choose another person there.",
+   "Choose the **Leave Type**.",
+   "Pick the **Start Date** and the **End Date** (the same day for one day of leave). For half a day tick **Half Day** and choose which half; an end date is then not needed.",
+   "Type the **Reason**.",
+   "Select **Submit Request**. The request appears in the list with the status Pending, and your approver decides it."
+  ]
+ },
+ "gu": {
+  "intro": "રજા આ screen પરથી મૂકાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Apply Leave** દબાવો. જમણી બાજુ form ખુલશે.",
+   "**Employee** માં \"Apply for myself\" રહેવા દો. HR અને Admin ત્યાં બીજા કર્મચારીને પસંદ કરી શકે છે.",
+   "**Leave Type** પસંદ કરો.",
+   "**Start Date** અને **End Date** પસંદ કરો (એક દિવસની રજા માટે બંને એક જ તારીખ). અડધા દિવસ માટે **Half Day** પર ટિક કરી કયો અડધો દિવસ તે પસંદ કરો; પછી End Date ની જરૂર નથી.",
+   "**Reason** માં કારણ લખો.",
+   "**Submit Request** દબાવો. અરજી list માં Pending તરીકે દેખાશે અને તમારા approver તેના પર નિર્ણય લેશે."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-requests",
+ "name": "Approve leave",
+ "menu": "Leave Requests",
+ "match": [["leave|raja|રજા", "request|application|arji|અરજી", "approve|approval|reject|decide|decision|manjur|manjoor|namanjur|મંજૂર|મંજુર|નામંજૂર"], 
+  [
+   "leave|raja|રજા",
+   "approve|approval|reject|decide|decision|manjur|manjoor|namanjur|મંજૂર|મંજુર|નામંજૂર"
+  ]
+ ],
+ "en": {
+  "intro": "Leave requests are approved or rejected on this screen: {path}",
+  "steps": [
+   "Open {path}. Requests that wait for a decision have the status Pending.",
+   "Select the eye button at the end of the request's row. A panel opens with the details and the balance.",
+   "At the foot of the panel select **Approve** or **Reject**. **Send Back** returns it to the employee for a correction.",
+   "Nobody can decide their own request. If the buttons are missing, your role does not have **Approve Leave** in Leave Configuration, tab **Roles & Access**."
+  ]
+ },
+ "gu": {
+  "intro": "રજાની અરજી આ screen પરથી મંજૂર કે નામંજૂર થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. જેનો નિર્ણય બાકી છે તે અરજીનું status Pending હોય છે.",
+   "અરજીની લાઇનના છેડે આંખનું button દબાવો. વિગત અને balance સાથે panel ખુલશે.",
+   "Panel માં નીચે **Approve** કે **Reject** દબાવો. સુધારા માટે કર્મચારીને પાછી મોકલવી હોય તો **Send Back** દબાવો.",
+   "પોતાની અરજી પર કોઈ નિર્ણય લઈ શકતું નથી. Buttons ન દેખાય તો Leave Configuration ના **Roles & Access** tab માં તમારા role ને **Approve Leave** મળેલું નથી."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-requests",
+ "name": "Cancel leave",
+ "menu": "Leave Requests",
+ "match": [["leave|raja|રજા", "request|application|arji|અરજી", "cancel|withdraw|delete|remove|radd|rad|pachhi khench|રદ|પાછી ખેંચ|કાઢ"], 
+  [
+   "leave|raja|રજા",
+   "cancel|withdraw|delete|remove|radd|rad|pachhi khench|રદ|પાછી ખેંચ|કાઢ"
+  ]
+ ],
+ "en": {
+  "intro": "A leave request is withdrawn or cancelled on this screen: {path}",
+  "steps": [
+   "Open {path} and find your request in the list.",
+   "Select the eye button at the end of its row.",
+   "Not decided yet: select **Withdraw Request**, then **Yes, withdraw it**.",
+   "Approved and not started yet: select **Cancel Leave**, then **Yes, cancel it**. The days go back to the balance.",
+   "Leave that has already started cannot be cancelled here; tell your approver or HR."
+  ]
+ },
+ "gu": {
+  "intro": "રજાની અરજી આ screen પરથી પાછી ખેંચાય કે રદ થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને list માં તમારી અરજી શોધો.",
+   "તેની લાઇનના છેડે આંખનું button દબાવો.",
+   "હજી નિર્ણય ન થયો હોય તો **Withdraw Request** અને પછી **Yes, withdraw it** દબાવો.",
+   "મંજૂર થઈ ગઈ હોય પણ શરૂ ન થઈ હોય તો **Cancel Leave** અને પછી **Yes, cancel it** દબાવો. દિવસ પાછા balance માં ઉમેરાશે.",
+   "શરૂ થઈ ગયેલી રજા અહીંથી રદ થતી નથી; approver કે HR ને કહો."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-configuration",
+ "name": "Leave Types",
+ "menu": "Leave Configuration",
+ "match": [
+  [
+   "leave type|raja na prakar|raja no prakar|type of leave|kind of leave|leave na type|રજાના પ્રકાર|રજાનો પ્રકાર",
+   "add|new|create|make|edit|change|delete|umer|nav|banav|badl|ઉમેર|નવ|બનાવ|બદલ"
+  ],
+  [
+   "leave type|leave types|raja na prakar|raja no prakar|રજાના પ્રકાર|રજાનો પ્રકાર"
+  ],
+  [
+   "leave configuration|leave setting|leave setup"
+  ]
+ ],
+ "en": {
+  "intro": "The kinds of leave are kept on this screen: {path}",
+  "steps": [
+   "Open {path}. The tab **Leave Types** is the first one.",
+   "Select **Add Leave Type**.",
+   "Type the **Leave Type Name**. **Annual Quota** is the number of days for this leave year; **Apply Quota To** limits it to one department.",
+   "Switch on **Carry Forward** if unused days move to the next year, and keep the **Status** Active.",
+   "Select **Save**. To change or delete a type later, open the menu at the end of its row. A type already used in a request cannot be deleted; set it to Inactive instead."
+  ]
+ },
+ "gu": {
+  "intro": "રજાના પ્રકાર આ screen પર રખાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. પહેલું tab **Leave Types** છે.",
+   "**Add Leave Type** દબાવો.",
+   "**Leave Type Name** લખો. **Annual Quota** એટલે આ leave year ના દિવસ; એક જ department માટે હોય તો **Apply Quota To** માં તે પસંદ કરો.",
+   "વપરાયા વગરના દિવસ આવતા વર્ષમાં લઈ જવાના હોય તો **Carry Forward** ચાલુ કરો, અને **Status** Active રાખો.",
+   "**Save** દબાવો. પછી બદલવા કે કાઢવા માટે તેની લાઇનના છેડે menu ખોલો. કોઈ અરજીમાં વપરાયેલો પ્રકાર કાઢી શકાતો નથી; તેને Inactive કરો."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-configuration",
+ "name": "Leave entitlement",
+ "menu": "Leave Configuration",
+ "match": [
+  [
+   "entitle|quota |quotas|leave quota|allocat|allot|ફાળવ|ક્વોટા"
+  ],
+  [
+   "leave|raja|રજા",
+   "balance|days|divas|બેલેન્સ|દિવસ",
+   "set|give|add|umer|aapv|apvi|apva|nakh|fill|ઉમેર|આપવ|નાખ|સેટ"
+  ]
+ ],
+ "en": {
+  "intro": "How many days of leave a department gets is set on this screen: {path}",
+  "steps": [
+   "Open {path} and select the tab **Entitlements**.",
+   "Find the department. The columns are the leave types, the rows are the departments.",
+   "Type the number of days in each box. An empty box means no days of that type.",
+   "Select **Save**. Until days are set here, every leave balance reads zero.",
+   "If the page says the days are managed in the leave policy, set them in the tab **Leave policy** instead."
+  ]
+ },
+ "gu": {
+  "intro": "કયા department ને કેટલા દિવસ રજા મળે તે આ screen પર સેટ થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Entitlements** tab પસંદ કરો.",
+   "Department શોધો. ઊભી column માં રજાના પ્રકાર છે અને લાઇનમાં departments.",
+   "દરેક ખાનામાં દિવસની સંખ્યા લખો. ખાલી ખાનું એટલે તે પ્રકારના દિવસ નથી.",
+   "**Save** દબાવો. અહીં દિવસ સેટ ન થાય ત્યાં સુધી બધાનું leave balance zero દેખાય છે.",
+   "Page એમ કહે કે દિવસ leave policy માંથી આવે છે, તો **Leave policy** tab માં સેટ કરો."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-configuration",
+ "name": "Holiday Calendar",
+ "menu": "Leave Configuration",
+ "match": [
+  [
+   "holiday|rajao|jaher raja|tahevar|festival|તહેવાર|જાહેર રજા",
+   "add|new|create|enter|set|umer|nakh|nav|banav|edit|change|delete|ઉમેર|નાખ|નવ|બદલ|કાઢ"
+  ],
+  [
+   "holiday calendar|holiday list"
+  ],
+  [
+   "weekly off|week off|weekoff|weekend|athvadik raja|saptahik raja|સાપ્તાહિક રજા",
+   "set|add|change|badl|umer|set|સેટ|બદલ|ઉમેર"
+  ]
+ ],
+ "en": {
+  "intro": "Holidays and weekly offs are set on this screen: {path}",
+  "steps": [
+   "Open {path} and select the tab **Holiday Calendar**.",
+   "Select **Add Holiday**.",
+   "Type the **Holiday Name**, pick the **Holiday Date** and choose the **Day Type** (full or half day). The description is optional.",
+   "Select **Save**. The menu at the end of a holiday's row edits or deletes it.",
+   "Weekly offs are on the same tab under **Weekly Off Pattern**: choose for each weekday, then select **Save Pattern**."
+  ]
+ },
+ "gu": {
+  "intro": "જાહેર રજા અને અઠવાડિક રજા આ screen પર સેટ થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Holiday Calendar** tab પસંદ કરો.",
+   "**Add Holiday** દબાવો.",
+   "**Holiday Name** લખો, **Holiday Date** પસંદ કરો અને **Day Type** (આખો કે અડધો દિવસ) પસંદ કરો. Description મરજિયાત છે.",
+   "**Save** દબાવો. બદલવા કે કાઢવા માટે રજાની લાઇનના છેડે menu ખોલો.",
+   "અઠવાડિક રજા એ જ tab માં **Weekly Off Pattern** માં છે: દરેક વાર માટે પસંદ કરી **Save Pattern** દબાવો."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-configuration",
+ "name": "Who may approve leave",
+ "menu": "Leave Configuration",
+ "match": [
+  [
+   "leave|raja|રજા",
+   "approv|manjur|મંજૂર|મંજુર",
+   "right|permission|role|who|kon|access|workflow|step|rights|કોણ|હક|અધિકાર"
+  ],
+  [
+   "leave|raja|રજા",
+   "approval workflow|approver|approval step"
+  ]
+ ],
+ "en": {
+  "intro": "Who may see and approve leave is set on this screen: {path}",
+  "steps": [
+   "Open {path} and select the tab **Roles & Access**. The table is made the first time somebody opens this tab.",
+   "In the row of the role set **Scope of Access**: whose requests the role sees.",
+   "Tick **Approve Leave** for the roles that decide requests, then select **Save Changes**.",
+   "The order of approval (first the manager, then HR) is set in the tab **Approval Workflow**."
+  ]
+ },
+ "gu": {
+  "intro": "રજા કોણ જોઈ શકે અને કોણ મંજૂર કરી શકે તે આ screen પર સેટ થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Roles & Access** tab પસંદ કરો. કોઈ આ tab પહેલી વાર ખોલે ત્યારે table બને છે.",
+   "Role ની લાઇનમાં **Scope of Access** સેટ કરો: તે role કોની અરજી જોઈ શકે.",
+   "જે role નિર્ણય લે તેના માટે **Approve Leave** પર ટિક કરો, પછી **Save Changes** દબાવો.",
+   "મંજૂરીનો ક્રમ (પહેલા manager, પછી HR) **Approval Workflow** tab માં સેટ થાય છે."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-reports",
+ "name": "Leave Reports",
+ "match": [
+  [
+   "leave|raja|રજા",
+   "report|રિપોર્ટ|રીપોર્ટ|yadi|યાદી"
+  ]
+ ],
+ "en": {
+  "intro": "Leave reports are made on this screen: {path}",
+  "steps": [
+   "Open {path}. In **Report Catalog** select the report you need.",
+   "Under **Filters** choose the **Date Range** or the dates, and if needed the **Leave Type**, **Department**, **Employee** and **Status**.",
+   "Select **Apply Filters**. The report shows under **Report Preview**.",
+   "Use the buttons above the preview to export or print it."
+  ]
+ },
+ "gu": {
+  "intro": "રજાના report આ screen પરથી નીકળે છે: {path}",
+  "steps": [
+   "{path} ખોલો. **Report Catalog** માંથી જોઈતો report પસંદ કરો.",
+   "**Filters** માં **Date Range** કે તારીખ પસંદ કરો; જરૂર હોય તો **Leave Type**, **Department**, **Employee** અને **Status** પણ.",
+   "**Apply Filters** દબાવો. Report **Report Preview** માં દેખાશે.",
+   "Export કે print માટે preview ની ઉપરના buttons વાપરો."
+  ]
+ }
+},
+{
+ "link": "module/hrit-solutions/leave-management/leave-encashment",
+ "name": "Leave encashment",
+ "match": [
+  [
+   "encash|cash in|raja na paisa|raja na rupiya|રજાના પૈસા"
+  ]
+ ],
+ "en": {
+  "intro": "Being paid for unused leave days is asked for on this screen: {path}",
+  "steps": [
+   "Open {path}. If it says \"Nothing to cash in yet\", no leave type allows it for you now.",
+   "Choose the **Leave type** and type the **Days to cash in**: whole or half days, up to the number the page shows.",
+   "Type a reason if you want, then select **Send request**.",
+   "The request is listed under **Your requests**, where it can be cancelled while nobody has decided it.",
+   "People who decide such requests see them under **Waiting for you** with **Approve** and **Reject**."
+  ]
+ },
+ "gu": {
+  "intro": "વપરાયા વગરની રજાના પૈસા માટેની અરજી આ screen પર થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. \"Nothing to cash in yet\" દેખાય તો અત્યારે તમારા માટે એવો કોઈ રજાનો પ્રકાર નથી.",
+   "**Leave type** પસંદ કરો અને **Days to cash in** માં દિવસ લખો: આખા કે અડધા દિવસ, page બતાવે તે મર્યાદામાં.",
+   "જરૂર હોય તો કારણ લખો, પછી **Send request** દબાવો.",
+   "અરજી **Your requests** માં દેખાશે; નિર્ણય ન થાય ત્યાં સુધી ત્યાંથી રદ કરી શકાય.",
+   "જે નિર્ણય લે છે તેને આ અરજી **Waiting for you** માં **Approve** અને **Reject** સાથે દેખાય છે."
+  ]
+ }
+}
+]

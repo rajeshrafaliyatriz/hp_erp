@@ -1,0 +1,9 @@
+1. a request addressed to a real Facebook host name (sent to the stand-in socket) is refused:
+   HTTP 500 {'message': 'Q1 stand-in: host graph.facebook.com is not 127.0.0.1:8200', 'refused': True}
+   HTTP 500 {'message': 'Q1 stand-in: host api.linkedin.com is not 127.0.0.1:8200', 'refused': True}
+2. counters now: {"host_refusals": 2, "media_refusals": 0, "unhandled": 0, "outside_scenario": 0, "token_in_url_or_body": 0, "started_at": "2026-12-29T08:33:02.714Z", "scenario": null, "entries": 2, "last": 2, "rules_left": 0}
+3. the stand-in refuses to fetch media from anywhere but the local media server:
+   HTTP 400 (#324) Missing or invalid image file
+   logged: {"method": "POST", "path": "/v26.0/777/photos", "media_fetch": {"ok": false, "status": 0, "reason": "not_local", "origin": "https://scontent.example.com"}, "status": 400}
+4. counters now: {"host_refusals": 2, "media_refusals": 1, "unhandled": 0, "outside_scenario": 1, "token_in_url_or_body": 0, "started_at": "2026-12-29T08:33:02.714Z", "scenario": null, "entries": 3, "last": 3, "rules_left": 0}
+5. after reset: {"host_refusals": 0, "media_refusals": 0, "unhandled": 0, "outside_scenario": 0, "token_in_url_or_body": 0, "started_at": "2026-12-29T08:33:02.714Z", "reset_at": "2026-12-29T08:33:16.978Z", "scenario": null, "entries": 0, "last": 3, "rules_left": 0}

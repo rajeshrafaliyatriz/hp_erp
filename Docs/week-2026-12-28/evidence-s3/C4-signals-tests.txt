@@ -1,0 +1,75 @@
+# C.4 lib/signals, run by S3 on 30 Dec 2026: node --import tsx --test --test-reporter=spec lib/signals/**/*.test.ts lib/signals/**/*.test.tsx
+# BEFORE my test-only fix of geo-ingestion.test.tsx: 1098 tests, 1094 pass, 4 fail (below). AFTER: geo-ingestion.test.tsx 2 of 3 pass; its first test now fails on its last assertion (place text in the list).
+
+  ✔ lets a request that never reached the server fail as it is, so the screen can offer a retry (0.9725ms)
+✔ deciding (24.3231ms)
+ℹ tests 1098
+ℹ suites 235
+ℹ pass 1094
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165577.5331
+
+✖ failing tests:
+
+test at lib\signals\company-opportunities-screen.test.tsx:2:12317
+✖ the source tabs (All Sources, Web Search, LLM Models, Connectors, Website / Documents, Manually Added) narrow the list, and go back to page one (3357.225ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'all'
+  - 'web_search'
+  
+      at TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\signals\company-opportunities-screen.test.tsx:218:12)
+      at async Test.run (node:internal/test_runner/test:980:9)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:677:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'all',
+    expected: 'web_search',
+    operator: 'strictEqual'
+  }
+
+test at lib\signals\geo-ingestion.test.tsx:2:4208
+✖ draws Region, State and City above the items, asks for the options with the list, and shows each item's place beside its name (9962.4514ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'imported')
+      at <anonymous> (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:155)
+      at Array.map (<anonymous>)
+      at SignalsReceived (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:23)
+      at Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+      at renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+      at updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+      at beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+      at runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+      at performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+      at workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)
+
+test at lib\signals\geo-ingestion.test.tsx:2:4778
+✖ choosing a state asks the server again with exactly that place and narrows the items; All states brings every item back (584.382ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'imported')
+      at <anonymous> (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:155)
+      at Array.map (<anonymous>)
+      at SignalsReceived (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:23)
+      at Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+      at renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+      at updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+      at beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+      at runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+      at performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+      at workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)
+
+test at lib\signals\geo-ingestion.test.tsx:2:5345
+✖ draws no bar when the server cannot filter by place, and none against a server that sends no place options (475.7528ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'imported')
+      at <anonymous> (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:155)
+      at Array.map (<anonymous>)
+      at SignalsReceived (C:\Users\MILAN\Downloads\g2gv0\components\domain\signals\signals-received.tsx:135:23)
+      at Object.react_stack_bottom_frame (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+      at renderWithHooks (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+      at updateFunctionComponent (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+      at beginWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+      at runWithFiberInDEV (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:871:30)
+      at performUnitOfWork (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22)
+      at workLoopSync (C:\Users\MILAN\Downloads\g2gv0\node_modules\react-dom\cjs\react-dom-client.development.js:17469:41)

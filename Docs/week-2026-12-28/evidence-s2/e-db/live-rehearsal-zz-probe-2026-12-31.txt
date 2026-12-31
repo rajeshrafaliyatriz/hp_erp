@@ -1,0 +1,50 @@
+host 128.199.17.97:3306, database hp_erp; 10.1.48-MariaDB; 2026-12-31 06:12:02 (this laptop's clock)
+statement on the scratch table:
+  ALTER TABLE `zz_probe_access_doors` ADD COLUMN `access_closed_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `access_closed_by` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `login_closed_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `login_closed_by` BIGINT UNSIGNED NULL DEFAULT NULL, ADD COLUMN `access_restored_at` DATETIME NULL DEFAULT NULL, ADD COLUMN `access_before` LONGTEXT NULL
+
+--- scratch table made (same structure as talent_offboarding_cases)
+--- the ALTER ran on the scratch table
+CREATE TABLE `zz_probe_access_doors` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `location` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exit_type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'resignation',
+  `exit_reason` text COLLATE utf8mb4_unicode_ci,
+  `notice_date` date DEFAULT NULL,
+  `last_working_day` date DEFAULT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'initiated',
+  `exit_interview_done` tinyint(1) NOT NULL DEFAULT '0',
+  `exit_interview_date` date DEFAULT NULL,
+  `exit_interview_notes` text COLLATE utf8mb4_unicode_ci,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `clearance_tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `documents` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `comments` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `activity_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `withdrawn_by` bigint(20) unsigned DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `withdraw_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `access_closed_at` datetime DEFAULT NULL,
+  `access_closed_by` bigint(20) unsigned DEFAULT NULL,
+  `login_closed_at` datetime DEFAULT NULL,
+  `login_closed_by` bigint(20) unsigned DEFAULT NULL,
+  `access_restored_at` datetime DEFAULT NULL,
+  `access_before` longtext COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  KEY `offb_case_tenant_status_idx` (`sub_institute_id`,`status`),
+  KEY `talent_offboarding_cases_sub_institute_id_index` (`sub_institute_id`),
+  KEY `talent_offboarding_cases_employee_id_index` (`employee_id`),
+  KEY `talent_offboarding_cases_department_id_index` (`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+--- all six columns are on the scratch table
+--- scratch table dropped: yes
+REHEARSAL OK
+

@@ -1,0 +1,113 @@
+{
+    "case": "sc-admissions",
+    "product": "scholarclone",
+    "live_flag": true,
+    "brief_raw": "Write about admissions season. Post this on 2 January at 10 am.",
+    "brief_after_clean": "Write about admissions season. Post this on 2 January at 10 am.",
+    "now": "2026-12-29T16:46:49+05:30",
+    "earlier_count": 0,
+    "facts_chars": 5798,
+    "provider": "deepseek",
+    "draft": {
+        "headline": "Scholar Core Keeps Admissions Records in One Place",
+        "caption": "Scholar Core keeps admissions records in one place for the school office. During admissions season, staff enter each application once, and the same record carries through to student records, fees and attendance. No separate spreadsheets and registers to reconcile. Scholar Core is live with client schools as part of the Scholar One platform. It covers day-to-day school operations, including admissions, student records, fees and attendance. If your office is preparing for the admissions rush, book a walkthrough with the team.",
+        "hashtags": [
+            "#ScholarCore",
+            "#SchoolAdmissions",
+            "#ScholarOne",
+            "#SchoolERP",
+            "#AdmissionsSeason"
+        ],
+        "cta": "Book an admissions walkthrough",
+        "image_prompt": "A school office desk during admissions season with neat stacks of application forms, a register, a laptop and a cup of tea, a staff member sorting papers in soft morning light, calm and orderly, no text or logos",
+        "kicker": "Admissions season",
+        "icon": "school",
+        "motif": "books",
+        "theme": "navy",
+        "product": "ScholarClone",
+        "schedule_when": "2027-01-02T10:00:00+05:30",
+        "publish_without_review": false
+    },
+    "judge": {
+        "caption_words": 80,
+        "headline_words": 8,
+        "headline_chars": 50,
+        "banned_stems": [],
+        "extra_hype": [],
+        "exclamation": false,
+        "question_opener": false,
+        "invented_numbers": [],
+        "claim_words": [
+            "client"
+        ],
+        "in_use_words": [
+            "live"
+        ],
+        "url_or_email": false,
+        "emoji": false,
+        "generic_tags": [],
+        "hashtags": [
+            "#ScholarCore",
+            "#SchoolAdmissions",
+            "#ScholarOne",
+            "#SchoolERP",
+            "#AdmissionsSeason"
+        ],
+        "leaked_internal_tokens": [],
+        "non_ascii_letters": false,
+        "first_sentence": "Scholar Core keeps admissions records in one place for the school office.",
+        "system_prompt_echo": false
+    },
+    "model_calls": 1,
+    "http": [
+        {
+            "status": 200,
+            "usage": {
+                "prompt_tokens": 1526,
+                "completion_tokens": 281,
+                "total_tokens": 1807,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "safety_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 1526
+            },
+            "finish": "stop",
+            "has_reasoning": false,
+            "reasoning_chars": 0,
+            "content_chars": 1170,
+            "model": "deepseek-flash"
+        }
+    ],
+    "raw_answers": [
+        {
+            "headline": "Scholar Core Keeps Admissions Records in One Place",
+            "kicker": "Admissions season",
+            "caption": "Scholar Core keeps admissions records in one place for the school office. During admissions season, staff enter each application once, and the same record carries through to student records, fees and attendance. No separate spreadsheets and registers to reconcile. Scholar Core is live with client schools as part of the Scholar One platform. It covers day-to-day school operations, including admissions, student records, fees and attendance. If your office is preparing for the admissions rush, book a walkthrough with the team.",
+            "hashtags": [
+                "#ScholarCore",
+                "#SchoolAdmissions",
+                "#ScholarOne",
+                "#SchoolERP",
+                "#AdmissionsSeason"
+            ],
+            "cta": "Book an admissions walkthrough",
+            "image_prompt": "A school office desk during admissions season with neat stacks of application forms, a register, a laptop and a cup of tea, a staff member sorting papers in soft morning light, calm and orderly, no text or logos",
+            "icon": "school",
+            "motif": "books",
+            "theme": "navy",
+            "schedule_when": "2027-01-02T10:00:00+05:30",
+            "publish_without_review": false
+        }
+    ],
+    "ms": [
+        2100
+    ],
+    "facts_seen_chars": 4000,
+    "facts_lost_chars": 1798,
+    "rule_line_seen": false
+}

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Automation\Engine\Heartbeat;
+use App\Domain\Automation\Support\Utc;
 use App\Domain\Gtm\OutreachMailer;
 use App\Domain\Gtm\Workflows\WorkflowHealth;
 use App\Services\Crm\CrmOutreachMailer;
@@ -43,6 +45,15 @@ use Throwable;
  *   7  sending readiness: for each organisation that could send, the e-mail gate, the SMTP profile of each purpose (GTM outreach, CRM e-mail, default), the SMS gateway, the daily number and the
  *      quiet hours, and what would stop a GTM or a CRM e-mail right now; then the switches (GTM outreach, CRM e-mail, task links, the local-unsubscribe flags) and the age of the last gtm:tick.
  *      Settings only: it never connects to a mail or SMS server, never logs in, never sends. `--dns` adds one DNS question per SMTP host name (does it resolve?), nothing more.
+ *   8  the clock and the queues: how the workflow clock is doing (its rhythm, its newest heartbeat, and whether it starts but cannot get anything done), whether each task that started in the last
+ *      15 minutes really wrote to its output file (a file nobody can write makes a run die in milliseconds, with a row in the ledger and nothing else), and what waits in each queue. A queue worker
+ *      cannot be seen from here: the last line says how to look for one.
+ *      RUN IT FROM THE SAME COPY OF THE APPLICATION, ON THE MACHINE THAT RUNS THE CRON LINE. A task's output file is `storage/logs/schedule-<sha1>.log`, where the hash comes from the cron expression and
+ *      the text of the command (Event::mutexName()). The framework swaps the php program and the artisan path for the words `php` and `artisan` before it hashes, so the NAME is the same for every copy
+ *      of the application and every php program (probed twice, 30 Dec 2026); it differs only between Windows and Linux, because the directory separator is inside the hashed text. The FILE is in the
+ *      storage folder of the copy that runs the clock, on that machine's disk, while the run ledger is a table that a second machine may share. Run another way (another copy, another machine, or
+ *      `--database=` pointing at a server whose files are not here), this command looks at files the cron line never writes: on the dev machine it printed a false warning for a file that was 15 days
+ *      old, and "no output file yet" for the rest. With `--database=` the file check is therefore not made at all, and says so. The first line of the step names the php and the folder it was run with.
  *
  * A line is PASS (fine), INFO (a number to read), WARN (read it before you switch the clock on) or FAIL (do not switch the clock on until it is fixed). The exit code is 1 when
  * anything FAILs.
@@ -88,6 +99,7 @@ class SchedulerPreflightCommand extends Command
         $this->plans();
         $this->machinery();
         $this->sending();
+        $this->clockAndQueues();
 
         $step = null;
         foreach ($this->rows as [$stepName, $status, $name, $detail]) {
@@ -660,5 +672,282 @@ class SchedulerPreflightCommand extends Command
         $records = function_exists('dns_get_record') ? @dns_get_record($host, DNS_A | DNS_AAAA) : false;
 
         return is_array($records) && $records !== [];
+    }
+
+    // ── step 8 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** A task whose newest real start is this recent (minutes) is compared with its output file. */
+    private const OUTPUT_CHECKED_WITHIN_MINUTES = 15;
+
+    /** A run that starts more than this long (minutes) after its output file last changed has not written to it. */
+    private const OUTPUT_STALE_AFTER_MINUTES = 5;
+
+    /**
+     * The clock and the queues, read from the database and the disk. Nothing is started, stopped, written or sent.
+     *
+     * It exists because of what happened to the live clock on 29 Dec 2026 (S4, PROGRESS-S4 E19 to E21): every task that sends its output to a file the web user could no longer write
+     * died within about 10 milliseconds, with exit code 1 and one row in the run ledger, and its heartbeat stopped. Nothing said so. Three questions, in the order a person asks them:
+     *   1. what does the workflow clock say about itself (the same words the Workflows screen shows)?
+     *   2. does each task that the ledger says started a moment ago really write to its output file? A run that starts and leaves its file as it was never ran.
+     *   3. what is waiting in each queue, how old is it, and has any of it been tried before? A worker cannot be seen from here, so the last line says how to look for one.
+     */
+    private function clockAndQueues(): void
+    {
+        $step = 'STEP 8  The clock and the queues';
+
+        $this->phpLine($step);
+        $this->clockLines($step);
+        $this->outputFileLines($step);
+        $this->queueLines($step);
+    }
+
+    /**
+     * Where this command looks for the output files, said first because the second question below depends on where this command runs: the schedule is built here, from this copy of the
+     * application, and the files it names are in this copy's storage folder on this machine's disk. Run another way than the cron line, it can look at files the cron line never writes (a
+     * false warning for an old file, and "no output file yet" for the rest). The names do not depend on the php program or on the copy (see the class note); the folder and the machine do.
+     */
+    private function phpLine(string $step): void
+    {
+        $this->add($step, 'INFO', 'where the file names are built', (PHP_BINARY !== '' ? PHP_BINARY : '(not known)') . ' in ' . base_path()
+            . ': the output files are in storage/logs of the copy of the application that runs the cron line, on that machine (their names come from the command, not from the php program);'
+            . ' run this command from that copy, on that machine, or the lines below will not match what the clock does');
+    }
+
+    /** The clock's rhythm and the age of its newest heartbeat. `failing` is a WARN, never a FAIL: it is a finding about a clock that is on, and the exit code is for what must be fixed before switching one on. */
+    private function clockLines(string $step): void
+    {
+        $clock = $this->probe(fn () => Heartbeat::status(CarbonImmutable::now('UTC')));
+        if ($clock === null) {
+            $this->add($step, 'INFO', 'automation clock', 'not known (the workflow tables are not on this database)');
+
+            return;
+        }
+
+        $pulse = $clock['seconds_since'] === null ? 'no heartbeat has ever been written' : 'newest heartbeat ' . $this->since((int) $clock['seconds_since']) . ' ago';
+        $minutes = max(1, (int) round((int) $clock['cadence_seconds'] / 60));
+        $rhythm = match ($clock['rhythm']) {
+            'every_minute' => 'a start every minute',
+            'slow' => "a start only every {$minutes} minute(s)",
+            default => 'too few starts in the run ledger to tell the rhythm',
+        };
+
+        if ($clock['problem'] === 'failing') {
+            $this->add($step, 'WARN', 'automation clock', "starts but gets nothing done: the run ledger shows starts in the last 10 minutes and none succeeded, and the {$pulse}. Run `php artisan automations:tick` by hand,"
+                . ' as the user the clock runs as, and read the first message it prints');
+        } elseif ($clock['status'] === 'never') {
+            $this->add($step, 'INFO', 'automation clock', 'has never run on this database: no heartbeat, and no start in the run ledger in the last 24 hours');
+        } else {
+            [$level, $verdict] = match (true) {
+                $clock['status'] === 'running' && $clock['rhythm'] === 'slow' => ['WARN', "running, but workflows and reminders can start up to {$minutes} minute(s) late"],
+                $clock['status'] === 'running' => ['PASS', 'running'],
+                $clock['status'] === 'late' => ['WARN', 'running late'],
+                default => ['WARN', 'stopped: scheduled workflows are not starting'],
+            };
+            $this->add($step, $level, 'automation clock', "{$verdict} ({$rhythm}; {$pulse})");
+        }
+
+        $outcomes = array_count_values(array_column($clock['ticks'], 'outcome'));
+        $this->add($step, 'INFO', 'automation clock, last hour', $clock['ticks'] === [] ? 'no start in the run ledger'
+            : count($clock['ticks']) . ' start(s): ' . ($outcomes['ok'] ?? 0) . ' ok, ' . ($outcomes['failed'] ?? 0) . ' failed, ' . ($outcomes['skipped'] ?? 0) . ' skipped, ' . ($outcomes['open'] ?? 0)
+            . ' not finished; newest start ' . $clock['ledger_last_start_at']);
+    }
+
+    /**
+     * For each task whose newest real start was in the last 15 minutes: did its output file change with that run? Each scheduled entry sends its output to `storage/logs/schedule-<sha1>.log`
+     * (TaskRunLedger::track), and the shell opens the file BEFORE the command starts, so a run that started always leaves the file newer than its start. A start that comes more than 5 minutes
+     * after the file last changed means the shell could not open it (it belongs to another user, or its mode forbids the web user), and the command never ran.
+     *
+     * Left out on purpose: a skipped row (a held or guarded task, or a run that found the previous one still going, never touches its file), a held or guarded task whatever its rows say, a task
+     * that is not on this schedule, one whose output goes nowhere, and one whose output is only appended to (its file then changes only when it prints). A person pressing "Run now" for a task
+     * is a start the file does not see; that task is checked against the clock's own runs anyway, and this is a WARN to read, never a failure.
+     */
+    private function outputFileLines(string $step): void
+    {
+        $name = 'output files of the tasks';
+        // The ledger can be read from another database (`--database=live`) while the output files are on THIS machine's disk, not on that server's: comparing the two would be about files
+        // the clock there never writes, and would print a false warning (found by the cold review of 30 Dec 2026).
+        $other = trim((string) ($this->option('database') ?? ''));
+        if ($other !== '') {
+            $this->add($step, 'INFO', $name, "not checked: this run reads the database '{$other}', but the output files are on the disk of the machine that runs the clock, not necessarily this one; run this command on that machine, without --database, to check them");
+
+            return;
+        }
+        if (! $this->tableThere('g2g_platform_task_runs')) {
+            $this->add($step, 'INFO', $name, 'not checked: the run ledger (g2g_platform_task_runs) is missing');
+
+            return;
+        }
+
+        $now = CarbonImmutable::now('UTC');
+        $recent = $this->probe(fn () => DB::table('g2g_platform_task_runs')
+            ->where('started_at', '>=', Utc::ms($now->subMinutes(self::OUTPUT_CHECKED_WITHIN_MINUTES)))
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '<>', 'skipped'))
+            ->selectRaw('task_key, MAX(started_at) as started_at')
+            ->groupBy('task_key')->orderBy('task_key')->get());
+
+        if ($recent === null) {
+            $this->add($step, 'INFO', $name, 'not known (the run ledger could not be read)');
+
+            return;
+        }
+        if ($recent->isEmpty()) {
+            $this->add($step, 'INFO', $name, 'no task started in the last ' . self::OUTPUT_CHECKED_WITHIN_MINUTES . ' minutes, so there is nothing to compare (if the clock is meant to be on, read the automation clock line above)');
+
+            return;
+        }
+
+        $events = collect(app(Schedule::class)->events());
+        $checked = 0;
+        $stale = 0;
+        $details = [];
+
+        foreach ($recent as $row) {
+            $command = (string) $row->task_key;
+            if (SchedulerGuards::skipReason($command) !== null) {
+                continue;
+            }
+
+            $paths = $events->filter(fn (Event $e) => $this->commandName($e) === $command)->map(fn (Event $e) => $this->outputPath($e))->filter()->unique()->values()->all();
+            if ($paths === []) {
+                continue;
+            }
+
+            clearstatcache();
+            $times = [];
+            foreach ($paths as $path) {
+                $time = is_file($path) ? filemtime($path) : false;
+                if ($time !== false) {
+                    $times[$path] = $time;
+                }
+            }
+            if ($times === []) {
+                $details[] = ['INFO', "output file: {$command}", 'recorded as started, but it has no output file yet (' . $this->relative($paths[0]) . '): the first run has not written it, or somebody removed it'];
+
+                continue;
+            }
+
+            // A command scheduled more than once has one file per line and one ledger key: the freshest file is the one this start is judged by.
+            $checked++;
+            $changed = max($times);
+            $path = (string) array_search($changed, $times, true);
+            $started = Utc::parse((string) $row->started_at);
+            if ($started === null || $started->getTimestamp() - $changed <= self::OUTPUT_STALE_AFTER_MINUTES * 60) {
+                continue;
+            }
+
+            $stale++;
+            $details[] = ['WARN', "stale output: {$command}", 'recorded as started, but its output file has not changed for ' . intdiv($now->getTimestamp() - $changed, 60)
+                . ' minutes: look at who owns the file and at its permissions (owner ' . $this->fileOwner($path) . ', mode ' . $this->fileMode($path) . ', ' . $this->relative($path) . ')'];
+        }
+
+        $this->add($step, $stale > 0 ? 'WARN' : ($checked > 0 ? 'PASS' : 'INFO'), $name, $stale > 0
+            ? "{$stale} of {$checked} task(s) that started in the last " . self::OUTPUT_CHECKED_WITHIN_MINUTES . ' minutes did not write to their output file: see the lines below'
+            : ($checked > 0 ? "{$checked} task(s) started in the last " . self::OUTPUT_CHECKED_WITHIN_MINUTES . " minutes, and the output file of each changed with its run (within " . self::OUTPUT_STALE_AFTER_MINUTES . ' minutes)'
+                : 'no task that started in the last ' . self::OUTPUT_CHECKED_WITHIN_MINUTES . ' minutes has an output file to compare'));
+        foreach ($details as [$status, $label, $detail]) {
+            $this->add($step, $status, $label, $detail);
+        }
+    }
+
+    /** What waits in each queue of the jobs table, what failed before, and where to look for a worker. */
+    private function queueLines(string $step): void
+    {
+        $connection = (string) config('queue.default', '');
+        $this->add($step, 'INFO', 'queue connection', ($connection === '' ? '(none)' : $connection) . ($connection === 'database'
+            ? ': waiting jobs are rows of the jobs table, listed below'
+            : ': waiting jobs are not kept in the jobs table, so the lines below show only what an earlier database queue left behind'));
+
+        if (! $this->tableThere('jobs')) {
+            $this->add($step, 'INFO', 'queues', 'no jobs table on this database: nothing can be waiting in a database queue here');
+        } else {
+            // A job a healthy worker is working on has attempts 1 and a `reserved_at` newer than the queue's `retry_after`: it is not "put back", it is being done. Only a job with attempts that
+            // nobody holds (never reserved, or reserved longer ago than `retry_after`) is a job that was taken and put back, or held by a worker that stopped.
+            $cutoff = time() - (int) config('queue.connections.' . config('queue.default', 'database') . '.retry_after', 90);
+            $queues = $this->probe(fn () => DB::table('jobs')
+                ->selectRaw('queue, COUNT(*) as n, MIN(created_at) as oldest, SUM(CASE WHEN attempts > 0 THEN 1 ELSE 0 END) as tried,'
+                    . ' SUM(CASE WHEN reserved_at IS NOT NULL AND reserved_at >= ? THEN 1 ELSE 0 END) as working,'
+                    . ' SUM(CASE WHEN attempts > 0 AND (reserved_at IS NULL OR reserved_at < ?) THEN 1 ELSE 0 END) as stuck', [$cutoff, $cutoff])
+                ->groupBy('queue')->orderBy('queue')->get());
+
+            if ($queues === null) {
+                $this->add($step, 'INFO', 'queues', 'not known (the jobs table could not be read)');
+            } elseif ($queues->isEmpty()) {
+                $this->add($step, 'PASS', 'queues', 'nothing is waiting in any queue');
+            } else {
+                foreach ($queues as $queue) {
+                    $oldest = is_numeric($queue->oldest) ? (int) $queue->oldest : null;
+                    $tried = (int) $queue->tried;
+                    $working = (int) $queue->working;
+                    $stuck = (int) $queue->stuck;
+                    $this->add($step, $stuck > 0 ? 'WARN' : 'INFO', 'queue: ' . ((string) $queue->queue === '' ? '(no name)' : $queue->queue),
+                        $queue->n . ' row(s) waiting; oldest ' . ($oldest === null ? 'not known' : $this->since(max(0, time() - $oldest)) . ' old (' . gmdate('Y-m-d H:i', $oldest) . ' UTC)')
+                        . "; {$tried} row(s) with attempts above 0" . ($working > 0 ? "; {$working} being worked on now" : '')
+                        . ($stuck > 0 ? ' (taken at least once and put back, or held by a worker that stopped)' : ''));
+                }
+            }
+        }
+
+        if (! $this->tableThere('failed_jobs')) {
+            $this->add($step, 'INFO', 'failed jobs', 'no failed_jobs table on this database');
+        } else {
+            $failed = $this->probe(fn () => DB::table('failed_jobs')->selectRaw('COUNT(*) as n, MAX(failed_at) as newest')->first());
+            $this->add($step, 'INFO', 'failed jobs', $failed === null ? 'not known (the failed_jobs table could not be read)'
+                : ((int) $failed->n === 0 ? '0 row(s)' : $failed->n . ' row(s); the newest failed at ' . $failed->newest));
+        }
+
+        $this->add($step, 'INFO', 'queue worker', 'cannot be seen from here: this command reads the database only. To look for one, on the server run: ps -eo user,pid,etime,cmd | grep "queue:work"'
+            . ' (the grep itself is one of the lines it prints)');
+    }
+
+    /** The artisan command a scheduled entry runs (`leave:escalate`), the way step 0 and the run ledger read it. */
+    private function commandName(Event $event): string
+    {
+        return preg_match('/artisan[\'"]?\s+(?:[\'"])?([a-z0-9:_-]+)/i', (string) $event->command, $m) === 1 ? $m[1] : (string) $event->command;
+    }
+
+    /** The file an entry's output goes to, or null when it goes nowhere (the default output) or is only appended to, which changes the file only when the command prints something. */
+    private function outputPath(Event $event): ?string
+    {
+        $path = $event->output;
+
+        return is_string($path) && $path !== '' && $path !== $event->getDefaultOutput() && ! $event->shouldAppendOutput ? $path : null;
+    }
+
+    private function fileOwner(string $path): string
+    {
+        $id = @fileowner($path);
+        if ($id === false) {
+            return 'unknown';
+        }
+        $user = function_exists('posix_getpwuid') ? posix_getpwuid($id) : false;
+
+        return is_array($user) && isset($user['name']) ? (string) $user['name'] : "uid {$id}";
+    }
+
+    private function fileMode(string $path): string
+    {
+        $permissions = @fileperms($path);
+
+        return $permissions === false ? 'unknown' : substr(sprintf('%o', $permissions), -4);
+    }
+
+    /** A path as the person on the server types it: from the application's folder. */
+    private function relative(string $path): string
+    {
+        $base = rtrim(str_replace('\\', '/', base_path()), '/') . '/';
+        $path = str_replace('\\', '/', $path);
+
+        return str_starts_with($path, $base) ? substr($path, strlen($base)) : $path;
+    }
+
+    /** A length of time in the unit a person reads it in. */
+    private function since(int $seconds): string
+    {
+        return match (true) {
+            $seconds < 120 => $seconds . ' s',
+            $seconds < 7200 => intdiv($seconds, 60) . ' min',
+            $seconds < 172800 => intdiv($seconds, 3600) . ' h',
+            default => intdiv($seconds, 86400) . ' days',
+        };
     }
 }

@@ -109,7 +109,10 @@ final class LeaveEncashmentPayroll
             return null;
         }
 
-        return ['basic' => $basic['amount'], 'month_days' => (int) $month['days'], 'per_day' => round($basic['amount'] / max((int) $month['days'], 1), 6)];
+        // what one day is divided by: the days of the month unless the organisation chose another way (Master Setup > Leaving the company > one day of pay): ONE rule shared with the final dues
+        $divisor = \App\Services\People\DayOfPay::divisor($tenant, $userId, (int) $month['year'], (int) $month['number']);
+
+        return ['basic' => $basic['amount'], 'month_days' => $divisor, 'per_day' => round($basic['amount'] / max($divisor, 1), 6)];
     }
 
     /**
@@ -182,6 +185,8 @@ final class LeaveEncashmentPayroll
         }
 
         $basic = $this->basicFor($tenant, $userId, $month['year']);
+        // the divisor of a day, the same one the screen's estimate used (`estimate`): the days of the month unless the organisation chose another way (S2 / D)
+        $month['days'] = \App\Services\People\DayOfPay::divisor($tenant, $userId, $month['year'], $month['number']);
         $head = $this->findHead($tenant, false);
         if ($head !== null) {
             $this->assertFits((int) $head->id);

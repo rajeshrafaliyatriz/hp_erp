@@ -1,0 +1,19 @@
+== 1. the Saturday-late SQL on MariaDB (organisation 3, person 6)
+[PASS] 2025-12, nothing excluded (expected 1, got 1)
+[PASS] 2025-12, Saturday 13th excluded (it is a weekly off) (expected 0, got 0)
+[PASS] 2025-12, another date excluded (expected 1, got 1)
+[PASS] 2026-02, nothing excluded (expected 1, got 1)
+[PASS] 2026-02, Saturday 7th excluded (expected 0, got 0)
+
+== 2. the query budget, organisation 3, 2026-10
+people: 108
+one-time load for the organisation: 12 statements, 0.14 s
+getTotalDays with the shared calendar, 108 people: 433 statements = 4.01 per person, 1.54 s
+getTotalDays loading its own calendar, 10 people: 100 statements = 10.00 per person
+[PASS] with the calendar handed in, a person costs the same handful of statements as before (at most 8) (expected true, got true)
+[PASS] the organisation-wide load is one set of statements, not one per person (at most 25) (expected true, got true)
+
+statements by verb: {"SELECT":551}; READ ONLY at the end: yes
+[PASS] only SELECT-type statements were sent (expected true, got true)
+
+ALL CHECKS PASSED

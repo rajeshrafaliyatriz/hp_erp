@@ -214,6 +214,10 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::get('/design-templates/merge-data', [AiDesignTemplateController::class, 'mergeData']);
             Route::get('/design-templates/people', [AiDesignTemplateController::class, 'people']);
             Route::post('/design-templates/ai-edit', [AiDesignTemplateController::class, 'aiEdit'])->middleware('throttle:20,1');
+            // E-mail templates are a category of the same gallery (31 Dec 2026): the pictures of every template, a live preview of the one being edited, and which one Outreach uses (administrators only).
+            Route::get('/design-templates/email/previews', [AiDesignTemplateController::class, 'emailPreviews']);
+            Route::post('/design-templates/email/preview', [AiDesignTemplateController::class, 'emailPreview'])->middleware('throttle:60,1');
+            Route::put('/design-templates/email/default', [AiDesignTemplateController::class, 'setEmailDefault']);
             Route::get('/design-templates/{id}', [AiDesignTemplateController::class, 'show'])->whereNumber('id');
             Route::get('/design-templates/{id}/versions', [AiDesignTemplateController::class, 'versions'])->whereNumber('id');
             Route::post('/design-templates/{id}/duplicate', [AiDesignTemplateController::class, 'duplicate'])->whereNumber('id');

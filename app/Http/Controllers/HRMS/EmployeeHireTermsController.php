@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * What a person was hired on, for HR: the employment type, the designation and grade, and the CTC the offer carried (talent finish run, 24 Dec 2026, decision D6).
+ * What a person was hired on, for HR: the employment type, the designation, and the CTC the offer carried (talent finish run, 24 Dec 2026, decision D6).
  *
  *   GET /api/employees-management/{id}/hire-terms      administrator, hr_manager, hr_executive (`profile:admin,hr`: the same people who open Payroll > Salary Structure, `hrit.role:admin,hr`)
  *
@@ -47,7 +47,7 @@ class EmployeeHireTermsController extends Controller
         }
 
         $designation = self::tableExists('org_designation')
-            ? DB::table('org_designation')->where('sub_institute_id', $tenantId)->where('user_id', $id)->whereNull('deleted_at')->orderBy('id')->first(['designation', 'level'])
+            ? DB::table('org_designation')->where('sub_institute_id', $tenantId)->where('user_id', $id)->whereNull('deleted_at')->orderBy('id')->first(['designation'])
             : null;
 
         return $this->answer([
@@ -58,7 +58,6 @@ class EmployeeHireTermsController extends Controller
                 // `select *` carries the column only on a host that has it: an absent property is "not recorded"
                 'employment_type'  => $this->orNull($person->employment_type ?? null),
                 'designation'      => $designation ? $this->orNull($designation->designation) : null,
-                'grade'            => $designation ? $this->orNull($designation->level) : null,
                 'ctc'              => $this->ctcOf($tenantId, $id),
                 'salary_structure' => $this->structureOf($tenantId, $id),
             ],

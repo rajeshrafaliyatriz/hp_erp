@@ -1046,6 +1046,13 @@ class taskController extends Controller
             }
         }
 
+        // THE DUTY (S1, 30 Dec 2026): the lists above write any column that is posted, so a posted `jobrole_task_id` could name another organisation's duty and pull its procedure into this task. It is kept
+        // only when it is a duty of THIS organisation; anything else is dropped (the task is still saved and its link stays as it was).
+        if (array_key_exists('jobrole_task_id', $data) && $data['jobrole_task_id'] !== null
+            && ! DB::table('s_user_jobrole_task')->where('id', (int) $data['jobrole_task_id'])->where('sub_institute_id', $sub_institute_id)->whereNull('deleted_at')->exists()) {
+            unset($data['jobrole_task_id']);
+        }
+
         $requestedStatus = $data['status'] ?? $data['STATUS'] ?? null;
         if ($requestedStatus !== null && !$this->statusTransitions->allows($before['status'] ?? null, $requestedStatus)) {
             return response()->json([
@@ -1094,11 +1101,12 @@ class taskController extends Controller
             }
         }
 
-        // Webhook Trigger
+        // Webhook Trigger (S1, 30 Dec 2026): the address is a SERVER SETTING now (N8N_TASK_UPDATE_WEBHOOK_URL, beside N8N_TASK_WEBHOOK_URL) and the default is OFF. It used to be written into
+        // this file, so every edit through this old route posted the WHOLE task row of whichever organisation to one n8n address on a dev host, waiting up to five seconds each time.
         try {
             $updatedTask = taskModel::find($id);
-            if ($updatedTask) {
-                $webhookUrl = 'https://dev.triz.co.in/webhook/449cab91-32ac-4c27-ab77-b6a9389185c4';
+            $webhookUrl = (string) config('services.n8n.task_update_webhook', '');
+            if ($updatedTask && $webhookUrl !== '') {
                 
                 $webhookPayload = $updatedTask->toArray();
                 $webhookPayload['updated_at'] = now()->toIso8601String();

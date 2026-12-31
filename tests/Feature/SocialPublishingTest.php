@@ -99,7 +99,8 @@ class SocialPublishingTest extends TestCase
         DB::table('tblmenumaster_g2g')->insert(['menu_name' => 'Sales & Marketing', 'access_link' => '/module/crm']);
         foreach (['2026_11_04_120000_create_g2g_data_connector_tables', '2026_11_04_140000_extend_g2g_data_connectors_for_social_sync',
             '2027_02_06_090000_create_g2g_social_publishing_tables', '2027_02_06_090100_add_social_posts_menu_entry',
-            '2027_02_06_090200_add_youtube_to_social_publishing'] as $migration) {
+            '2027_02_06_090200_add_youtube_to_social_publishing',
+            '2027_02_07_090000_extend_social_publishing_for_video_and_calendar'] as $migration) {
             (require base_path("database/migrations/{$migration}.php"))->up();
         }
         // An employee who may write posts but not decide on them.
@@ -298,8 +299,19 @@ class SocialPublishingTest extends TestCase
     public function test_publishing_is_refused_when_the_permission_is_missing(): void
     {
         Http::fake();
+        // Refused at once, with the reason, when someone tries to publish or schedule for an account that cannot publish ...
         $post = $this->approved($this->connector('facebook_page', false));
-        $this->publishNow($post['id'])->assertJsonPath('data.status', 'failed');
+        $this->as($this->admin)->postJson("/api/social/posts/{$post['id']}/publish")->assertStatus(422)->assertJsonPath('code', 'account_not_ready');
+        $this->as($this->admin)->postJson("/api/social/posts/{$post['id']}/schedule", ['scheduled_for' => now()->addDay()->toIso8601String()])
+            ->assertStatus(422)->assertJsonPath('code', 'account_not_ready');
+        // ... and the publisher itself still refuses if the permission goes away after the post was scheduled.
+        $ready = $this->connector('instagram_business');
+        $later = $this->approved($ready, ['image' => UploadedFile::fake()->image('a.jpg')]);
+        $this->as($this->admin)->postJson("/api/social/posts/{$later['id']}/schedule", ['scheduled_for' => now()->addDay()->toIso8601String()])->assertOk();
+        $ready->forceFill(['publish_status' => null])->save();
+        $this->travel(2)->days();
+        app(SocialPublisher::class)->publishDue();
+        $this->assertSame('failed', SocialPost::find($later['id'])->status);
         Http::assertNothingSent();
     }
 
@@ -524,9 +536,19 @@ class SocialPublishingTest extends TestCase
         ]);
     }
 
+    /** A small but structurally real MP4. Uploads are checked for their real file type now (SocialMediaStore), so a made-up byte string is refused before it is stored. */
+    private function mp4(): string
+    {
+        return (new class {
+            use \Tests\Feature\Concerns\BuildsSocialWorld {
+                movie as public;
+            }
+        })->movie();
+    }
+
     private function video(array $extra = []): array
     {
-        return $extra + ['title' => 'Open day', 'video' => UploadedFile::fake()->createWithContent('a.mp4', str_repeat('v', 2000))->mimeType('video/mp4')];
+        return $extra + ['title' => 'Open day', 'video' => UploadedFile::fake()->createWithContent('a.mp4', $this->mp4())->mimeType('video/mp4')];
     }
 
     private function approveSchedule(array $post, ?string $at = null)
@@ -570,8 +592,9 @@ class SocialPublishingTest extends TestCase
     {
         $log = $this->fakeYouTube([Http::response(['id' => 'vid12345'], 201)]);
         $post = $this->draft($this->channel('-1 minute'), $this->video(['made_for_kids' => '1']));
-        $this->assertSame(['video', null, 'Open day', true], [$post['media_type'], $post['image_url'], $post['title'], $post['made_for_kids']]);
-        $this->assertNotNull($post['video_url']);
+        // Re-pointed at the merged design: the file is described by `media` (kind, url, ...), not by media_type / video_url.
+        $this->assertSame(['video', null, 'Open day', true], [$post['media']['kind'], $post['image_url'], $post['title'], $post['made_for_kids']]);
+        $this->assertNotNull($post['media']['url']);
         $this->approveSchedule($post)->assertOk()->assertJsonPath('data.status', 'scheduled');
         Http::assertNothingSent();
         app(SocialPublisher::class)->publishDue();
@@ -584,7 +607,7 @@ class SocialPublishingTest extends TestCase
         }
         $this->assertSame([1, 1], [$this->count_($log, 'start'), $this->count_($log, 'upload')]);
         $this->assertTrue($log[0][1]['status']['selfDeclaredMadeForKids']);
-        $this->assertSame([2000, null, 'Bearer renewed'], $log[1][1]);
+        $this->assertSame([strlen($this->mp4()), null, 'Bearer renewed'], $log[1][1]);
         $this->assertSame('read-token', DataConnector::first()->credentials['access_token']);
         $this->assertStringNotContainsString('upload_id', (string) json_encode($data));
     }
@@ -606,7 +629,8 @@ class SocialPublishingTest extends TestCase
         $this->assertSame('published', SocialPost::find($post['id'])->status);
         $this->assertSame(1, $this->count_($log, 'start'));
         $uploads = array_values(array_filter($log->getArrayCopy(), fn ($row) => $row[0] === 'upload'));
-        $this->assertSame([1500, 'bytes 500-1999/2000'], array_slice($uploads[1][1], 0, 2));
+        $size = strlen($this->mp4());
+        $this->assertSame([$size - 500, 'bytes 500-' . ($size - 1) . "/{$size}"], array_slice($uploads[1][1], 0, 2));
     }
 
     public function test_an_upload_that_youtube_cannot_account_for_waits_for_a_person(): void
@@ -642,10 +666,13 @@ class SocialPublishingTest extends TestCase
     public function test_video_and_youtube_rules_are_checked_at_submit(): void
     {
         $submit = fn (array $post) => $this->as($this->writer)->postJson("/api/social/posts/{$post['id']}/submit")->assertStatus(422)->json('code');
-        $this->assertSame('video_youtube_only', $submit($this->draft($this->connector(), $this->video())));
+        // Re-pointed at the merged design: a video is no longer a YouTube-only thing (Facebook, Instagram and LinkedIn take video too, see SocialVideoPublishingTest),
+        // so the old `video_youtube_only` refusal is gone; a video for a Facebook page is simply accepted at submit.
+        $facebookVideo = $this->draft($this->connector(), $this->video());
+        $this->as($this->writer)->postJson("/api/social/posts/{$facebookVideo['id']}/submit")->assertOk();
         $channel = $this->channel();
         $this->assertSame('youtube_needs_video', $submit($this->draft($channel)));
-        $this->assertSame('title_required', $submit($this->draft($channel, $this->video(['title' => '']))));
+        $this->assertSame('youtube_title_required', $submit($this->draft($channel, $this->video(['title' => '']))));
         $this->as($this->writer)->post('/api/social/posts', $this->video(['title' => 'a<b', 'message' => 'm']), ['Accept' => 'application/json'])->assertStatus(422);
         $this->as($this->writer)->post('/api/social/posts', $this->video(['message' => 'm', 'image' => UploadedFile::fake()->image('a.jpg')]), ['Accept' => 'application/json'])->assertStatus(422);
     }

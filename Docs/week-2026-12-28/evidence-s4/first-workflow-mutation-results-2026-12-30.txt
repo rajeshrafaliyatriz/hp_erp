@@ -1,0 +1,187 @@
+MUTATION RESULTS for the first ready-made workflow (a development plan is overdue) and its switch-on command, 30 Dec 2026.
+64 mutants in all (63 by helper H2, P06 by the S4 session), list and anchors in tools/fw_mutants.php, runner tools/fw_run_mutants.py.
+Each mutant is ONE deliberate breakage of the code, applied IN MEMORY through a PHPUnit --bootstrap file (tools/fw_mutant_bootstrap.php): no file of the shared tree is ever edited, and the
+tests marked live-guard (which could reach a real connection) are always left out. CAUGHT = a test went red; SURVIVED = every test stayed green. The S4 session re-ran 3 of the helper's mutants
+earlier (A01, C02 and C04: all caught) and wrote and ran P06 itself at the end.
+At the end every one of the 64 is CAUGHT: the blocks below show the first runs honestly, including the ones that survived once.
+
+######## A: the first-run count the switch-on command prints (18 mutants; each one makes the command count a different set of plans)
+CAUGHT   A01  A overdue filter (first-run co due strictly before today -> before or on today | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A02  A overdue filter (first-run co window includes exactly 30 days ago -> excludes it | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A03  A overdue filter (first-run co window removed (every old plan counts) | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A04  A overdue filter (first-run co window 30 days -> 31 days | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A05  A overdue filter (first-run co window 30 days -> 29 days | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A06  A overdue filter (first-run co a finished plan (completed_at set) still counts | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A07  A overdue filter (first-run co a rejected plan still counts | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A08  A overdue filter (first-run co status "overdue" no longer open | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A09  A overdue filter (first-run co a plan on hold counts as open | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A10  A overdue filter (first-run co a deleted plan still counts | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A11  A overdue filter (first-run co a person who is switched off still counts | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A12  A overdue filter (first-run co the organisation is not filtered | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A13  A overdue filter (first-run co a person of another organisation counts | Tests: 1, Assertions: 14, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A14  A overdue filter (first-run co plans announced before are counted again | Tests: 1, Assertions: 15, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A15  A overdue filter (first-run co a manager who is switched off still counts as a manager | Tests: 1, Assertions: 17, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A16  A overdue filter (first-run co tasks counted over every fitting plan, not the new ones | Tests: 1, Assertions: 19, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A17  A overdue filter (first-run co notices counted over every fitting plan, not the new ones | Tests: 1, Assertions: 17, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   A18  A overdue filter (first-run co people without a manager: a switched-off manager counts as a manager | Tests: 1, Assertions: 12, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+caught 18, survived 0, not run 0, of 18
+
+######## B and P, run against ALL the tests of the file (17 mutants of the ready-made workflow and its trigger)
+CAUGHT   B01  B template                     the manager step names the person themself | Tests: 2, Assertions: 20, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B02  B template                     the manager step names the workflow owner | Tests: 2, Assertions: 20, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B03  B template                     the manager step names the department head | Tests: 2, Assertions: 20, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B04  B template                     the task goes to HR executives, not HR managers | Tests: 2, Assertions: 20, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B05  B template                     the task is due in 4 days, not 3 | Tests: 2, Assertions: 21, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B06  B template                     the manager is told first, HR second | Tests: 2, Assertions: 20, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B07  B template                     the workflow listens for another event | Tests: 2, Assertions: 17, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B08  B template                     the sentence promises 7 days, the sweep uses 30 | Tests: 2, Assertions: 16, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B09  B template                     the priority is High, not Medium | Tests: 2, Assertions: 21, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B10  B template                     the notice body names a fact the plan does not carry | Tests: 2, Assertions: 18, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B11  B template                     the notice title names a word that is not a fact (a typo) | Tests: 2, Assertions: 18, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   B12  B template                     the ready-made workflow is offered for a role, not the whole organisation | Tests: 2, Assertions: 15, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_ready_made_workflow_is_offered_for_the_whole_organisation_and_saves_without_
+CAUGHT   P01  P trigger                      the trigger names no person | Tests: 1, Assertions: 4, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_registry_offers_the_trigger_with_a_person_and_three_plain_facts_that_the_swe
+CAUGHT   P02  P trigger                      the plan title is read from a key the sweep does not write | Tests: 6, Assertions: 47, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   P03  P trigger                      days overdue offered as text, not a number | Tests: 1, Assertions: 5, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_registry_offers_the_trigger_with_a_person_and_three_plain_facts_that_the_swe
+CAUGHT   P04  P trigger                      the trigger is labelled with the system name | Tests: 1, Assertions: 4, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_registry_offers_the_trigger_with_a_person_and_three_plain_facts_that_the_swe
+CAUGHT   P05  P trigger                      the trigger belongs to another module | Tests: 1, Assertions: 4, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_registry_offers_the_trigger_with_a_person_and_three_plain_facts_that_the_swe
+caught 17, survived 0, not run 0, of 17
+
+######## B and P again, run against ONLY the tests that drive the real engine from an event to a notice and a task ("behaviour"): four survive here, because only the structure tests read the template's words and the trigger's labels; all four are caught in the block above
+CAUGHT   B01  B template                     the manager step names the person themself | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B02  B template                     the manager step names the workflow owner | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B03  B template                     the manager step names the department head | Tests: 1, Assertions: 6, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B04  B template                     the task goes to HR executives, not HR managers | Tests: 1, Assertions: 6, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B05  B template                     the task is due in 4 days, not 3 | Tests: 1, Assertions: 12, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B06  B template                     the manager is told first, HR second | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B07  B template                     the workflow listens for another event | Tests: 1, Assertions: 5, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+SURVIVED B08  B template                     the sentence promises 7 days, the sweep uses 30 | OK (7 tests, 73 assertions)
+CAUGHT   B09  B template                     the priority is High, not Medium | Tests: 1, Assertions: 12, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B10  B template                     the notice body names a fact the plan does not carry | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B11  B template                     the notice title names a word that is not a fact (a typo) | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   B12  B template                     the ready-made workflow is offered for a role, not the whole organisation | Tests: 1, Assertions: 5, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   P01  P trigger                      the trigger names no person | Tests: 1, Assertions: 6, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+CAUGHT   P02  P trigger                      the plan title is read from a key the sweep does not write | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_every_overdue_plan_tells_the_persons_manager_and_gives_hr_a_task_and_a_second_ti
+SURVIVED P03  P trigger                      days overdue offered as text, not a number | OK (7 tests, 73 assertions)
+SURVIVED P04  P trigger                      the trigger is labelled with the system name | OK (7 tests, 73 assertions)
+SURVIVED P05  P trigger                      the trigger belongs to another module | OK (7 tests, 73 assertions)
+caught 13, survived 4, not run 0, of 17
+
+######## C, D and F: the switch-on command (19 mutants). C02 and C04 SURVIVED the first run: their test was strengthened, and the two were re-aimed and run again (next block)
+CAUGHT   C01  C idempotency check            the check never finds a copy | Tests: 4, Assertions: 56, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_apply_makes_exactly_one_workflow_and_one_published_version_for_that_organisa
+SURVIVED C02  C idempotency check            an archived copy blocks a new one | OK (13 tests, 157 assertions)
+CAUGHT   C03  C idempotency check            another organisation's copy blocks this one | Tests: 5, Assertions: 65, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_copy_of_another_organisation_does_not_count_and_an_archived_copy_does_no
+SURVIVED C04  C idempotency check            any workflow with a template key blocks, whichever template | OK (13 tests, 157 assertions)
+CAUGHT   C05  C idempotency check            a removed copy blocks a new one | Tests: 5, Assertions: 65, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_copy_of_another_organisation_does_not_count_and_an_archived_copy_does_no
+CAUGHT   C06  C idempotency check            no second look under the lock (the race) | Tests: 7, Assertions: 79, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_somebody_else_switching_it_on_between_the_first_look_and_the_lock_still_leav
+CAUGHT   C07  C idempotency check            no transaction around create and activate | Tests: 8, Assertions: 86, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_switch_on_that_fails_half_way_leaves_nothing_behind
+CAUGHT   C08  C idempotency check            the workflow is made but never switched on | Tests: 4, Assertions: 40, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_apply_makes_exactly_one_workflow_and_one_published_version_for_that_organisa
+CAUGHT   C09  C idempotency check            the template key is not recorded on the workflow | Tests: 4, Assertions: 40, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_apply_makes_exactly_one_workflow_and_one_published_version_for_that_organisa
+CAUGHT   C10  C idempotency check            a dry run is not the default (apply is always on) | Tests: 1, Assertions: 4, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_a_dry_run_writes_nothing_and_says_who_owns_it_what_it_does_and_how_many_plan
+CAUGHT   D01  D owner and organisation       any active person may own it (the role is not checked) | Tests: 10, Assertions: 97, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_owner_who_is_not_an_active_administrator_of_that_organisation_is_refused
+CAUGHT   D02  D owner and organisation       an administrator of another organisation may own it | Tests: 10, Assertions: 101, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_owner_who_is_not_an_active_administrator_of_that_organisation_is_refused
+CAUGHT   D03  D owner and organisation       a switched-off administrator may own it | Tests: 10, Assertions: 105, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_owner_who_is_not_an_active_administrator_of_that_organisation_is_refused
+CAUGHT   D04  D owner and organisation       a deleted administrator may own it | Tests: 10, Assertions: 109, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_owner_who_is_not_an_active_administrator_of_that_organisation_is_refused
+CAUGHT   D05  D owner and organisation       a removed organisation still exists | Tests: 11, Assertions: 127, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_organisation_that_does_not_exist_is_refused_and_so_is_one_that_was_remove
+CAUGHT   D06  D owner and organisation       a template for one person can be switched on for everybody | Tests: 9, Assertions: 92, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_an_unknown_template_and_a_template_that_is_not_for_a_whole_organisation_are_
+CAUGHT   F01  F live guard (name-only test)  live is allowed without --apply | Tests: 1, Assertions: 6, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_live_connection_is_decided_by_its_name_alone_and_only_with_apply
+CAUGHT   F02  F live guard (name-only test)  db3 (the same database as live) is not treated as live | Tests: 1, Assertions: 8, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_live_connection_is_decided_by_its_name_alone_and_only_with_apply
+CAUGHT   F03  F live guard (name-only test)  an unknown connection name is accepted | Tests: 1, Assertions: 7, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_live_connection_is_decided_by_its_name_alone_and_only_with_apply
+caught 17, survived 2, not run 0, of 19
+
+######## C02 and C04 again after the tests were strengthened
+CAUGHT   C02  C idempotency check            an archived copy blocks a new one | Tests: 5, Assertions: 65, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_copy_of_another_organisation_does_not_count_and_an_archived_copy_does_no
+CAUGHT   C04  C idempotency check            any workflow with a template key blocks, whichever template | Tests: 5, Assertions: 65, Failures: 1.
+         first red test: SwitchOnTemplateCommandTest::test_the_copy_of_another_organisation_does_not_count_and_an_archived_copy_does_no
+caught 2, survived 0, not run 0, of 2
+
+######## V: the validator rule that refuses a step aimed at the person a workflow is about when no person starts the run (9 mutants)
+CAUGHT   V01  V validator (D8)               the three words are never refused for lack of a person | Tests: 1, Assertions: 1, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_three_words_are_refused_beside_the_step_
+CAUGHT   V02  V validator (D8)               a personal workflow is not allowed "the person it is about" (the owner) | Tests: 6, Assertions: 31, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_a_personal_workflow_is_always_about_its_owne
+CAUGHT   V03  V validator (D8)               an event that names a person is treated as having none | Tests: 5, Assertions: 22, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_same_words_are_fine_when_the_event_names
+CAUGHT   V04  V validator (D8)               an unknown event gets a second complaint about the person | Tests: 8, Assertions: 41, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_a_trigger_with_a_problem_of_its_own_gets_no_
+CAUGHT   V05  V validator (D8)               an approval's decider is asked the question too | Tests: 10, Assertions: 50, Failures: 1.
+         first red test: Tests\Unit\Automation\ApprovalValidatorTest::test_who_decides_is_a_person_a_role_or_somebody_relative_to_the_p
+CAUGHT   V06  V validator (D8)               the person it is about is left out of the refused words | Tests: 1, Assertions: 1, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_three_words_are_refused_beside_the_step_
+CAUGHT   V07  V validator (D8)               the sentence shows the system word, not the builder's own words | Tests: 1, Assertions: 1, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_three_words_are_refused_beside_the_step_
+CAUGHT   V08  V validator (D8)               a button-started workflow is treated as having a person | Tests: 1, Assertions: 1, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_three_words_are_refused_beside_the_step_
+CAUGHT   V09  V validator (D8)               a scheduled workflow is treated as having a person | Tests: 2, Assertions: 8, Failures: 1.
+         first red test: Tests\Unit\Automation\DefinitionValidatorSubjectTargetsTest::test_the_three_words_are_refused_beside_the_step_
+caught 9, survived 0, not run 0, of 9
+
+######## P06, written and run by the S4 session itself at the end (30 Dec ~14:55): the template must never pause itself
+CAUGHT   P06  P template and trigger         the template loses its pause_after_failures 0 (the engine pauses it after five failed runs in a row) | Tests: 2, Assertions: 8, Errors: 1, Failures: 1.
+         first red test: PlanOverdueWorkflowTest::test_the_template_never_pauses_the_workflow_by_itself_and_the_builder_is_told_so
+caught 1, survived 0, not run 0, of 1
