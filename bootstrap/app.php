@@ -86,6 +86,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // G2G Intelligence (read-only GET endpoints). Same reasoning: own prefix and middleware, registered bare. It deliberately does NOT use the `api`
             // group (see routes/intelligence.php), because that group's token middlewares provision a token for an unrecognised token string.
             Route::group([], base_path('routes/intelligence.php'));
+
+            // The Agent workspace (a separate frontend with an offline model): lookups and prepared forms, no changes. Same reasoning: own prefix and middleware, registered bare.
+            Route::group([], base_path('routes/agents.php'));
         }
     )
     // ... rest of configuration

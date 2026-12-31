@@ -1,0 +1,105 @@
+[
+{"link": "module/organizational-management/user-management/employee-directory", "name": "Add Employee", "menu": "Employee Directory",
+ "match": [
+  ["employee|staff|user|person|karmachari|કર્મચારી|સ્ટાફ", "add|new|create|register|make|umer|nav|banav|nakh|ઉમેર|નવ|બનાવ|નાખ"]
+ ],
+ "en": {"intro": "A new employee is added on this screen: {path}",
+  "steps": [
+   "Open {path} and select **Add Employee**.",
+   "On **Personal Details** fill in **First Name**, **Last Name** and **Corporate Email**: the login is made from this address, and it must be new. Check the **Gender**. Select **Next Step**.",
+   "On **Employment** choose the **Center** (if your organisation has centres), the **Department** and the **User Profile**: it decides which screens the person can open. The **Employee Number** is filled in for you.",
+   "Pass **Address** and **Reporting & Bank** with **Next Step**; they are optional.",
+   "On **Attendance** choose **A shift**, **Custom hours** or **Set later**.",
+   "On **Review** check the details and select **Create Employee**.",
+   "The person gets a link to set a password by email. If email is not switched on, the screen shows the link once: copy it and send it yourself. It works once, for 24 hours."
+  ]},
+ "gu": {"intro": "નવો કર્મચારી આ screen પર ઉમેરાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Add Employee** દબાવો.",
+   "**Personal Details** માં **First Name**, **Last Name** અને **Corporate Email** ભરો: login આ email થી બને છે અને તે નવો હોવો જોઈએ. **Gender** જોઈ લો. **Next Step** દબાવો.",
+   "**Employment** માં **Center** (હોય તો), **Department** અને **User Profile** પસંદ કરો: તેનાથી નક્કી થાય કે કર્મચારી કઈ screens ખોલી શકે. **Employee Number** આપોઆપ આવે છે.",
+   "**Address** અને **Reporting & Bank** મરજિયાત છે, **Next Step** થી આગળ વધો.",
+   "**Attendance** માં **A shift**, **Custom hours** કે **Set later** પસંદ કરો.",
+   "**Review** માં વિગત તપાસી **Create Employee** દબાવો.",
+   "કર્મચારીને password સેટ કરવાની link email થી જાય છે. Email ચાલુ ન હોય તો link screen પર એક જ વાર દેખાય છે: copy કરીને જાતે મોકલો. તે એક વાર અને 24 કલાક સુધી ચાલે છે."
+  ]}},
+{"link": "module/organizational-management/user-management/employee-directory", "name": "Employee Directory",
+ "match": [
+  ["employee|staff|user|karmachari|કર્મચારી|સ્ટાફ", "edit|update|change|transfer|suspend|deactivate|inactive|remove|delete|restore|profile|find|search|sudhar|badl|kadh|bandh|shodh|સુધાર|બદલ|કાઢ|બંધ|શોધ"],
+  ["employee directory|staff list|employee list"]
+ ],
+ "en": {"intro": "Employees are found, changed and suspended on this screen: {path}",
+  "steps": [
+   "Open {path} and type the name in **Search Employee**. You can also filter by **Center**, **Department**, **Job Role** and **Status**.",
+   "Open the menu with three dots in the employee's row.",
+   "**View Profile** opens the record, where the details, documents and history are.",
+   "**Transfer** moves the person to another place from a date you choose; a reason is needed.",
+   "**Suspend Access** stops the login without deleting anything. **Restore Access** gives it back."
+  ]},
+ "gu": {"intro": "કર્મચારી શોધવાનું, બદલવાનું અને login બંધ કરવાનું કામ આ screen પર થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Search Employee** માં નામ લખો. **Center**, **Department**, **Job Role** અને **Status** થી પણ શોધી શકાય.",
+   "કર્મચારીની લાઇનમાં ત્રણ ટપકાંવાળું menu ખોલો.",
+   "**View Profile** થી record ખુલે છે, જ્યાં વિગત, documents અને history છે.",
+   "**Transfer** થી તમે પસંદ કરેલી તારીખથી કર્મચારી બીજી જગ્યાએ જાય છે; કારણ લખવું પડે.",
+   "**Suspend Access** થી login બંધ થાય છે, કંઈ delete થતું નથી. **Restore Access** થી પાછું ચાલુ થાય છે."
+  ]}},
+{"link": "module/organizational-management/organization-setup/department-management", "name": "Department Management",
+ "match": [
+  ["department|vibhag|વિભાગ|ડિપાર્ટમેન્ટ", "add|new|create|make|edit|change|delete|head|umer|nav|banav|badl|kadh|ઉમેર|નવ|બનાવ|બદલ|કાઢ"]
+ ],
+ "en": {"intro": "Departments are made and changed on this screen: {path}",
+  "steps": [
+   "Open {path} and select **Add Department**.",
+   "On **Basics** type the **Department name**. **Code**, **Description**, **Center** and **Parent department** are optional. Select **Save & continue**.",
+   "On **Head** choose the person who leads it, or skip the step.",
+   "Select **Next** until you reach **Review**, then **Finish & activate**. Until then the department stays Inactive.",
+   "To change or remove one later, open **Department actions** in its row."
+  ]},
+ "gu": {"intro": "Department આ screen પર બને અને બદલાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Add Department** દબાવો.",
+   "**Basics** માં **Department name** લખો. **Code**, **Description**, **Center** અને **Parent department** મરજિયાત છે. **Save & continue** દબાવો.",
+   "**Head** માં વિભાગના વડા પસંદ કરો, અથવા આગળ વધો.",
+   "**Review** આવે ત્યાં સુધી **Next** દબાવો, પછી **Finish & activate**. ત્યાં સુધી department Inactive રહે છે.",
+   "પછી બદલવા કે કાઢવા માટે તેની લાઇનમાં **Department actions** ખોલો."
+  ]}},
+{"link": "module/organizational-management/user-management/role-and-permissions", "name": "Role & Permissions",
+ "match": [
+  ["right|rights|permission|access|role|parvangi|રાઇટ્સ|પરવાનગી|હક", "give|add|set|new|create|change|assign|show|screen|menu|page|aapv|apv|umer|banav|આપવ|ઉમેર|બનાવ|બદલ"]
+ ],
+ "en": {"intro": "What a role may open and change is set on this screen: {path}",
+  "steps": [
+   "Open {path}. Only administrators can change it.",
+   "Select the role in **Access Roles**, or **Add** to make one: type the **Role Name** and select **Save Role**.",
+   "Type the name of the screen in **Search screens**.",
+   "Tick **View** in the row of the screen: that puts it in the role's menu. Tick **Add**, **Edit** or **Delete** only if people may do that there.",
+   "Select **Save Changes**."
+  ]},
+ "gu": {"intro": "કયો role શું ખોલી અને બદલી શકે તે આ screen પર સેટ થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. ફક્ત Admin તેને બદલી શકે છે.",
+   "**Access Roles** માં role પસંદ કરો, અથવા નવો બનાવવા **Add** દબાવી **Role Name** લખો અને **Save Role** દબાવો.",
+   "**Search screens** માં screen નું નામ લખો.",
+   "Screen ની લાઇનમાં **View** પર ટિક કરો: તેનાથી તે role ના menu માં આવે છે. **Add**, **Edit** કે **Delete** પર જરૂર હોય તો જ ટિક કરો.",
+   "**Save Changes** દબાવો."
+  ]}},
+{"link": "dashboard", "name": "Main Dashboard",
+ "match": [["main dashboard|home dashboard|મુખ્ય ડેશબોર્ડ"], ["dashboard|ડેશબોર્ડ", "read|use|understand|see|samj|jov|vapar|સમજ|જોવ|વાપર"]],
+ "en": {"intro": "The first screen of the ERP is {path}",
+  "steps": [
+   "Open {path}. Administrators and HR see the whole organisation; other roles see their own tasks, learning and HR record.",
+   "**What to do next** lists setup steps that are still open.",
+   "Choose a **Department** or **Center** at the top and select **Refresh**: the cards then count only that part.",
+   "The cards show total employees, attendance today, pending approvals, overdue tasks, compliance and blocked tasks. A dash means there is no data yet.",
+   "In **Action Center** select a row to open the screen where the work waits."
+  ]},
+ "gu": {"intro": "ERP ની પહેલી screen {path} છે",
+  "steps": [
+   "{path} ખોલો. Admin અને HR ને આખી સંસ્થા દેખાય છે; બીજા roles ને પોતાનાં કામ, learning અને HR record.",
+   "**What to do next** માં બાકી રહેલાં setup નાં પગલાં છે.",
+   "ઉપર **Department** કે **Center** પસંદ કરી **Refresh** દબાવો: પછી cards તેટલા ભાગની જ ગણતરી બતાવે છે.",
+   "Cards માં કુલ કર્મચારી, આજની હાજરી, બાકી મંજૂરી, મુદત વીતેલાં કામ, compliance અને અટકેલાં કામ દેખાય છે. લીટી (–) એટલે હજી data નથી.",
+   "**Action Center** માં લાઇન પર દબાવો એટલે જ્યાં કામ બાકી છે તે screen ખુલશે."
+  ]}}
+]

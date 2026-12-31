@@ -1,0 +1,156 @@
+[
+{"link": "module/hrit-solutions/attendance-management/attendance-tracking", "name": "Attendance Tracking",
+ "match": [
+  ["punch|check in|check out|clock in|clock out|પંચ"],
+  ["attendance|hajri|haajri|હાજરી", "mark|fill|record|give|put|pur|bhar|nakh|aap|today|પૂર|ભર|નાખ|આપ"]
+ ],
+ "en": {"intro": "You punch in and punch out on this screen: {path}",
+  "steps": [
+   "Open {path}.",
+   "In **Today's Attendance** choose where you work from: **Office**, **Home** or **Field**.",
+   "Select **Punch In**. The time is taken from the clock of your computer.",
+   "At the end of the day select **Punch Out**.",
+   "The day is then listed under **Recent Attendance**. Once a day has both times it can only be changed with **Regularize Attendance**."
+  ]},
+ "gu": {"intro": "Punch in અને punch out આ screen પરથી થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો.",
+   "**Today's Attendance** માં ક્યાંથી કામ કરો છો તે પસંદ કરો: **Office**, **Home** કે **Field**.",
+   "**Punch In** દબાવો. સમય તમારા computer ની ઘડિયાળમાંથી લેવાય છે.",
+   "દિવસના અંતે **Punch Out** દબાવો.",
+   "પછી તે દિવસ **Recent Attendance** માં દેખાશે. બંને સમય નોંધાઈ ગયા પછી તે દિવસ ફક્ત **Regularize Attendance** થી બદલાય છે."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/attendance-tracking", "name": "Regularize Attendance", "menu": "Attendance Tracking",
+ "match": [
+  ["regulari"],
+  ["attendance|hajri|haajri|punch|હાજરી|પંચ", "correct|wrong|missing|forgot|fix|edit|change|sudhar|bhul|bhuli|khot|badl|rahi gay|સુધાર|ભૂલ|ખોટ|બદલ|રહી ગય"]
+ ],
+ "en": {"intro": "A missing or wrong punch of your own is corrected with a request on this screen: {path}",
+  "steps": [
+   "Open {path} and select **Regularize Attendance**. A window opens on the right.",
+   "Choose the **Day**. The window shows what is recorded for it now.",
+   "Type the **Corrected punch-in**, the **Corrected punch-out**, or both. Fill in only what needs changing.",
+   "Type the **Reason** and select **Submit request**.",
+   "Your approver decides it. Under **My requests** in the same window you see its status and can withdraw it while it is pending."
+  ]},
+ "gu": {"intro": "તમારું punch રહી ગયું હોય કે ખોટું હોય તો આ screen પરથી સુધારાની અરજી થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Regularize Attendance** દબાવો. જમણી બાજુ form ખુલશે.",
+   "**Day** પસંદ કરો. તે દિવસે અત્યારે શું નોંધાયેલું છે તે દેખાશે.",
+   "**Corrected punch-in**, **Corrected punch-out** અથવા બંને લખો. જે બદલવાનું હોય તે જ ભરો.",
+   "**Reason** લખો અને **Submit request** દબાવો.",
+   "તમારા approver નિર્ણય લેશે. એ જ form માં **My requests** નીચે status દેખાય છે, અને pending હોય ત્યાં સુધી પાછી ખેંચી શકાય છે."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/attendance-tracking", "name": "Approve attendance corrections", "menu": "Attendance Tracking",
+ "match": [["attendance|hajri|haajri|punch|હાજરી|પંચ", "correct|regulari|sudhar|સુધાર", "approve|approval|reject|decide|manjur|manjoor|namanjur|મંજૂર|મંજુર|નામંજૂર"], 
+  ["attendance|hajri|haajri|regulari|correction|હાજરી|સુધારા", "approve|approval|reject|decide|manjur|manjoor|namanjur|મંજૂર|મંજુર|નામંજૂર"]
+ ],
+ "en": {"intro": "Correction requests of other employees are decided on this screen: {path}",
+  "steps": [
+   "Open {path}. The card **Attendance corrections to review** is shown only while requests wait for you.",
+   "Each request shows the recorded and the requested times and the reason. A comment is optional.",
+   "Select **Approve** or **Reject**. Approving corrects the attendance at once.",
+   "HR and administrators find the same card under the month grid of **Manage Employee Attendance**."
+  ]},
+ "gu": {"intro": "બીજા કર્મચારીની સુધારાની અરજી આ screen પર નક્કી થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. તમારી પાસે અરજી બાકી હોય ત્યારે જ **Attendance corrections to review** card દેખાય છે.",
+   "દરેક અરજીમાં નોંધાયેલો સમય, માંગેલો સમય અને કારણ દેખાય છે. Comment મરજિયાત છે.",
+   "**Approve** કે **Reject** દબાવો. Approve કરતાં જ હાજરી સુધરી જાય છે.",
+   "HR અને Admin ને આ જ card **Manage Employee Attendance** માં મહિનાના grid ની નીચે પણ મળે છે."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/manage-employee-attendance", "name": "Manage Employee Attendance",
+ "match": [
+  ["employee|staff|someone|other|karmachari|kona|bija|કર્મચારી|બીજા", "attendance|hajri|haajri|punch|હાજરી", "correct|edit|change|add|enter|mark|fill|sudhar|badl|nakh|pur|bhar|સુધાર|બદલ|નાખ|પૂર|ભર"]
+ ],
+ "en": {"intro": "HR and administrators correct the attendance of other employees on this screen: {path}",
+  "steps": [
+   "Open {path}. The tab **Attendance** shows a grid with one row for each employee and one box for each day.",
+   "Choose the **Month** and the **Department**, or type a name in **Find an employee**.",
+   "Select the box of the day, then **Correct this day** (or **Add this day** when nothing is recorded).",
+   "Type **Punch in** and **Punch out**. An empty box keeps what is recorded.",
+   "Type the **Reason** and select **Save correction**. The change is kept with your name and the old times.",
+   "For the same day of several people tick them in the grid, fill in the bar above it and select **Set these times for … employees**."
+  ]},
+ "gu": {"intro": "બીજા કર્મચારીની હાજરી HR અને Admin આ screen પર સુધારે છે: {path}",
+  "steps": [
+   "{path} ખોલો. **Attendance** tab માં દરેક કર્મચારીની એક લાઇન અને દરેક દિવસનું એક ખાનું છે.",
+   "**Month** અને **Department** પસંદ કરો, અથવા **Find an employee** માં નામ લખો.",
+   "તે દિવસનું ખાનું દબાવો, પછી **Correct this day** (કંઈ નોંધાયેલું ન હોય તો **Add this day**).",
+   "**Punch in** અને **Punch out** લખો. ખાલી રાખેલું ખાનું જે છે તે જ રહે છે.",
+   "**Reason** લખો અને **Save correction** દબાવો. ફેરફાર તમારા નામ અને જૂના સમય સાથે નોંધાય છે.",
+   "ઘણા કર્મચારી માટે એક જ દિવસ હોય તો grid માં તેમના પર ટિક કરો, ઉપરની પટ્ટી ભરો અને **Set these times for … employees** દબાવો."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/manage-employee-attendance", "name": "Shifts and schedules", "menu": "Manage Employee Attendance",
+ "match": [
+  ["shift|shifts|શિફ્ટ|roster|working week|schedule"]
+ ],
+ "en": {"intro": "Shifts are made and given to people on this screen: {path}",
+  "steps": [
+   "Open {path} and select the tab **Shifts**.",
+   "Select **Add shift**. Type the **Name**, choose the **Kind of shift** and set the days and hours under **Week**.",
+   "Set **Break (minutes)** and **Grace (minutes)**: the minutes of delay that do not count as late. Select **Add shift** at the bottom.",
+   "To give it to people select **Assign** in the shift's row and choose them.",
+   "The tab **Schedules** shows who is on which shift, who has no hours yet, and requests to change hours."
+  ]},
+ "gu": {"intro": "Shift બનાવવાનું અને કર્મચારીને આપવાનું કામ આ screen પર થાય છે: {path}",
+  "steps": [
+   "{path} ખોલો અને **Shifts** tab પસંદ કરો.",
+   "**Add shift** દબાવો. **Name** લખો, **Kind of shift** પસંદ કરો અને **Week** માં દિવસ અને સમય સેટ કરો.",
+   "**Break (minutes)** અને **Grace (minutes)** લખો; grace એટલે જેટલી મિનિટ મોડું late ન ગણાય. નીચે **Add shift** દબાવો.",
+   "કર્મચારીને આપવા માટે shift ની લાઇનમાં **Assign** દબાવી તેમને પસંદ કરો.",
+   "**Schedules** tab માં કોણ કઈ shift માં છે, કોના કલાક સેટ નથી અને કલાક બદલવાની અરજીઓ દેખાય છે."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/my-office-hours", "name": "My Office Hours",
+ "match": [
+  ["office hours|office time|working hours|kaam na kalak|office no samay|ઓફિસનો સમય|કામના કલાક", "my|change|ask|mar|badl|request|મારા|બદલ"]
+ ],
+ "en": {"intro": "Your own working week is shown on this screen: {path}",
+  "steps": [
+   "Open {path}. It shows the days and hours you are expected to work.",
+   "Select **Ask for a change** and change the days or hours.",
+   "Say why, then select **Send for approval**. Your hours change only when HR approves it, and from that day."
+  ]},
+ "gu": {"intro": "તમારા કામના દિવસ અને કલાક આ screen પર દેખાય છે: {path}",
+  "steps": [
+   "{path} ખોલો. તમારે કયા દિવસે કેટલા વાગ્યે કામ કરવાનું છે તે દેખાશે.",
+   "**Ask for a change** દબાવો અને દિવસ કે સમય બદલો.",
+   "કારણ લખો અને **Send for approval** દબાવો. HR મંજૂર કરે ત્યારથી જ કલાક બદલાય છે."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/monthly-attendance-report", "name": "Monthly Attendance Report",
+ "match": [
+  ["monthly|month|mahin|માસિક|મહિન", "attendance|hajri|haajri|હાજરી", "report|રિપોર્ટ|રીપોર્ટ|print|export|yadi"]
+ ],
+ "en": {"intro": "One employee's month, day by day, is on this screen: {path}",
+  "steps": [
+   "Open {path}.",
+   "Choose the **Department** if you see that box, then the **Employee** and the **Month**.",
+   "Select **Apply**. The cards show working days, present, absent, leave, late and holidays; the days are listed below.",
+   "Use **Export CSV** or **Print** at the top."
+  ]},
+ "gu": {"intro": "એક કર્મચારીનો આખો મહિનો દિવસ પ્રમાણે આ screen પર દેખાય છે: {path}",
+  "steps": [
+   "{path} ખોલો.",
+   "**Department** દેખાતું હોય તો પસંદ કરો, પછી **Employee** અને **Month**.",
+   "**Apply** દબાવો. ઉપર કામના દિવસ, હાજર, ગેરહાજર, રજા, late અને holidays દેખાશે; નીચે દરેક દિવસ.",
+   "ઉપર **Export CSV** કે **Print** વાપરો."
+  ]}},
+{"link": "module/hrit-solutions/attendance-management/attendance-reports", "name": "Attendance Reports",
+ "match": [
+  ["attendance|hajri|haajri|late|absent|હાજરી", "report|રિપોર્ટ|રીપોર્ટ|yadi|યાદી|export|print"]
+ ],
+ "en": {"intro": "Attendance of all employees is reported on this screen: {path}",
+  "steps": [
+   "Open {path}.",
+   "Set the filters at the top: the dates, the department and the employee.",
+   "The table shows each employee; the eye button in a row opens that person's day.",
+   "Use **Export CSV** or **Print** for what is on the screen."
+  ]},
+ "gu": {"intro": "બધા કર્મચારીની હાજરીનો report આ screen પર છે: {path}",
+  "steps": [
+   "{path} ખોલો.",
+   "ઉપરના filters સેટ કરો: તારીખ, department અને કર્મચારી.",
+   "Table માં દરેક કર્મચારી દેખાશે; લાઇનમાં આંખનું button તે કર્મચારીનો દિવસ ખોલે છે.",
+   "Screen પર જે દેખાય છે તે **Export CSV** કે **Print** થી મળે છે."
+  ]}}
+]
