@@ -87,6 +87,10 @@ class AppServiceProvider extends ServiceProvider
             $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapRootCauseFindingSource::class),
             $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapPatternFindingSource::class),
             $app->make(\App\Domain\Intelligence\Findings\Sources\CompetencyGapFutureRiskFindingSource::class),
+            // The real gap closed 2026-12-31: the other 5 sources above never touched
+            // InsightService/DetectorRegistry's 21 HR/Commercial/Platform/Cross detectors,
+            // so an Insight never reached this contract before.
+            $app->make(\App\Domain\Intelligence\Findings\Sources\InsightDetectorFindingSource::class),
         ], $app->make(\App\Domain\Intelligence\Findings\FindingSufficiency::class), $app->make(\App\Domain\Intelligence\Findings\FindingClassifier::class)));
     }
 

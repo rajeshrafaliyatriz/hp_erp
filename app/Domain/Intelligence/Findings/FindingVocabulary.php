@@ -45,11 +45,15 @@ final class FindingVocabulary
 
     public const TYPE_COMPETENCY_GAP = 'competency_gap';
 
+    /** An InsightService/DetectorRegistry draft (HR/Commercial/Platform/Cross) -- not every one is a "risk" in the severity sense, so this is deliberately broader than that word. */
+    public const TYPE_OPERATIONAL_SIGNAL = 'operational_signal';
+
     public const FINDING_TYPES = [
         self::TYPE_RELATIONSHIP_CANDIDATE,
         self::TYPE_GRAPH_STRUCTURE_ISSUE,
         self::TYPE_STRUCTURAL_BOTTLENECK,
         self::TYPE_COMPETENCY_GAP,
+        self::TYPE_OPERATIONAL_SIGNAL,
     ];
 
     /** G2G's own Taxonomy::CONFIDENCES, reused verbatim: measured|rule_based|ai_estimate. */
