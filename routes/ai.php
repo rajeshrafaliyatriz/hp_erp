@@ -665,12 +665,6 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::post('/tool-agents/{id}/run', [AiToolAgentController::class, 'run'])->where('id', '[0-9]+');
             Route::get('/tool-agent-runs', [AiToolAgentController::class, 'runs']);
 
-            /*
-            | Render one published prompt template and return what the model wrote — the
-            | AI Stack field assistant's backend. Goes through AiModelClient, so it is
-            | resolved, quota-checked and metered like every other call.
-            */
-            Route::post('/generate', [AiGenerationController::class, 'generate']);
         });
     });
 
@@ -686,4 +680,7 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
     ->group(function () {
         Route::post('/chat-usage', [AiChatUsageController::class, 'report']);
         Route::get('/chat-model', [AiChatUsageController::class, 'model']);
+
+        // AI Stack field assistant (sparkle button): open to any signed-in user; still auth, rate-limited, tenant-scoped and metered.
+        Route::post('/generate', [AiGenerationController::class, 'generate']);
     });
